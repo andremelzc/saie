@@ -2,7 +2,7 @@
 
 > Parte de la [auditoría de SAIE](README.md). **Entornos:** el deploy (`develop` en `62c42d3`) para la UI/UX y una copia local con datos para lo funcional (método en el README).
 >
-> **Cada hallazgo trae su solución.** Los IDs (A-01, F-06…) no cambian entre archivos, así que se pueden citar desde cualquier parte.
+> Cada hallazgo sigue el [formato común](README.md#formato-de-cada-hallazgo). Los IDs (A-01, F-06…) no cambian entre archivos, así que se pueden citar desde cualquier parte.
 
 Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que quedan sin aula y gestiona a las personas (docentes, alumnos y sus cuentas).
 
@@ -14,16 +14,17 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 | # | Problema | Solución en una línea | Gravedad |
 |---|---|---|---|
-| 1 | El panel muestra solo 50 espacios: 4 laboratorios no se pueden ver ni editar | Pedir todos los espacios y paginar en pantalla | 🔴 |
-| 2 | «Ver incidencias» del Inicio lleva a «Acceso no autorizado», y las incidencias de aulas teóricas no le llegan a nadie | Coordinación atiende las incidencias de aulas teóricas (F-02 en [Transversal](transversal.md)) | 🔴 |
-| 3 | El Inicio olvida la última asignación al recargar | Leer la última corrida desde el backend | 🔴 |
-| 4 | Resolver una sección en revisión es un callejón sin salida | Rehacer la tarjeta con los datos para decidir y tres acciones claras | 🟠 |
-| 5 | No se puede crear ni editar una sección, un curso o una matrícula sin CSV | Nueva área **«Datos académicos»** con alta, edición e importación en el mismo lugar (§8) | 🟠 |
-| 6 | Importar un CSV parcial **borra** datos (matrículas y secciones) | Importación en modo «agregar y actualizar» por defecto, con vista previa de cambios | 🟠 |
-| 7 | Las métricas del Inicio no reflejan el trabajo de Coordinación | Cuatro KPI que piden acción (§7) | 🟠 |
-| 8 | Playfair e Inter no combinan y la jerarquía se aplana | **Inter como única familia** del producto ([Transversal §2](transversal.md)) | 🟡 |
-| 9 | La navegación esconde 9 de 18 destinos y el contenido no usa la pantalla | Barra lateral agrupada y área de trabajo fluida | 🟡 |
-| 10 | El PDF exportado no parece un documento institucional | Formato de documento común, generado en el backend (§9) | 🟡 |
+| 1 | El panel muestra solo 50 espacios: 4 laboratorios no se pueden ver ni editar (C-01) | Pedir todos los espacios y paginar en pantalla | 🔴 |
+| 2 | «Ver incidencias» del Inicio lleva a «Acceso no autorizado», y las incidencias de aulas teóricas no le llegan a nadie (F-02) | Jefatura atiende todas las incidencias y el enlace desaparece del Inicio de Coordinación | 🔴 |
+| 3 | El Inicio olvida la última asignación al recargar (A-01, F-10) | Leer la última corrida desde el backend | 🔴 |
+| 4 | Una sección repartida en dos aulas no mejora al volver a asignar, y no hay botón para forzarlo (F-21) | Conservar solo si no hay algo mejor, y botones para buscar una mejor aula | 🔴 |
+| 5 | Resolver una sección en revisión es un callejón sin salida (§3) | Rehacer la tarjeta con los datos para decidir y tres acciones claras | 🟠 |
+| 6 | No se puede crear ni editar una sección, un curso o una matrícula sin CSV (DA-02, DA-03) | Nueva área **«Datos académicos»** con alta, edición e importación en el mismo lugar (§8) | 🟠 |
+| 7 | Importar un CSV parcial **borra** datos (DA-01) | Importación en modo «agregar y actualizar» por defecto, con vista previa de cambios | 🟠 |
+| 8 | Las métricas del Inicio no reflejan el trabajo de Coordinación (M-01) | Cuatro KPI que piden acción (§7) | 🟠 |
+| 9 | Playfair e Inter no combinan y la jerarquía se aplana (T-06) | **Inter como única familia** del producto | 🟡 |
+| 10 | La navegación esconde 9 de 18 destinos y el contenido no usa la pantalla (L-01, L-02) | Barra lateral agrupada y área de trabajo fluida | 🟡 |
+| 11 | El PDF exportado no parece un documento institucional (P-01) | Formato de documento común, generado en el backend (§9) | 🟡 |
 
 ### 1.2 Decisiones que se proponen
 
@@ -39,24 +40,104 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 **Recorrido actual:** Periodos → Carga de datos (4 tarjetas) → Inicio: «Asignar aulas del periodo» → Comprobación → revisar pendientes → Informe de salones.
 
-| ID | Problema | Solución | Gravedad |
-|---|---|---|---|
-| A-01 | **El Inicio no recuerda la última corrida.** La tarjeta dice «Asigna las aulas del periodo…» y la comprobación «Corre la asignación para ver el veredicto», aunque el Registro de actividad tiene «Comprobación correcta: 228 asignaciones revisadas — 26 nov., 12:28». El resumen vive en `useState` de `InicioCoordinacion`. | Endpoint `GET /asignacion/ultima?periodo=` que devuelva fecha, totales (asignadas, mantenidas, escaladas) y veredicto. La tarjeta muestra: «Última asignación: 26 nov., 12:28 · 228 revisadas · ✅ Conforme · [Ver detalle] [Asignar de nuevo]». | 🔴 |
-| A-02 | Carga de datos marca «Matrículas» y «Docentes» como «Sin cargar», pero esos datos existen. El estado solo refleja cargas por CSV. | El estado de cada tipo de dato se calcula sobre lo que hay en la base: «116 secciones · 3 sin horario · 1 sin docente», no sobre si hubo un CSV. Ver el panel «Estado del periodo» en §8.3. | 🟠 |
-| A-03 | El aviso «Sigue el orden 1 → 2 → 3 → 4. Si un archivo tiene filas con problemas… no se asignan aulas en ese periodo» mezcla dos ideas y no dice cómo se desbloquea. | Reemplazarlo por la lista de verificación del periodo (§8.3), que dice qué falta y lleva a resolverlo. | 🟡 |
-| A-04 | Textos de ayuda repetidos 4 veces («Se aceptan archivos .csv de hasta 10 MB…», «Elige un archivo para habilitar la importación»). | Decirlo una vez dentro del asistente de importación (§8.5). | 🟡 |
-| A-05 | La asignación vive en el Inicio y la carga en otra pantalla: no hay un hilo de «paso X del periodo». | La lista de verificación del periodo termina con el botón «Asignar aulas» cuando todo está listo. | 🟡 |
-| A-06 | «Cerrar periodo» tiene el mismo estilo que «Actualizar datos». | Variante de peligro, en un menú «⋯» del periodo, con diálogo que lista los efectos y pide escribir el código del periodo para confirmar. | 🟡 |
-| A-07 | Periodos pone el formulario de alta arriba y la lista abajo, aunque el alta se usa dos veces al año. | Lista primero (periodo vigente destacado, siguientes y cerrados) y botón «Registrar periodo» que abre un panel. | ⚪ |
-| A-08 | El Informe muestra días crudos: «SABADO 10:00-12:00», «MIERCOLES». | Usar el formateador único de bloque horario ([Transversal §1.1](transversal.md)): «Sábado 10:00–12:00». | 🟠 |
-| A-09 | El Informe son 228 filas sin búsqueda, filtro ni agrupación, y la fila «Sin aula» no enlaza a resolverla. | Filtros por ciclo, tipo, día y estado; vista agrupada por ciclo (como el SUM) o por aula; la fila sin aula enlaza a la sección. | 🟡 |
-| A-10 | La columna Software dice «—» en 121 de 228 filas. | Mostrarla solo para laboratorios; en pantalla, como ícono con tooltip. | ⚪ |
+### A-01 · El Inicio no recuerda la última asignación 🔴
+
+- **Dónde:** Inicio de Coordinación (`pages/admin/InicioAdmin.tsx`, tarjeta de asignación y de comprobación).
+- **Qué pasa:** después de recargar, la tarjeta dice «Asigna las aulas del periodo…» y la comprobación, «Corre la asignación para ver el veredicto», aunque el Historial tiene «Comprobación correcta: 228 asignaciones revisadas — 26 nov., 12:28».
+- **Por qué importa:** Coordinación no sabe si el periodo ya está asignado ni si la última corrida salió bien, y puede volver a asignar sin necesidad.
+- **Causa:** el resumen de la corrida vive en el estado local de la pantalla (`resumenCorrida` en `useState`) y se pierde al recargar o al cambiar de pantalla.
+- **Solución:**
+  - Backend: `GET /admin/asignaciones/ultima?periodo=` que devuelva la fecha, el origen (manual o automática), los totales (asignadas, mantenidas, escaladas) y el veredicto de la comprobación. Los datos ya están en el historial de asignaciones y en el registro de actividad.
+  - La tarjeta muestra: «Última asignación: 26 nov., 12:28 · automática · 228 revisadas · ✅ Conforme · [Ver en el Historial] [Asignar de nuevo]».
+- **Listo cuando:** al recargar el Inicio se ve la última corrida con su fecha, origen y veredicto.
+- **Relacionado:** F-10 (la versión funcional), M-01.
+
+### A-02 · Carga de datos dice «Sin cargar» cuando los datos existen 🟠
+
+- **Dónde:** Carga de datos (`pages/admin/CargaDatos.tsx`).
+- **Qué pasa:** «Matrículas» y «Docentes» aparecen como «Sin cargar», pero esos datos existen en la base (se crearon con el seed o con altas individuales).
+- **Por qué importa:** Coordinación puede volver a importar sobre datos buenos, y con DA-01 eso borra matrículas.
+- **Causa:** el estado solo refleja si hubo una carga por CSV en el periodo, no lo que hay en la base.
+- **Solución:** calcular el estado de cada tipo de dato sobre la base, con `GET /admin/periodo/estado`: «116 secciones · 3 sin horario · 1 sin docente». Es el panel «Estado del periodo» de §8.3.
+- **Listo cuando:** el estado de cada dato coincide con lo que hay en la base, venga de donde venga.
+- **Relacionado:** A-03, §8.3.
+
+### A-03 · El aviso de la carga mezcla dos ideas y no dice cómo desbloquear 🟡
+
+- **Dónde:** `CargaDatos.tsx`.
+- **Qué pasa:** «Sigue el orden 1 → 2 → 3 → 4. Si un archivo tiene filas con problemas… no se asignan aulas en ese periodo». Mezcla el orden de carga con el bloqueo de la asignación, y no dice qué hacer.
+- **Por qué importa:** Coordinación lee que «no se asignan aulas», pero no sabe qué archivo ni qué fila lo impide, así que no puede desbloquear la asignación sin abrir cada carga.
+- **Solución:** reemplazarlo por la lista de verificación del periodo (§8.3), que dice qué falta («3 secciones sin horario») y lleva a resolverlo.
+- **Listo cuando:** cada bloqueo de la asignación tiene un enlace que lleva a corregirlo.
+- **Relacionado:** A-02, A-05.
+
+### A-04 · Los textos de ayuda de la carga se repiten cuatro veces 🟡
+
+- **Dónde:** las cuatro tarjetas de `CargaDatos.tsx`.
+- **Qué pasa:** «Se aceptan archivos .csv de hasta 10 MB…» y «Elige un archivo para habilitar la importación» aparecen en cada tarjeta.
+- **Por qué importa:** el texto repetido hace que la pantalla parezca más compleja de lo que es y esconde lo que distingue a cada tarjeta.
+- **Solución:** decirlo una vez, dentro del asistente de importación (§8.5).
+- **Listo cuando:** cada texto de ayuda aparece una sola vez.
+
+### A-05 · La carga y la asignación no forman un recorrido 🟡
+
+- **Dónde:** la asignación vive en el Inicio y la carga en otra pantalla.
+- **Qué pasa:** no hay un hilo de «paso X del periodo»; Coordinación tiene que saber que después de cargar se asigna desde el Inicio.
+- **Por qué importa:** un usuario nuevo carga los datos y no sabe cuál es el paso siguiente; uno con experiencia tiene que ir y volver entre dos pantallas en cada periodo.
+- **Solución:** la lista de verificación del periodo termina con el botón «Asignar aulas» cuando todo está listo.
+- **Listo cuando:** desde la carga se llega a asignar sin cambiar de pantalla.
+- **Relacionado:** §8.3.
+
+### A-06 · «Cerrar periodo» tiene el mismo estilo que «Actualizar datos» 🟡
+
+- **Dónde:** Periodos (`pages/admin/PeriodosAdmin.tsx`).
+- **Qué pasa:** la acción que cierra un periodo para siempre se ve igual que la de recargar.
+- **Por qué importa:** cerrar un periodo no se puede deshacer (F-01); con el mismo estilo que un botón inofensivo, se puede pulsar por error.
+- **Solución:** la regla de T-14: variante de peligro, en un menú «⋯» del periodo, con un diálogo que lista los efectos y pide escribir el código del periodo para confirmar.
+- **Listo cuando:** cerrar un periodo exige escribir su código.
+- **Relacionado:** T-14, F-01.
+
+### A-07 · Periodos pone el alta arriba, aunque se usa dos veces al año ⚪
+
+- **Dónde:** `PeriodosAdmin.tsx`.
+- **Qué pasa:** el formulario «Registrar periodo» ocupa la parte de arriba y la lista de periodos, que es lo que se consulta, queda debajo.
+- **Por qué importa:** cada visita a Periodos empieza por un formulario que se usa dos veces al año, y el periodo vigente no se ve de un vistazo.
+- **Solución:** lista primero (el periodo vigente destacado, los siguientes y los cerrados) y un botón «Registrar periodo» que abre un panel.
+- **Listo cuando:** la lista de periodos es lo primero que se ve.
+
+### A-08 · El Informe muestra los días en mayúsculas y sin tilde 🟠
+
+- **Dónde:** Informe de salones (`pages/admin/ReporteSalones.tsx`).
+- **Qué pasa:** «SABADO 10:00-12:00», «MIERCOLES»: el enum del backend sin formatear.
+- **Por qué importa:** el Informe es el documento que se presenta a la Escuela.
+- **Solución:** el formateador único de T-02: «Sábado 10:00–12:00».
+- **Listo cuando:** el Informe y su PDF no muestran ningún día en mayúsculas.
+- **Relacionado:** T-02.
+
+### A-09 · El Informe no se puede buscar ni filtrar 🟡
+
+- **Dónde:** `ReporteSalones.tsx`.
+- **Qué pasa:** 228 filas sin búsqueda, filtro ni agrupación, y la fila «Sin aula» no enlaza a resolverla.
+- **Por qué importa:** para encontrar una sección o un aula en el Informe hay que usar la búsqueda del navegador, y la única fila que pide acción (sin aula) no lleva a resolverla.
+- **Solución:**
+  - Filtros por ciclo, tipo, día y estado, y búsqueda por curso o docente.
+  - Vista agrupada por ciclo (como el SUM) o por aula.
+  - La fila sin aula enlaza a la sección.
+- **Listo cuando:** se puede encontrar una sección del Informe sin desplazarse por las 228 filas.
+
+### A-10 · La columna Software del Informe está vacía en la mitad de las filas ⚪
+
+- **Dónde:** `ReporteSalones.tsx`.
+- **Qué pasa:** dice «—» en 121 de 228 filas (las de aulas teóricas).
+- **Por qué importa:** una columna casi vacía ocupa ancho en una tabla ya larga, y en el PDF deja la mitad de las celdas con una raya.
+- **Solución:** mostrarla solo para laboratorios; en pantalla, como ícono con un tooltip con los programas.
+- **Listo cuando:** la columna no ocupa espacio en las filas que no la usan.
 
 ---
 
 ## 3. Flujo B · Resolver una sección en revisión
 
-Caso real: **202SW0707 · 2-LAB, Redes y Transmisión de Datos**, sábado 10:00–12:00, 6 alumnos, requiere Cisco Packet Tracer, GNS3 y Wireshark.
+Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW0707`), sábado 10:00–12:00, 6 alumnos, requiere Cisco Packet Tracer, GNS3 y Wireshark.
 
 ### 3.1 La tarjeta del Inicio hoy
 
@@ -67,17 +148,17 @@ Caso real: **202SW0707 · 2-LAB, Redes y Transmisión de Datos**, sábado 10:00�
 | 3 | Badge «Software faltante» + «Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [Cisco Packet Tracer, GNS3, Wireshark].» | Mensaje crudo del motor, con corchetes y «stack». Segunda vez que se dice la causa |
 | 4 | «Falta Cisco Packet Tracer, GNS3 y Wireshark. Pide a Jefatura que los instale… el sábado 10:00–12:00 (6 alumnos) y luego pulsa Reintentar.» | **Tercera vez** que se dice qué falta. El horario va escondido al final del párrafo |
 | 5 | «▸ Código de soporte» → `SOFTWARE_FALTANTE` | Código interno sin utilidad para Coordinación |
-| Botones | «Revisar laboratorios» (278 × 44, enlace) y «Reintentar» (103 × 44, botón) | **Tamaños distintos:** los dos piden ancho completo, pero su contenedor (`FilaEscalada`) pasa de `grid` a `sm:flex` desde 640 px y en `flex` cada botón mide su texto. «Revisar laboratorios» abre **Espacios**, sin filtro |
+| Botones | «Revisar laboratorios» (278 × 44, enlace) y «Reintentar» (103 × 44, botón) | Tamaños distintos. «Revisar laboratorios» abre **Espacios**, sin filtro |
 
 **Lo que falta para decidir:** qué laboratorios tienen el software (Software solo dice «3 laboratorios»); por qué esos no sirven (¿ocupados a esa hora? ¿por qué sección?); que la sección **ya estuvo en «Aula 306 - Laboratorio 07»** y lo perdió el 25 nov. (solo se ve en el Historial); el docente; y qué laboratorios están libres a esa hora.
 
-### 3.2 Solución: tarjeta de decisión
+### 3.2 Solución conjunta: tarjeta de decisión
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ Redes y Transmisión de Datos · 202SW0707 · 2-LAB           [⚠ Falta software] │
-│ Sábado 10:00–12:00 · 6 alumnos · Ugaz Cachay, Winston                        │
-│ Antes estaba en Aula 306 - Lab 07 (Nuevo Pab.) · lo perdió el 25 nov.        │
+│ Redes y Transmisión de Datos · Grupo 2 · Laboratorio       [⚠ Falta software] │
+│ Sábado 10:00–12:00 · 6 alumnos · Docente F                                    │
+│ Antes estaba en Lab 07 · Nuevo (Aula 306) · lo perdió el 25 nov.  [Historial] │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ Necesita     Cisco Packet Tracer · GNS3 · Wireshark                          │
 │ Lo tienen    Lab A · Lab B · Lab C   → ocupados a esa hora (ver quién)       │
@@ -87,36 +168,222 @@ Caso real: **202SW0707 · 2-LAB, Redes y Transmisión de Datos**, sábado 10:00�
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| ID | Problema | Solución | Gravedad |
-|---|---|---|---|
-| B-01 | El texto pide hablar con Jefatura, pero el sistema no tiene cómo. | **«Pedir instalación»** crea una solicitud para Jefatura (laboratorio elegido, programas y fecha límite) que aparece en su Inicio y en sus alertas. La tarjeta muestra después «Pedido a Jefatura el 27 nov. · pendiente». | 🟠 |
-| B-02 | Si Jefatura no puede instalar, Coordinación no puede asignar un aula a mano. | **«Asignar a mano»** abre un selector con los laboratorios libres a esa hora (capacidad, software que tienen y que les falta) y permite fijar uno con un motivo. La asignación queda marcada «manual» en el Historial y el motor la respeta. *(Decisión de producto: confirmar con el equipo).* | 🟠 |
-| B-03 | «Reintentar» no dice si algo cambió desde el último intento. | Mostrar «Sin cambios desde el último intento» si no cambió el software de ningún laboratorio. Cuando Jefatura registre la instalación, avisar «Ya hay un laboratorio con el software: reintenta». | 🟡 |
-| B-04 | Secciones no se puede filtrar por estado. | Filtro **Estado** (Con aula, En revisión, Sin horario, Inactiva) y cifras por estado en el encabezado de la lista. | 🟠 |
-| B-05 | El detalle de la sección dice «Sin aula» y «Asignada el 25 nov.»; no muestra el motivo ni «Reintentar». | El detalle de sección (§8.4) incluye el bloque **Aula** con el estado, el motivo legible, la línea de tiempo resumida y las mismas tres acciones de la tarjeta. | 🟠 |
-| B-06 | «Ver secciones en revisión →» lleva a la lista que está justo debajo. | La métrica lleva a Secciones filtrada por «En revisión». | 🟡 |
-| B-07 | Botones de distinto tamaño y tipo. | Grupo de acciones con un solo componente (`GrupoAcciones`): todos los botones a la misma altura, alineados a la derecha, la principal en variante primaria y el ancho por contenido también en móvil. | 🟡 |
-| B-08 | Texto crudo del motor y código interno a la vista. | El backend devuelve un motivo estructurado (`{ tipo, programas[], franja }`) y el frontend lo redacta una sola vez. El código pasa al «Detalle técnico» del Historial. | 🟡 |
+**Backend:** el mismo `GET /admin/secciones-escaladas/:id/candidatos` de Jefatura (J-01), con los laboratorios que tienen el software y quién los ocupa, y los libres con lo que les falta.
+
+### B-01 · La tarjeta pide hablar con Jefatura, pero el sistema no tiene cómo 🟠
+
+- **Dónde:** tarjeta de la sección en revisión (`FilaEscalada` en `InicioAdmin.tsx`).
+- **Qué pasa:** el texto dice «Pide a Jefatura que los instale», pero no hay ninguna acción para pedírselo; se hace por fuera del sistema.
+- **Por qué importa:** el pedido no queda registrado, nadie sabe si Jefatura lo recibió, y la sección puede quedar semanas en revisión.
+- **Solución:**
+  - **«Pedir instalación»** crea una solicitud para Jefatura con el laboratorio elegido, los programas y una fecha límite. Aparece en los Pendientes de Jefatura (J-06) y en su Inicio.
+  - La tarjeta muestra después «Pedido a Jefatura el 27 nov. · pendiente».
+  - Cuando Jefatura instala, la sección se reasigna sola (J-03).
+- **Listo cuando:** Coordinación pide la instalación desde la tarjeta, y Jefatura la ve en su bandeja.
+- **Relacionado:** J-01, J-03, J-19.
+
+### B-02 · Coordinación no puede asignar un aula a mano 🟠
+
+- **Dónde:** la misma tarjeta y el detalle de la sección.
+- **Qué pasa:** si Jefatura no puede instalar, la sección queda sin aula, aunque Coordinación sepa de un laboratorio que serviría.
+- **Por qué importa:** Coordinación tiene la autoridad para decidir un aula, pero el sistema no le deja ejercerla; la sección queda sin aula aunque haya una solución conocida.
+- **Decisión de producto (27 nov.):** **se permite**, con un motivo.
+- **Solución:**
+  - **«Asignar a mano»** abre un selector con los espacios libres en todas las franjas de la sección, con capacidad, software que tienen y que les falta.
+  - Se fija uno con un motivo obligatorio. Si le falta software o capacidad, se avisa y se pide confirmar.
+  - La asignación queda marcada «manual» en el Historial. El motor la respeta: no la mueve al volver a asignar, salvo que el espacio se deshabilite.
+  - Backend: `POST /asignaciones/seccion/:id/manual` con `{ espacioIds, motivo }`, y un campo `origen: 'MANUAL'` en la asignación.
+- **Listo cuando:** una sección asignada a mano sigue en su espacio después de una corrida completa, y el Historial muestra el motivo.
+
+### B-03 · «Reintentar» no dice si algo cambió 🟡
+
+- **Dónde:** botón «Reintentar» de la tarjeta.
+- **Qué pasa:** se puede pulsar una y otra vez sin saber si cambió algo desde el último intento.
+- **Por qué importa:** Coordinación reintenta a ciegas, y cuando el reintento falla igual no sabe si debe esperar o hacer otra cosa.
+- **Solución:**
+  - Si no cambió el software de ningún laboratorio ni la ocupación, mostrar «Sin cambios desde el último intento (hace 2 h)».
+  - Cuando Jefatura registre la instalación, avisar en la tarjeta: «Ya hay un laboratorio con el software: reintenta». Con J-03 el reintento es automático.
+- **Listo cuando:** la tarjeta dice si vale la pena reintentar.
+
+### B-04 · Secciones no se puede filtrar por estado 🟠
+
+- **Dónde:** Secciones (`pages/admin/SeccionesAdmin.tsx`; hoy filtra por búsqueda y tipo).
+- **Qué pasa:** para encontrar las secciones en revisión hay que recorrer la lista.
+- **Por qué importa:** el pendiente más importante de Coordinación (las secciones sin aula) no se puede listar; con 228 secciones, recorrerlas a mano es inviable.
+- **Solución:** filtro **Estado** (Con aula, En revisión, Sin horario, Inactiva) y cifras por estado en el encabezado de la lista. El filtro va en la URL, para que otras pantallas enlacen a él.
+- **Listo cuando:** `?estado=EN_REVISION` muestra solo esas secciones, con su cifra.
+- **Relacionado:** B-06, M-01.
+
+### B-05 · El detalle de la sección no muestra el motivo ni las acciones 🟠
+
+- **Dónde:** el cajón de detalle de Secciones (`SeccionesAdmin.tsx:749`).
+- **Qué pasa:** dice «Sin aula» y «Asignada el 25 nov.»; no muestra el motivo ni «Reintentar».
+- **Por qué importa:** quien abre una sección para entender por qué no tiene aula no encuentra la causa ni una forma de actuar, y tiene que volver al Inicio.
+- **Solución:** el detalle de sección (§8.4) incluye el bloque **Aula** con el estado, el motivo legible, la línea de tiempo resumida (C-14) y las mismas tres acciones de la tarjeta.
+- **Listo cuando:** desde el detalle de una sección en revisión se ve por qué y se puede actuar.
+- **Relacionado:** C-14, §8.4.
+
+### B-06 · «Ver secciones en revisión →» lleva a la lista de abajo 🟡
+
+- **Dónde:** Inicio de Coordinación.
+- **Qué pasa:** el enlace de la métrica baja a la lista que está justo debajo en la misma pantalla.
+- **Por qué importa:** el enlace promete llevar a algo nuevo y solo desplaza la pantalla; enseña que los enlaces del Inicio no son confiables.
+- **Solución:** la métrica lleva a Secciones filtrada por «En revisión» (B-04).
+- **Listo cuando:** la métrica abre Secciones con el filtro aplicado.
+
+### B-07 · Los botones de la tarjeta tienen tamaños distintos 🟡
+
+- **Dónde:** `FilaEscalada` en `InicioAdmin.tsx`.
+- **Qué pasa:** los dos botones piden ancho completo, pero su contenedor pasa de `grid` a `sm:flex` desde 640 px y en `flex` cada botón mide su texto: 278 y 103 px. Uno es enlace y el otro, botón.
+- **Por qué importa:** dos botones de tamaños y estilos distintos en la misma fila parecen de importancia distinta, y la acción principal no se distingue.
+- **Solución:** `GrupoAcciones` (T-09): misma altura, alineados a la derecha, la principal en variante primaria y el ancho por contenido también en móvil.
+- **Listo cuando:** los botones de la tarjeta tienen la misma altura y estilo coherente.
+- **Relacionado:** T-09.
+
+### B-08 · El texto crudo del motor y su código interno están a la vista 🟡
+
+- **Dónde:** la tarjeta; el texto sale de `backend/src/rules/escalamiento.ts:103`.
+- **Qué pasa:** «Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [Cisco Packet Tracer, GNS3, Wireshark]» y el código `SOFTWARE_FALTANTE`.
+- **Por qué importa:** es texto para desarrolladores; con corchetes y «stack» no se lee como una explicación.
+- **Solución:**
+  - El backend devuelve un motivo estructurado: `{ tipo, programas[], franja, espacios[] }`.
+  - El frontend lo redacta una sola vez: «Falta Cisco Packet Tracer, GNS3 y Wireshark en los laboratorios libres el sábado 10:00–12:00».
+  - El código interno pasa al «Detalle técnico» del Historial.
+- **Listo cuando:** ninguna pantalla muestra el texto del motor ni un código en mayúsculas.
+- **Relacionado:** F-15.
 
 ---
 
 ## 4. Flujo C · Espacios, laboratorios y software
 
-| ID | Problema | Solución | Gravedad |
-|---|---|---|---|
-| C-01 | **Lista cortada en 50 espacios.** El backend pagina con `limite ?? 50` (`espacioAdmin.service.ts:260`) y `obtenerEspacios()` no pide más ni lee el total. Espacios dice «50 de 50» y Laboratorios «14 de 14»; faltan Aula 304 - Lab 05, 305 - Lab 06, 306 - Lab 07 y 307 - Lab 08 del Nuevo Pabellón. Afecta a Espacios, Laboratorios, Historial y la comprobación. | **Arreglo inmediato:** `obtenerEspacios()` recorre las páginas o pide `limite=500`, y la UI muestra el `total` del backend. **Definitivo:** paginación en servidor con `Paginador`, como Secciones. Agregar una prueba que falle si una lista muestra menos elementos que el total. | 🔴 |
-| C-02 | Software dice «En uso: 18 laboratorios» y Laboratorios muestra 14. | Se corrige con C-01. Agregar una prueba de consistencia entre las dos cifras. | 🔴 |
-| C-03 | «En uso» no se puede abrir: no se sabe qué laboratorios tienen cada programa. | «En uso» se vuelve enlace y abre un panel con los laboratorios que lo tienen y las secciones que lo exigen, con un filtro «Le falta a…». | 🟠 |
-| C-04 | La categoría «Otro» agrupa 17 de 47 programas. | Nuevas categorías: «Diseño y modelado» (Figma, StarUML, Bizagi, draw.io, Blender), «Datos y analítica» (Power BI, KNIME, Weka), «Herramientas de desarrollo» (Git, Docker, Postman, JMeter, Selenium), «Virtualización» (VirtualBox), «Navegador», «Gestión de proyectos» (GanttProject) y «Automatización» (UiPath). | 🟡 |
-| C-05 | Nombres duplicados sin pabellón: dos «Laboratorio 01» (y 02, 03, 04, 08), dos Aulas 101…205 y 301. Secciones e Inicio dicen «Aula 203» sin pabellón; el Mapa usa «NUE-206». | Formateador único de espacio ([Transversal §1.1](transversal.md)): «Aula 203 · Antiguo» en espacios reducidos y «Aula 203 · Antiguo Pabellón, piso 2» en detalles. Nunca solo el número. | 🟠 |
-| C-06 | Tres vocabularios para el estado del espacio: «En servicio / Fuera de servicio», «Disponible / No asignable», «se ven sin datos». | Dos dimensiones separadas: **operativo** («En servicio» o «Fuera de servicio») y **ocupación ahora** («Libre» u «Ocupado hasta 12:00»). Las mismas palabras en todas las pantallas. | 🟡 |
-| C-07 | «Aula 206 - Data center» figura como laboratorio con aforo 0 y 34 programas. | Nuevo tipo de espacio «No académico» (o el campo `asignable: false`), excluido del motor, de Laboratorios y de las métricas de Jefatura. | 🟡 |
-| C-08 | La barra verde llena en todas las tarjetas de Laboratorios no aporta. | Mostrar la barra solo cuando el aforo real sea menor que el nominal, en ámbar. | ⚪ |
-| C-09 | En Espacios, «PCs malogradas: No aplica» en 36 de 50 filas y «Ver detalle» repetido 50 veces. | Fila clicable con chevron; la columna PCs muestra «—» o se oculta al filtrar por aulas teóricas. | 🟡 |
-| C-10 | El subtítulo dice «…del pabellón», en singular. | «Aulas teóricas y laboratorios de los dos pabellones.» | ⚪ |
-| C-11 | Cambio de laboratorio ordena por pabellón; Espacios, por nombre. | Un mismo orden en todo el sistema: pabellón, piso, número. | ⚪ |
-| C-12 | «Cambio de laboratorio» y «Dictar en laboratorio» se confunden. | Renombrar «Cambio de laboratorio» a **«Equipos y software del laboratorio»** y dejarlo como acción dentro del detalle de cada laboratorio. | 🟡 |
-| C-13 | El mapa queda en ~530 px y sus etiquetas («LAB», «Adm.») no identifican el espacio. | Mapa a todo el ancho con panel de detalle de ~360 px; etiqueta «Lab 05» o el número de aula en cada recinto. | 🟡 |
+### C-01 · El panel muestra solo 50 espacios 🔴
+
+- **Dónde:** Espacios, Laboratorios, Historial y la comprobación; `backend/src/services/espacioAdmin.service.ts:260` y `frontend/src/services/admin.ts:207`.
+- **Qué pasa:** Espacios dice «50 de 50» y Laboratorios «14 de 14». Faltan Aula 304 - Lab 05, 305 - Lab 06, 306 - Lab 07 y 307 - Lab 08 del Nuevo Pabellón.
+- **Por qué importa:** 4 laboratorios no se pueden ver ni editar desde el panel; Jefatura no puede actualizar su software y Coordinación no los ve al decidir.
+- **Causa:** el backend pagina con `limite ?? 50`, y `obtenerEspacios()` hace una sola petición sin `limite` ni lectura del total.
+- **Solución:**
+  - **Inmediato:** `obtenerEspacios()` recorre las páginas (o pide `limite=500`), y la UI muestra el `total` del backend.
+  - **Definitivo:** paginación en servidor con `Paginador`, como Secciones.
+- **Listo cuando:** Espacios muestra todos los espacios del deploy, y QA tiene una prueba que falla si una lista muestra menos elementos que el total.
+- **Relacionado:** C-02.
+
+### C-02 · Software y Laboratorios no coinciden en el número de laboratorios 🔴
+
+- **Dónde:** Software («En uso: 18 laboratorios») y Laboratorios (14).
+- **Qué pasa:** Software dice «En uso: 18 laboratorios» y Laboratorios muestra 14.
+- **Por qué importa:** cuando dos pantallas no cuadran, el usuario deja de confiar en las dos; y aquí la cifra correcta es la que no se ve en la lista.
+- **Causa:** la de C-01.
+- **Solución:** se corrige con C-01. Agregar una prueba de consistencia entre las dos cifras.
+- **Listo cuando:** las dos pantallas muestran el mismo número de laboratorios.
+- **Relacionado:** C-01.
+
+### C-03 · «En uso» no dice qué laboratorios tienen cada programa 🟠
+
+- **Dónde:** Software (`pages/admin/SoftwareAdminPage.tsx`).
+- **Qué pasa:** la columna dice «3 laboratorios» pero no cuáles.
+- **Por qué importa:** para resolver una sección en revisión, Coordinación necesita saber dónde está el programa.
+- **Solución:** «En uso» se vuelve un enlace que abre un panel con los laboratorios que lo tienen y las secciones que lo exigen, con un filtro «Le falta a…».
+- **Listo cuando:** desde el catálogo se ve en qué laboratorios está cada programa.
+- **Relacionado:** J-26.
+
+### C-04 · La categoría «Otro» agrupa 17 de 47 programas 🟡
+
+- **Dónde:** catálogo de software; enum `CategoriaSoftware` en `schema.prisma:117` (SISTEMA_OPERATIVO, IDE, LENGUAJE, BASE_DATOS, REDES, SIMULACION, OFIMATICA, OTRO).
+- **Qué pasa:** la categoría «Otro» agrupa 17 de los 47 programas del catálogo.
+- **Por qué importa:** filtrar por categoría no sirve si un tercio está en «Otro»; con J-16, la lista de casillas se agrupa por categoría.
+- **Solución:** agregar al enum: DISENO_MODELADO (Figma, StarUML, Bizagi, draw.io, Blender), DATOS_ANALITICA (Power BI, KNIME, Weka), HERRAMIENTAS_DESARROLLO (Git, Docker, Postman, JMeter, Selenium), VIRTUALIZACION (VirtualBox), NAVEGADOR, GESTION_PROYECTOS (GanttProject) y AUTOMATIZACION (UiPath). Una migración reclasifica los 17 programas.
+- **Listo cuando:** «Otro» tiene menos de 5 programas.
+
+### C-05 · Espacios con el mismo nombre en los dos pabellones 🟠
+
+- **Dónde:** Secciones, Inicio y Mapa.
+- **Qué pasa:** hay dos «Laboratorio 01» (y 02, 03, 04, 08), y dos Aulas 101 a 205 y 301. Secciones e Inicio dicen «Aula 203» sin pabellón; el Mapa usa «NUE-206».
+- **Por qué importa:** Coordinación puede asignar, editar o avisar sobre el espacio equivocado.
+- **Solución:** el formateador único de T-03: «Aula 203 · Antiguo» en espacios reducidos y «Aula 203 · Antiguo Pabellón, piso 2» en detalles.
+- **Listo cuando:** ninguna pantalla del panel muestra un espacio sin pabellón.
+- **Relacionado:** T-03, ES-01.
+
+### C-06 · Tres vocabularios para el estado de un espacio 🟡
+
+- **Dónde:** Espacios, Laboratorios y Mapa.
+- **Qué pasa:** «En servicio / Fuera de servicio», «Disponible / No asignable» y «se ven sin datos».
+- **Por qué importa:** «No asignable» y «Fuera de servicio» parecen lo mismo, y no se sabe si un espacio está roto, ocupado o excluido del motor.
+- **Solución:** dos dimensiones separadas: **operativo** («En servicio» o «Fuera de servicio») y **ocupación ahora** («Libre» u «Ocupado hasta 12:00»). Las mismas palabras en todas las pantallas, definidas en `diccionarios.ts`.
+- **Listo cuando:** el estado de un espacio se dice igual en las tres pantallas.
+
+### C-07 · El Data center figura como laboratorio 🟡
+
+- **Dónde:** Espacios, Laboratorios, métricas de Jefatura.
+- **Qué pasa:** «Aula 206 - Data center» es un laboratorio con aforo 0 y 34 programas.
+- **Por qué importa:** cuenta como laboratorio inactivo (J-22) y aparece en las listas donde se elige un laboratorio.
+- **Solución:** un campo `asignable: false` en `Espacio` (o un tipo «No académico»), excluido del motor, de Laboratorios y de las métricas.
+- **Listo cuando:** el Data center no aparece entre los laboratorios ni en las métricas.
+- **Relacionado:** J-13, J-22.
+
+### C-08 · La barra verde llena en todas las tarjetas de Laboratorios no aporta ⚪
+
+- **Dónde:** tarjetas de Laboratorios (`pages/admin/LaboratoriosAdminPage.tsx`).
+- **Qué pasa:** la barra de aforo está llena y verde en todas las tarjetas, porque ningún laboratorio tiene PCs fuera de servicio.
+- **Por qué importa:** un elemento que se ve igual en todas las tarjetas no informa nada y ocupa espacio.
+- **Solución:** mostrar la barra solo cuando el aforo real es menor que el nominal, en ámbar. Es el mismo cambio que J-13.
+- **Listo cuando:** la barra solo aparece en los laboratorios con aforo reducido.
+- **Relacionado:** J-13.
+
+### C-09 · Espacios repite «No aplica» y «Ver detalle» en cada fila 🟡
+
+- **Dónde:** `pages/admin/EspaciosAdmin.tsx`.
+- **Qué pasa:** «PCs malogradas: No aplica» en 36 de 50 filas y «Ver detalle» repetido 50 veces.
+- **Por qué importa:** en una tabla de 50 filas, el texto repetido hace que cueste encontrar el dato que distingue a cada espacio.
+- **Solución:** fila clicable con chevron (T-08); la columna PCs muestra «—» o se oculta al filtrar por aulas teóricas.
+- **Listo cuando:** la tabla no repite texto que no aporta.
+- **Relacionado:** T-08.
+
+### C-10 · El subtítulo de Espacios habla de un solo pabellón ⚪
+
+- **Dónde:** `EspaciosAdmin.tsx`.
+- **Qué pasa:** el subtítulo de Espacios dice «…del pabellón», en singular, aunque la lista incluye los dos pabellones.
+- **Por qué importa:** sugiere que faltan los espacios de un pabellón, justo en la pantalla donde ya faltan espacios por C-01.
+- **Solución:** «Aulas teóricas y laboratorios de los dos pabellones».
+- **Listo cuando:** el subtítulo nombra los dos pabellones.
+
+### C-11 · Cada pantalla ordena los espacios distinto ⚪
+
+- **Dónde:** «Cambio de laboratorio» (`CambioLaboratorio.tsx`), Espacios (`EspaciosAdmin.tsx`) y Laboratorios.
+- **Qué pasa:** Cambio de laboratorio ordena por pabellón; Espacios, por nombre.
+- **Por qué importa:** quien busca el mismo espacio en dos pantallas lo encuentra en lugares distintos, y con nombres repetidos entre pabellones (C-05) es fácil elegir el equivocado.
+- **Solución:** un mismo orden en todo el sistema: pabellón, piso y número, en una función `compararEspacios` de `utils/etiquetas.ts`.
+- **Listo cuando:** todas las listas de espacios usan `compararEspacios`.
+- **Relacionado:** J-12.
+
+### C-12 · «Cambio de laboratorio» y «Dictar en laboratorio» se confunden 🟡
+
+- **Dónde:** menús de Coordinación y de Jefatura.
+- **Qué pasa:** las dos entradas del menú empiezan con «laboratorio» y ninguna dice qué hace: una edita el software y las PCs; la otra pide dictar la teoría en el laboratorio.
+- **Por qué importa:** un usuario busca «cambiar de laboratorio a una sección» y abre cualquiera de las dos; ninguna hace eso.
+- **Solución:** «Cambio de laboratorio» desaparece como pantalla y pasa a ser la edición del detalle de cada laboratorio (J-15). «Dictar en laboratorio» pasa a «Cambios de tipo de aula» (DO-11).
+- **Listo cuando:** ninguna entrada del menú se llama «Cambio de laboratorio» ni «Dictar en laboratorio».
+- **Relacionado:** J-15, DO-11.
+
+### C-13 · El mapa es pequeño y sus etiquetas no identifican el espacio 🟡
+
+- **Dónde:** Mapa (`pages/admin/MapaAdminPage.tsx`).
+- **Qué pasa:** el mapa queda en unos 530 px, y sus etiquetas («LAB», «Adm.») no dicen qué espacio es.
+- **Por qué importa:** el mapa es la forma más rápida de ver la ocupación, pero a ese tamaño y con esas etiquetas hay que pulsar cada recinto para saber qué es.
+- **Solución:** mapa a todo el ancho con un panel de detalle de unos 360 px; la etiqueta de cada recinto es «Lab 05» o el número de aula.
+- **Listo cuando:** se reconoce cada espacio del mapa sin pulsarlo.
+
+### C-14 · El detalle de la sección no enlaza a su historial 🟡
+
+- **Dónde:** el detalle de Secciones (`SeccionesAdmin.tsx:749`) y la tarjeta de la sección en revisión del Inicio.
+- **Qué pasa:** la línea de tiempo de una sección existe (`components/admin/LineaTiempoSeccion.tsx`), pero solo se abre desde el Historial, buscando la sección. El detalle de la sección solo dice «Asignada el 25 nov.».
+- **Por qué importa:** para saber por qué una sección cambió de aula o perdió su laboratorio, hay que salir del detalle, ir al Historial y buscarla de nuevo. Es el dato que falta en la tarjeta de decisión (§3.1: «lo perdió el 25 nov.»).
+- **Solución:**
+  - En el detalle de la sección, un bloque **«Historial»** con los tres últimos eventos («25 nov. · Pasó a revisión: falta software · 13 oct. · Asignada a Lab 07 · Nuevo») y «Ver todo», que abre el Historial filtrado por esa sección.
+  - En la tarjeta de decisión, «Antes estaba en Lab 07 · lo perdió el 25 nov.», con el mismo enlace.
+  - Reutilizar `LineaTiempoSeccion` y `GET /admin/asignaciones/historial?seccionId=`, que ya existen.
+- **Listo cuando:** desde el detalle de una sección se ve su historial sin buscarla en otra pantalla.
+- **Relacionado:** B-05, J-36, L-05.
 
 ---
 
@@ -130,38 +397,125 @@ Caso real: **202SW0707 · 2-LAB, Redes y Transmisión de Datos**, sábado 10:00�
 | Solicitudes de software | Pendientes · Aprobadas · Rechazadas · Todas | ✅ | ❌ |
 | Incidencias | — (Coordinación sin permiso) | — | ✅ pero lleva a acceso denegado |
 
-| ID | Problema | Solución | Gravedad |
-|---|---|---|---|
-| D-01 | «Ver incidencias →» abre «Acceso no autorizado». | **Reemplazado por F-02** ([Transversal](transversal.md)): las pruebas con datos mostraron que las incidencias de aulas teóricas no las ve nadie, así que en lugar de quitar la métrica, Coordinación pasa a atender esas incidencias y la métrica cuenta solo las suyas. | 🔴 |
-| D-02 | Cuatro esquemas de pestañas para el mismo patrón. | Plantilla única `Bandeja`: pestañas **Pendientes · Resueltas · Todas**, filtro de tipo aparte, la misma tarjeta (quién pide, qué, cuándo, motivo, resolución y quién resolvió) y las mismas acciones (Aprobar, Rechazar con motivo). | 🟡 |
-| D-03 | Alertas tiene pestaña «Accesibilidad» y existe además la pantalla Accesibilidad; el subtítulo de Alertas solo habla de software y capacidad. | Alertas = problemas que detecta el **sistema**; las solicitudes que hacen **personas** (accesibilidad, dictar en laboratorio, software) van a una **bandeja «Solicitudes»** con filtro por tipo. Se quita la pestaña duplicada. | 🟡 |
-| D-04 | «0 pendientes» repite «Todas (0)». | Quitar el contador suelto. | ⚪ |
-| D-05 | El motivo del docente va sin etiqueta y no dice quién resolvió. | Etiquetas «Motivo del docente» y «Resuelta por Coordinación · 25 nov.». | ⚪ |
-| D-06 | Las solicitudes que solo resuelve Coordinación no tienen contador. | Contador en la barra lateral y KPI «Solicitudes por atender» en el Inicio (§7). | 🟠 |
+### D-01 · «Ver incidencias →» abre «Acceso no autorizado» 🔴
+
+- **Dónde:** Inicio de Coordinación (`InicioAdmin.tsx`).
+- **Qué pasa:** la métrica «Incidencias pendientes» enlaza a una página que Coordinación no puede abrir.
+- **Por qué importa:** la métrica cuenta algo que Coordinación no puede atender, y su enlace termina en un error.
+- **Decisión de producto (27 nov.):** Jefatura atiende todas las incidencias (F-02).
+- **Solución:** la métrica y el enlace salen del Inicio de Coordinación.
+- **Listo cuando:** el Inicio de Coordinación no muestra incidencias.
+- **Relacionado:** F-02, F-18.
+
+### D-02 · Cuatro esquemas de pestañas para el mismo patrón 🟡
+
+- **Dónde:** Alertas, Accesibilidad, Dictar en laboratorio y Solicitudes de software.
+- **Qué pasa:** cada bandeja divide los pedidos de otra forma (tabla de arriba).
+- **Por qué importa:** cada bandeja se aprende de nuevo, y es fácil no ver una solicitud porque está en una pestaña que en otra bandeja se llama distinto.
+- **Solución:** un componente `Bandeja` común: pestañas **Pendientes · Resueltas · Todas**, filtro de tipo aparte, la misma tarjeta (quién pide, qué, cuándo, motivo, resolución y quién resolvió) y las mismas acciones (Aprobar, Rechazar con motivo).
+- **Listo cuando:** las bandejas de Coordinación y de Jefatura usan el mismo componente.
+- **Relacionado:** J-09, J-32, DO-06.
+
+### D-03 · Accesibilidad aparece en dos lugares 🟡
+
+- **Dónde:** pestaña «Accesibilidad» de Alertas y la pantalla Accesibilidad.
+- **Qué pasa:** el subtítulo de Alertas solo habla de software y capacidad, pero tiene una pestaña de Accesibilidad, y además existe la pantalla propia.
+- **Por qué importa:** un pedido de accesibilidad puede atenderse desde una pantalla y seguir pendiente en la otra, y no queda claro cuál es la oficial.
+- **Solución:** **Alertas** son los problemas que detecta el sistema; las solicitudes que hacen personas (accesibilidad, cambios de tipo de aula, software y clases de un solo día) van a una bandeja **«Solicitudes»** con filtro por tipo. Se quita la pestaña duplicada.
+- **Listo cuando:** cada pedido de una persona está en Solicitudes y no en Alertas.
+- **Relacionado:** D-02, D-06.
+
+### D-04 · «0 pendientes» repite «Todas (0)» ⚪
+
+- **Dónde:** bandejas de solicitudes de Coordinación.
+- **Qué pasa:** junto a las pestañas aparece «0 pendientes», que repite la cifra de la pestaña «Todas (0)».
+- **Por qué importa:** una cifra repetida suma ruido y obliga a comprobar si las dos dicen lo mismo.
+- **Solución:** quitar el contador suelto; la cifra ya está en la pestaña.
+- **Listo cuando:** cada cifra aparece una sola vez.
+
+### D-05 · El motivo del docente no tiene etiqueta y no dice quién resolvió ⚪
+
+- **Dónde:** tarjetas de las bandejas de solicitudes.
+- **Qué pasa:** el texto del docente aparece sin etiqueta, mezclado con el resto de la tarjeta, y una solicitud resuelta no dice quién la resolvió ni cuándo.
+- **Por qué importa:** no se distingue lo que escribió el docente de lo que dice el sistema, y no queda constancia de quién tomó la decisión.
+- **Solución:** etiquetas «Motivo del docente» y «Resuelta por Coordinación · 25 nov.».
+- **Listo cuando:** cada tarjeta etiqueta el motivo del docente y, si está resuelta, quién y cuándo.
+
+### D-06 · Las solicitudes que solo resuelve Coordinación no tienen contador 🟠
+
+- **Dónde:** Inicio y menú de Coordinación.
+- **Qué pasa:** accesibilidad, cambios de tipo de aula y software no tienen contador en ninguna parte.
+- **Por qué importa:** un docente o alumno puede esperar días sin que Coordinación sepa que tiene pedidos.
+- **Solución:** contador en la barra lateral y KPI «Solicitudes por atender» en el Inicio (M-01).
+- **Listo cuando:** toda solicitud pendiente se cuenta en el Inicio.
+- **Relacionado:** M-01, D-03.
 
 ---
 
 ## 6. Flujo E · Cuentas de usuario
 
-| ID | Problema | Solución | Gravedad |
-|---|---|---|---|
-| E-01 | No hay directorio de usuarios: se restablece una clave escribiendo un código a ciegas. | Listas de Docentes y Alumnos dentro de «Datos académicos» (§8), con el estado de la cuenta en cada fila: «Activa», «Debe cambiar la clave inicial», «Sin cuenta». | 🟠 |
-| E-02 | «Claves y contraseñas» mezcla mi cuenta con administrar otros. | «Cambiar mi clave» se mueve al menú de usuario de la barra lateral. «Restablecer clave» pasa a ser una acción en el detalle de cada docente o alumno. | 🟡 |
-| E-03 | Alta de alumnos y Alta de docentes son pantallas sueltas. | Se reemplazan por el botón «Nuevo» de cada lista en «Datos académicos». | 🟡 |
-| E-04 | No se puede desactivar una cuenta: `Cuenta` no tiene estado. | Agregar `Cuenta.activa` (y fecha de baja). En el detalle: «Desactivar acceso», con motivo. | 🟡 |
-| E-05 | Asteriscos de obligatorio inconsistentes; subtítulos que repiten el rol. | Regla única: se marcan los opcionales («opcional») y no los obligatorios; subtítulo siempre descriptivo. | ⚪ |
+### E-01 · No hay directorio de usuarios 🟠
+
+- **Dónde:** Claves (`pages/admin/ClavesAdminPage.tsx`).
+- **Qué pasa:** para restablecer una clave hay que escribir un código a ciegas; no hay listas de docentes ni de alumnos.
+- **Por qué importa:** un error de un dígito restablece la clave de otra persona.
+- **Solución:** listas de Docentes y Alumnos en «Datos académicos» (§8), con el estado de la cuenta en cada fila: «Activa», «Debe cambiar la clave inicial», «Sin cuenta». «Restablecer clave» se hace desde la fila o el detalle.
+- **Listo cuando:** se busca a una persona por nombre o código antes de restablecer su clave.
+
+### E-02 · «Claves y contraseñas» mezcla mi cuenta con la de otros 🟡
+
+- **Dónde:** `ClavesAdminPage.tsx`.
+- **Qué pasa:** la misma pantalla tiene «Cambiar mi clave» y «Restablecer la clave de un docente o alumno».
+- **Por qué importa:** son dos tareas distintas, con riesgos distintos; juntas, es fácil cambiar la propia clave creyendo restablecer la de otro, o al revés.
+- **Solución:** «Cambiar mi clave» se mueve al menú de la cuenta (L-01); «Restablecer clave» pasa a ser una acción en el detalle de cada docente o alumno.
+- **Listo cuando:** cambiar la propia clave está en el menú de la cuenta y restablecer la de otro, en el detalle de esa persona.
+- **Relacionado:** E-01, F-19.
+
+### E-03 · Alta de alumnos y Alta de docentes son pantallas sueltas 🟡
+
+- **Dónde:** `AltaAlumnoPage.tsx` y `AltaDocentePage.tsx`.
+- **Qué pasa:** cada alta es una pantalla propia, a la que se llega desde la tarjeta «Accesos» del Inicio; después de crear a la persona no hay una lista donde verla.
+- **Por qué importa:** crear, ver y editar a una persona están en lugares distintos, y algunos (ver, editar) no existen.
+- **Solución:** se reemplazan por el botón «Nuevo» de cada lista en «Datos académicos».
+- **Listo cuando:** se crea un docente o un alumno desde su lista, y aparece en ella.
+- **Relacionado:** §8.
+
+### E-04 · No se puede desactivar una cuenta 🟡
+
+- **Dónde:** modelo `Cuenta` (`schema.prisma:333`), que no tiene estado.
+- **Qué pasa:** no hay forma de quitarle el acceso a una persona sin borrar sus datos; el modelo `Cuenta` no tiene un estado activo o inactivo.
+- **Por qué importa:** un docente que deja la Facultad conserva el acceso; la única salida es borrar datos.
+- **Solución:** `Cuenta.activa` y `Cuenta.fechaBaja`; el login rechaza las cuentas inactivas. En el detalle: «Desactivar acceso», con motivo, y «Reactivar».
+- **Listo cuando:** una cuenta desactivada no puede iniciar sesión y conserva sus datos.
+
+### E-05 · Asteriscos de obligatorio inconsistentes ⚪
+
+- **Dónde:** formularios de alta y de edición del panel.
+- **Qué pasa:** unos formularios marcan los campos obligatorios con asterisco y otros no; algunos subtítulos repiten el rol («Coordinación Académica») en lugar de explicar la pantalla.
+- **Por qué importa:** el usuario no sabe qué campos puede dejar vacíos hasta que el formulario falla.
+- **Solución:** regla única: se marcan los opcionales («opcional») y no los obligatorios; el subtítulo de cada formulario describe la tarea, no el rol.
 
 ---
+- **Listo cuando:** todos los formularios marcan los campos opcionales y ninguno usa asteriscos.
 
 ## 7. Las métricas del Inicio
+
+### M-01 · Las métricas del Inicio no piden ninguna acción 🟠
+
+- **Dónde:** Inicio de Coordinación (`InicioAdmin.tsx`).
+- **Qué pasa:** de las cinco métricas, dos casi siempre muestran «—» y una lleva a una página que Coordinación no puede abrir (análisis abajo).
+- **Por qué importa:** el Inicio debería decir qué hay que hacer hoy, y no lo dice.
+- **Solución:** las cuatro métricas de §7.2, todas pulsables, y la tarjeta de la última asignación (A-01).
+- **Listo cuando:** cada métrica del Inicio cuenta un pendiente de Coordinación y lleva a resolverlo.
+- **Relacionado:** A-01, D-01, D-06.
 
 ### 7.1 Análisis de las cinco actuales
 
 | Métrica | Qué cuenta realmente | Veredicto |
 |---|---|---|
-| Esperan revisión | Secciones escaladas por el motor menos las que solo tienen datos incompletos | ✅ Se queda, pero renombrada: «Secciones sin aula», con el desglose «1 en revisión · 0 sin horario». Su enlace lleva a Secciones filtrada |
+| Esperan revisión | Secciones escaladas por el motor menos las que solo tienen datos incompletos | ✅ Se queda, renombrada «Secciones sin aula», con el desglose «1 en revisión · 0 sin horario». Su enlace lleva a Secciones filtrada |
 | Alertas pendientes | Alertas del sistema sobre espacios | ✅ Se queda |
-| Incidencias pendientes | Incidencias de docentes; hoy las atiende solo **Jefatura** | ✅ Se queda, pero cuenta solo las de aulas teóricas, que pasan a Coordinación (F-02) |
+| Incidencias pendientes | Incidencias de docentes; las atiende **Jefatura** | ❌ Sale: Coordinación no las atiende ni las puede abrir (F-02) |
 | Con aula nueva | `resumenCorrida.asignadas`: solo existe tras correr la asignación en esa pestaña | ❌ Casi siempre «—» |
 | Conservan la suya | `resumenCorrida.mantenidas`: igual | ❌ Misma razón. Con la anterior describe el **resultado de una corrida**, no un pendiente, y las dos llevan al mismo enlace |
 
@@ -170,13 +524,11 @@ Caso real: **202SW0707 · 2-LAB, Redes y Transmisión de Datos**, sábado 10:00�
 | KPI | Muestra | Lleva a |
 |---|---|---|
 | **Secciones sin aula** | Total, con el desglose «en revisión · sin horario» | Secciones filtradas |
-| **Solicitudes por atender** | Dictar en laboratorio + accesibilidad + software | Bandeja de solicitudes |
+| **Solicitudes por atender** | Cambios de tipo de aula + accesibilidad + software + clases de un solo día | Bandeja de solicitudes |
 | **Alertas pendientes** | Total, con tono rojo si hay de capacidad | Alertas |
 | **Datos del periodo** | «Listo para asignar» o «3 secciones sin horario» | Estado del periodo (§8.3) |
 
-Las incidencias de aulas teóricas (F-02) se suman al KPI «Solicitudes por atender» como un tipo más, para no agregar una quinta tarjeta.
-
-Debajo, una **tarjeta de la última asignación** (fecha, totales asignadas/mantenidas/escaladas y veredicto, leídos del backend), que reemplaza la tarjeta guinda y la de comprobación. A su lado, la lista de secciones sin aula con las tarjetas de decisión de §3.2. La tarjeta «Accesos» desaparece porque la barra lateral muestra todos los destinos.
+Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarjeta guinda y la de comprobación. A su lado, la lista de secciones sin aula con las tarjetas de decisión de §3.2. La tarjeta «Accesos» desaparece porque la barra lateral muestra todos los destinos.
 
 ---
 
@@ -192,12 +544,53 @@ Debajo, una **tarjeta de la última asignación** (fecha, totales asignadas/mant
 | Docentes | ✅ | ✅ pantalla aparte | ❌ | ❌ |
 | Alumnos | Solo dentro de matrículas | ✅ pantalla aparte | ❌ | ❌ |
 
-**Consecuencias:**
-- **No se puede abrir una sección nueva a mitad de la matrícula.** Hay que armar un CSV, y si el CSV trae solo esa sección, las demás del curso quedan inactivas.
-- **No se puede matricular ni retirar a un alumno.** Un CSV con un solo alumno deja a la sección con ese único alumno.
-- **No hay listas de docentes ni de alumnos:** después de importar no hay dónde ver ni corregir lo que quedó.
-- **Las cuatro tarjetas de carga pesan igual**, aunque cursos, horarios y docentes se cargan una vez por periodo y las matrículas se actualizan varias veces.
-- **La importación del reporte del SUM en PDF** está analizada (`propuesta_importacion_pdf_sum.md`, opción B) pero no tiene pantalla.
+### DA-01 · Importar un CSV parcial borra datos 🟠
+
+- **Dónde:** Carga de datos e importadores (`backend/src/importers/`, `importacion.service.ts`).
+- **Qué pasa:** dejar una sección fuera del CSV de cursos la **inactiva**, y las matrículas de cada sección incluida en el CSV **se reemplazan** por completo.
+- **Por qué importa:** un archivo con una sola sección nueva desactiva las demás del curso; un CSV con un alumno deja a la sección con ese único alumno. No hay vista previa que lo advierta ni forma de deshacerlo.
+- **Solución:**
+  - Importación con `modo: 'agregar' | 'sincronizar'`. Por defecto, **«Agregar y actualizar»**: lo que viene se crea o actualiza, y lo que no viene se deja como está.
+  - «Sincronizar» es una opción explícita, con la lista de lo que se retirará y una casilla para confirmarlo.
+  - Vista previa con antes y después (§8.5) y «Deshacer» (DA-05).
+- **Listo cuando:** importar un CSV con una sola sección no cambia ninguna otra, y QA lo cubre.
+
+### DA-02 · No se puede crear una sección ni un curso sin CSV 🟠
+
+- **Dónde:** Secciones; no existe `POST /admin/secciones` ni `POST /admin/cursos`.
+- **Qué pasa:** abrir una sección nueva a mitad de la matrícula exige armar un CSV; si el CSV trae solo esa sección, las demás del curso quedan inactivas (DA-01).
+- **Por qué importa:** las secciones nuevas aparecen sobre todo durante la matrícula, cuando no hay tiempo de armar archivos; y el camino del CSV puede desactivar secciones vigentes.
+- **Solución:** «+ Nueva sección» y «Duplicar» en «Datos académicos» (§8.4), con los endpoints de §8.7.
+- **Listo cuando:** se crea una sección desde la pantalla, con su horario y docente, sin archivos.
+
+### DA-03 · No se puede matricular ni retirar a un alumno 🟠
+
+- **Dónde:** no hay endpoints de matrícula individual.
+- **Qué pasa:** la única forma es un CSV, que reemplaza todas las matrículas de la sección (DA-01).
+- **Por qué importa:** las rectificaciones y retiros son lo que más cambia durante el periodo; sin una vía individual, cada uno es un riesgo de borrar las demás matrículas.
+- **Solución:** «+ Matricular» y «Retirar» en el detalle de la sección, y «Pegar lista» de códigos (§8.4 y §8.6), con `POST` y `DELETE /admin/secciones/:id/matriculas`.
+- **Listo cuando:** se matricula y retira a un alumno desde el detalle de la sección.
+
+### DA-04 · La importación del PDF del SUM no tiene pantalla 🟡
+
+- **Dónde:** `propuesta_importacion_pdf_sum.md` (opción B, analizada).
+- **Qué pasa:** el reporte de programación del SUM trae cursos, secciones, horarios y docentes, pero hay que convertirlo a cuatro CSV a mano.
+- **Por qué importa:** convertir el reporte a mano es lento y es donde se cuelan los errores (como las filas 106 y 107 de F-12).
+- **Solución:** un lector del PDF (`pdfjs-dist`, columnas por posición) que produce las mismas filas que los CSV, dentro del asistente de importación (§8.5), con una pestaña «A confirmar» para lo que el reporte no define.
+- **Listo cuando:** el PDF del SUM se importa en el asistente y pasa por los mismos validadores.
+
+### DA-05 · Las cuatro tarjetas de carga pesan igual y no hay historial de importaciones 🟡
+
+- **Dónde:** `CargaDatos.tsx`.
+- **Qué pasa:** cursos, horarios y docentes se cargan una vez por periodo y las matrículas varias veces, pero las cuatro tarjetas pesan igual. No hay registro de qué se importó ni forma de deshacerlo.
+- **Por qué importa:** después de un error en una importación no se sabe qué cambió ni se puede volver atrás; y la carga más frecuente (matrículas) no está más a mano que las otras.
+- **Solución:**
+  - Una pestaña «Importaciones» con cada lote: fecha, tipo, origen, quién y resultado, con «Descargar errores» y «Deshacer».
+  - Tabla `LoteImportacion` y `POST /importaciones/:id/deshacer` (§8.7).
+  - La carga de matrículas como acción frecuente; las demás, en el menú «Importar ▾».
+- **Listo cuando:** cada importación queda registrada y se puede deshacer durante el periodo.
+
+**Consecuencia:** tampoco hay listas de docentes ni de alumnos (E-01), así que después de importar no hay dónde ver ni corregir lo que quedó.
 
 ### 8.2 Principios del rediseño
 
@@ -228,7 +621,7 @@ Datos académicos · Periodo 2026-2                     [⟳]  [Importar ▾]
  │☐ │ Sección               │Ciclo│ Tipo     │ Horario           │Alum│ Estado  │
  ├──┼───────────────────────┼─────┼──────────┼───────────────────┼────┼─────────┤
  │☐ │ 202SW0104 · 1         │  1  │ Teoría   │ Mié 08:00–10:00   │ 14 │ Con aula│
- │  │ Cálculo I · Llerena L.│     │          │                   │    │         │
+ │  │ Cálculo I · Docente A │     │          │                   │    │         │
  │☐ │ 202SW0707 · 2-LAB     │  7  │ Lab.     │ Sáb 10:00–12:00   │  6 │ ⚠ Revis.│
  └──┴───────────────────────┴─────┴──────────┴───────────────────┴────┴─────────┘
   2 seleccionadas:  [Cambiar docente]  [Cambiar tipo]  [Exportar]  [Desactivar]
@@ -265,12 +658,12 @@ Al pulsar una fila se abre el **panel de detalle**, en un panel lateral en panta
 **Sección**
 
 ```
-202SW0707 · 2-LAB                                             [⋯]
-Redes y Transmisión de Datos · Ciclo 7 · Laboratorio
+Redes y Transmisión de Datos · Grupo 2 · Laboratorio         [⋯]
+202SW0707 · Ciclo 7
 ────────────────────────────────────────────────────────────────
 DATOS                                               [Editar]
   Tipo de aula      Laboratorio
-  Docente           Ugaz Cachay, Winston Ignacio (0A1981)   ↗
+  Docente           Apellido Apellido, Nombre (código)   ↗
   Software          Cisco Packet Tracer · GNS3 · Wireshark
 HORARIO                                             [Editar]
   Sábado 10:00–12:00
@@ -398,6 +791,16 @@ Lo que sí debe conservarse del prototipo: el estado del periodo con avisos que 
 
 ## 9. Exportación a PDF
 
+### P-01 · El PDF exportado no parece un documento institucional 🟡
+
+- **Dónde:** Informe de salones, botón «Imprimir o guardar como PDF» (`ReporteSalones.tsx:58`, `window.print()`).
+- **Qué pasa:** el PDF sale sin cabecera ni número de página, con 228 filas en una sola tabla, Playfair + Inter y un badge ámbar que se pierde en blanco y negro; el navegador agrega su URL al pie (comparación completa en §9.1).
+- **Por qué importa:** es el documento que se entrega a la Escuela y se compara con el reporte del SUM.
+- **Causa:** se imprime la pantalla; el resultado depende del navegador y de su configuración de impresión.
+- **Solución:** generar el PDF en el backend con la plantilla común de §9.2: `GET /admin/reporte.pdf?periodo=`, con cabecera, bloque de datos, tablas por ciclo con bordes, Inter de 8–9 pt, «SIN AULA» en negrita y «Página X de Y». En pantalla, «Descargar PDF» y «Descargar Excel».
+- **Listo cuando:** el PDF se ve igual en cualquier equipo, agrupado por ciclo y con número de página.
+- **Relacionado:** A-08, T-02.
+
 ### 9.1 Comparación con el reporte del SUM
 
 Solo el Informe de salones exporta, imprimiendo la pantalla (`window.print()`).
@@ -433,8 +836,8 @@ Solo el Informe de salones exporta, imprimiendo la pantalla (`window.print()`).
 │ ┌──────────────┬────┬──────────────┬─────┬──────────────┬─────────┐ │
 │ │ Asignatura   │Sec.│ Docente      │Alum.│ Aula         │ Día/Hora│ │
 │ ├──────────────┼────┼──────────────┼─────┼──────────────┼─────────┤ │
-│ │ 202SW0104 -  │ 1  │ Llerena      │ 14  │ Aula 203 · A │ Mié 8-10│ │
-│ │ Cálculo I    │1LAB│ Lucero, T.   │     │ Lab 09 · A   │ Mié10-14│ │
+│ │ 202SW0104 -  │ 1  │ Docente A    │ 14  │ Aula 203 · A │ Mié 8-10│ │
+│ │ Cálculo I    │1LAB│ Docente B    │     │ Lab 09 · A   │ Mié10-14│ │
 │ └──────────────┴────┴──────────────┴─────┴──────────────┴─────────┘ │
 │ ─────────────────────────────────────────────────────────────────── │
 │ Documento generado por el SAIE                       Página 1 de 6  │
@@ -462,88 +865,120 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 
 ### F-01 · Activar un periodo vacío cierra el vigente para siempre 🔴
 
-**Reproducir:**
-1. En *Periodos*, registrar `2027-1` (queda «En preparación», sin secciones, horarios ni matrículas).
-2. Activarlo. `2026-2` pasa a CERRADO.
-3. Intentar reactivar `2026-2`: responde «El periodo 2026-2 está cerrado y no se puede reactivar».
-4. Asignar aulas en `2027-1`: responde «conforme» con 0 secciones revisadas.
-
-**Qué falla:**
-- Nada impide activar un periodo vacío. Un clic equivocado (por ejemplo, activar `2027-1` en lugar de abrirlo para cargar datos) cierra el semestre en curso, y el error no se puede corregir desde el sistema.
-- El diálogo sí dice «no se puede deshacer», pero no dice que el periodo nuevo está vacío.
-
-**Solución:**
-- **Comprobar que el periodo esté listo.** `POST /periodos/:codigo/activar` responde 422 si el periodo no tiene secciones, horarios y matrículas. El diálogo muestra los conteos antes de confirmar: «2027-1: 0 secciones · 0 horarios · 0 matrículas. No se puede activar todavía».
-- **Separar las dos acciones.** Activar el periodo nuevo deja el anterior en solo consulta, pero recién se cierra con una acción propia. Así, mientras el anterior no esté cerrado, una activación equivocada se puede revertir.
-- **Confirmación fuerte** para cerrar: escribir el código del periodo.
-- **Asignación sin datos:** si el periodo no tiene secciones, el lote no dice «conforme». Dice «No hay secciones que asignar en 2027-1».
+- **Dónde:** Periodos (`PeriodosAdmin.tsx`) y `POST /admin/periodos/:codigo/activar` (`periodo.service.ts:173`).
+- **Qué pasa:**
+  1. En *Periodos*, registrar `2027-1` (queda «En preparación», sin secciones, horarios ni matrículas).
+  2. Activarlo. `2026-2` pasa a CERRADO.
+  3. Intentar reactivar `2026-2`: responde «El periodo 2026-2 está cerrado y no se puede reactivar».
+  4. Asignar aulas en `2027-1`: responde «conforme» con 0 secciones revisadas.
+- **Por qué importa:** un clic equivocado (activar `2027-1` en lugar de abrirlo para cargar datos) cierra el semestre en curso, y el error no se puede corregir desde el sistema. El diálogo dice «no se puede deshacer», pero no dice que el periodo nuevo está vacío.
+- **Causa:** `activarPeriodo` no comprueba que el periodo tenga datos, y activar uno cierra el anterior en la misma operación.
+- **Solución:**
+  - **Comprobar que el periodo esté listo:** responder 422 si no tiene secciones, horarios y matrículas. El diálogo muestra los conteos antes de confirmar: «2027-1: 0 secciones · 0 horarios · 0 matrículas. No se puede activar todavía».
+  - **Separar las dos acciones:** activar el periodo nuevo deja el anterior en solo consulta; se cierra con una acción propia. Mientras no esté cerrado, una activación equivocada se puede revertir.
+  - **Confirmación fuerte** para cerrar: escribir el código del periodo (A-06).
+  - **Asignación sin datos:** si el periodo no tiene secciones, la corrida no dice «conforme»: «No hay secciones que asignar en 2027-1».
+- **Listo cuando:** no se puede activar un periodo vacío, y activar uno no cierra el anterior. QA cubre los dos casos.
+- **Relacionado:** A-06, F-17.
 
 ### F-04 · Los docentes y alumnos importados no pueden entrar 🔴
 
-**Reproducir:**
-1. Después del seed, que anuncia «Docentes y alumnos reales: código / código», intentar entrar con el código como clave. Responde «Credenciales inválidas», tanto para docentes como para alumnos.
-2. Revisar el código: el importador de docentes y el de matrículas crean la cuenta con `generarClaveInicial()`, una clave aleatoria.
-   - El de docentes la devuelve en la respuesta, pero la pantalla de *Carga* no la muestra.
-   - El de matrículas ni siquiera la devuelve.
-   - En cambio, el alta individual (`POST /admin/docentes` y `/admin/alumnos`) usa el código como clave.
-
-**Qué falla:** tras una carga masiva, ninguna persona importada puede entrar. Coordinación tendría que restablecer la clave de cada una en *Claves*. Además, la clave inicial depende de cómo se creó la cuenta.
-
-**Solución:**
-- **Una sola regla:** clave aleatoria para todos (el código como clave es adivinable).
-- **Las claves se pueden repartir:**
-  - al terminar una importación que crea cuentas, la pantalla ofrece una vez «Descargar claves iniciales (CSV)»;
-  - el alta individual muestra la clave como ya lo hace «Restablecer clave».
-- **Corregir el mensaje del seed,** o hacer que el seed escriba las claves de prueba en un archivo ignorado por git.
+- **Dónde:** importadores de docentes y de matrículas, `POST /admin/docentes` y `/admin/alumnos`, y el mensaje del seed; la clave sale de `generarClaveInicial()` (`backend/src/lib/claves.ts:13`).
+- **Qué pasa:**
+  1. Después del seed, que anuncia «Docentes y alumnos reales: código / código», intentar entrar con el código como clave: «Credenciales inválidas», tanto para docentes como para alumnos.
+  2. El importador de docentes y el de matrículas crean la cuenta con una clave aleatoria. El de docentes la devuelve en la respuesta, pero la pantalla de *Carga* no la muestra; el de matrículas ni siquiera la devuelve.
+  3. En cambio, el alta individual usa el código como clave.
+- **Por qué importa:** tras una carga masiva, ninguna persona importada puede entrar. Coordinación tendría que restablecer la clave de cada una en *Claves*. Y la clave inicial depende de cómo se creó la cuenta.
+- **Decisión de producto (27 nov.):** clave aleatoria siempre, sin correo. SAIE no envía correos ni lo hará.
+- **Solución:**
+  - **Una sola regla:** clave aleatoria para todos, también en el alta individual (el código como clave es adivinable).
+  - **Producción:** al terminar una importación que crea cuentas, «Descargar credenciales iniciales» da un CSV y una hoja por sección (código, nombre y clave, una persona por recorte) para imprimir y entregar en la primera clase o por el delegado. La descarga se ofrece una sola vez y queda registrada en Importaciones; después, solo «Restablecer clave».
+  - **Alta individual:** muestra la clave generada, como ya lo hace «Restablecer clave».
+  - El primer ingreso obliga a cambiar la clave, como ya pasa al restablecerla.
+  - **Demo:** el seed usa el mismo mecanismo y escribe las credenciales en `backend/credenciales-demo.csv`, ignorado por git; su mensaje dice dónde están.
+  - **Más adelante:** si la importación trae el DNI (también lo necesita F-20), «Activar mi cuenta» con código + DNI evita repartir papeles.
+- **Listo cuando:** toda cuenta creada, por importación o alta, tiene una clave que alguien puede entregar, y el mensaje del seed es cierto.
 
 ### F-06 · Cambiar el tipo de espacio de una sección no la reasigna ni avisa 🟠
 
-**Reproducir:** editar `202SW0104 · 1` (teórica, en Aula 201) y cambiar el tipo a **Laboratorio**. Se guarda con `alertas: []`, `advertencias: []` y `reasignacion: null`. La sección sigue en Aula 201, un aula teórica, aunque ahora pide laboratorio.
-
-**Qué falla:** `actualizarSeccion` reasigna cuando cambia el horario y genera una alerta cuando cambia el software, pero no hace ninguna de las dos cosas cuando cambia el tipo. El verificador lo detectaría (`TIPO_HOMOGENEO`), pero recién en la siguiente asignación completa.
-
-**Solución:** tratarlo como un cambio de horario. Reasignar la sección con `ejecutarAsignacionADemanda` y mostrar el resultado («Se movió a Lab 05» o «Queda en revisión: ningún laboratorio libre a su hora»).
+- **Dónde:** edición de la sección en Secciones y `actualizarSeccion` (`seccionAdmin.service.ts:442`).
+- **Qué pasa:** editar `202SW0104 · 1` (teórica, en Aula 201) y cambiar el tipo a **Laboratorio**. Se guarda con `alertas: []`, `advertencias: []` y `reasignacion: null`. La sección sigue en Aula 201, un aula teórica, aunque ahora pide laboratorio.
+- **Por qué importa:** la sección queda en un aula que no cumple su requisito hasta la próxima asignación completa, y nadie se entera.
+- **Causa:** `actualizarSeccion` reasigna cuando cambia el horario y genera una alerta cuando cambia el software, pero no hace nada cuando cambia el tipo. El verificador lo detecta (`TIPO_HOMOGENEO`), pero recién en la siguiente asignación completa.
+- **Solución:** tratar el cambio de tipo como un cambio de horario: reasignar la sección con `ejecutarAsignacionADemanda` y mostrar el resultado («Se movió a Lab 05 · Nuevo» o «Queda en revisión: ningún laboratorio libre a su hora»).
+- **Listo cuando:** cambiar el tipo de una sección la reasigna en el momento, y QA lo cubre.
 
 ### F-07 · Tras reubicar, el motivo del escalamiento es falso 🟠
 
-**Reproducir:**
-1. `202SW0104 · 1-LAB` exige MATLAB y GNU Octave, que solo tiene Lab 01, y Lab 01 tiene 11 PCs malogradas.
-2. Coordinación pulsa «Reubicar secciones» en la alerta de capacidad. La sección queda escalada con «Sin bloque contiguo: existen espacios disponibles con capacidad sumada suficiente (113 vacantes)…».
-3. Pulsar «Reintentar» en la misma sección muestra el motivo correcto: «Software faltante: falta MATLAB 2024a y GNU Octave 9. Pide a Jefatura que los instale…».
-
-**Por qué importa:** con el primer motivo, Coordinación busca espacios contiguos que no le sirven, en lugar de pedir el software.
-
-**Solución:** que la reubicación use el mismo diagnóstico que la asignación por sección, filtrando por software antes que por contigüidad. QA puede cubrirlo con un caso que compare el motivo de las dos rutas.
+- **Dónde:** «Reubicar secciones» de una alerta de capacidad (`reubicacion.service.ts:27`) frente a «Reintentar» (`asignacionDemanda.service.ts`).
+- **Qué pasa:**
+  1. `202SW0104 · 1-LAB` exige MATLAB y GNU Octave, que solo tiene Lab 01, y Lab 01 tiene 11 PCs malogradas.
+  2. Coordinación pulsa «Reubicar secciones» en la alerta. La sección queda escalada con «Sin bloque contiguo: existen espacios disponibles con capacidad sumada suficiente (113 vacantes)…».
+  3. Pulsar «Reintentar» en la misma sección muestra el motivo correcto: «Software faltante: falta MATLAB 2024a y GNU Octave 9».
+- **Por qué importa:** con el primer motivo, Coordinación busca espacios contiguos que no le sirven, en lugar de pedir el software.
+- **Causa:** la reubicación diagnostica con su propio orden de filtros (contigüidad antes que software).
+- **Solución:** que la reubicación use el mismo diagnóstico que la asignación por sección, filtrando por software antes que por contigüidad.
+- **Listo cuando:** las dos rutas dan el mismo motivo para la misma sección; QA lo cubre con un caso que compare los dos.
 
 ### F-08 · Aprobar software «para la sección» la deja sin laboratorio posible, sin avisar 🟠
 
-**Reproducir:** el docente pide GNU Octave 9 para su sección y Coordinación lo aprueba con «Agregar a la sección». El software entra al catálogo y la sección lo exige como versión **EXACTA**. Ningún laboratorio lo tiene, así que en la siguiente asignación la sección queda en revisión. Nadie se lo dijo a Coordinación al aprobar, ni a Jefatura, que es quien debe instalarlo.
-
-**Además:** el requisito se agrega como `EXACTA`, mientras que la edición manual usa `CUALQUIERA` por defecto. La misma petición termina con reglas distintas según por dónde entró.
-
-**Solución:**
-- **Vista previa al aprobar:** «Ningún laboratorio tiene GNU Octave 9. La sección 202SW0104 · 1-LAB quedará en revisión hasta que Jefatura lo instale».
-- **Tarea para Jefatura:** al aprobar, se crea un «Por instalar» para Jefatura (ya propuesto en la auditoría de Jefatura, J-19).
-- **Misma regla de versión:** `CUALQUIERA` por defecto, o un selector de versión en la aprobación.
+- **Dónde:** Solicitudes de software (`SolicitudesSoftwareAdminPage.tsx`, `aprobarSolicitud`).
+- **Qué pasa:** el docente pide GNU Octave 9 para su sección y Coordinación lo aprueba con «Agregar a la sección». El software entra al catálogo y la sección lo exige como versión **EXACTA**. Ningún laboratorio lo tiene, así que en la siguiente asignación la sección queda en revisión. Nadie se lo dijo a Coordinación al aprobar, ni a Jefatura, que es quien debe instalarlo.
+- **Además:** el requisito se agrega como `EXACTA`, mientras que la edición manual y la importación usan `CUALQUIERA` cuando no hay versión. La misma petición termina con reglas distintas según por dónde entró.
+- **Por qué importa:** aprobar un pedido le quita el aula a la sección que lo pidió.
+- **Solución:**
+  - **Vista previa al aprobar:** «Ningún laboratorio tiene GNU Octave 9. La sección quedará en revisión hasta que Jefatura lo instale».
+  - **Tarea para Jefatura:** al aprobar, se crea un «Por instalar» en sus Pendientes (J-19).
+  - **Misma regla de versión:** `CUALQUIERA` por defecto, o un selector de versión en la aprobación.
+- **Listo cuando:** aprobar avisa del efecto, crea la tarea de Jefatura y usa la misma regla de versión que la edición manual.
+- **Relacionado:** F-03, J-19, DO-09.
 
 ### F-09 · Reubicar puede quitarle el aula a una sección que tenía una 🟠
 
-**Reproducir:** con 10 PCs malogradas en Lab 01 (11 puestos), reubicar desde la alerta de capacidad. De 9 secciones:
-- 7 reciben otro laboratorio;
-- `202SW0806 · 1-LAB` (41 alumnos, tenía un bloque de 32 puestos) y `202SW0104 · 1-LAB` quedan **sin ningún espacio**.
+- **Dónde:** «Reubicar secciones» de una alerta de capacidad (`reubicacion.service.ts`).
+- **Qué pasa:** con 10 PCs malogradas en Lab 01 (11 puestos), reubicar desde la alerta. De 9 secciones, 7 reciben otro laboratorio y 2 (una de 41 alumnos que tenía un bloque de 32 puestos, y otra) quedan **sin ningún espacio**. Su docente, en *Mi horario*, ve la clase sin aula.
+- **Por qué importa:** si no hay alternativa, la sección pierde el espacio que tenía aunque fuera algo mejor que nada. El diálogo avisa que «las que no encuentren otro espacio quedarán…», pero no dice cuáles antes de confirmar.
+- **Solución:**
+  - **Simular antes de confirmar:** «7 cambian de laboratorio; 2 no tienen alternativa». Para esas 2, Coordinación elige: conservar la asignación actual marcada «con capacidad insuficiente», o dejarlas sin aula.
+  - **El resultado lista por nombre** las secciones que quedaron sin aula, con enlace a cada una.
+- **Listo cuando:** ninguna reubicación deja a una sección sin aula sin que Coordinación lo haya elegido.
+- **Relacionado:** J-17.
 
-Su docente, en *Mi horario*, ve la clase sin aula.
+### F-10 · El Inicio no muestra la última asignación automática 🟠
 
-**Qué falla:** si no hay alternativa, la sección pierde el espacio que tenía aunque fuera algo mejor que nada. El diálogo avisa que «las que no encuentren otro espacio quedarán…», pero no dice cuáles serán antes de confirmar.
+- **Dónde:** Inicio de Coordinación.
+- **Qué pasa:** asignar el periodo por la API, o con la tarea programada de las 02:00, y abrir el Inicio. Dice «Con aula nueva: — tras asignar», «Conservan la suya: —» y «Corre la asignación para ver el veredicto», aunque hay una corrida conforme de hace minutos con 228 secciones.
+- **Por qué importa:** la asignación diaria es automática. Cada mañana, Coordinación ve el Inicio como si nunca se hubiera asignado.
+- **Solución:** la de A-01: al cargar, el Inicio lee la última corrida del periodo y muestra su veredicto, su fecha y su origen: «Asignación automática · hoy 02:00 · conforme».
+- **Listo cuando:** después de la corrida nocturna, el Inicio la muestra sin que nadie haga nada.
+- **Relacionado:** A-01.
 
-**Solución:**
-- **Simular antes de confirmar:** «7 cambian de laboratorio; 2 no tienen alternativa». Para esas 2, conservar la asignación actual marcada «con capacidad insuficiente», o dejarlas sin aula; que Coordinación elija.
-- **Nunca dejar a una sección peor sin decirlo:** el resultado lista por nombre las secciones que quedaron sin aula.
+### F-21 · Volver a asignar no mejora una sección repartida en dos aulas, y no hay forma de forzarlo 🔴
 
-### F-10 · Inicio no muestra la última asignación 🟠
+- **Dónde:** el motor (`puedeConservarse` y `espaciosSiguenSirviendo` en `backend/src/rules/orquestadorAsignacion.ts`), la asignación del periodo, `POST /asignaciones/seccion/:id` y «Reorganizar con prioridad» (Issue 2.26).
+- **Qué pasa:**
+  1. Una sección queda repartida en dos aulas contiguas porque ninguna sola alcanza su aforo.
+  2. Se aumenta el aforo de una de las dos, de modo que ahora la sección cabe entera en ella.
+  3. Se vuelve a correr la asignación. La sección sigue en las dos aulas.
+- **Por qué importa:** alumnos de un mismo grupo separados en dos salones durante todo el periodo, y un aula ocupada que otra sección podría usar. Es grave porque **ningún botón lo arregla a mitad del ciclo**:
+  - asignar una sola sección (`POST /asignaciones/seccion/:id`) también recibe la asignación previa y la conserva;
+  - «Reorganizar con prioridad» no conserva nada y mueve todas las secciones del periodo, pero solo se permite al inicio del ciclo.
+- **Causa:** el motor conserva una asignación vigente siempre que sus espacios «sigan sirviendo»: habilitados, del tipo pedido, con capacidad y software suficientes. No mira si ahora hay una solución mejor. Un bloque de dos aulas sigue siendo válido, así que nunca se reduce.
+- **Por qué no recalcular todo en cada corrida:** conservar es intencional (Issue 2.20). La asignación corre sola cada noche; si cada corrida buscara la solución óptima desde cero, un cambio pequeño podría mover decenas de secciones y los alumnos encontrarían otra aula al día siguiente. Por eso la corrección no es reorganizar, sino reemplazar una asignación conservada solo cuando la mejora es clara y medible. El primer criterio es el de este caso (menos espacios para la misma sección); se pueden sumar otros con la misma regla, como volver al piso 1 si una sección con movilidad reducida quedó arriba.
+- **Decisión de producto (27 nov.):** siempre se tiene que poder volver a asignar a mano, en cualquier momento del ciclo.
+- **Solución automática:**
+  - **Conservar solo si no hay un bloque con menos espacios.** Si la asignación previa ocupa más de un espacio, el motor busca un bloque con menos espacios para esa sección; si lo encuentra, la reasigna, y si no, conserva la previa.
+  - **Preferir lo que ya tiene:** entre los bloques más chicos, elegir primero uno que sea parte del anterior (aquí, el aula ampliada), para que la mayoría de los alumnos no cambie de salón.
+  - **Registrar el motivo** en el Historial: «Reasignada: ahora cabe en un solo espacio (Aula 203 · Antiguo, piso 2)».
+- **Solución manual (botones):**
 
-**Reproducir:** asignar el periodo por la API (o con la tarea programada de las 02:00) y abrir el Inicio de Coordinación. Dice «Con aula nueva: — tras asignar», «Conservan la suya: —» y «Corre la asignación para ver el veredicto», aunque hay una corrida conforme de hace minutos con 228 secciones.
+| Dónde | Botón | Qué hace |
+|---|---|---|
+| Detalle de la sección | **«Buscar una mejor aula»** | Corre el motor para esa sección **sin conservar** la asignación actual y muestra el antes y el después antes de aplicar: «Hoy: Aula 203 y Aula 204 · Antiguo, piso 2 (2 espacios, 70 lugares para 35 alumnos). Propuesta: Aula 203 · Antiguo, piso 2 (40 lugares)». Si no hay nada mejor, lo dice: «La asignación actual ya es la mejor posible». Al aplicar, avisa a los alumnos y al docente por Telegram y queda en el Historial |
+| Al guardar un cambio de aforo o de PCs | **«Revisar secciones que podrían mejorar»** | Si el cambio permite que alguna sección quede en menos espacios, un aviso lo dice al guardar («2 secciones podrían quedar en un solo salón con este cambio») y abre la misma vista previa, con «Reasignar» por sección o «Reasignar todas» |
+| Asignación del periodo | **«Buscar mejoras»** | Revisa todas las secciones con asignación conservada y lista solo las mejoras claras (menos espacios, piso 1 para movilidad reducida), con su antes y después. Coordinación marca cuáles aplicar. A diferencia de «Reorganizar con prioridad», sirve en cualquier momento del ciclo y no mueve nada que no se elija |
 
-**Por qué importa:** la asignación diaria es automática. Cada mañana, Coordinación ve el Inicio como si nunca se hubiera asignado.
-
-**Solución:** al cargar, el Inicio lee la última corrida del periodo (ya está en el historial de asignaciones) y muestra su veredicto, su fecha y su origen: «Asignación automática · hoy 02:00 · conforme».
+- **Backend:** el mismo endpoint con dos parámetros: `POST /asignaciones/seccion/:id` con `conservar: false` para forzar la búsqueda y `simular: true` para la vista previa sin guardar.
+- **Listo cuando:**
+  - una sección en dos aulas, a la que se le amplía una, queda en una sola tras volver a asignar (prueba de QA);
+  - «Buscar una mejor aula» funciona a mitad del ciclo y muestra el antes y el después antes de aplicar.

@@ -1,6 +1,6 @@
 # Portal del estudiante
 
-> Parte de la [auditoría de SAIE](README.md). **Entorno:** copia local de `develop` (`62c42d3`) con datos sembrados y un alumno de prueba con 14 clases a la semana (7 cursos, teoría y laboratorio). Se probaron todas las pantallas en Claude in Chrome y todas las acciones por la API, incluida la consulta pública sin sesión. Las decisiones comunes están en [transversal.md](transversal.md). **Cada hallazgo trae su solución.**
+> Parte de la [auditoría de SAIE](README.md). **Entorno:** copia local de `develop` (`62c42d3`) con datos sembrados y un alumno de prueba con 14 clases a la semana (7 cursos, teoría y laboratorio). Se probaron todas las pantallas en Claude in Chrome y todas las acciones por la API, incluida la consulta pública sin sesión. Las decisiones comunes están en [transversal.md](transversal.md). Cada hallazgo sigue el [formato común](README.md#formato-de-cada-hallazgo).
 
 El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, Telegram, ayuda) es secundario.
 
@@ -11,29 +11,110 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 | # | Problema | Solución | Sev. |
 |---|---|---|---|
 | 1 | El Inicio y la Ruta dicen «Aula 201» sin pabellón, y hay un Aula 201 en cada pabellón (ES-01) | El formato único de espacio, que siempre incluye el pabellón | 🔴 |
-| 2 | Si la sección ocupa un bloque de 2 o 3 laboratorios, el alumno no sabe a cuál entrar, y la ruta lo lleva por todos (ES-02) | Decidir cómo se reparte a los alumnos y decírselo | 🟠 |
+| 2 | Si la sección ocupa un bloque de 2 o 3 laboratorios, el alumno no sabe a cuál entrar, y la ruta lo lleva por todos (ES-02) | El alumno elige; la pantalla nombra los laboratorios del bloque | 🟠 |
 | 3 | Para vincular Telegram, el alumno manda su clave en un mensaje del chat (ES-05) | Vincular con un código de un solo uso generado en la web | 🟠 |
-| 4 | Sin iniciar sesión, cualquiera ve dónde está un alumno a cada hora con solo su código (F-20) | Decisión de producto: pedir un segundo dato o mostrar solo la clase de hoy | 🟠 |
-| 5 | La ficha médica es «para una emergencia», pero «solo tú la ves» (ES-06) | Decidir quién la puede ver o quitar el propósito de emergencia | 🟠 |
+| 4 | Sin iniciar sesión, cualquiera ve dónde está un alumno a cada hora con solo su código (F-20) | Pedir también los 3 últimos dígitos del DNI | 🟠 |
+| 5 | La ficha médica pide datos de salud que SAIE no usa (ES-06) | Reemplazarla por el bloque «Accesibilidad» y borrar esos datos | 🟠 |
 
 ---
 
 ## 2. Inicio, horario y ruta
 
-| ID | Hallazgo | Solución | Sev. |
-|---|---|---|---|
-| ES-01 | **El Inicio no dice el pabellón:** «Teoría Aula 201», «Lab. Aula 304 - Laboratorio 01». Hay dos Aula 201 (una por pabellón) y dos «Laboratorio 01». El selector de la Ruta tampoco lo dice («· Aula 102»). El Horario sí lo dice («Aula 201 · Nuevo Pabellón, piso 2»), así que el dato existe. Un alumno que solo mira el Inicio puede ir al pabellón equivocado. | Usar en todo el portal el `formatearEspacio` de [Transversal §1.1](transversal.md): «Aula 201 · Nuevo, piso 2» en tarjetas y selectores. | 🔴 |
-| ES-02 | **Bloques de varios laboratorios:** de las 14 clases del alumno, 4 están en bloques de 2 o 3 laboratorios contiguos («Aula 307 - Laboratorio 08, Aula 303 - Laboratorio 04, Aula 305 - Laboratorio 06»). Nada dice en cuál le toca. La Ruta lo lleva por los tres como pasos 4, 5 y 6 («Acceder a la sala contigua del bloque»). | **Decisión de producto.** Opción A: repartir a los alumnos al asignar (por orden de código o de apellido) y mostrar «Tu laboratorio: Lab 04 (Aula 303)». Opción B: si el docente reparte en la clase, decirlo: «Tu sección usa 3 laboratorios contiguos en el piso 3; tu docente te indica en cuál sentarte», y la ruta termina en el primero. | 🟠 |
-| ES-03 | La pantalla se llama «Área del estudiante» y la del docente, «Portal del docente». El menú tiene 8 entradas (Inicio, Horario, Perfil, Mapa, Ruta, Telegram, Ayuda, Configuración) frente a 5 del docente. Configuración solo tiene dos interruptores. | Mismo nombre en los dos portales. Menú de 5 entradas (Inicio, Horario, Ruta, Mapa, Perfil), con Telegram, Configuración, Ayuda, «Cambiar mi clave» y «Cerrar sesión» en el menú de la cuenta, como se propone para el panel (L-01). | 🟡 |
-| ES-04 | Los textos de la ruta que manda el backend no coinciden con los que muestra la pantalla. El backend dice «Ingresar por la puerta principal del Nuevo Pabellón»; la pantalla dice que la única entrada desde la calle está en el pabellón antiguo y agrega el paso «Pasa al pabellón nuevo por el pasadizo». La pantalla es la correcta. | Corregir los tramos en el backend, que es la fuente que usaría cualquier otro cliente (por ejemplo, el bot de Telegram). | ⚪ |
+### ES-01 · El Inicio y la Ruta no dicen en qué pabellón es la clase 🔴
+
+- **Dónde:** Inicio del alumno (`pages/InicioEstudiante.tsx`) y selector de clase de la Ruta (`pages/RutaAlumnoPage.tsx`, `components/ruta/clases.ts`).
+- **Qué pasa:** las tarjetas dicen «Teoría Aula 201» o «Lab. Aula 304 - Laboratorio 01», y el selector de la Ruta, «· Aula 102». Hay un Aula 201 en cada pabellón y un «Laboratorio 01» en cada uno. El Horario sí lo dice («Aula 201 · Nuevo Pabellón, piso 2»), así que el dato llega al frontend.
+- **Por qué importa:** el Inicio es la pantalla que el alumno abre camino a clase. Si solo mira ahí, puede ir al pabellón equivocado y llegar tarde.
+- **Causa:** cada pantalla arma el nombre del espacio por su cuenta. `utils/horario.ts:162` antepone «Lab.» o «Teoría» al identificador y no agrega el pabellón; no existe un formateador común de espacio.
+- **Solución:**
+  - Crear `formatearEspacio(espacio, 'corto' | 'largo')` en `utils/etiquetas.ts` ([Transversal §1.1](transversal.md)): corto «Aula 201 · Nuevo», largo «Aula 201 · Nuevo Pabellón, piso 2».
+  - Usar la forma larga en las tarjetas del Inicio y la corta en el selector de la Ruta y en las celdas angostas.
+  - Quitar el prefijo «Teoría» o «Lab.» del nombre; el tipo de clase ya se muestra en su propia etiqueta.
+- **Listo cuando:**
+  - ninguna pantalla del portal muestra un espacio sin su pabellón;
+  - una prueba de `formatearEspacio` cubre aulas y laboratorios de los dos pabellones.
+- **Relacionado:** C-05, DO-02, [Transversal §1.1](transversal.md).
+
+### ES-02 · En un bloque de varios laboratorios, el alumno no sabe a cuál entrar 🟠
+
+- **Dónde:** Inicio, Horario y Ruta del alumno.
+- **Qué pasa:** 4 de las 14 clases del alumno de prueba están en bloques de 2 o 3 laboratorios contiguos («Aula 307 - Laboratorio 08, Aula 303 - Laboratorio 04, Aula 305 - Laboratorio 06»). Ninguna pantalla dice en cuál le toca. La Ruta lo lleva por los tres como pasos 4, 5 y 6 («Acceder a la sala contigua del bloque»).
+- **Por qué importa:** el alumno ve tres aulas para una sola clase y no sabe si está mal asignado. La ruta le hace recorrer salones que no necesita.
+- **Causa:** la asignación guarda el bloque completo (`AsignacionEspacio`), sin repartir alumnos, y `rutaReferencia.service.ts:219` agrega un tramo por cada espacio del bloque.
+- **Decisión de producto (27 nov.):** **el alumno elige dónde sentarse**, para no separar grupos de trabajo. Se descartó repartir a los alumnos al asignar (por código o apellido).
+- **Solución:**
+  - Cuando la clase usa un bloque, la tarjeta lo dice con todos sus espacios: «Tu sección usa 3 laboratorios contiguos: Lab 08 (Aula 307), Lab 04 (Aula 303) y Lab 06 (Aula 305), piso 3 del Nuevo Pabellón. Siéntate en cualquiera».
+  - La ruta termina en el laboratorio del bloque más cercano a la escalera o al ascensor (con movilidad reducida, al ascensor) y no recorre los demás.
+  - El Horario muestra el bloque como una sola clase con los espacios listados, no como tres clases.
+- **Listo cuando:**
+  - una clase en bloque se ve como una sola tarjeta con todos sus espacios;
+  - la ruta hacia un bloque tiene un solo destino.
+
+### ES-03 · El portal del alumno se llama distinto y tiene un menú más largo que el del docente 🟡
+
+- **Dónde:** cabecera y menú del portal (`pages/InicioEstudiante.tsx:388`, `components/estudiante/NavegacionEstudiante.tsx`).
+- **Qué pasa:** la pantalla se llama «Área del estudiante» y la del docente, «Portal del docente». El menú del alumno tiene 8 entradas (Inicio, Horario, Perfil, Mapa, Ruta, Telegram, Ayuda, Configuración) y el del docente, 5. Configuración solo tiene dos interruptores.
+- **Por qué importa:** en móvil, 8 entradas no caben en la barra inferior y las de uso diario compiten con las de una sola vez.
+- **Solución:**
+  - Mismo nombre en los dos portales («Portal del estudiante» y «Portal del docente»).
+  - Menú de 5 entradas: Inicio, Horario, Ruta, Mapa y Perfil.
+  - Telegram, Configuración, Ayuda, «Cambiar mi clave» y «Cerrar sesión» pasan al menú de la cuenta, como en el panel (L-01).
+- **Listo cuando:** la barra inferior del móvil muestra las 5 entradas sin «Más», y el menú de la cuenta tiene las otras.
+- **Relacionado:** L-01, F-19.
+
+### ES-04 · La ruta del backend y la de la pantalla dicen cosas distintas ⚪
+
+- **Dónde:** `backend/src/services/rutaReferencia.service.ts:169` y `frontend/src/components/ruta/rutaEjemplo.ts:84`.
+- **Qué pasa:** el backend dice «Ingresar por la puerta principal del Nuevo Pabellón». La pantalla dice que la única entrada desde la calle está en el pabellón antiguo y agrega «Pasa al pabellón nuevo por el pasadizo». La pantalla es la correcta.
+- **Por qué importa:** cualquier otro cliente que use la API (por ejemplo, el bot de Telegram) daría una indicación falsa.
+- **Causa:** el frontend corrigió los tramos en su copia (`rutaEjemplo.ts`) y el backend no se actualizó.
+- **Solución:** corregir los tramos en `rutaReferencia.service.ts` para que coincidan con la pantalla, y que el frontend use los del backend en lugar de su copia.
+- **Listo cuando:** `GET` de la ruta devuelve la entrada por el pabellón antiguo y el pasadizo, y `rutaEjemplo.ts` ya no define sus propios textos.
+
+---
 
 ## 3. Perfil, accesibilidad y ficha médica
 
-| ID | Hallazgo | Solución | Sev. |
-|---|---|---|---|
-| ES-05 | **Vincular Telegram pide la clave por chat:** «Envía en un solo mensaje tu código de alumno y tu clave». Aunque el bot borra el mensaje, la clave pasa por los servidores de Telegram y queda en las notificaciones del teléfono. Además enseña al alumno a mandar su clave por chat, que es justo lo que piden los intentos de suplantación. | Vincular con un **código de un solo uso**: la pantalla genera un enlace `t.me/<bot>?start=<código>` (o un código de 6 dígitos) que vence en 10 minutos. El bot nunca pide la clave. | 🟠 |
-| ES-06 | **La ficha médica no puede cumplir su propósito:** dice «Información que ayuda a atenderte en una emergencia» y, a la vez, «Solo tú la ves, dentro de tu sesión» (la Ayuda lo confirma). En una emergencia nadie del personal puede consultarla. | **Decisión de producto.** O se define quién la ve (por ejemplo, Coordinación o el tópico, con el consentimiento del alumno y registro de cada consulta), o se quita el texto de emergencia y queda como nota personal. | 🟠 |
-| ES-07 | **El pedido de piso 1 está escondido dentro de la ficha médica,** bajo el aviso «Solo tú la ves», aunque ese dato sí va a Coordinación (el formulario lo aclara más abajo). Después de aprobado, el alumno no sabe qué cambió. En la prueba quedaron «9 de 14 clases en el piso 1», y los laboratorios siguieron en el piso 3 porque solo hay dos laboratorios en el piso 1. | Un bloque propio **«Accesibilidad»** en el perfil, fuera de la ficha médica, igual al del docente: estado del pedido y resultado («9 de tus 14 clases quedaron en el piso 1; los laboratorios siguen en el piso 3, con ruta por ascensor»). | 🟡 |
+### ES-05 · Vincular Telegram pide la clave por chat 🟠
+
+- **Dónde:** pantalla Telegram del alumno (`pages/TelegramAlumnoPage.tsx:254`) y el bot.
+- **Qué pasa:** la pantalla indica «Envía en un solo mensaje tu código de alumno y tu clave». El bot borra el mensaje después de leerlo.
+- **Por qué importa:**
+  - la clave pasa por los servidores de Telegram y queda en las notificaciones del teléfono;
+  - enseña al alumno a mandar su clave por chat, que es justo lo que piden los intentos de suplantación.
+- **Decisión de producto (27 nov.):** se aprueba el código de un solo uso.
+- **Solución:**
+  - Backend: `POST /estudiante/telegram/codigo` genera un código aleatorio que vence en 10 minutos y se guarda con su hash. El bot lo acepta con `/start <código>` y vincula el `chat_id` a la cuenta.
+  - Frontend: la pantalla muestra el enlace `t.me/<bot>?start=<código>` (un toque en el móvil) y el código de 6 dígitos para escribirlo a mano, con la cuenta regresiva.
+  - El bot deja de aceptar código y clave; si alguien los manda, responde cómo vincular con el código y borra el mensaje.
+  - Lo mismo para el docente.
+- **Listo cuando:**
+  - un código vencido o ya usado se rechaza;
+  - ningún texto del portal ni del bot pide la clave.
+
+### ES-06 · La ficha médica no cumple su propósito y guarda datos de salud sin uso 🟠
+
+- **Dónde:** Perfil del alumno, bloque «Ficha médica» (`pages/PerfilAlumno.tsx:267`); modelo `FichaMedica` en `schema.prisma`.
+- **Qué pasa:** la ficha dice «Información que ayuda a atenderte en una emergencia» y, a la vez, «Solo tú la ves, dentro de tu sesión» (la Ayuda lo confirma). En una emergencia nadie del personal puede consultarla. Pide tipo de sangre, alergias, condición especial y contacto de emergencia.
+- **Por qué importa:** son datos sensibles que SAIE guarda sin usarlos. Guardarlos es un riesgo sin ningún beneficio.
+- **Decisión de producto (27 nov.):** el único propósito de la ficha era saber si el alumno necesita aulas en el piso 1. Se reemplaza por el bloque «Accesibilidad» (ES-07).
+- **Solución:**
+  - Quitar del perfil el bloque «Ficha médica».
+  - Migración que borra `tipoSangre`, `alergias`, `condicionEspecial` y `contactoEmergencia`. `condicionAccesible` pasa a la solicitud de accesibilidad.
+  - Actualizar la Ayuda y la sección de privacidad.
+- **Listo cuando:** la base ya no tiene esas columnas y el perfil no pide datos de salud.
+
+### ES-07 · El pedido de piso 1 está escondido en la ficha médica y no muestra el resultado 🟡
+
+- **Dónde:** Perfil del alumno (`pages/PerfilAlumno.tsx`, campos `condicionAccesible` y `condicionAccesibleHasta`).
+- **Qué pasa:** el pedido está dentro de la ficha médica, bajo el aviso «Solo tú la ves», aunque ese dato sí va a Coordinación (el formulario lo aclara más abajo). Después de aprobado, el alumno no sabe qué cambió. En la prueba quedaron 9 de 14 clases en el piso 1, y los laboratorios siguieron en el piso 3 porque solo hay dos laboratorios en el piso 1.
+- **Por qué importa:** el alumno no sabe si su pedido sirvió ni por qué algunas clases siguen arriba.
+- **Solución:**
+  - Un bloque propio **«Accesibilidad»** en el perfil, igual al del docente (`components/docente/AccesibilidadDocente.tsx`): «¿Necesitas que tus clases sean en el piso 1?», permanente o hasta una fecha, con un comentario opcional y sin pedir diagnóstico.
+  - Estado del pedido (pendiente, aprobado o rechazado con motivo).
+  - Después de aprobado, el resultado: «9 de tus 14 clases quedaron en el piso 1. Los laboratorios siguen en el piso 3; la ruta te lleva por el ascensor».
+- **Listo cuando:** el alumno ve su pedido y el resultado sin abrir la ficha médica.
+- **Relacionado:** ES-06.
 
 ---
 
@@ -41,22 +122,29 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### F-20 · La consulta pública muestra dónde está un alumno sin iniciar sesión 🟠
 
-**Reproducir:** sin sesión, `GET /api/v1/consulta/alumno/<código>` (o la pantalla *Consultar mi aula sin iniciar sesión*) devuelve:
-- el nombre del alumno;
-- sus 14 clases: curso, docente, día, hora, aula, pabellón y piso.
-
-Un código que no existe responde 404, lo que confirma cuáles sí existen. El límite es de 120 consultas por minuto por IP, unas 170 000 al día. Los códigos son de 8 dígitos y siguen el año de ingreso, así que se pueden recorrer.
-
-**Por qué importa:** cualquiera puede saber dónde estará un alumno a cada hora de la semana sabiendo solo su código, que suele aparecer en listas y documentos.
-
-**La función está especificada** (Issue 3.2), así que es una decisión de producto, no un error de código.
-
-**Opciones:**
-- **A · Segundo dato:** pedir el código y los últimos 3 dígitos del DNI o la fecha de nacimiento.
-- **B · Mostrar menos:** solo la clase de hoy o la siguiente, sin nombre ni docente.
-- **C · Solo por curso:** la consulta por curso ya da el aula de cada sección sin exponer a nadie; quitar la consulta por alumno.
-
-Con cualquiera de las tres: responder igual para un código existente y uno inexistente, y bajar el límite por IP.
+- **Dónde:** «Consultar mi aula sin iniciar sesión» (`pages/Consulta.tsx`, `components/consulta/FormularioBusqueda.tsx`) y `GET /api/v1/consulta/alumno/:codigo` (`consulta.routes.ts`, `consulta.service.ts`).
+- **Qué pasa:**
+  - sin sesión, el endpoint devuelve el nombre del alumno y sus 14 clases, con curso, docente, día, hora, aula, pabellón y piso;
+  - un código que no existe responde 404, lo que confirma cuáles sí existen;
+  - el límite es de 120 consultas por minuto por IP (`limitador.middleware.ts`), unas 170 000 al día;
+  - los códigos son de 8 dígitos y siguen el año de ingreso, así que se pueden recorrer.
+- **Por qué importa:** cualquiera puede saber dónde estará un alumno a cada hora de la semana con solo su código, que suele aparecer en listas y documentos. Es un riesgo para su seguridad.
+- **Causa:** la función está especificada así (Issue 3.2). Es una decisión de producto, no un error de código.
+- **Opciones evaluadas:**
+  - **A · Segundo dato:** pedir el código y los 3 últimos dígitos del DNI o la fecha de nacimiento.
+  - **B · Mostrar menos:** solo la clase de hoy o la siguiente, sin nombre ni docente.
+  - **C · Solo por curso:** quitar la consulta por alumno y dejar la consulta por curso, que no expone a nadie.
+- **Decisión de producto (27 nov.):** opción A con los 3 últimos dígitos del DNI. Si el SUM no trae el DNI, opción C.
+- **Solución:**
+  - **El DNI tiene que estar en la base.** Hoy `Alumno.dni` es opcional y solo lo llena el alumno en su perfil. La importación de matrículas debe traerlo. Mientras falte para un alumno, la consulta pública no está disponible para él y se le indica que inicie sesión.
+  - **Si el reporte del SUM no trae el DNI, se aplica la opción C.** SAIE no usa el DNI para nada más, así que no conviene pedirlo solo para esto. La fecha de nacimiento tiene el mismo problema, y un PIN elegido por el alumno exige que primero inicie sesión, con lo que ya podría ver su horario.
+  - **Misma respuesta para todo fallo:** «No encontramos un alumno con esos datos», con el mismo código HTTP, tanto si el código no existe como si el DNI no coincide.
+  - **Límite por código, además de por IP:** 3 dígitos son 1000 combinaciones; tras 5 intentos fallidos para un mismo código, se bloquea la consulta de ese código por 15 minutos.
+  - El endpoint pasa a `POST /consulta/alumno` con `{ codigo, dniFinal }` en el cuerpo, para que el dato no quede en los registros de URL.
+- **Listo cuando:**
+  - sin el DNI correcto, la respuesta es idéntica para un código existente y uno inexistente;
+  - el sexto intento fallido sobre un código responde «Intenta de nuevo en 15 minutos»;
+  - QA cubre los tres casos.
 
 ---
 
