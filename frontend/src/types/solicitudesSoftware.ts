@@ -29,6 +29,8 @@ export interface SolicitudSoftwareDTO {
     periodo: string;
     codigoCurso: string;
     nombreCurso: string;
+    /** F-03: quién dicta la sección. */
+    docenteSeccion?: { id: string; nombre: string } | null;
   } | null;
   /** Software del catálogo creado o vinculado al aprobar; null mientras esté pendiente. */
   software: { id: string; nombre: string; version: string } | null;

@@ -95,7 +95,12 @@ export type SolicitudRechazarInput = z.infer<typeof SolicitudRechazarSchema>;
 
 const incluirSolicitud = {
   docente: { select: { id: true, nombre: true, codigoDocente: true } },
-  seccion: { include: { curso: { select: { codigo: true, nombre: true } } } },
+  seccion: {
+    include: {
+      curso: { select: { codigo: true, nombre: true } },
+      docente: { select: { id: true, nombre: true } },
+    },
+  },
   software: { select: { id: true, nombre: true, version: true } },
 } satisfies Prisma.SolicitudSoftwareInclude;
 
@@ -122,6 +127,7 @@ function aDTO(s: SolicitudConRelaciones): SolicitudSoftwareDTO {
           periodo: s.seccion.periodo,
           codigoCurso: s.seccion.curso.codigo,
           nombreCurso: s.seccion.curso.nombre,
+          docenteSeccion: s.seccion.docente,
         }
       : null,
     software: s.software,
@@ -163,13 +169,18 @@ export async function crearSolicitud(
   if (entrada.seccionId) {
     const seccion = await prisma.seccion.findUnique({
       where: { id: entrada.seccionId },
-      select: { id: true, periodo: true },
+      select: { id: true, periodo: true, docenteId: true },
     });
     if (!seccion) {
       throw new HttpError(404, `La sección con ID '${entrada.seccionId}' no existe`);
     }
     // Issue 4.64 (R50): no se piden programas para una sección de un periodo cerrado.
     await asegurarPeriodoEscribible(prisma, seccion.periodo);
+    // F-03: un docente solo pide software para sus propias secciones, como en «Dictar en
+    // laboratorio». Si no, podría cambiar los requisitos de la clase de otro y dejarla sin aula.
+    if (seccion.docenteId !== docente.id) {
+      throw new HttpError(403, 'No encontramos esa sección entre las tuyas');
+    }
   }
 
   const { nombre: nombreFinal, version: versionFinal } = separarNombreVersion(

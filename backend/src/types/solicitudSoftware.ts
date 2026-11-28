@@ -8,6 +8,8 @@ export interface SeccionSolicitudDTO {
   periodo: string;
   codigoCurso: string;
   nombreCurso: string;
+  /** F-03: quién dicta la sección, para que Coordinación lo vea al aprobar. */
+  docenteSeccion: { id: string; nombre: string } | null;
 }
 
 /** Docente que propone la solicitud. */

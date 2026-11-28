@@ -64,6 +64,11 @@ const TarjetaSolicitud: React.FC<{
             {s.seccion
               ? `${s.seccion.codigoCurso} · ${s.seccion.codigoSeccion} — ${s.seccion.nombreCurso}`
               : 'No indica una sección'}
+            {s.seccion && (
+              <span className="block text-sm text-saie-muted">
+                {textoDocenteSeccion(s.seccion.docenteSeccion, s.docente.id)}
+              </span>
+            )}
           </dd>
         </div>
       </dl>
@@ -98,6 +103,16 @@ const TarjetaSolicitud: React.FC<{
     </li>
   );
 };
+
+/** F-03: de quién es la sección pedida (desde F-03 es siempre la del propio docente). */
+function textoDocenteSeccion(
+  docenteSeccion: { id: string; nombre: string } | null | undefined,
+  solicitanteId: string,
+): string {
+  if (!docenteSeccion) return 'Sección sin docente asignado';
+  if (docenteSeccion.id === solicitanteId) return 'Sección del mismo docente';
+  return `Sección de otro docente: ${docenteSeccion.nombre}`;
+}
 
 /**
  * Solicitudes de software de los docentes (Issue 4.29). Coordinación aprueba —se crea la fila en el
@@ -240,7 +255,13 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
                   Añadirlo también a los requerimientos de la sección{' '}
                   <strong>
                     {aprobando.seccion.codigoCurso} · {aprobando.seccion.codigoSeccion}
-                  </strong>
+                  </strong>{' '}
+                  (
+                  {textoDocenteSeccion(
+                    aprobando.seccion.docenteSeccion,
+                    aprobando.docente.id,
+                  ).toLowerCase()}
+                  )
                 </span>
               </label>
             )}
