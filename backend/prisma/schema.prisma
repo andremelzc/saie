@@ -229,6 +229,9 @@ model Seccion {
   softwareRequerido SeccionSoftware[]
   // Solicitudes de software que apuntan a esta sección (Issue 4.29).
   solicitudesSoftware SolicitudSoftware[]
+  // Issue 7.17: solicitudes de «dictar todo en laboratorio» (la de teoría y su laboratorio).
+  fusionesComoTeoria      SolicitudFusionLaboratorio[] @relation("FusionTeoria")
+  fusionesComoLaboratorio SolicitudFusionLaboratorio[] @relation("FusionLaboratorio")
 
   @@unique([cursoId, codigoSeccion, periodo])
   @@map("secciones")
@@ -296,6 +299,8 @@ model FichaMedica {
   // aulas del Piso 1 (Spec 03 §2.2). No es una etiqueta de discapacidad: describe un
   // requisito de acceso al espacio, no un diagnóstico.
   condicionAccesible Boolean @default(false) @map("condicion_accesible")
+  // Issue 3.61 (R16): día en que vence una condición temporal; `null` = no vence.
+  condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
 
   alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
 
@@ -309,12 +314,18 @@ model Docente {
   correoInstitucional String       @map("correo_institucional")
   departamento        String
   cuentaId            String?      @unique @map("cuenta_id")
+  // Issue 3.61 (R15): como el alumno, el docente declara que no puede subir a pisos superiores;
+  // solo se marca al aprobarlo Coordinación y el motor prioriza el piso 1 en sus secciones.
+  condicionAccesible      Boolean   @default(false) @map("condicion_accesible")
+  condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
 
   // Relaciones
   cuenta              Cuenta?             @relation(fields: [cuentaId], references: [id])
   secciones           Seccion[]
   incidencias         Incidencia[]
   solicitudesSoftware SolicitudSoftware[]
+  solicitudesAccesibilidad SolicitudAccesibilidad[]
+  solicitudesFusion   SolicitudFusionLaboratorio[]
 
   @@map("docentes")
 }
@@ -336,6 +347,7 @@ model Cuenta {
   softwareRegistrado   EspacioSoftware[]
   solicitudesResueltas SolicitudSoftware[]
   accesibilidadResuelta SolicitudAccesibilidad[]
+  fusionesResueltas     SolicitudFusionLaboratorio[]
 
   @@map("cuentas")
 }
@@ -418,8 +430,26 @@ model Incidencia {
   docente    Docente    @relation(fields: [docenteId], references: [id], onDelete: Cascade)
   asignacion Asignacion @relation(fields: [asignacionId], references: [id], onDelete: Cascade)
   espacio    Espacio    @relation(fields: [espacioId], references: [id], onDelete: Cascade)
+  // Issue 7.19 (R45): foto que el docente adjunta como evidencia.
+  imagen     ImagenIncidencia?
 
   @@map("incidencias")
+}
+
+// Issue 7.19 (riesgo R45): la foto de una incidencia (una por incidencia). Se guarda en la propia
+// base, sin depender de un almacenamiento externo: solo JPEG, PNG o WebP de hasta 2 MB,
+// comprobados por su contenido y no solo por la extensión.
+model ImagenIncidencia {
+  id           String   @id @default(uuid())
+  incidenciaId String   @unique @map("incidencia_id")
+  tipoMime     String   @map("tipo_mime")
+  tamanoBytes  Int      @map("tamano_bytes")
+  datos        Bytes
+  creadaEn     DateTime @default(now()) @map("creada_en")
+
+  incidencia Incidencia @relation(fields: [incidenciaId], references: [id], onDelete: Cascade)
+
+  @@map("imagenes_incidencia")
 }
 
 model HistorialEspacio {
@@ -621,7 +651,11 @@ model SolicitudSoftware {
 // diagnósticos: es un requisito de acceso al espacio.
 model SolicitudAccesibilidad {
   id              String          @id @default(uuid())
-  alumnoId        String          @map("alumno_id")
+  // Issue 3.61 (R15): la declara un alumno o un docente; siempre exactamente uno de los dos.
+  alumnoId        String?         @map("alumno_id")
+  docenteId       String?         @map("docente_id")
+  // Issue 3.61 (R16): fin opcional de una condición temporal; al vencer se quita la marca.
+  fechaFin        DateTime?       @map("fecha_fin") @db.Date
   estado          EstadoSolicitud @default(PENDIENTE)
   fechaSolicitud  DateTime        @default(now()) @map("fecha_solicitud")
   resueltaPorId   String?         @map("resuelta_por_id")
@@ -630,10 +664,41 @@ model SolicitudAccesibilidad {
   // Al aprobarla: cuántas secciones del alumno quedaron en el piso 1 tras reasignarlas.
   resultado       String?
 
-  alumno      Alumno  @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
-  resueltaPor Cuenta? @relation(fields: [resueltaPorId], references: [id], onDelete: SetNull)
+  alumno      Alumno?  @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  docente     Docente? @relation(fields: [docenteId], references: [id], onDelete: Cascade)
+  resueltaPor Cuenta?  @relation(fields: [resueltaPorId], references: [id], onDelete: SetNull)
 
   @@index([estado])
   @@index([alumnoId])
+  @@index([docenteId])
   @@map("solicitudes_accesibilidad")
+}
+
+// Issue 7.17 (riesgo R22): el docente pide «dictar todo en laboratorio» para su sección de teoría
+// (p. ej. `2`) y Coordinación Académica la aprueba o rechaza con motivo. Al aprobarla, las franjas
+// de la teoría pasan a su laboratorio (`2-LAB`), la teoría se retira (`activa = false`, conserva
+// su historial) y el laboratorio se reasigna: una sola sección, un mismo laboratorio en todas sus
+// franjas.
+model SolicitudFusionLaboratorio {
+  id                   String          @id @default(uuid())
+  docenteId            String          @map("docente_id")
+  seccionTeoriaId      String          @map("seccion_teoria_id")
+  seccionLaboratorioId String          @map("seccion_laboratorio_id")
+  justificacion        String
+  estado               EstadoSolicitud @default(PENDIENTE)
+  fechaSolicitud       DateTime        @default(now()) @map("fecha_solicitud")
+  resueltaPorId        String?         @map("resuelta_por_id")
+  fechaResolucion      DateTime?       @map("fecha_resolucion")
+  motivoRechazo        String?         @map("motivo_rechazo") // Obligatorio si estado = RECHAZADA
+  // Al aprobarla: dónde quedó la sección fusionada tras reasignarla.
+  resultado            String?
+
+  docente            Docente  @relation(fields: [docenteId], references: [id], onDelete: Cascade)
+  seccionTeoria      Seccion  @relation("FusionTeoria", fields: [seccionTeoriaId], references: [id], onDelete: Cascade)
+  seccionLaboratorio Seccion  @relation("FusionLaboratorio", fields: [seccionLaboratorioId], references: [id], onDelete: Cascade)
+  resueltaPor        Cuenta?  @relation(fields: [resueltaPorId], references: [id], onDelete: SetNull)
+
+  @@index([estado])
+  @@index([docenteId])
+  @@map("solicitudes_fusion_laboratorio")
 }

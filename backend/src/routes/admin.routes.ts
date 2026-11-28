@@ -44,9 +44,15 @@ import {
   rechazarSolicitudSoftware,
 } from '../controllers/solicitudSoftware.controller';
 import {
+  listarSolicitudesLaboratorioAdmin,
+  resolverSolicitudLaboratorioAdmin,
+} from '../controllers/fusionLaboratorio.controller';
+import {
   listarAccesibilidadAdmin,
   resolverAccesibilidadAdmin,
 } from '../controllers/accesibilidad.controller';
+
+import { verImagenIncidenciaAdmin } from '../controllers/imagenIncidencia.controller';
 
 const router = Router();
 
@@ -78,6 +84,8 @@ router.get('/secciones-escaladas', listarEscaladas);
 // GET /api/v1/admin/incidencias y PATCH /api/v1/admin/incidencias/:id/resolver (Issue 7.6)
 router.get('/incidencias', listarIncidenciasReportadas);
 router.patch('/incidencias/:id/resolver', resolverIncidencia);
+// Issue 7.19: la foto de la incidencia, con la misma regla de acceso que el listado.
+router.get('/incidencias/:id/imagen', verImagenIncidenciaAdmin);
 
 const soloCoordinacion = roleGuard(RolCuenta.COORDINACION_ACADEMICA);
 
@@ -103,6 +111,14 @@ router.patch('/software/:id/estado', soloCoordinacion, cambiarEstadoCatalogo);
 // Declaraciones de accesibilidad de los alumnos (Issue 3.60): solo Coordinación.
 router.get('/accesibilidad', soloCoordinacion, listarAccesibilidadAdmin);
 router.patch('/accesibilidad/:id/resolver', soloCoordinacion, resolverAccesibilidadAdmin);
+
+// «Dictar todo en laboratorio» (Issue 7.17): Coordinación aprueba o rechaza lo que piden los docentes.
+router.get('/solicitudes-laboratorio', soloCoordinacion, listarSolicitudesLaboratorioAdmin);
+router.patch(
+  '/solicitudes-laboratorio/:id/resolver',
+  soloCoordinacion,
+  resolverSolicitudLaboratorioAdmin,
+);
 
 // Solicitudes de software (Issue 4.29): Coordinación las revisa, aprueba o rechaza.
 router.get('/solicitudes-software', listarSolicitudesSoftware);
