@@ -1,6 +1,8 @@
 # Portal del estudiante
 
 > Parte de la [auditoría de SAIE](README.md). **Entorno:** copia local de `develop` (`62c42d3`) con datos sembrados y un alumno de prueba con 14 clases a la semana (7 cursos, teoría y laboratorio). Se probaron todas las pantallas en Claude in Chrome y todas las acciones por la API, incluida la consulta pública sin sesión. Las decisiones comunes están en [transversal.md](transversal.md). Cada hallazgo sigue el [formato común](README.md#formato-de-cada-hallazgo).
+>
+> **Prototipo:** [estudiante.html](prototipos/estudiante.html) muestra estas soluciones; qué hallazgo ilustra cada vista está en [prototipos/README.md](prototipos/README.md).
 
 El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, Telegram, ayuda) es secundario.
 

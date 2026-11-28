@@ -117,6 +117,10 @@ Los campos que no aplican se omiten. Cuando una solución es grande (la tarjeta 
 
 ---
 
+## Prototipos
+
+Cada rol tiene un prototipo HTML que muestra sus hallazgos resueltos con la estética de SAIE: [Coordinación](prototipos/coordinacion.html), [Jefatura](prototipos/jefatura.html), [docente](prototipos/docente.html) y [estudiante](prototipos/estudiante.html). Se abren en el navegador sin servidor. En [prototipos/README.md](prototipos/README.md) están las reglas visuales que siguen y qué hallazgos muestra cada vista.
+
 ## Plan por etapas
 
 Un solo plan para los cuatro roles. Cada etapa se puede entregar sola; dentro de cada una, los hallazgos van en el orden de la tabla.

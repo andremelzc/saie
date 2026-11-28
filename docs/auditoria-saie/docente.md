@@ -1,6 +1,8 @@
 # Portal del docente
 
 > Parte de la [auditoría de SAIE](README.md). **Entorno:** copia local de `develop` (`62c42d3`) con datos sembrados, y una cuenta de docente de prueba con 2 secciones (teoría y laboratorio del mismo curso). Se probaron todas las pantallas en Claude in Chrome y todas las acciones por la API, incluidos los casos límite. Las decisiones comunes (tipografía, formatos, barra lateral) están en [transversal.md](transversal.md). Cada hallazgo sigue el [formato común](README.md#formato-de-cada-hallazgo).
+>
+> **Prototipo:** [docente.html](prototipos/docente.html) muestra estas soluciones; qué hallazgo ilustra cada vista está en [prototipos/README.md](prototipos/README.md).
 
 El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incidencias y hace tres tipos de pedidos: software, dictar en laboratorio y aulas en el piso 1.
 

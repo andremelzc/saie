@@ -2,6 +2,8 @@
 
 > Parte de la [auditoría de SAIE](README.md). **Entornos:** el deploy (`develop` en `62c42d3`) para la UI/UX y una copia local con datos para lo funcional (método en el README).
 >
+> **Prototipo:** [coordinacion.html](prototipos/coordinacion.html) muestra estas soluciones; qué hallazgo ilustra cada vista está en [prototipos/README.md](prototipos/README.md).
+>
 > Cada hallazgo sigue el [formato común](README.md#formato-de-cada-hallazgo). Los IDs (A-01, F-06…) no cambian entre archivos, así que se pueden citar desde cualquier parte.
 
 Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que quedan sin aula y gestiona a las personas (docentes, alumnos y sus cuentas).

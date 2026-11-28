@@ -1,6 +1,8 @@
 # Jefatura de Laboratorios
 
 > Parte de la [auditoría de SAIE](README.md). **Entornos:** el deploy (`develop` en `62c42d3`) para la UI/UX y una copia local con datos para lo funcional. Las decisiones comunes (tipografía, formatos, controles, barra lateral) están en [transversal.md](transversal.md) y no se repiten aquí. Cada hallazgo sigue el [formato común](README.md#formato-de-cada-hallazgo).
+>
+> **Prototipo:** [jefatura.html](prototipos/jefatura.html) muestra estas soluciones; qué hallazgo ilustra cada vista está en [prototipos/README.md](prototipos/README.md).
 
 ---
 
