@@ -1,5 +1,6 @@
 import type { DiaSemana } from './consulta';
 import type { RolCuenta } from './auth';
+import { type CategoriaSoftware } from './solicitudesSoftware';
 
 /** Contratos del panel administrativo (espejo de backend/src/types/*). */
 
@@ -35,6 +36,7 @@ export interface SoftwareResumenDTO {
 
 export interface SoftwareDTO extends SoftwareResumenDTO {
   activo: boolean;
+  categoria?: CategoriaSoftware;
 }
 
 export interface ListadoSoftwareDTO {

@@ -20,7 +20,11 @@ import {
 } from '../../services/admin';
 import type { EspacioAdminDTO } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, plural } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
+import { useAvisoSalidaInterna } from '../../hooks/useAvisoSalidaInterna';
+import { type SoftwareDTO } from '../../types/admin';
+import { CATEGORIAS_SOFTWARE, etiquetaCategoria } from '../../utils/solicitudes';
 
 /**
  * Issue 4.19 — cambio de laboratorio (Jefatura). Software y PCs se editan en dos pestañas,
@@ -69,11 +73,32 @@ function mensajeCatalogoVacio(totalCatalogo: number, busqueda: string): string {
   return `No hay software que coincida con «${busqueda.trim()}».`;
 }
 
-/** Distintivo del pie: si hay cambios pendientes o el formulario está limpio. */
-function insigniaCambios(lab: EspacioAdminDTO | null, hayCambios: boolean): React.ReactNode {
+/** Estado de la barra de guardado: cuántos cambios faltan guardar o si no hay ninguno. */
+function insigniaCambios(lab: EspacioAdminDTO | null, cambios: number): React.ReactNode {
   if (!lab) return null;
-  if (hayCambios) return <BadgeEstado tono="advertencia">Cambios sin guardar</BadgeEstado>;
-  return <BadgeEstado tono="neutro">Sin cambios</BadgeEstado>;
+  if (cambios === 0) return <BadgeEstado tono="neutro">Sin cambios</BadgeEstado>;
+  return (
+    <BadgeEstado tono="advertencia">{plural(cambios, 'cambio', 'cambios')} sin guardar</BadgeEstado>
+  );
+}
+
+/** El catálogo por categorías, en el orden en que las lista el panel; sin categoría, al final. */
+function agruparPorCategoria(software: SoftwareDTO[]) {
+  const orden = [...CATEGORIAS_SOFTWARE.map((c) => c.valor), undefined];
+  return orden
+    .map((categoria) => ({
+      etiqueta: etiquetaCategoria(categoria ?? null),
+      programas: software.filter((s) => s.categoria === categoria),
+    }))
+    .filter((grupo) => grupo.programas.length > 0);
+}
+
+/** Cuántos programas se marcaron o desmarcaron respecto de lo instalado. */
+function programasCambiados(seleccion: Set<string>, original: string[]): number {
+  const antes = new Set(original);
+  const agregados = [...seleccion].filter((id) => !antes.has(id)).length;
+  const quitados = original.filter((id) => !seleccion.has(id)).length;
+  return agregados + quitados;
 }
 
 /** Pestaña de software: búsqueda, catálogo y selección. */
@@ -82,7 +107,7 @@ const PanelSoftware: React.FC<{
   busqueda: string;
   onBusqueda: (valor: string) => void;
   totalCatalogo: number;
-  softwareFiltrado: { id: string; nombre: string; version: string }[];
+  softwareFiltrado: SoftwareDTO[];
   seleccionados: Set<string>;
   alternar: (id: string) => void;
   quitarTodos: () => void;
@@ -116,30 +141,38 @@ const PanelSoftware: React.FC<{
         </p>
       );
     }
+    // La lista crece con la página, sin desplazamiento propio, y va por categorías (J-34).
     return (
-      <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-auto p-0">
-        {softwareFiltrado.map((s) => (
-          <li key={s.id}>
-            <label
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm ${
-                hayLaboratorio ? 'cursor-pointer hover:bg-saie-canvas' : 'opacity-50'
-              }`}
-            >
-              <input
-                type="checkbox"
-                className="h-5 w-5 accent-saie-primary"
-                disabled={!hayLaboratorio}
-                checked={seleccionados.has(s.id)}
-                onChange={() => alternar(s.id)}
-              />
-              <span>
-                {s.nombre}
-                {s.version && <span className="text-saie-muted"> {s.version}</span>}
-              </span>
-            </label>
-          </li>
+      <div className="flex flex-col gap-4">
+        {agruparPorCategoria(softwareFiltrado).map(({ etiqueta, programas }) => (
+          <fieldset key={etiqueta} className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-1 p-0 text-sm font-semibold text-saie-muted">{etiqueta}</legend>
+            <ul className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1 p-0 md:grid-cols-2">
+              {programas.map((s) => (
+                <li key={s.id}>
+                  <label
+                    className={`flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm ${
+                      hayLaboratorio ? 'cursor-pointer hover:bg-saie-canvas' : 'opacity-50'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 accent-saie-primary"
+                      disabled={!hayLaboratorio}
+                      checked={seleccionados.has(s.id)}
+                      onChange={() => alternar(s.id)}
+                    />
+                    <span>
+                      {s.nombre}
+                      {s.version && <span className="text-saie-muted"> {s.version}</span>}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
         ))}
-      </ul>
+      </div>
     );
   })();
 
@@ -248,6 +281,10 @@ export const CambioLaboratorio: React.FC = () => {
   const hayCambios = softwareCambiado || pcsCambiado;
   // Cerrar la pestaña o cambiar de laboratorio con cambios sin guardar pide confirmación.
   useAdvertenciaSalida(hayCambios);
+  const salida = useAvisoSalidaInterna(hayCambios);
+  const totalCambios =
+    (softwareCambiado ? programasCambiados(seleccionActual, softwareOriginal) : 0) +
+    (pcsCambiado ? 1 : 0);
   const [labPendiente, setLabPendiente] = useState<string | null>(null);
   const puedeGuardar = Boolean(lab) && hayCambios && pcsValido && !guardando;
 
@@ -282,6 +319,11 @@ export const CambioLaboratorio: React.FC = () => {
     const deUrl = params.get('lab');
     if (deUrl && labs.datos.some((l) => l.id === deUrl)) elegirLab(deUrl);
   }
+  // J-35: un enlace roto o viejo abre el formulario vacío; hay que decir por qué.
+  const labDeUrl = params.get('lab');
+  const enlaceInvalido = Boolean(
+    !labId && labDeUrl && labs.datos && !labs.datos.some((l) => l.id === labDeUrl),
+  );
 
   function alternar(id: string) {
     if (!lab) return;
@@ -290,6 +332,10 @@ export const CambioLaboratorio: React.FC = () => {
     else nueva.add(id);
     setSeleccion(nueva);
     setMensaje(null);
+  }
+
+  function descartar() {
+    if (lab) elegirLab(lab.id);
   }
 
   function cambiarPcs(valor: string) {
@@ -373,6 +419,9 @@ export const CambioLaboratorio: React.FC = () => {
             </option>
           ))}
         </select>
+        {enlaceInvalido && (
+          <Aviso tono="error">No encontramos ese laboratorio; elige uno de la lista.</Aviso>
+        )}
         {lab ? (
           <p className={CLASE_AYUDA}>
             Capacidad {lab.aforoNominal} · {resumenLaboratorio(lab)}
@@ -437,12 +486,13 @@ export const CambioLaboratorio: React.FC = () => {
           )}
         </section>
 
-        <footer className="flex flex-col gap-3 border-t border-saie-divider p-5 sm:flex-row sm:items-start sm:justify-between">
+        {/* Siempre a la vista mientras se recorre la lista, sobre la barra inferior (J-34). */}
+        <footer className="sticky bottom-[var(--saie-barra-inferior)] z-20 flex flex-col gap-3 rounded-b-xl border-t border-saie-divider bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
             {mensaje ? (
               <Aviso tono={mensaje.tipo}>{mensaje.texto}</Aviso>
             ) : (
-              insigniaCambios(lab, hayCambios)
+              insigniaCambios(lab, totalCambios)
             )}
             {ultimaGuardado && !hayCambios && (
               <p className={CLASE_AYUDA}>
@@ -450,18 +500,32 @@ export const CambioLaboratorio: React.FC = () => {
               </p>
             )}
           </div>
-          <Boton
-            onClick={guardar}
-            disabled={!puedeGuardar}
-            cargando={guardando}
-            textoCargando="Guardando…"
-            motivoDeshabilitado={motivoDeshabilitado}
-            anchoCompleto
-          >
-            Guardar cambios
-          </Boton>
+          <GrupoAcciones>
+            <Boton variante="cancelar" onClick={descartar} disabled={!hayCambios || guardando}>
+              Cancelar
+            </Boton>
+            <Boton
+              onClick={guardar}
+              disabled={!puedeGuardar}
+              cargando={guardando}
+              textoCargando="Guardando…"
+              motivoDeshabilitado={motivoDeshabilitado}
+            >
+              Guardar cambios
+            </Boton>
+          </GrupoAcciones>
         </footer>
       </div>
+      <DialogoConfirmacion
+        abierto={salida.destino !== null}
+        titulo="¿Salir sin guardar?"
+        descripcion="Tienes cambios sin guardar en este laboratorio. Si sales ahora, se perderán."
+        textoConfirmar="Salir y descartar"
+        textoCancelar="Seguir editando"
+        variante="peligro"
+        onConfirmar={salida.salir}
+        onCancelar={salida.quedarse}
+      />
       <DialogoConfirmacion
         abierto={labPendiente !== null}
 

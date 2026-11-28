@@ -98,7 +98,7 @@ describe('Formulario de cambio de laboratorio (Issue 4.19)', () => {
     await montarYElegir();
     fireEvent.click(await screen.findByLabelText(/Python/));
     fireEvent.click(screen.getByLabelText(/MATLAB/));
-    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    expect(screen.getByText(/cambios? sin guardar/)).toBeInTheDocument();
 
     fireEvent.click(botonGuardar());
 
@@ -200,7 +200,7 @@ describe('Formulario de cambio de laboratorio (Issue 4.19)', () => {
     fireEvent.click(screen.getByLabelText(/MATLAB/));
 
     expect(screen.queryByText('Cambios guardados: software.')).toBeNull();
-    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    expect(screen.getByText(/cambios? sin guardar/)).toBeInTheDocument();
   });
 
   it('busca en el catálogo de software y conserva el contador de seleccionados', async () => {
