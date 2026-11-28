@@ -10,6 +10,8 @@ import { crearDocente } from '../../services/admin';
 import type { UsuarioCreadoDTO } from '../../types/admin';
 import {
   DOCENTE_VACIO,
+  AYUDA_CODIGO_DOCENTE,
+  AYUDA_CORREO,
   MAXIMO_CODIGO,
   MAXIMO_TEXTO,
   cuerpoDocente,
@@ -87,6 +89,7 @@ export const AltaDocentePage: React.FC = () => {
                 onCambio={cambiar('codigoDocente')}
                 obligatorio
                 maxLength={MAXIMO_CODIGO}
+                ayuda={AYUDA_CODIGO_DOCENTE}
                 error={error('codigoDocente')}
               />
               <CampoFormulario
@@ -106,6 +109,7 @@ export const AltaDocentePage: React.FC = () => {
                 onCambio={cambiar('correoInstitucional')}
                 obligatorio
                 maxLength={MAXIMO_TEXTO}
+                ayuda={AYUDA_CORREO}
                 error={error('correoInstitucional')}
               />
               <CampoFormulario

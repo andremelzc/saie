@@ -3,6 +3,11 @@ import { Prisma, PrismaClient, RolCuenta } from '@prisma/client';
 import { z } from 'zod';
 import { HttpError } from '../lib/http';
 import { generarClaveInicial } from '../lib/claves';
+import {
+  codigoAlumnoSchema,
+  codigoDocenteSchema,
+  correoInstitucionalSchema,
+} from '../lib/formatosInstitucionales';
 
 const RONDAS_BCRYPT = 10;
 
@@ -16,9 +21,10 @@ const opcional = z
 
 export const AltaAlumnoSchema = z
   .object({
-    codigo: texto('El código del alumno').max(20),
+    // AC-08: 8 dígitos y correo @unmsm.edu.pe, igual que en la importación.
+    codigo: codigoAlumnoSchema,
     nombre: texto('El nombre del alumno'),
-    correo: z.string().trim().email('Correo electrónico inválido'),
+    correo: correoInstitucionalSchema('Correo electrónico inválido'),
     dni: opcional,
     telefono: opcional,
     direccion: opcional,
@@ -28,9 +34,10 @@ export const AltaAlumnoSchema = z
 
 export const AltaDocenteSchema = z
   .object({
-    codigoDocente: texto('El código del docente').max(20),
+    // AC-08: el formato de los códigos de docente de la Facultad y correo @unmsm.edu.pe.
+    codigoDocente: codigoDocenteSchema,
     nombre: texto('El nombre del docente'),
-    correoInstitucional: z.string().trim().email('Correo institucional inválido'),
+    correoInstitucional: correoInstitucionalSchema('Correo institucional inválido'),
     departamento: texto('El departamento académico'),
   })
   .strict();
@@ -71,6 +78,17 @@ export async function crearAlumno(
   ]);
   if (existe.some(Boolean)) {
     throw new HttpError(409, mensajeDuplicado);
+  }
+  // IM-07: el correo identifica a la persona; no puede repetirse entre alumnos.
+  const conCorreo = await prisma.alumno.findUnique({
+    where: { correo: entrada.correo },
+    select: { codigo: true, nombre: true },
+  });
+  if (conCorreo) {
+    throw new HttpError(
+      409,
+      `El correo ${entrada.correo} ya lo usa el alumno ${conCorreo.codigo} (${conCorreo.nombre})`,
+    );
   }
 
   const claveInicial = generarClaveInicial();

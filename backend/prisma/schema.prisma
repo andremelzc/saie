@@ -274,7 +274,7 @@ model Alumno {
   id              String       @id @default(uuid())
   codigo          String       @unique // Código de matrícula (ej. "22200101")
   nombre          String
-  correo          String
+  correo          String    @unique // IM-07: el correo identifica al alumno (en minúsculas)
   dni             String?
   fechaNacimiento DateTime?    @map("fecha_nacimiento")
   telefono        String?

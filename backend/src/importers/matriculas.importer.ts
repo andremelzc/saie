@@ -2,14 +2,16 @@ import { PrismaClient, RolCuenta } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { generarClaveInicial } from '../lib/claves';
+import { codigoAlumnoSchema, correoInstitucionalSchema } from '../lib/formatosInstitucionales';
 import { CredencialInicialDTO } from './docentes.importer';
 import { periodoSchema } from '../lib/periodo';
 import type { ProgresoImportacion } from '../types/importacion';
 
 export const MatriculaSchema = z.object({
-  codigoAlumno: z.string().min(1, 'El código del alumno es requerido'),
+  // AC-08: mismos formatos que el alta manual.
+  codigoAlumno: codigoAlumnoSchema,
   nombre: z.string().min(1, 'El nombre del alumno es requerido'),
-  correo: z.string().email('Correo electrónico inválido'),
+  correo: correoInstitucionalSchema('Correo electrónico inválido'),
   movilidadReducida: z.boolean().default(false),
   codigoCurso: z.string().min(1, 'El código del curso es requerido'),
   codigoSeccion: z.string().min(1, 'El código de la sección es requerido'),

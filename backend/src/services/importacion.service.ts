@@ -133,13 +133,20 @@ export async function ejecutarImportacion(
       ? { procesados: {}, errores: validacion.errores }
       : await correrImportador(tipo, filas, prisma, onProgreso);
   const exitosa = errores.length === 0;
-  // La validación previa no cubre los fallos al escribir (por ejemplo, un correo ya usado por otro
-  // alumno): si el importador falla a medias, las filas anteriores sí quedaron guardadas y se avisa.
+  // La validación previa revisa formatos y correos repetidos (IM-07), pero no todos los fallos al
+  // escribir (por ejemplo, un cambio en la base entre la validación y la escritura): si el
+  // importador falla a medias, las filas anteriores sí quedaron guardadas y se avisa.
   const parcial =
     !exitosa && validacion.errores.length === 0 && Object.values(procesados).some((n) => n > 0);
 
   try {
-    await registrarImportacion(prisma, { tipo, cuentaId, filasRecibidas: filas.length, errores });
+    await registrarImportacion(prisma, {
+      tipo,
+      cuentaId,
+      filasRecibidas: filas.length,
+      errores,
+      cuentasCreadas: clavesIniciales?.length ?? 0,
+    });
   } catch (error: unknown) {
     logger.error(
       { tipo, causa: error instanceof Error ? error.name : 'desconocido' },

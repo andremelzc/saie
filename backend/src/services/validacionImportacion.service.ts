@@ -8,7 +8,7 @@ import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { resolverSoftwarePorNombre } from './software.service';
 import { TipoImportacion } from '../types/importacion';
 
-type Db = Pick<PrismaClient, 'curso' | 'seccion' | 'software' | 'periodo'>;
+type Db = Pick<PrismaClient, 'curso' | 'seccion' | 'software' | 'periodo' | 'alumno'>;
 
 export interface ValidacionImportacion {
   /** Una entrada por fila con problemas. Si hay al menos una, no se guarda ninguna fila. */
@@ -213,6 +213,50 @@ function avisarChoquesDeDocentes(
   }
 }
 
+/**
+ * IM-07: el correo identifica al alumno. Un mismo alumno aparece en varias filas (una por sección)
+ * con su correo; es error que dos códigos distintos usen el mismo correo, en el archivo o contra un
+ * alumno ya registrado.
+ */
+async function validarCorreosDeAlumnos(
+  validas: FilaValida<{ codigoAlumno: string; correo: string }>[],
+  db: Db,
+  errores: string[],
+): Promise<void> {
+  const primero = new Map<string, { codigo: string; fila: number }>();
+  const avisadas = new Set<number>();
+  for (const v of validas) {
+    const previo = primero.get(v.datos.correo);
+    if (!previo) {
+      primero.set(v.datos.correo, { codigo: v.datos.codigoAlumno, fila: v.fila });
+    } else if (previo.codigo !== v.datos.codigoAlumno) {
+      avisadas.add(v.fila);
+      errores.push(
+        `Fila ${v.fila}: el correo ${v.datos.correo} ya lo usa el alumno ${previo.codigo} (fila ${previo.fila})`,
+      );
+    }
+  }
+
+  const correos = [...primero.keys()];
+  if (correos.length === 0) return;
+  const registrados = await db.alumno.findMany({
+    where: { correo: { in: correos } },
+    select: { codigo: true, nombre: true, correo: true },
+  });
+  const duenoDe = new Map(registrados.map((a) => [a.correo, a]));
+  const reportadas = new Set<string>();
+  for (const v of validas) {
+    const dueno = duenoDe.get(v.datos.correo);
+    if (!dueno || dueno.codigo === v.datos.codigoAlumno || avisadas.has(v.fila)) continue;
+    const clave = `${v.datos.codigoAlumno}|${v.datos.correo}`;
+    if (reportadas.has(clave)) continue;
+    reportadas.add(clave);
+    errores.push(
+      `Fila ${v.fila}: el correo ${v.datos.correo} ya lo usa el alumno ${dueno.codigo} (${dueno.nombre})`,
+    );
+  }
+}
+
 async function validarMatriculas(
   filas: unknown[],
   db: Db,
@@ -227,6 +271,7 @@ async function validarMatriculas(
   );
 
   await validarPeriodos(validas, db, r.errores);
+  await validarCorreosDeAlumnos(validas, db, r.errores);
   const secciones = await cargarSeccionesReferidas(
     validas.map((v) => v.datos),
     db,

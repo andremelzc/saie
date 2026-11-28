@@ -6,6 +6,15 @@ export const MAXIMO_CODIGO = 20;
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** AC-08: mismos formatos que valida el backend (`lib/formatosInstitucionales.ts`). */
+export const DOMINIO_INSTITUCIONAL = '@unmsm.edu.pe';
+const CODIGO_ALUMNO = /^\d{8}$/;
+const CODIGO_DOCENTE = /^(?=[A-Z0-9]{6,8}$)\d*[A-Z]?\d*$/;
+export const AYUDA_CODIGO_ALUMNO = '8 dígitos, por ejemplo 20200001. Será su usuario de acceso.';
+export const AYUDA_CODIGO_DOCENTE =
+  'De 6 a 8 caracteres: dígitos y, como mucho, una letra (por ejemplo 024287 o 02099E). Será su usuario de acceso.';
+export const AYUDA_CORREO = `Correo institucional ${DOMINIO_INSTITUCIONAL}.`;
+
 export interface FormularioAlumno {
   codigo: string;
   nombre: string;
@@ -54,11 +63,25 @@ function textoObligatorio(
 }
 
 function correoValido(valor: string, nombre: string): string | undefined {
-  const limpio = valor.trim();
+  const limpio = valor.trim().toLowerCase();
   if (limpio === '') return `${nombre} es obligatorio.`;
-  if (!CORREO.test(limpio)) return `${nombre} no tiene un formato válido (usuario@dominio.pe).`;
+  if (!CORREO.test(limpio))
+    return `${nombre} no tiene un formato válido (usuario${DOMINIO_INSTITUCIONAL}).`;
+  if (!limpio.endsWith(DOMINIO_INSTITUCIONAL))
+    return `${nombre} debe ser institucional (${DOMINIO_INSTITUCIONAL}).`;
   if (limpio.length > MAXIMO_TEXTO) return `${nombre} es demasiado largo.`;
   return undefined;
+}
+
+function codigoValido(
+  valor: string,
+  nombre: string,
+  patron: RegExp,
+  formato: string,
+): string | undefined {
+  const limpio = valor.trim().toUpperCase();
+  if (limpio === '') return `${nombre} es obligatorio.`;
+  return patron.test(limpio) ? undefined : `${nombre} debe tener ${formato}.`;
 }
 
 function textoOpcional(valor: string, nombre: string): string | undefined {
@@ -83,7 +106,7 @@ export function validarAlumno(
   hoy: string = hoyIso(),
 ): Errores<FormularioAlumno> {
   return sinErrores<FormularioAlumno>({
-    codigo: textoObligatorio(f.codigo, 'El código del alumno', MAXIMO_CODIGO),
+    codigo: codigoValido(f.codigo, 'El código del alumno', CODIGO_ALUMNO, '8 dígitos'),
     nombre: textoObligatorio(f.nombre, 'El nombre'),
     correo: correoValido(f.correo, 'El correo'),
     dni: textoOpcional(f.dni, 'El DNI'),
@@ -98,7 +121,12 @@ export function validarAlumno(
 
 export function validarDocente(f: FormularioDocente): Errores<FormularioDocente> {
   return sinErrores<FormularioDocente>({
-    codigoDocente: textoObligatorio(f.codigoDocente, 'El código del docente', MAXIMO_CODIGO),
+    codigoDocente: codigoValido(
+      f.codigoDocente,
+      'El código del docente',
+      CODIGO_DOCENTE,
+      'de 6 a 8 caracteres: dígitos y como mucho una letra',
+    ),
     nombre: textoObligatorio(f.nombre, 'El nombre'),
     correoInstitucional: correoValido(f.correoInstitucional, 'El correo institucional'),
     departamento: textoObligatorio(f.departamento, 'El departamento'),
@@ -110,7 +138,7 @@ export function cuerpoAlumno(f: FormularioAlumno): NuevoAlumnoDTO {
   const cuerpo: NuevoAlumnoDTO = {
     codigo: f.codigo.trim(),
     nombre: f.nombre.trim(),
-    correo: f.correo.trim(),
+    correo: f.correo.trim().toLowerCase(),
   };
   if (f.dni.trim()) cuerpo.dni = f.dni.trim();
   if (f.telefono.trim()) cuerpo.telefono = f.telefono.trim();
@@ -121,9 +149,9 @@ export function cuerpoAlumno(f: FormularioAlumno): NuevoAlumnoDTO {
 
 export function cuerpoDocente(f: FormularioDocente): NuevoDocenteDTO {
   return {
-    codigoDocente: f.codigoDocente.trim(),
+    codigoDocente: f.codigoDocente.trim().toUpperCase(),
     nombre: f.nombre.trim(),
-    correoInstitucional: f.correoInstitucional.trim(),
+    correoInstitucional: f.correoInstitucional.trim().toLowerCase(),
     departamento: f.departamento.trim(),
   };
 }

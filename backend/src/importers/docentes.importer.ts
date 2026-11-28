@@ -2,11 +2,13 @@ import { PrismaClient, RolCuenta, TipoEspacio } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { generarClaveInicial } from '../lib/claves';
+import { codigoDocenteSchema, correoInstitucionalSchema } from '../lib/formatosInstitucionales';
 
 export const DocenteSchema = z.object({
-  codigoDocente: z.string().min(1, 'El código del docente es requerido'),
+  // AC-08: mismos formatos que el alta manual.
+  codigoDocente: codigoDocenteSchema,
   nombre: z.string().min(1, 'El nombre del docente es requerido'),
-  correoInstitucional: z.string().email('Correo institucional inválido'),
+  correoInstitucional: correoInstitucionalSchema('Correo institucional inválido'),
   departamento: z.string().min(1, 'El departamento académico es requerido'),
 });
 

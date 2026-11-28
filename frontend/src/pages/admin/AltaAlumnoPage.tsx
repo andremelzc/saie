@@ -10,6 +10,8 @@ import { crearAlumno } from '../../services/admin';
 import type { UsuarioCreadoDTO } from '../../types/admin';
 import {
   ALUMNO_VACIO,
+  AYUDA_CODIGO_ALUMNO,
+  AYUDA_CORREO,
   MAXIMO_CODIGO,
   MAXIMO_TEXTO,
   cuerpoAlumno,
@@ -90,6 +92,7 @@ export const AltaAlumnoPage: React.FC = () => {
                 obligatorio
                 maxLength={MAXIMO_CODIGO}
                 inputMode="numeric"
+                ayuda={AYUDA_CODIGO_ALUMNO}
                 error={error('codigo')}
               />
               <CampoFormulario
@@ -104,12 +107,13 @@ export const AltaAlumnoPage: React.FC = () => {
               />
               <CampoFormulario
                 id="alumno-correo"
-                etiqueta="Correo"
+                etiqueta="Correo institucional"
                 type="email"
                 valor={form.correo}
                 onCambio={cambiar('correo')}
                 obligatorio
                 maxLength={MAXIMO_TEXTO}
+                ayuda={AYUDA_CORREO}
                 error={error('correo')}
                 className="sm:col-span-2"
               />
