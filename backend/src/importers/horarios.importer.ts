@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { periodoSchema } from '../lib/periodo';
 import type { ProgresoImportacion } from '../types/importacion';
 import { nombreDia } from '../lib/horario';
+import { filaDeHoja } from '../lib/filaDeHoja';
 
 export const HorarioSchema = z.object({
   codigoCurso: z.string().min(1, 'El código del curso es requerido'),
@@ -52,7 +53,9 @@ export async function importarHorarios(
     const validacion = HorarioSchema.safeParse(datos[i]);
 
     if (!validacion.success) {
-      errores.push(`Fila ${i + 1}: ${validacion.error.issues.map((e) => e.message).join(', ')}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)}: ${validacion.error.issues.map((e) => e.message).join(', ')}`,
+      );
       continue;
     }
 
@@ -61,7 +64,7 @@ export async function importarHorarios(
     // Validación lógica de horas
     if (horaInicio >= horaFin) {
       errores.push(
-        `Fila ${i + 1}: La hora de inicio (${horaInicio}) debe ser menor a la hora de fin (${horaFin})`,
+        `Fila ${filaDeHoja(i)}: La hora de inicio (${horaInicio}) debe ser menor a la hora de fin (${horaFin})`,
       );
       continue;
     }
@@ -73,7 +76,7 @@ export async function importarHorarios(
       });
 
       if (!curso) {
-        errores.push(`Fila ${i + 1}: No existe el curso con código ${codigoCurso}`);
+        errores.push(`Fila ${filaDeHoja(i)}: No existe el curso con código ${codigoCurso}`);
         continue;
       }
 
@@ -89,7 +92,7 @@ export async function importarHorarios(
 
       if (!seccion) {
         errores.push(
-          `Fila ${i + 1}: No existe la sección ${codigoSeccion} para el curso ${codigoCurso} en el periodo ${periodo}`,
+          `Fila ${filaDeHoja(i)}: No existe la sección ${codigoSeccion} para el curso ${codigoCurso} en el periodo ${periodo}`,
         );
         continue;
       }
@@ -119,7 +122,7 @@ export async function importarHorarios(
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       errores.push(
-        `Fila ${i + 1} (${codigoCurso}-${codigoSeccion} ${nombreDia(diaSemana)} ${horaInicio}): ${msg}`,
+        `Fila ${filaDeHoja(i)} (${codigoCurso}-${codigoSeccion} ${nombreDia(diaSemana)} ${horaInicio}): ${msg}`,
       );
     }
   }

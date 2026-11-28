@@ -8,6 +8,7 @@ import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { resolverSoftwarePorNombre } from './software.service';
 import { TipoImportacion } from '../types/importacion';
 import { formatearBloqueHorario, nombreDia } from '../lib/horario';
+import { filaDeHoja } from '../lib/filaDeHoja';
 
 type Db = Pick<PrismaClient, 'curso' | 'seccion' | 'software' | 'periodo' | 'alumno'>;
 
@@ -32,8 +33,8 @@ function validarEsquema<T>(
   const validas: FilaValida<T>[] = [];
   filas.forEach((f, i) => {
     const r = esquema.safeParse(f);
-    if (r.success) validas.push({ fila: i + 1, datos: r.data });
-    else errores.push(`Fila ${i + 1}: ${r.error.issues.map((e) => e.message).join(', ')}`);
+    if (r.success) validas.push({ fila: filaDeHoja(i), datos: r.data });
+    else errores.push(`Fila ${filaDeHoja(i)}: ${r.error.issues.map((e) => e.message).join(', ')}`);
   });
   return validas;
 }
@@ -152,7 +153,7 @@ async function validarHorarios(filas: unknown[], db: Db, r: ValidacionImportacio
     (d) =>
       `${claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo)}|${d.diaSemana}|${d.horaInicio}`,
     (d) =>
-      `la franja ${nombreDia(d.diaSemana)} ${d.horaInicio} de ${d.codigoCurso}-${d.codigoSeccion}`,
+      `La franja ${nombreDia(d.diaSemana)} ${d.horaInicio} de ${d.codigoCurso}-${d.codigoSeccion}`,
     r.errores,
   );
 
@@ -232,7 +233,7 @@ async function validarCorreosDeAlumnos(
     } else if (previo.codigo !== v.datos.codigoAlumno) {
       avisadas.add(v.fila);
       errores.push(
-        `Fila ${v.fila}: el correo ${v.datos.correo} ya lo usa el alumno ${previo.codigo} (fila ${previo.fila})`,
+        `Fila ${v.fila}: El correo ${v.datos.correo} ya lo usa el alumno ${previo.codigo} (fila ${previo.fila})`,
       );
     }
   }
@@ -252,7 +253,7 @@ async function validarCorreosDeAlumnos(
     if (reportadas.has(clave)) continue;
     reportadas.add(clave);
     errores.push(
-      `Fila ${v.fila}: el correo ${v.datos.correo} ya lo usa el alumno ${dueno.codigo} (${dueno.nombre})`,
+      `Fila ${v.fila}: El correo ${v.datos.correo} ya lo usa el alumno ${dueno.codigo} (${dueno.nombre})`,
     );
   }
 }
@@ -266,7 +267,7 @@ async function validarMatriculas(
   marcarRepetidas(
     validas,
     (d) => `${d.codigoAlumno}|${claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo)}`,
-    (d) => `la matrícula de ${d.codigoAlumno} en ${d.codigoCurso}-${d.codigoSeccion}`,
+    (d) => `La matrícula de ${d.codigoAlumno} en ${d.codigoCurso}-${d.codigoSeccion}`,
     r.errores,
   );
 
@@ -316,7 +317,7 @@ async function validarCursosSecciones(
   marcarRepetidas(
     validas,
     (d) => claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo),
-    (d) => `la sección ${d.codigoCurso}-${d.codigoSeccion} (${d.periodo})`,
+    (d) => `La sección ${d.codigoCurso}-${d.codigoSeccion} (${d.periodo})`,
     r.errores,
   );
 
@@ -346,7 +347,7 @@ function validarDocentes(filas: unknown[], r: ValidacionImportacion): void {
   marcarRepetidas(
     validas,
     (d) => d.codigoDocente,
-    (d) => `el docente ${d.codigoDocente}`,
+    (d) => `El docente ${d.codigoDocente}`,
     r.errores,
   );
 }
@@ -364,7 +365,7 @@ function marcarCaracteresDanados(filas: unknown[], errores: string[]): void {
       f !== null &&
       typeof f === 'object' &&
       Object.values(f).some((v) => typeof v === 'string' && v.includes('�'));
-    if (dañada) errores.push(`Fila ${i + 1}: ${MENSAJE_CARACTERES_DANADOS}`);
+    if (dañada) errores.push(`Fila ${filaDeHoja(i)}: ${MENSAJE_CARACTERES_DANADOS}`);
   });
 }
 

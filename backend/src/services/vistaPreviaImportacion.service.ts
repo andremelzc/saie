@@ -28,6 +28,11 @@ function segun(n: number, singular: string, varias: string): string {
   return n === 1 ? singular : varias;
 }
 
+/** IM-10: una línea que solo diría «0 cambios» no se muestra. */
+function siHay(cantidad: number, frase: string): string[] {
+  return cantidad > 0 ? [frase] : [];
+}
+
 /** Junta las filas válidas de un esquema; las inválidas ya las informó la validación. */
 function filasValidas<T>(
   filas: unknown[],
@@ -112,8 +117,14 @@ async function vistaMatriculas(filas: unknown[], db: Db): Promise<Cambios> {
   return {
     cambios: { matriculasNuevas: nuevas, matriculasRetiradas: retiradas, alumnosNuevos },
     frases: [
-      `${segun(nuevas, 'Se agregará', 'Se agregarán')} ${plural(nuevas, 'matrícula', 'matrículas')}`,
-      `${segun(retiradas, 'Se quitará', 'Se quitarán')} ${plural(retiradas, 'matrícula', 'matrículas')} (alumnos que ya no figuran en su sección)`,
+      ...siHay(
+        nuevas,
+        `${segun(nuevas, 'Se agregará', 'Se agregarán')} ${plural(nuevas, 'matrícula', 'matrículas')}`,
+      ),
+      ...siHay(
+        retiradas,
+        `${segun(retiradas, 'Se quitará', 'Se quitarán')} ${plural(retiradas, 'matrícula', 'matrículas')} (alumnos que ya no figuran en su sección)`,
+      ),
       ...(alumnosNuevos > 0
         ? [
             `${segun(alumnosNuevos, 'Se registrará', 'Se registrarán')} ${plural(alumnosNuevos, 'alumno nuevo', 'alumnos nuevos')}`,
@@ -168,11 +179,17 @@ async function vistaHorarios(filas: unknown[], db: Db): Promise<Cambios> {
       horariosRetirados: retirados,
     },
     frases: [
-      `${segun(nuevos, 'Se agregará', 'Se agregarán')} ${plural(nuevos, 'franja', 'franjas')} de horario`,
+      ...siHay(
+        nuevos,
+        `${segun(nuevos, 'Se agregará', 'Se agregarán')} ${plural(nuevos, 'franja', 'franjas')} de horario`,
+      ),
       ...(actualizados > 0
         ? [`Se cambiará la hora de fin de ${plural(actualizados, 'franja', 'franjas')}`]
         : []),
-      `${segun(retirados, 'Se quitará', 'Se quitarán')} ${plural(retirados, 'franja', 'franjas')} ${segun(retirados, 'que ya no figura', 'que ya no figuran')} (cambios de horario)`,
+      ...siHay(
+        retirados,
+        `${segun(retirados, 'Se quitará', 'Se quitarán')} ${plural(retirados, 'franja', 'franjas')} ${segun(retirados, 'que ya no figura', 'que ya no figuran')} (cambios de horario)`,
+      ),
     ],
     retiros,
   };
@@ -243,13 +260,19 @@ async function vistaCursosSecciones(filas: unknown[], db: Db): Promise<Cambios> 
             `${segun(cursosNuevos, 'Se creará', 'Se crearán')} ${plural(cursosNuevos, 'curso', 'cursos')}`,
           ]
         : []),
-      `${segun(nuevas, 'Se agregará', 'Se agregarán')} ${plural(nuevas, 'sección', 'secciones')}`,
+      ...siHay(
+        nuevas,
+        `${segun(nuevas, 'Se agregará', 'Se agregarán')} ${plural(nuevas, 'sección', 'secciones')}`,
+      ),
       ...(reactivadas > 0
         ? [
             `${segun(reactivadas, 'Se volverá', 'Se volverán')} a activar ${plural(reactivadas, 'sección', 'secciones')}`,
           ]
         : []),
-      `${segun(inactivadas, 'Se marcará inactiva', 'Se marcarán inactivas')} ${plural(inactivadas, 'sección', 'secciones')} ${segun(inactivadas, 'que ya no figura', 'que ya no figuran')} en su curso`,
+      ...siHay(
+        inactivadas,
+        `${segun(inactivadas, 'Se marcará inactiva', 'Se marcarán inactivas')} ${plural(inactivadas, 'sección', 'secciones')} ${segun(inactivadas, 'que ya no figura', 'que ya no figuran')} en su curso`,
+      ),
     ],
     retiros,
   };
@@ -265,8 +288,14 @@ async function vistaDocentes(filas: unknown[], db: Db): Promise<Cambios> {
   return {
     cambios: { docentesNuevos: nuevos, docentesActualizados: existentes },
     frases: [
-      `${segun(nuevos, 'Se registrará', 'Se registrarán')} ${plural(nuevos, 'docente nuevo', 'docentes nuevos')}`,
-      `Se actualizarán los datos de ${plural(existentes, 'docente', 'docentes')}`,
+      ...siHay(
+        nuevos,
+        `${segun(nuevos, 'Se registrará', 'Se registrarán')} ${plural(nuevos, 'docente nuevo', 'docentes nuevos')}`,
+      ),
+      ...siHay(
+        existentes,
+        `Se actualizarán los datos de ${plural(existentes, 'docente', 'docentes')}`,
+      ),
     ],
     retiros: [],
   };

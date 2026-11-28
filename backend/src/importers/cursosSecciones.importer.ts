@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parsearNombreVersion } from '../lib/software';
 import { resolverSoftwarePorNombre } from '../services/software.service';
 import { periodoSchema } from '../lib/periodo';
+import { filaDeHoja } from '../lib/filaDeHoja';
 
 /** Una hora como `08:00`: un nombre de curso no lleva horarios. */
 const HORA = /\b\d{1,2}:\d{2}\b/;
@@ -136,7 +137,8 @@ export async function importarCursosYSecciones(
   datos: unknown[],
   prisma: PrismaClient,
 ): Promise<ResultadoImportacionCursos> {
-  let cursosProcesados = 0;
+  // IM-05: un curso ocupa una fila por sección; se cuenta una sola vez.
+  const cursos = new Set<string>();
   let seccionesProcesadas = 0;
   const errores: string[] = [];
   // Issue 1.17: secciones que el archivo indica para cada curso y periodo.
@@ -146,7 +148,9 @@ export async function importarCursosYSecciones(
     const validacion = CursoSeccionSchema.safeParse(datos[i]);
 
     if (!validacion.success) {
-      errores.push(`Fila ${i + 1}: ${validacion.error.issues.map((e) => e.message).join(', ')}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)}: ${validacion.error.issues.map((e) => e.message).join(', ')}`,
+      );
       continue;
     }
 
@@ -165,7 +169,7 @@ export async function importarCursosYSecciones(
 
     if (noRegistrados.length > 0) {
       errores.push(
-        `Fila ${i + 1} (${codigoCurso}-${codigoSeccion}): SOFTWARE_NO_REGISTRADO ${noRegistrados.join(', ')}`,
+        `Fila ${filaDeHoja(i)} (${codigoCurso}-${codigoSeccion}): SOFTWARE_NO_REGISTRADO ${noRegistrados.join(', ')}`,
       );
       continue;
     }
@@ -177,7 +181,7 @@ export async function importarCursosYSecciones(
         update: { nombre: nombreCurso },
         create: { codigo: codigoCurso, nombre: nombreCurso },
       });
-      cursosProcesados++;
+      cursos.add(codigoCurso);
 
       const relaciones = requerimientos.map((r) => ({
         softwareId: r.softwareId,
@@ -217,7 +221,7 @@ export async function importarCursosYSecciones(
       enArchivo.set(clave, delCurso);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      errores.push(`Fila ${i + 1} (${codigoCurso}-${codigoSeccion}): ${msg}`);
+      errores.push(`Fila ${filaDeHoja(i)} (${codigoCurso}-${codigoSeccion}): ${msg}`);
     }
   }
 
@@ -225,5 +229,10 @@ export async function importarCursosYSecciones(
   const seccionesInactivadas =
     errores.length === 0 ? await inactivarSeccionesAusentes(enArchivo, prisma) : 0;
 
-  return { cursosProcesados, seccionesProcesadas, seccionesInactivadas, errores };
+  return {
+    cursosProcesados: cursos.size,
+    seccionesProcesadas,
+    seccionesInactivadas,
+    errores,
+  };
 }

@@ -1,6 +1,8 @@
 export interface GrupoErrorImportacion {
-  /** Tipo de error en lenguaje llano, sin el número de fila ni los valores concretos. */
+  /** Clave que agrupa: el mensaje sin el número de fila ni los valores concretos. */
   tipo: string;
+  /** Título legible del grupo; nunca lleva «N» en lugar de un dato (IM-01). */
+  titulo: string;
   /** Los mensajes originales de este grupo, en el orden en que llegaron. */
   errores: string[];
 }
@@ -22,6 +24,38 @@ export function tipoDeError(mensaje: string): string {
   return generico || 'Error sin detalle';
 }
 
+/** Un título propio para cada tipo de error conocido. */
+const TITULOS: [RegExp, string][] = [
+  [/hora de inicio .* debe ser menor/i, 'Hora de inicio posterior a la de fin'],
+  [/no existe la secci[oó]n/i, 'La sección no existe'],
+  [/no existe el curso/i, 'El curso no existe'],
+  [/periodo .* no est[aá] registrado/i, 'Periodo sin registrar'],
+  [/periodo .* est[aá] cerrado/i, 'Periodo cerrado'],
+  [/periodo .* est[aá] concluido/i, 'Periodo concluido'],
+  [/se repite/i, 'Filas repetidas'],
+  [/ya lo usa el alumno/i, 'Correo usado por otro alumno'],
+  [/SOFTWARE_NO_REGISTRADO/, 'Software que no está en el catálogo'],
+  [/caracteres dañados/i, 'Caracteres dañados'],
+];
+
+const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+/** El mensaje de una fila sin su prefijo «Fila 12:». */
+const sinNumeroDeFila = (mensaje: string) =>
+  mensaje
+    .replace(PREFIJO_FILA, '')
+    .replace(/^\s*fila\s+\d+\s*/i, '')
+    .trim();
+
+/** Con una sola fila se muestra su mensaje; con varias, el título de su tipo. */
+function tituloDeGrupo(errores: string[]): string {
+  const original = sinNumeroDeFila(errores[0]);
+  if (!original) return 'Error sin detalle';
+  if (errores.length === 1) return conMayuscula(original);
+  const conocido = TITULOS.find(([patron]) => patron.test(original));
+  return conocido ? conocido[1] : conMayuscula(tipoDeError(errores[0]).replace(/«…»|\bN\b/g, '…'));
+}
+
 /**
  * Agrupa los errores de una importación por tipo, del grupo más numeroso al menos numeroso. Un
  * archivo puede traer hasta 20 000 filas: la pantalla muestra los primeros de cada grupo y deja
@@ -33,7 +67,9 @@ export function agruparErroresPorTipo(errores: string[]): GrupoErrorImportacion[
     const tipo = tipoDeError(error);
     const grupo = grupos.get(tipo);
     if (grupo) grupo.errores.push(error);
-    else grupos.set(tipo, { tipo, errores: [error] });
+    else grupos.set(tipo, { tipo, titulo: '', errores: [error] });
   }
-  return [...grupos.values()].sort((a, b) => b.errores.length - a.errores.length);
+  return [...grupos.values()]
+    .map((g) => ({ ...g, titulo: tituloDeGrupo(g.errores) }))
+    .sort((a, b) => b.errores.length - a.errores.length);
 }
