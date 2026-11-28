@@ -232,7 +232,7 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
               (i - (lineas.length - 1) / 2) * tam * 1.15
             }
             fontSize={tam}
-            fontFamily="sans-serif"
+            fontFamily="inherit"
             fontWeight={interactiva ? 600 : 400}
             textAnchor="middle"
             dominantBaseline="central"
@@ -347,7 +347,7 @@ const MarcadorEntrada: React.FC<{ figura: FiguraPlano2D; etiqueta: string }> = (
         x={c.x}
         y={c.y + 10}
         fontSize={3.6}
-        fontFamily="sans-serif"
+        fontFamily="inherit"
         fontWeight={700}
         textAnchor="middle"
         fill={COLOR_PUERTA}
@@ -426,7 +426,7 @@ const RutaSobrePlano: React.FC<{ trazo: TrazoPiso; marcaActiva?: number | null }
             y={m.punto.y}
             fontSize={5.4}
             fontWeight={700}
-            fontFamily="sans-serif"
+            fontFamily="inherit"
             textAnchor="middle"
             dominantBaseline="central"
             fill="#ffffff"
@@ -438,7 +438,7 @@ const RutaSobrePlano: React.FC<{ trazo: TrazoPiso; marcaActiva?: number | null }
             y={m.punto.y - 8.2}
             fontSize={4}
             fontWeight={700}
-            fontFamily="sans-serif"
+            fontFamily="inherit"
             textAnchor="middle"
             fill="#222222"
             stroke="#ffffff"
@@ -458,7 +458,7 @@ const Norte: React.FC<{ vista: CajaPlano }> = ({ vista }) => {
   const u = vista.ancho / 150; // tamaño en pantalla constante: crece y se encoge con el zoom
   const texto = {
     fontSize: 2.4 * u,
-    fontFamily: 'sans-serif',
+    fontFamily: 'inherit',
     fill: '#0f172a',
     stroke: '#ffffff',
     strokeWidth: 0.7 * u,

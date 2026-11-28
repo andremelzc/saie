@@ -619,14 +619,15 @@ describe('Inicio del panel administrativo', () => {
       ]);
     });
 
-    it('muestra labs activos y PCs operativas e inoperativas', async () => {
+    it('muestra una sola métrica de PCs, con los laboratorios afectados', async () => {
       alertas.mockResolvedValue([]);
       montar();
-      expect(await screen.findByText('Laboratorios activos')).toBeInTheDocument();
-      expect(valorMetrica('Laboratorios activos')).toHaveTextContent('2/3');
-      // Solo cuentan los laboratorios habilitados: 27 + 25 operativas, 3 + 0 inoperativas.
-      expect(valorMetrica('PCs operativas')).toHaveTextContent('52');
-      expect(valorMetrica('PCs inoperativas')).toHaveTextContent('3');
+      // Solo cuentan los laboratorios habilitados: 3 fuera de servicio de 55.
+      await waitFor(() =>
+        expect(valorMetrica('PCs fuera de servicio')).toHaveTextContent('3 de 55'),
+      );
+      expect(screen.getByText(/Con PCs fuera de servicio/)).toBeVisible();
+      expect(screen.queryByText('Laboratorios activos')).toBeNull();
     });
 
     it('muestra las secciones escaladas por software faltante, con qué instalar', async () => {
@@ -677,7 +678,7 @@ describe('Inicio del panel administrativo', () => {
     it('sin escaladas por software no muestra el bloque', async () => {
       alertas.mockResolvedValue([]);
       montar();
-      expect(await screen.findByText('Laboratorios activos')).toBeInTheDocument();
+      expect(await screen.findByText('PCs fuera de servicio')).toBeInTheDocument();
       await waitFor(() => expect(escaladas).toHaveBeenCalled());
       expect(screen.queryByRole('region', { name: /Secciones que esperan software/ })).toBeNull();
     });

@@ -45,6 +45,27 @@ h1 {
 
 /* El foco se mueve al h1 al cambiar de pantalla (Issue 3.45): es un destino, no un control, y no
    necesita el aro de foco. */
+/* Escala de títulos del panel (J-30, T-06): solo Inter y tres tamaños distintos. Sin capa, para
+   que prevalezca sobre las utilidades de cada pantalla. */
+.saie-panel :is(h1, h2, h3) {
+  font-family: var(--font-sans);
+}
+
+.saie-panel h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+
+.saie-panel h2 {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
+.saie-panel h3 {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
 h1[tabindex='-1']:focus {
   outline: none;
 }

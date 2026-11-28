@@ -402,8 +402,8 @@ const SeccionesEsperanSoftware: React.FC = () => {
 };
 
 /**
- * Inicio de Jefatura de Laboratorios (Issue 4.16): laboratorios activos, PCs operativas e
- * inoperativas, la alerta más reciente, accesos y el mapa de ocupación con sus laboratorios
+ * Inicio de Jefatura de Laboratorios (Issue 4.16): alertas e incidencias pendientes, PCs fuera
+ * de servicio, la alerta más reciente, accesos y el mapa de ocupación con sus laboratorios
  * resaltados (componente del mapa de los Issues 4.13 y 4.14).
  */
 const InicioJefatura: React.FC = () => {
@@ -419,7 +419,8 @@ const InicioJefatura: React.FC = () => {
   const laboratorios = labs.datos ?? [];
   const activos = laboratorios.filter((l) => l.habilitado);
   const inoperativas = activos.reduce((t, l) => t + (l.pcsMalogradas ?? 0), 0);
-  const operativas = activos.reduce((t, l) => t + l.capacidadReal, 0);
+  const totalPcs = inoperativas + activos.reduce((t, l) => t + l.capacidadReal, 0);
+  const conPcsFueraDeServicio = activos.filter((l) => (l.pcsMalogradas ?? 0) > 0);
   const resaltados = laboratorios
     .map((l) => ENLACE_PLANOS.idDeEspacio(l.pabellon, l.identificador))
     .filter((id): id is string => id !== null);
@@ -433,7 +434,7 @@ const InicioJefatura: React.FC = () => {
 
   return (
     <LayoutAdmin titulo="Inicio" subtitulo="Jefatura de Laboratorios">
-      <TiraMetricas etiqueta="Resumen de laboratorios" className="grid-cols-2 lg:grid-cols-5">
+      <TiraMetricas etiqueta="Resumen de laboratorios" className="grid-cols-2 lg:grid-cols-3">
         <Metrica
           etiqueta="Alertas pendientes"
           valor={pendientes.length}
@@ -446,28 +447,25 @@ const InicioJefatura: React.FC = () => {
         />
         <MetricaIncidencias />
         <Metrica
-          etiqueta="Laboratorios activos"
-          valor={`${activos.length}/${laboratorios.length}`}
-          cargando={labs.cargando && !labs.datos}
-          icono={ICONOS.monitor}
-          to={RUTAS.laboratoriosAdmin}
-          textoEnlace="Ver laboratorios"
-        />
-        <Metrica
-          etiqueta="PCs operativas"
-          valor={operativas}
-          cargando={labs.cargando && !labs.datos}
-          tono="exito"
-          icono={ICONOS.checkCirculo}
-        />
-        <Metrica
-          etiqueta="PCs inoperativas"
-          valor={inoperativas}
+          etiqueta="PCs fuera de servicio"
+          valor={`${inoperativas} de ${totalPcs}`}
           cargando={labs.cargando && !labs.datos}
           tono={inoperativas > 0 ? 'peligro' : 'neutro'}
-          icono={ICONOS.errorCirculo}
+          icono={inoperativas > 0 ? ICONOS.errorCirculo : ICONOS.checkCirculo}
+          to={RUTAS.laboratoriosAdmin}
+          textoEnlace="Ver laboratorios"
+          className="col-span-2 lg:col-span-1"
         />
       </TiraMetricas>
+
+      {conPcsFueraDeServicio.length > 0 && (
+        <p className="m-0 text-sm text-saie-text">
+          <span className="font-semibold">Con PCs fuera de servicio: </span>
+          {conPcsFueraDeServicio
+            .map((l) => `${formatearEspacio(l)}: ${l.pcsMalogradas}`)
+            .join('; ')}
+        </p>
+      )}
 
       {error && <AvisoError mensaje={error} onReintentar={reintentar} />}
       {cargandoTodo ? (
