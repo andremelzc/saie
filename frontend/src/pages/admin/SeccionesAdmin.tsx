@@ -44,7 +44,7 @@ import type {
   TipoEspacio,
 } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { formatearBloqueHorario, formatearEspacios } from '../../utils/etiquetas';
+import { formatearBloqueHorario, formatearEspacios, formatearSeccion } from '../../utils/etiquetas';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
 import {
   aFranjas,
@@ -56,6 +56,7 @@ import {
   validarFranjas,
 } from '../../utils/franjasSeccion';
 import type { FranjaEditable } from '../../utils/franjasSeccion';
+import { HistorialRecienteSeccion } from '../../components/admin/HistorialRecienteSeccion';
 
 const COMPARACIONES: { valor: ComparacionVersion; etiqueta: string }[] = [
   { valor: 'CUALQUIERA', etiqueta: 'Cualquier versión' },
@@ -829,6 +830,14 @@ export const SeccionesAdmin: React.FC = () => {
               <p className="m-0 text-sm text-saie-muted">
                 Asignada el {formatearFechaCorta(seleccionada.asignacion.fechaAsignacion)}
               </p>
+            )}
+
+            {!editando && (
+              <HistorialRecienteSeccion
+                key={seleccionada.id}
+                seccionId={seleccionada.id}
+                nombre={formatearSeccion(seleccionada)}
+              />
             )}
 
             {/* F-21: mejorar la asignación a mitad del ciclo, con vista previa (solo Coordinación). */}

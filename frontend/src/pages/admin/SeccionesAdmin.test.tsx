@@ -22,6 +22,7 @@ vi.mock('../../services/admin', () => ({
   obtenerDocentes: vi.fn(),
   obtenerCatalogoActivo: vi.fn(),
   obtenerPeriodos: vi.fn(),
+  obtenerHistorial: vi.fn().mockResolvedValue({ items: [], total: 0, pagina: 1, limite: 200 }),
 }));
 
 const listar = vi.mocked(obtenerSecciones);

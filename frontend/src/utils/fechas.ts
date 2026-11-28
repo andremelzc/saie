@@ -19,7 +19,17 @@ export function formatearFechaAlerta(iso: string): string {
   });
 }
 
-/** Fecha compacta para «Última carga: 12 oct, 10:32». */
+/** «25 nov.»: el día de un evento, sin hora. */
+export function formatearDiaMes(iso: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return iso;
+  return fecha.toLocaleDateString('es-PE', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: ZONA_HORARIA,
+  });
+}
+
 export function formatearFechaCorta(iso: string): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return iso;

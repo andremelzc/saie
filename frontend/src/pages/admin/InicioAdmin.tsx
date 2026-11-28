@@ -9,7 +9,7 @@ import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { Drawer } from '../../components/ui/Drawer';
-import { RUTAS, rutaEditarHorarioSeccion } from '../../config/rutas';
+import { RUTAS, rutaEditarHorarioSeccion, rutaHistorialSeccion } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
 import { useAccion } from '../../hooks/useAccion';
 import { useCarga } from '../../hooks/useCarga';
@@ -39,8 +39,8 @@ import {
   separarDatosIncompletos,
   softwareFaltanteDeMotivo,
 } from '../../utils/admin';
-import { formatearBloqueHorario, formatearEspacio } from '../../utils/etiquetas';
-import { formatearFechaCorta } from '../../utils/fechas';
+import { formatearBloqueHorario, formatearEspacio, formatearEspacios } from '../../utils/etiquetas';
+import { formatearFechaCorta, formatearDiaMes } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
 import { ICONOS } from '../../components/ui/iconos';
@@ -202,6 +202,19 @@ const FilaEscalada: React.FC<{
         </div>
         {accionSoftware && (
           <p className="m-0 text-sm font-medium text-saie-text">{accionSoftware}</p>
+        )}
+        {seccion.asignacionAnterior && (
+          <p className="m-0 text-sm text-saie-text">
+            Antes estaba en {formatearEspacios(seccion.asignacionAnterior)} · lo perdió el{' '}
+            {formatearDiaMes(seccion.fechaEscalamiento)}.{' '}
+            <Link
+              to={rutaHistorialSeccion(seccion.seccion.id, rotuloSeccion(seccion.seccion))}
+              aria-label={`Historial de ${rotuloSeccion(seccion.seccion)}`}
+              className="font-semibold text-saie-primary underline-offset-2 hover:underline"
+            >
+              Historial
+            </Link>
+          </p>
         )}
         {/*
           El código del motivo es interno (lo escribe el motor). Se muestra plegado y bajo una

@@ -111,6 +111,13 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
         trazo: ICONOS.ajustes,
         secundaria: true,
       },
+      // J-36: Jefatura puede leer el historial; sin la entrada solo llegaba quien escribía la URL.
+      {
+        to: RUTAS.auditoriaAdmin,
+        etiqueta: 'Historial',
+        trazo: T_AUDITORIA,
+        secundaria: true,
+      },
     ];
   }
   return [

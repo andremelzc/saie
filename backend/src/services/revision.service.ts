@@ -33,6 +33,13 @@ export async function listarSeccionesEscaladas(
           horarios: true,
           _count: { select: { matriculas: true } },
           softwareRequerido: { include: { software: true } },
+          // La última asignación que sí tuvo aula (C-14).
+          asignaciones: {
+            where: { estado: EstadoAsignacion.HISTORICA, espacios: { some: {} } },
+            orderBy: { fechaAsignacion: 'desc' },
+            take: 1,
+            include: { espacios: { include: { espacio: true } } },
+          },
         },
       },
     },
@@ -45,6 +52,13 @@ export async function listarSeccionesEscaladas(
     asignacionId: a.id,
     fechaEscalamiento: a.fechaAsignacion,
     motivoEscalamiento: a.motivoEscalamiento,
+    ...(a.seccion.asignaciones?.[0] && {
+      asignacionAnterior: a.seccion.asignaciones[0].espacios.map(({ espacio }) => ({
+        identificador: espacio.identificador,
+        pabellon: espacio.pabellon,
+        piso: espacio.piso,
+      })),
+    }),
     seccion: {
       id: a.seccion.id,
       codigoCurso: a.seccion.curso.codigo,
