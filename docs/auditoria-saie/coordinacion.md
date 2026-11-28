@@ -201,6 +201,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### IM-07 · Dos alumnos pueden quedar con el mismo correo 🟠
 
+> ✅ **Resuelto en `7b6bbab`.** Alumno.correo pasa a ser único.
+
 - **Dónde:** importador de matrículas; `schema.prisma`, `Alumno.correo` sin `@unique`.
 - **Qué pasa:** un CSV con un alumno nuevo que usa el correo de otro se guarda como «Carga completada sin errores», y la vista previa no lo advierte.
 - **Por qué importa:** el correo deja de identificar a la persona.
@@ -483,6 +485,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### AC-02 · Las aulas con el mismo nombre abren y editan la del otro pabellón 🔴
 
+> ✅ **Resuelto en `0d266fd`.**
+
 - **Dónde:** *Espacios* → «Ver detalle» y «Editar espacio»; `EspaciosAdmin.tsx:338` y `:407`.
 - **Qué pasa:** al pulsar «Ver detalle» del Aula 105 del Nuevo Pabellón se abre la del Antiguo (41 puestos), y «Editar espacio» carga sus datos. Hay 14 nombres repetidos entre los dos pabellones.
 - **Por qué importa:** Coordinación puede cambiar el aforo o deshabilitar el aula equivocada, y la del Nuevo Pabellón no se puede abrir.
@@ -612,6 +616,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** todos los formularios marcan los campos opcionales y ninguno usa asteriscos.
 
 ### AC-08 · El alta manual acepta cualquier código y cualquier correo 🟠
+
+> ✅ **Resuelto en `7b6bbab`.** Formatos: alumno de 8 dígitos; docente de 6 a 8 caracteres con a lo sumo una letra; correo @unmsm.edu.pe.
 
 - **Dónde:** *Alta de docentes*; `usuario.service.ts:16-35`.
 - **Qué pasa:** se creó un docente con código `abc !` y un correo de Gmail en el campo «Correo institucional». La clave inicial es ese mismo código. En alumnos, según el código, tampoco se exigen los 8 dígitos (no se probó en pantalla).
@@ -999,6 +1005,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 
 ### F-01 · Activar un periodo vacío cierra el vigente para siempre 🔴
 
+> ✅ **Resuelto en `a378589`.** Se eligió un estado nuevo, CONCLUIDO, para el periodo anterior; cerrar es un paso aparte que exige escribir el código.
+
 - **Dónde:** Periodos (`PeriodosAdmin.tsx`) y `POST /admin/periodos/:codigo/activar` (`periodo.service.ts:173`).
 - **Qué pasa:**
   1. En *Periodos*, registrar `2027-1` (queda «En preparación», sin secciones, horarios ni matrículas).
@@ -1017,6 +1025,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 - **Relacionado:** A-06, F-17, UI-01.
 
 ### F-04 · Los docentes y alumnos importados no pueden entrar 🔴
+
+> ✅ **Resuelto en `72096ff`.**
 
 - **Dónde:** importadores de docentes y de matrículas, `POST /admin/docentes` y `/admin/alumnos`, y el mensaje del seed; la clave sale de `generarClaveInicial()` (`backend/src/lib/claves.ts:13`).
 - **Qué pasa:**
@@ -1091,6 +1101,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 
 ### F-21 · Volver a asignar no mejora una sección repartida en dos aulas, y no hay forma de forzarlo 🔴
 
+> ✅ **Resuelto en `b6d0c86`.** Se hizo el motor y «Buscar una mejor aula»; los demás botones quedan para la Etapa 3.
+
 - **Dónde:** el motor (`puedeConservarse` y `espaciosSiguenSirviendo` en `backend/src/rules/orquestadorAsignacion.ts`), la asignación del periodo, `POST /asignaciones/seccion/:id` y «Reorganizar con prioridad» (Issue 2.26).
 - **Qué pasa:**
   1. Una sección queda repartida en dos aulas contiguas porque ninguna sola alcanza su aforo.
@@ -1120,6 +1132,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
   - «Buscar una mejor aula» funciona a mitad del ciclo y muestra el antes y el después antes de aplicar.
 
 ### AC-01 · Aprobar «Dictar en laboratorio» puede dejar al curso sin ningún aula 🔴
+
+> ✅ **Resuelto en `e78f5de`.**
 
 - **Dónde:** *Dictar en laboratorio* → «Aprobar»; `fusionLaboratorio.service.ts`.
 - **Qué pasa:** al aprobar 202SW0806, grupo 2 (49 alumnos), la teoría se retiró y soltó el Aula 102, y el laboratorio, ya con todas las franjas, quedó en revisión. El curso, que tenía aula para la teoría y tres laboratorios para la práctica, quedó sin ningún espacio. En la prueba, uno de los laboratorios tenía 14 PCs marcadas como malogradas, lo que redujo el espacio disponible.

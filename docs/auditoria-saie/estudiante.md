@@ -96,6 +96,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### ES-05 · Vincular Telegram pide la clave por chat 🟠
 
+> ✅ **Resuelto en `7978bed`.**
+
 - **Dónde:** pantalla Telegram del alumno (`pages/TelegramAlumnoPage.tsx:254`) y el bot.
 - **Qué pasa:** la pantalla indica «Envía en un solo mensaje tu código de alumno y tu clave». El bot borra el mensaje después de leerlo.
 - **Por qué importa:**
@@ -149,6 +151,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 ## 4. Hallazgos funcionales
 
 ### F-20 · La consulta pública muestra dónde está un alumno sin iniciar sesión 🟠
+
+> ✅ **Resuelto en `f12f5a1`.** El segundo dato es la fecha de nacimiento del perfil (no el DNI), con la misma respuesta ante cualquier fallo y bloqueo de 15 minutos tras 5 intentos.
 
 - **Dónde:** «Consultar mi aula sin iniciar sesión» (`pages/Consulta.tsx`, `components/consulta/FormularioBusqueda.tsx`) y `GET /api/v1/consulta/alumno/:codigo` (`consulta.routes.ts`, `consulta.service.ts`).
 - **Qué pasa:**

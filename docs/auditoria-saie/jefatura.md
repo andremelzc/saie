@@ -328,6 +328,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### AC-03 · Una alerta de software se cierra aunque el programa siga faltando 🔴
 
+> ✅ **Resuelto en `3a510b1`.**
+
 - **Dónde:** *Centro de alertas* → «Marcar como resuelta»; `alerta.service.ts:235-269`.
 - **Qué pasa:** se quitó Docker Desktop de un laboratorio donde 202SW0806 lo exige, y se marcó la alerta como resuelta sin reinstalarlo. El Inicio de Jefatura dice «No hay alertas pendientes», la asignación sigue vigente y un cambio posterior en el mismo laboratorio no volvió a crearla. La comprobación sí lo cuenta («software completo (1)»).
 - **Por qué importa:** la sección llega a clase sin el programa y nadie tiene ya un aviso.

@@ -178,6 +178,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### F-03 · Un docente puede pedir software para la sección de otro docente 🔴
 
+> ✅ **Resuelto en `0262f25`.**
+
 - **Dónde:** `POST /docente/solicitudes-software` (`solicitudSoftware.controller.ts:22`, `solicitudSoftware.service.ts:156`).
 - **Qué pasa:**
   1. Como el docente de `202SW0104`, crear por la API una solicitud de software con el `seccionId` de `202SW0402 · 1`, que dicta otro docente. Se acepta.

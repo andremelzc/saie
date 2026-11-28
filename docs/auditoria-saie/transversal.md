@@ -286,6 +286,8 @@ Reglas:
 
 ### F-02 · Las incidencias de aulas teóricas no le llegan a nadie 🔴
 
+> ✅ **Resuelto en `75af5a5`.**
+
 - **Dónde:** Incidencias del docente, la bandeja de Jefatura (`pages/admin/IncidenciasAdminPage.tsx`, `incidenciaAdmin.service.ts`) y el Inicio de Coordinación.
 - **Qué pasa:**
   1. Como docente, reportar «El proyector no enciende» en su clase de Aula 201 (aula teórica). Se registra con su número de seguimiento.
@@ -319,6 +321,8 @@ Reglas:
 - **Listo cuando:** el seed carga sin errores en una base vacía, los laboratorios tienen software y `demo/cursos-secciones.csv` se importa.
 
 ### F-13 · Un JSON mal formado responde «Error interno» (500) 🟡
+
+> ✅ **Resuelto en `7c85a72`.**
 
 - **Dónde:** `backend/src/app.ts:43` (`express.json()` sin manejador de error).
 - **Qué pasa:** enviar a `POST /docente/incidencias` un cuerpo con un carácter de control dentro de una cadena responde 500 «Error interno del servidor», y el log muestra `SyntaxError` de `body-parser`.
