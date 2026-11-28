@@ -155,6 +155,8 @@ export interface SeccionEscaladaDTO {
 export interface SeccionesEscaladasDTO {
   periodo: string | null;
   total: number;
+  /** Secciones activas que todavía no tienen aula ni esperan revisión. */
+  sinAsignar?: number;
   secciones: SeccionEscaladaDTO[];
 }
 

@@ -19,6 +19,16 @@ export async function listarSeccionesEscaladas(
   if (!periodo) {
     return { periodo: null, total: 0, secciones: [] };
   }
+  // UI-01: «ninguna en revisión» no es lo mismo que «todas con aula».
+  const sinAsignar = await prisma.seccion.count({
+    where: {
+      periodo,
+      activa: true,
+      asignaciones: {
+        none: { estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] } },
+      },
+    },
+  });
 
   const pagina = paginacion?.pagina ?? 1;
   const limite = paginacion?.limite ?? 50;
@@ -82,5 +92,5 @@ export async function listarSeccionesEscaladas(
     },
   }));
 
-  return { periodo, total: secciones.length, secciones };
+  return { periodo, total: secciones.length, sinAsignar, secciones };
 }

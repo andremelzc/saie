@@ -34,7 +34,7 @@ const montar = () =>
   render(
     <MemoryRouter>
       <ProveedorAvisos>
-        <IncidenciasDocentePage />
+        <IncidenciasDocentePage ahora={new Date(2026, 10, 9, 9, 30)} />
       </ProveedorAvisos>
     </MemoryRouter>,
   );

@@ -125,6 +125,8 @@ describe('Formulario de espacios (Issue 4.15)', () => {
     fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
       target: { value: '0' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(editar).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     expect(
       screen.getByText('Un espacio habilitado necesita un aforo mayor a 0.'),
@@ -151,6 +153,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
   it('no permite dejar las PCs malogradas vacías si ya tenían valor', () => {
     montar();
     fireEvent.change(screen.getByLabelText(/PCs malogradas/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     expect(screen.getByText(/no se puede borrar/)).toBeInTheDocument();
   });
@@ -264,7 +267,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
       render(
         <FormularioEspacio
           modo="crear"
-          espacios={[espacio(), espacio({ id: 'e2', identificador: 'LAB-302' })]}
+          espacios={[espacio(), espacio({ id: 'e2', identificador: 'LAB-302', pabellon: 'B' })]}
           onGuardado={onGuardado}
           onCancelar={vi.fn()}
           {...props}
@@ -292,7 +295,10 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
     it('exige los campos obligatorios antes de crear', () => {
       montarAlta();
+      expect(screen.queryByRole('alert')).toBeNull();
       const boton = screen.getByRole('button', { name: 'Crear espacio' });
+      fireEvent.click(boton);
+      expect(crear).not.toHaveBeenCalled();
       expect(boton).toBeDisabled();
       expect(screen.getByText('El código del espacio es obligatorio.')).toBeInTheDocument();
       expect(screen.getByText('El pabellón es obligatorio.')).toBeInTheDocument();

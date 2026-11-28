@@ -378,12 +378,32 @@ type CambiarCampo = <K extends keyof EstadoFormulario>(
   valor: EstadoFormulario[K],
 ) => void;
 
+/** Los pabellones de la Facultad; a ellos se suman los que ya tengan espacios registrados. */
+const PABELLONES = ['Antiguo Pabellón', 'Nuevo Pabellón'];
+
+function opcionesPabellon(espacios: EspacioAdminDTO[], actual: string): string[] {
+  const registrados = espacios.map((e) => e.pabellon);
+  const lista = registrados.length > 0 ? registrados : PABELLONES;
+  return [...new Set([...lista, actual].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+/** El control que, al perder el foco, hace visible el error de cada campo. */
+const CAMPO_POR_CONTROL: Record<string, CampoEspacio> = {
+  'espacio-identificador': 'identificador',
+  'espacio-pabellon': 'pabellon',
+  'espacio-piso': 'piso',
+  'espacio-aforo': 'aforoNominal',
+  'espacio-descripcion': 'descripcionUso',
+  'espacio-pcs': 'pcsMalogradas',
+};
+
 /** Identificación: código, pabellón y piso. */
 const GrupoIdentificacion: React.FC<{
   form: EstadoFormulario;
   errores: Record<string, string>;
   cambiar: CambiarCampo;
-}> = ({ form, errores, cambiar }) => (
+  pabellones: string[];
+}> = ({ form, errores, cambiar, pabellones }) => (
   <fieldset className="flex flex-col gap-3 border-0 p-0">
     <legend className="m-0 text-base font-bold text-saie-text">Identificación</legend>
 
@@ -410,16 +430,22 @@ const GrupoIdentificacion: React.FC<{
       <EtiquetaCampo htmlFor="espacio-pabellon" obligatorio>
         Pabellón
       </EtiquetaCampo>
-      <input
+      <select
         id="espacio-pabellon"
-        type="text"
         value={form.pabellon}
         onChange={(e) => cambiar('pabellon', e.target.value)}
         aria-required="true"
         aria-invalid={errores.pabellon ? true : undefined}
         aria-describedby={errores.pabellon ? 'error-pabellon' : undefined}
         className={claseCampo(errores.pabellon)}
-      />
+      >
+        <option value="">Elige el pabellón</option>
+        {pabellones.map((p) => (
+          <option key={p} value={p}>
+            {p}
+          </option>
+        ))}
+      </select>
       {errores.pabellon && <ErrorCampo id="error-pabellon">{errores.pabellon}</ErrorCampo>}
     </div>
 
@@ -717,9 +743,21 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     return new Set<CampoEspacio>([...CAMPOS_COORDINACION, ...deLaboratorio]);
   }, [modo, espacio, form.tipo]);
 
-  const errores = useMemo(
+  const todosLosErrores = useMemo(
     () => validar(form, campos, original, espacio),
     [form, campos, original, espacio],
+  );
+  // UI-03: cada error aparece al salir de su campo o al intentar guardar, no al abrir.
+  const [tocados, setTocados] = useState<Set<string>>(new Set());
+  const [intentado, setIntentado] = useState(false);
+  const errores = useMemo(
+    () =>
+      intentado
+        ? todosLosErrores
+        : Object.fromEntries(
+            Object.entries(todosLosErrores).filter(([campo]) => tocados.has(campo)),
+          ),
+    [todosLosErrores, tocados, intentado],
   );
   const cambios = useMemo(() => calcularCambios(form, original, campos), [form, original, campos]);
   const hayCambios = modo === 'crear' ? true : Object.keys(cambios).length > 0;
@@ -731,7 +769,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     onCambiosPendientes?.(sinGuardar);
     return () => onCambiosPendientes?.(false);
   }, [sinGuardar, onCambiosPendientes]);
-  const hayErrores = Object.keys(errores).length > 0;
+  const hayErrores = Object.keys(todosLosErrores).length > 0;
 
   const candidatos = useMemo(
     () => espacios.filter((e) => e.tipo === form.tipo && e.id !== espacio?.id),
@@ -753,6 +791,11 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
   function cambiar<K extends keyof EstadoFormulario>(campo: K, valor: EstadoFormulario[K]) {
     setForm((previo) => ({ ...previo, [campo]: valor }));
     setError(null);
+  }
+
+  function marcarTocado(evento: React.FocusEvent<HTMLElement>) {
+    const campo = CAMPO_POR_CONTROL[evento.target.id];
+    if (campo && !tocados.has(campo)) setTocados((previos) => new Set(previos).add(campo));
   }
 
   function cambiarTipo(tipo: TipoEspacio) {
@@ -787,7 +830,11 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
   }
 
   async function guardar() {
-    if (guardando || !hayCambios || hayErrores) return;
+    if (guardando || !hayCambios) return;
+    if (hayErrores) {
+      setIntentado(true);
+      return;
+    }
     setGuardando(true);
     setError(null);
     // El error se muestra en línea, dentro del formulario.
@@ -806,7 +853,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     else if (salida) setError(salida.error);
   }
 
-  const motivoDeshabilitado = motivoDeGuardado(hayCambios, hayErrores);
+  const motivoDeshabilitado = motivoDeGuardado(hayCambios, intentado && hayErrores);
 
   if (modo === 'editar' && espacio && campos.size === 0) {
     return (
@@ -824,32 +871,35 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
           : `Editar ${espacio ? formatearEspacio(espacio) : 'espacio'}`
       }
       className="flex flex-col gap-6"
+      onBlur={marcarTocado}
     >
       {modo === 'crear' && (
-        <fieldset className="flex flex-col gap-3 border-0 p-0">
-          <legend className="m-0 text-base font-bold text-saie-text">Tipo de espacio</legend>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="espacio-tipo" className={CLASE_ETIQUETA}>
-              Tipo de espacio
-            </label>
-            <select
-              id="espacio-tipo"
-              value={form.tipo}
-              onChange={(e) => cambiarTipo(e.target.value as TipoEspacio)}
-              className={CLASE_CAMPO}
-            >
-              <option value="AULA_TEORICA">Aula teórica</option>
-              <option value="LABORATORIO">Laboratorio</option>
-            </select>
-            <p className={CLASE_AYUDA}>
-              Un aula teórica no tiene software ni PCs malogradas; un laboratorio sí.
-            </p>
-          </div>
-        </fieldset>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="espacio-tipo" className={CLASE_ETIQUETA}>
+            Tipo de espacio
+          </label>
+          <select
+            id="espacio-tipo"
+            value={form.tipo}
+            onChange={(e) => cambiarTipo(e.target.value as TipoEspacio)}
+            className={CLASE_CAMPO}
+          >
+            <option value="AULA_TEORICA">Aula teórica</option>
+            <option value="LABORATORIO">Laboratorio</option>
+          </select>
+          <p className={CLASE_AYUDA}>
+            Un aula teórica no tiene software ni PCs malogradas; un laboratorio sí.
+          </p>
+        </div>
       )}
 
       {campos.has('identificador') && (
-        <GrupoIdentificacion form={form} errores={errores} cambiar={cambiar} />
+        <GrupoIdentificacion
+          form={form}
+          errores={errores}
+          cambiar={cambiar}
+          pabellones={opcionesPabellon(espacios, original.pabellon)}
+        />
       )}
 
       {(campos.has('aforoNominal') || campos.has('habilitado') || campos.has('descripcionUso')) && (
@@ -907,7 +957,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
           </Boton>
           <Boton
             onClick={guardar}
-            disabled={!hayCambios || hayErrores}
+            disabled={!hayCambios || (intentado && hayErrores)}
             cargando={guardando}
             textoCargando="Guardando…"
             motivoDeshabilitado={motivoDeshabilitado}

@@ -36,7 +36,10 @@ import {
 } from '../../utils/diccionarios';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { TIPOS_IMAGEN_EVIDENCIA, validarArchivoImagen } from '../../utils/imagenEvidencia';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, formatearSeccion } from '../../utils/etiquetas';
+import { proximaClaseDocente } from '../../utils/docente';
+import { diaDeFecha, fechaActual, minutosDeFecha } from '../../utils/horario';
+import { type HorarioDocenteDTO } from '../../types/docente';
 
 const MIN_DESCRIPCION = 5;
 const MAX_DESCRIPCION = 1000;
@@ -64,11 +67,19 @@ interface Confirmacion {
   espacio: EspacioAsignadoDTO;
 }
 
-function formularioInicial(asignaciones: AsignacionActivaDocenteDTO[]): Formulario {
-  const primera = asignaciones[0];
+/** La clase en curso o la siguiente de hoy; si hoy no queda ninguna, no se elige por la persona. */
+function formularioInicial(horario: HorarioDocenteDTO | null, ahora: Date): Formulario {
+  const proxima = horario
+    ? proximaClaseDocente(horario, diaDeFecha(ahora), minutosDeFecha(ahora))
+    : null;
+  const sesion = proxima?.esHoy ? proxima.sesion : undefined;
+  const asignacion = horario?.asignacionesActivas.find(
+    (a) => a.codigoCurso === sesion?.codigoCurso && a.codigoSeccion === sesion?.codigoSeccion,
+  );
+  const deLaSesion = asignacion?.espacios.find((e) => e.id === sesion?.espacios[0]?.id);
   return {
-    asignacionId: primera?.asignacionId ?? '',
-    espacioId: primera?.espacios[0]?.id ?? '',
+    asignacionId: asignacion?.asignacionId ?? '',
+    espacioId: (deLaSesion ?? asignacion?.espacios[0])?.id ?? '',
     tipo: '',
     prioridad: 'MEDIA',
     descripcion: '',
@@ -194,7 +205,7 @@ const SeccionMisIncidencias: React.FC<{ estado: EstadoCarga<IncidenciaDocenteDTO
  * Reporte de incidencias del docente (Issue 7.10), conectado a POST /docente/incidencias
  * (Issue 7.12). Solo se puede reportar sobre un espacio de una clase propia con aula vigente.
  */
-export const IncidenciasDocentePage: React.FC = () => {
+export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const horario = useCarga(obtenerHorarioDocente, { clave: CLAVE_HORARIO_DOCENTE });
   const asignaciones = horario.datos?.asignacionesActivas ?? [];
   const misIncidencias = useCarga(obtenerMisIncidencias, { clave: CLAVE_INCIDENCIAS_DOCENTE });
@@ -213,14 +224,15 @@ export const IncidenciasDocentePage: React.FC = () => {
     setFoto(archivo && !error ? archivo : null);
   };
 
-  // El formulario arranca con la primera clase en cuanto llega el horario.
-  const datos = form ?? formularioInicial(asignaciones);
+  // UI-05: el formulario arranca con la clase de ahora en cuanto llega el horario.
+  const inicial = () => formularioInicial(horario.datos, ahora ?? fechaActual());
+  const datos = form ?? inicial();
   const asignacion = asignaciones.find((a) => a.asignacionId === datos.asignacionId);
   const espacio = asignacion?.espacios.find((e) => e.id === datos.espacioId);
 
   const cambiar = <K extends keyof Formulario>(campo: K, valor: Formulario[K]) => {
     setForm((previo) => {
-      const base = previo ?? formularioInicial(asignaciones);
+      const base = previo ?? inicial();
       const siguiente = { ...base, [campo]: valor };
       // Al cambiar de clase, el espacio pasa al primero de esa clase.
       if (campo === 'asignacionId') {
@@ -330,9 +342,10 @@ export const IncidenciasDocentePage: React.FC = () => {
               onChange={(e) => cambiar('asignacionId', e.target.value)}
               className={CLASE_CAMPO}
             >
+              <option value="">Elige la clase</option>
               {asignaciones.map((a) => (
                 <option key={a.asignacionId} value={a.asignacionId}>
-                  {a.codigoCurso} · Sección {a.codigoSeccion} — {a.nombreCurso}
+                  {formatearSeccion({ ...a, tipoEspacioRequerido: a.espacios[0]?.tipo })}
                 </option>
               ))}
             </select>

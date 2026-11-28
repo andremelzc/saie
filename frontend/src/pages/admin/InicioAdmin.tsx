@@ -318,8 +318,41 @@ const ListaEscaladas: React.FC<{
   onReintentar: (seccion: SeccionEscaladaDTO) => void;
   /** Secciones sin aula por datos incompletos: se listan aparte, debajo de esta lista. */
   incompletas?: number;
-}> = ({ secciones, cargando, reintentando, onReintentar, incompletas = 0 }) => {
+  /** Secciones que nunca se asignaron (UI-01). */
+  sinAsignar?: number;
+  onAsignar: () => void;
+  asignando: boolean;
+}> = ({
+  secciones,
+  cargando,
+  reintentando,
+  onReintentar,
+  incompletas = 0,
+  sinAsignar = 0,
+  onAsignar,
+  asignando,
+}) => {
   if (cargando) return <EsqueletoCarga texto="Cargando secciones pendientes…" />;
+
+  if (secciones.length === 0 && sinAsignar > 0) {
+    return (
+      <EstadoVacio
+        compacto
+        titulo="Falta asignar aulas"
+        icono={ICONOS.alerta}
+        descripcion={
+          sinAsignar === 1
+            ? '1 sección todavía no tiene aula.'
+            : `${sinAsignar} secciones todavía no tienen aula.`
+        }
+        accion={
+          <Boton variante="secundario" tamano="sm" onClick={onAsignar} disabled={asignando}>
+            Asignar aulas
+          </Boton>
+        }
+      />
+    );
+  }
 
   if (secciones.length === 0) {
     // Si hay secciones con datos incompletos no se puede decir que todas tienen aula.
@@ -906,6 +939,9 @@ const InicioCoordinacion: React.FC = () => {
                 reintentando={reintentando}
                 onReintentar={reintentar}
                 incompletas={datosIncompletos.length}
+                sinAsignar={escaladas.datos?.sinAsignar}
+                onAsignar={() => setConfirmandoCorrida(true)}
+                asignando={corriendo || otraCorrida}
               />
             </div>
             <DatosIncompletos secciones={datosIncompletos} />

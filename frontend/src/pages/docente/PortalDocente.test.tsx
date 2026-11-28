@@ -330,7 +330,7 @@ describe('Espacios y equipos del docente (Issue 7.9)', () => {
 
 describe('Reportar incidencia (Issue 7.10)', () => {
   it('exige tipo y descripción antes de habilitar el envío', async () => {
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     const enviar = await screen.findByRole('button', { name: 'Enviar reporte' });
     expect(enviar).toBeDisabled();
 
@@ -352,7 +352,7 @@ describe('Reportar incidencia (Issue 7.10)', () => {
       fechaReporte: '2026-11-09T14:30:00Z',
       mensaje: 'Incidencia registrada',
     });
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     await screen.findByRole('button', { name: 'Enviar reporte' });
     fireEvent.change(screen.getByLabelText(/Tipo de incidencia/), {
       target: { value: 'SOFTWARE_FALTANTE' },
@@ -378,7 +378,7 @@ describe('Reportar incidencia (Issue 7.10)', () => {
   });
 
   it('al cambiar de clase ofrece el espacio de esa clase', async () => {
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     await screen.findByRole('button', { name: 'Enviar reporte' });
     fireEvent.change(screen.getByLabelText('Clase afectada'), { target: { value: 'asg-2' } });
     expect(screen.getByLabelText('Espacio')).toHaveValue('esp-a101');
@@ -386,7 +386,7 @@ describe('Reportar incidencia (Issue 7.10)', () => {
 
   it('sin clases asignadas explica por qué no puede reportar', async () => {
     horario.mockResolvedValue(horarioDocente({ asignacionesActivas: [] }));
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     expect(await screen.findByText('No tienes clases con aula asignada')).toBeInTheDocument();
   });
 });
@@ -403,7 +403,7 @@ describe('Mis incidencias (Issue 7.14)', () => {
         fechaCierre: '2026-11-03T15:00:00Z',
       }),
     ]);
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
 
     const seccion = await screen.findByRole('region', { name: 'Mis incidencias' });
     expect(await within(seccion).findByText('INC-AAAA1111')).toBeInTheDocument();
@@ -416,13 +416,13 @@ describe('Mis incidencias (Issue 7.14)', () => {
   });
 
   it('sin incidencias muestra el estado vacío', async () => {
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     expect(await screen.findByText('Aún no has reportado incidencias')).toBeInTheDocument();
   });
 
   it('si la consulta falla muestra solo el error, sin el estado vacío', async () => {
     misIncidencias.mockRejectedValue(new Error('Error de servidor'));
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     const seccion = await screen.findByRole('region', { name: 'Mis incidencias' });
     await waitFor(() => expect(within(seccion).getByRole('alert')).toBeInTheDocument());
     expect(screen.queryByText('Aún no has reportado incidencias')).not.toBeInTheDocument();
@@ -436,7 +436,7 @@ describe('Mis incidencias (Issue 7.14)', () => {
       fechaReporte: '2026-11-09T14:30:00Z',
       mensaje: 'Incidencia registrada',
     });
-    montar(<IncidenciasDocentePage />);
+    montar(<IncidenciasDocentePage ahora={LUNES_930} />);
     await screen.findByRole('button', { name: 'Enviar reporte' });
     await waitFor(() => expect(misIncidencias).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByLabelText(/Tipo de incidencia/), { target: { value: 'OTRO' } });
@@ -474,7 +474,7 @@ describe('Accesibilidad del portal docente con axe', () => {
       },
       {
         nombre: 'IncidenciasDocentePage',
-        nodo: <IncidenciasDocentePage />,
+        nodo: <IncidenciasDocentePage ahora={LUNES_930} />,
         texto: 'Nueva incidencia',
       },
     ];
