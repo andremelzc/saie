@@ -1,4 +1,4 @@
-import express, { ErrorRequestHandler, Router } from 'express';
+import express, { Router } from 'express';
 import { RolCuenta } from '@prisma/client';
 import {
   consultarTrabajoImportacion,
@@ -7,6 +7,7 @@ import {
   previsualizarImportacion,
 } from '../controllers/import.controller';
 import { authGuard, roleGuard } from '../middlewares/auth.middleware';
+import { crearErrorDeCuerpo } from '../middlewares/errorDeCuerpo.middleware';
 
 const router = Router();
 
@@ -30,20 +31,6 @@ router.post('/:tipo/trabajos', iniciarImportacion);
 router.get('/trabajos/:id', consultarTrabajoImportacion);
 
 // Errores de lectura del cuerpo (JSON mal formado, archivo demasiado grande).
-const errorDeCuerpo: ErrorRequestHandler = (err, _req, res, next) => {
-  const status = typeof err?.status === 'number' ? err.status : null;
-  if (status === 400 || status === 413) {
-    res.status(status).json({
-      success: false,
-      message:
-        status === 413
-          ? `El archivo supera el máximo de ${LIMITE_CUERPO}`
-          : 'El cuerpo de la solicitud no es un JSON válido',
-    });
-    return;
-  }
-  next(err);
-};
-router.use(errorDeCuerpo);
+router.use(crearErrorDeCuerpo(LIMITE_CUERPO));
 
 export default router;

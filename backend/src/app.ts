@@ -12,6 +12,7 @@ import importRouter from './routes/import.routes.js';
 import telegramRouter from './routes/telegram.routes.js';
 import { logger } from './lib/logger.js';
 import { requestId } from './middlewares/requestId.middleware.js';
+import { crearErrorDeCuerpo } from './middlewares/errorDeCuerpo.middleware.js';
 
 export const createApp = (): Application => {
   const app = express();
@@ -42,6 +43,8 @@ export const createApp = (): Application => {
   app.use('/api/v1/import', importRouter);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  // F-13: un cuerpo mal formado es un error del cliente (400), no del servidor.
+  app.use(crearErrorDeCuerpo('100kb'));
 
   // Rutas base
   app.use('/api', healthRouter);
