@@ -142,7 +142,9 @@ export const FiltrosSeccionesSchema = z
   .strict();
 
 const softwareRequerido = z.object({
-  softwareId: z.string().uuid('Cada software debe ser un id válido'),
+  softwareId: z
+    .string({ error: 'Falta indicar el software' })
+    .uuid('Cada software debe ser un id válido'),
   comparacionVersion: z
     .enum(['CUALQUIERA', 'EXACTA', 'MINIMA'], { error: 'La comparación de versión no es válida' })
     .default('CUALQUIERA'),
@@ -169,8 +171,12 @@ export function textoFranja(f: FranjaSeccionInput): string {
 const franjaSeccion = z
   .object({
     diaSemana: z.enum(DiaSemana, { error: 'El día de la semana no es válido' }),
-    horaInicio: z.string().regex(HORA_HHMM, 'La hora de inicio debe tener formato HH:mm (24 h)'),
-    horaFin: z.string().regex(HORA_HHMM, 'La hora de fin debe tener formato HH:mm (24 h)'),
+    horaInicio: z
+      .string({ error: 'La hora de inicio es requerida' })
+      .regex(HORA_HHMM, 'La hora de inicio debe tener formato HH:mm (24 h)'),
+    horaFin: z
+      .string({ error: 'La hora de fin es requerida' })
+      .regex(HORA_HHMM, 'La hora de fin debe tener formato HH:mm (24 h)'),
   })
   .strict()
   .refine((f) => f.horaInicio < f.horaFin, {

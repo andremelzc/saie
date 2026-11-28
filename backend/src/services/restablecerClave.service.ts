@@ -8,7 +8,11 @@ const RONDAS_BCRYPT = 10;
 
 export const RestablecerClaveSchema = z
   .object({
-    usuario: z.string().trim().min(1, 'Indica el código o el correo del usuario').max(200),
+    usuario: z
+      .string({ error: 'Indica el código o el correo del usuario' })
+      .trim()
+      .min(1, 'Indica el código o el correo del usuario')
+      .max(200),
   })
   .strict();
 

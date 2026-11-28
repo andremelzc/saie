@@ -16,7 +16,7 @@ const LoginSchema = z
   .object({
     usuario: z.string().trim().min(1).optional(),
     codigo: z.string().trim().min(1).optional(),
-    clave: z.string().min(1, 'La clave es requerida'),
+    clave: z.string({ error: 'La clave es requerida' }).min(1, 'La clave es requerida'),
   })
   .refine((d) => d.usuario || d.codigo, { message: 'El usuario o código es requerido' });
 

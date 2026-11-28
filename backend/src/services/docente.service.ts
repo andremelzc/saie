@@ -285,11 +285,13 @@ export async function explorarEspacios(
 
 export const CrearIncidenciaSchema = z
   .object({
-    asignacionId: z.string().min(1, 'La asignación afectada es requerida'),
-    espacioId: z.string().min(1, 'El espacio es requerido'),
+    asignacionId: z
+      .string({ error: 'La asignación afectada es requerida' })
+      .min(1, 'La asignación afectada es requerida'),
+    espacioId: z.string({ error: 'El espacio es requerido' }).min(1, 'El espacio es requerido'),
     tipo: z.enum(TipoIncidencia, { error: 'El tipo de incidencia no es válido' }),
     descripcion: z
-      .string()
+      .string({ error: 'La descripción es requerida' })
       .trim()
       .min(5, 'La descripción debe tener al menos 5 caracteres')
       .max(1000, 'La descripción no puede superar los 1000 caracteres'),

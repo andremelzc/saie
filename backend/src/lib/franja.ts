@@ -41,7 +41,10 @@ export const MENSAJE_FRANJA_DESORDENADA = 'horaInicio debe ser anterior a horaFi
 /** Schema de consulta de mapa por piso, compartido por el panel (4.12) y el alumno (3.13). */
 export const MapaOcupacionQuerySchema = z
   .object({
-    pabellon: z.string().trim().min(1, 'El pabellón es requerido'),
+    pabellon: z
+      .string({ error: 'El pabellón es requerido' })
+      .trim()
+      .min(1, 'El pabellón es requerido'),
     piso: z.coerce
       .number({ error: 'El piso debe ser un entero' })
       .int('El piso debe ser un entero'),

@@ -36,7 +36,7 @@ type Db = Prisma.TransactionClient;
 // ==========================================
 
 const nombre = z
-  .string()
+  .string({ error: 'El nombre del software es requerido' })
   .trim()
   .min(1, 'El nombre del software es requerido')
   .max(100, 'El nombre del software es muy largo');
@@ -44,7 +44,7 @@ const version = z.string().trim().max(30, 'La versión es muy larga').default(''
 const categoria = z.enum(CategoriaSoftware, { error: 'La categoría no es válida' });
 const tipoLicencia = z.enum(TipoLicencia, { error: 'El tipo de licencia no es válido' });
 const motivo = z
-  .string()
+  .string({ error: 'El motivo es requerido' })
   .trim()
   .min(1, 'El motivo es requerido')
   .max(500, 'El motivo es muy largo');
@@ -55,7 +55,7 @@ export const SolicitudCrearSchema = z
     version,
     categoria: categoria.optional(),
     justificacion: z
-      .string()
+      .string({ error: 'La justificación es requerida' })
       .trim()
       .min(1, 'La justificación es requerida')
       .max(500, 'La justificación es muy larga'),

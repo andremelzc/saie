@@ -11,7 +11,12 @@ import {
 
 const RONDAS_BCRYPT = 10;
 
-const texto = (campo: string) => z.string().trim().min(1, `${campo} es requerido`).max(200);
+const texto = (campo: string) =>
+  z
+    .string({ error: `${campo} es requerido` })
+    .trim()
+    .min(1, `${campo} es requerido`)
+    .max(200);
 const opcional = z
   .string()
   .trim()

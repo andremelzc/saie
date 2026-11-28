@@ -79,7 +79,7 @@ export const CerrarIncidenciaSchema = z
       error: 'El estado debe ser RESUELTA o DESCARTADA',
     }),
     comentario: z
-      .string()
+      .string({ error: 'El comentario de cierre es requerido' })
       .trim()
       .min(3, 'El comentario de cierre debe tener al menos 3 caracteres')
       .max(1000, 'El comentario de cierre no puede superar los 1000 caracteres'),

@@ -63,8 +63,16 @@ export function camposEditables(rol: RolCuenta, tipo: TipoEspacio): CampoEspacio
   return [];
 }
 
-const identificador = z.string().trim().min(1, 'El identificador es requerido').max(60);
-const pabellon = z.string().trim().min(1, 'El pabellón es requerido').max(40);
+const identificador = z
+  .string({ error: 'El identificador es requerido' })
+  .trim()
+  .min(1, 'El identificador es requerido')
+  .max(60);
+const pabellon = z
+  .string({ error: 'El pabellón es requerido' })
+  .trim()
+  .min(1, 'El pabellón es requerido')
+  .max(40);
 const piso = z.number({ error: 'El piso debe ser un entero' }).int('El piso debe ser un entero');
 // 0 = "sin definir": solo se admite en espacios deshabilitados (ver `exigirAforoSiHabilitado`).
 const aforoNominal = z
@@ -77,7 +85,9 @@ const pcsMalogradas = z
   .int('pcsMalogradas debe ser un número entero')
   .min(0, 'pcsMalogradas no puede ser negativo');
 const softwareIds = z
-  .array(z.string().uuid('Cada software debe ser un id válido'))
+  .array(z.string().uuid('Cada software debe ser un id válido'), {
+    error: 'La lista de software es requerida',
+  })
   .max(100, 'Demasiados programas en la lista');
 const descripcionUso = z.string().trim().min(1).max(120, 'La descripción de uso es muy larga');
 const contiguos = z.array(z.string().min(1)).max(50, 'Demasiados espacios contiguos');
