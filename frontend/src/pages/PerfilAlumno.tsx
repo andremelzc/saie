@@ -42,6 +42,8 @@ const CAMPOS_DATOS_PERSONALES: CampoPerfil[] = [
     etiqueta: 'Fecha de nacimiento',
     tipo: 'fecha',
     autoComplete: 'bday',
+    // F-20: la consulta pública por alumno pide el código y esta fecha.
+    ayuda: 'Con tu código y esta fecha puedes consultar tus aulas sin iniciar sesión.',
     formatoLectura: (valor) => formatearFecha(valor) ?? valor,
   },
   {
@@ -234,6 +236,13 @@ export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
             </p>
           </div>
         </section>
+
+        {!alumno.fechaNacimiento && (
+          <Aviso tono="info" role="status">
+            Registra tu fecha de nacimiento en Datos personales para consultar tus aulas desde la
+            página de consulta sin iniciar sesión.
+          </Aviso>
+        )}
 
         <SeccionEditable
           id="datos-personales"

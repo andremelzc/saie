@@ -36,6 +36,8 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
   className = '',
 }) => {
   const [codigo, setCodigo] = useState('');
+  // F-20: la consulta por alumno pide también la fecha de nacimiento (AAAA-MM-DD).
+  const [fechaNacimiento, setFechaNacimiento] = useState('');
   const [cargando, setCargando] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [tocado, setTocado] = useState(false);
@@ -43,16 +45,19 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
   const [intentoEnvio, setIntentoEnvio] = useState(false);
 
   const tipoDetectado = detectarTipoCodigo(codigo);
-  const esValido = tipoDetectado !== null;
+  const faltaFecha = tipoDetectado === 'ALUMNO' && fechaNacimiento === '';
+  const esValido = tipoDetectado !== null && !faltaFecha;
 
   // El error de formato se muestra únicamente tras perder el foco (onBlur) o intentar enviar
   const vacio = codigo.trim().length === 0;
   const errorFormato =
-    tocado && !esValido && !(vacio && !intentoEnvio)
+    tocado && tipoDetectado === null && !(vacio && !intentoEnvio)
       ? vacio
         ? 'Escribe tu código de alumno o el código de un curso.'
         : 'Ingresa 8 dígitos (alumno) o un código de curso como CC-101'
       : null;
+  const errorFecha =
+    intentoEnvio && faltaFecha ? 'Escribe tu fecha de nacimiento para ver tus aulas.' : null;
 
   const mensajeError = (mostrarErrorServidor ? errorServidor : null) || errorFormato;
   const tieneError = Boolean(mensajeError);
@@ -65,6 +70,12 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
     if (errorServidor) {
       setErrorServidor(null);
     }
+    onCambio?.();
+  };
+
+  const handleFechaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFechaNacimiento(e.target.value);
+    if (errorServidor) setErrorServidor(null);
     onCambio?.();
   };
 
@@ -88,10 +99,10 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
 
     try {
       if (tipoDetectado === 'ALUMNO') {
-        const response = await api.get<{
+        const response = await api.post<{
           success: boolean;
           data: ConsultaAlumnoResponseDTO;
-        }>(`/v1/consulta/alumno/${encodeURIComponent(codigoNormalizado)}`);
+        }>('/v1/consulta/alumno', { codigo: codigoNormalizado, fechaNacimiento });
 
         const resultado: ResultadoConsulta = {
           tipo: 'ALUMNO',
@@ -127,7 +138,7 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
           mensajeSeguroDelServidor(err) ??
           (estado === 404
             ? tipoDetectado === 'ALUMNO'
-              ? `No se encontró ningún estudiante con el código ${codigoNormalizado}`
+              ? 'No encontramos un alumno con esos datos. Revisa el código y la fecha de nacimiento.'
               : `No se encontró ningún curso con el código ${codigoNormalizado.toUpperCase()}`
             : mensaje);
       }
@@ -141,6 +152,18 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
   };
 
   const idAyuda = 'ayuda-codigo-consulta';
+
+  const botonBuscar = (
+    <Boton
+      type="submit"
+      cargando={cargando}
+      textoCargando="Buscando..."
+      claseContenedor="w-full lg:w-auto"
+      className="w-full lg:w-auto lg:min-w-30"
+    >
+      Buscar
+    </Boton>
+  );
 
   return (
     <form
@@ -226,16 +249,48 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
             />
           </div>
 
-          <Boton
-            type="submit"
-            cargando={cargando}
-            textoCargando="Buscando..."
-            claseContenedor="w-full lg:w-auto"
-            className="w-full lg:w-auto lg:min-w-30"
-          >
-            Buscar
-          </Boton>
+          {/* F-20: con código de alumno, el botón va tras la fecha (orden visual y de tabulación). */}
+          {tipoDetectado !== 'ALUMNO' && botonBuscar}
         </div>
+
+        {tipoDetectado === 'ALUMNO' && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="fecha-consulta" className="text-sm font-medium text-saie-text">
+              Fecha de nacimiento{' '}
+              <span className="text-saie-danger font-bold" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">(obligatorio)</span>
+            </label>
+            <div className="flex flex-col lg:flex-row gap-3">
+              <input
+                id="fecha-consulta"
+                name="fechaNacimiento"
+                type="date"
+                autoComplete="bday"
+                value={fechaNacimiento}
+                onChange={handleFechaChange}
+                disabled={cargando}
+                aria-required="true"
+                aria-invalid={Boolean(errorFecha)}
+                aria-describedby="ayuda-fecha-consulta"
+                className={`h-12 w-full rounded-xl bg-white px-4 text-base text-saie-text border transition-colors outline-hidden lg:flex-1 ${
+                  errorFecha
+                    ? 'border-2 border-saie-danger focus:ring-3 focus:ring-saie-danger/20'
+                    : 'border-saie-border hover:border-saie-text/60 focus:border-2 focus:border-saie-primary focus:ring-3 focus:ring-saie-primary/20'
+                } disabled:bg-saie-canvas-dark disabled:text-saie-muted disabled:border-saie-divider`}
+              />
+              {botonBuscar}
+            </div>
+            <p
+              id="ayuda-fecha-consulta"
+              className={`m-0 text-sm ${errorFecha ? 'font-medium text-saie-danger' : 'text-saie-muted'}`}
+            >
+              {errorFecha ??
+                'La que registraste en tu perfil. Si no la registraste, inicia sesión y agrégala.'}
+            </p>
+          </div>
+        )}
 
         {/* Error: ícono y texto en 14 px (Guía de Estilos §4.5); nunca solo color */}
         {tieneError ? (
