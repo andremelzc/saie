@@ -11,10 +11,11 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 | # | Problema | Solución | Sev. |
 |---|---|---|---|
 | 1 | El Inicio y la Ruta dicen «Aula 201» sin pabellón, y hay un Aula 201 en cada pabellón (ES-01) | El formato único de espacio, que siempre incluye el pabellón | 🔴 |
-| 2 | Si la sección ocupa un bloque de 2 o 3 laboratorios, el alumno no sabe a cuál entrar, y la ruta lo lleva por todos (ES-02) | El alumno elige; la pantalla nombra los laboratorios del bloque | 🟠 |
-| 3 | Para vincular Telegram, el alumno manda su clave en un mensaje del chat (ES-05) | Vincular con un código de un solo uso generado en la web | 🟠 |
-| 4 | Sin iniciar sesión, cualquiera ve dónde está un alumno a cada hora con solo su código (F-20) | Pedir también los 3 últimos dígitos del DNI | 🟠 |
-| 5 | La ficha médica pide datos de salud que SAIE no usa (ES-06) | Reemplazarla por el bloque «Accesibilidad» y borrar esos datos | 🟠 |
+| 2 | La consulta pública rechaza los códigos de curso reales (UI-02) | Aceptar el formato real del código | 🔴 |
+| 3 | Si la sección ocupa un bloque de 2 o 3 laboratorios, el alumno no sabe a cuál entrar, y la ruta lo lleva por todos (ES-02) | El alumno elige; la pantalla nombra los laboratorios del bloque | 🟠 |
+| 4 | Para vincular Telegram, el alumno manda su clave en un mensaje del chat (ES-05) | Vincular con un código de un solo uso generado en la web | 🟠 |
+| 5 | Sin iniciar sesión, cualquiera ve dónde está un alumno a cada hora con solo su código (F-20) | Pedir también los 3 últimos dígitos del DNI | 🟠 |
+| 6 | La ficha médica pide datos de salud que SAIE no usa (ES-06) | Reemplazarla por el bloque «Accesibilidad» y borrar esos datos | 🟠 |
 
 ---
 
@@ -71,6 +72,22 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 - **Solución:** corregir los tramos en `rutaReferencia.service.ts` para que coincidan con la pantalla, y que el frontend use los del backend en lugar de su copia.
 - **Listo cuando:** `GET` de la ruta devuelve la entrada por el pabellón antiguo y el pasadizo, y `rutaEjemplo.ts` ya no define sus propios textos.
 
+### UI-08 · El resto del día del alumno se lee en una columna angosta 🟡
+
+- **Dónde:** Inicio del estudiante a 390 px, «El resto de tu día».
+- **Qué pasa:** la hora, el curso y la etiqueta comparten fila; «Lab. Aula 306 - Laboratorio 07, Lab. Aula 304 - Laboratorio 05» ocupa cinco líneas.
+- **Solución:** la hora arriba, el contenido a todo el ancho y cada laboratorio en una línea.
+- **Listo cuando:** cada aula se lee en una línea.
+- **Relacionado:** ES-01, ES-02.
+
+### AC-17 · Con «Texto grande», el Inicio del estudiante se desplaza de lado ⚪
+
+- **Dónde:** Inicio del estudiante con el ajuste activo, en un marco de 360 px.
+- **Qué pasa:** la página mide 368 px sobre 348 disponibles, y el rol se corta en «Estu».
+- **Solución:** permitir que la cabecera se parta o se abrevie.
+- **Listo cuando:** no hay desplazamiento horizontal a 360 px con texto grande.
+- **Relacionado:** UI-06.
+
 ---
 
 ## 3. Perfil, accesibilidad y ficha médica
@@ -116,6 +133,15 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 - **Listo cuando:** el alumno ve su pedido y el resultado sin abrir la ficha médica.
 - **Relacionado:** ES-06.
 
+### AC-07 · El alumno no se entera de que cambiaron sus aulas 🟠
+
+- **Dónde:** Inicio, Horario y Perfil del estudiante.
+- **Qué pasa:** al aprobar su pedido de piso 1, dos de sus teorías pasaron del Aula 210 al 101 y otra del Aula Magna a las aulas 106 y 107. Solo 9 de 16 clases quedaron en el piso 1. El portal no muestra ningún aviso; el perfil dice «el sistema prioriza el piso 1 para tus clases», sin decir cuáles siguen arriba. El docente sí tiene el bloque «Cambio de aula». Telegram no se pudo probar.
+- **Por qué importa:** el alumno puede ir al aula anterior, o creer que ya no tiene clases en pisos altos.
+- **Solución:** reutilizar en el portal del estudiante el aviso «Cambio de aula» del docente y marcar en el perfil las clases que no están en el piso 1.
+- **Listo cuando:** todo cambio de aula se ve en el portal, y el resultado del pedido se lee clase por clase.
+- **Relacionado:** ES-07.
+
 ---
 
 ## 4. Hallazgos funcionales
@@ -145,6 +171,16 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
   - sin el DNI correcto, la respuesta es idéntica para un código existente y uno inexistente;
   - el sexto intento fallido sobre un código responde «Intenta de nuevo en 15 minutos»;
   - QA cubre los tres casos.
+
+### UI-02 · La consulta pública rechaza los códigos de curso reales 🔴
+
+- **Dónde:** `/consulta`; `frontend/src/utils/consulta.ts:29-31`.
+- **Qué pasa:** `202SW0104` y `202sw0806` dan «Ingresa 8 dígitos (alumno) o un código de curso como CC-101». `GET /api/v1/consulta/curso/202SW0104` responde 200 con sus secciones.
+- **Por qué importa:** desde la pantalla no se puede consultar ningún curso de la Facultad.
+- **Causa:** el patrón exige un guion (`^[A-Za-z0-9]+-[A-Za-z0-9]+$`); los códigos reales no lo tienen.
+- **Solución:** aceptar el formato real (alfanumérico, con o sin guion) distinguiéndolo de los 8 dígitos del alumno, y usar un código real en el ejemplo. Evaluar la búsqueda por nombre del curso.
+- **Listo cuando:** `202SW0104` muestra sus secciones.
+- **Relacionado:** F-20. Su alternativa C deja solo la consulta por curso, que hoy no funciona.
 
 ---
 

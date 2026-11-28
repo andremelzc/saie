@@ -245,18 +245,40 @@ Reglas:
 
 ### L-05 · El Historial se llena de ruido 🟡
 
-- **Dónde:** Historial, pestaña «Asignaciones» (`pages/admin/AuditoriaAdmin.tsx`, `utils/historial.ts`).
+- **Dónde:** Historial, pestañas «Asignaciones» y «Registro de actividad» (`pages/admin/AuditoriaAdmin.tsx`, `utils/historial.ts`).
 - **Qué pasa:**
   - después de cada corrida aparece un evento «Comprobación correcta» con un badge rosado, el color de un problema;
   - la fecha se parte en 4 líneas;
   - la misma sección aparece dos veces: la asignación vigente y la reemplazada.
+  - en «Registro de actividad», «Comprobación correcta: 232 asignaciones revisadas» lleva una etiqueta rojiza con icono de aviso (28 nov.);
+  - aprobar un pedido de piso 1 agregó 16 filas «Comprobación con 3 incumplimientos», una por sección, intercaladas con las asignaciones;
+  - las ediciones de laboratorio muestran nombres internos (`pcsMalogradas: 0 → 14`);
+  - las importaciones y la aprobación o el rechazo de un pedido de piso 1 no figuran entre los tipos de evento.
 - **Por qué importa:** encontrar qué cambió en una sección exige leer eventos que no aportan.
 - **Solución:**
   - badge verde o neutro para la comprobación correcta, y la comprobación agrupada dentro del evento de su corrida (`agruparPorCorrida` ya agrupa por corrida);
   - fecha en una línea («26 nov., 12:28»);
   - la asignación reemplazada se pliega bajo la vigente.
-- **Listo cuando:** cada corrida es un solo bloque con su veredicto, y cada sección aparece una vez por corrida.
-- **Relacionado:** C-14, J-36.
+  - rojo solo con incumplimientos, y una sola comprobación por operación;
+  - textos llanos en lugar de nombres internos;
+  - registrar las importaciones y cada decisión de Coordinación.
+- **Listo cuando:** cada corrida es un solo bloque con su veredicto, y cada sección aparece una vez por corrida. El color distingue el resultado, y una aprobación se lee como un solo hecho con sus cambios.
+- **Relacionado:** C-14, J-36, AC-04, DA-05.
+
+### UI-04 · En móvil, las pestañas de Alertas se enciman 🟠
+
+- **Dónde:** *Centro de alertas*, Coordinación y Jefatura, a 390 px de ancho.
+- **Qué pasa:** «Software (0)», «Capacidad (0)» y «Accesibilidad (0)» se superponen y la última queda cortada.
+- **Solución:** desplazamiento horizontal o dos filas, sin reducir el área de toque.
+- **Listo cuando:** las cuatro pestañas se leen completas a 360 px.
+
+### UI-06 · En móvil, la cabecera corta el nombre del rol 🟡
+
+- **Dónde:** cabecera del panel a 390 px.
+- **Qué pasa:** se lee «Coordinación Aca» y «Jefatura de Labo», y «Cerrar sesión» ocupa dos líneas.
+- **Solución:** pasar «Cerrar sesión» al menú «Más» o usar el nombre corto del rol.
+- **Listo cuando:** nada se corta a 360 px.
+- **Relacionado:** F-19, L-01.
 
 ---
 
@@ -316,13 +338,15 @@ Reglas:
 ### F-17 · Sin periodo vigente, el panel no lo dice 🟡
 
 - **Dónde:** Inicio de Coordinación y de Jefatura, después de F-01.
-- **Qué pasa:** sin ningún periodo vigente, el Inicio de Jefatura se ve normal y sigue mostrando la alerta del periodo cerrado.
+- **Qué pasa:** sin ningún periodo vigente, el Inicio de Jefatura se ve normal y sigue mostrando la alerta del periodo cerrado. Pasa lo mismo si el periodo vigente está vacío: el 28 nov., tras activar 2027-1, el Inicio de Coordinación mostraba 7 alertas pendientes del periodo cerrado.
+- **Causa:** la lista de alertas no filtra por periodo (`alerta.service.ts:215-221`).
 - **Por qué importa:** el usuario trabaja sobre datos de un periodo que ya no existe.
 - **Solución:**
   - Aviso fijo en todas las pantallas del panel: «No hay periodo vigente. Activa uno en Periodos», con el enlace solo para Coordinación.
   - Las alertas y bandejas muestran solo lo del periodo vigente.
+  - Al cerrar un periodo se cierran sus alertas.
 - **Listo cuando:** sin periodo vigente, todas las pantallas lo dicen y no muestran pendientes de otro periodo.
-- **Relacionado:** F-01.
+- **Relacionado:** F-01, UI-01.
 
 ### F-18 · «Acceso no autorizado» le dice a Coordinación que hable con Coordinación 🟡
 

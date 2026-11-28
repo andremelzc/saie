@@ -18,13 +18,16 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 | 2 | «Ver incidencias» del Inicio lleva a «Acceso no autorizado», y las incidencias de aulas teóricas no le llegan a nadie (F-02) | Jefatura atiende todas las incidencias y el enlace desaparece del Inicio de Coordinación | 🔴 |
 | 3 | El Inicio olvida la última asignación al recargar (A-01, F-10) | Leer la última corrida desde el backend | 🔴 |
 | 4 | Una sección repartida en dos aulas no mejora al volver a asignar, y no hay botón para forzarlo (F-21) | Conservar solo si no hay algo mejor, y botones para buscar una mejor aula | 🔴 |
-| 5 | Resolver una sección en revisión es un callejón sin salida (§3) | Rehacer la tarjeta con los datos para decidir y tres acciones claras | 🟠 |
-| 6 | No se puede crear ni editar una sección, un curso o una matrícula sin CSV (DA-02, DA-03) | Nueva área **«Datos académicos»** con alta, edición e importación en el mismo lugar (§8) | 🟠 |
-| 7 | Importar un CSV parcial **borra** datos (DA-01) | Importación en modo «agregar y actualizar» por defecto, con vista previa de cambios | 🟠 |
-| 8 | Las métricas del Inicio no reflejan el trabajo de Coordinación (M-01) | Cuatro KPI que piden acción (§7) | 🟠 |
-| 9 | Playfair e Inter no combinan y la jerarquía se aplana (T-06) | **Inter como única familia** del producto | 🟡 |
-| 10 | La navegación esconde 9 de 18 destinos y el contenido no usa la pantalla (L-01, L-02) | Barra lateral agrupada y área de trabajo fluida | 🟡 |
-| 11 | El PDF exportado no parece un documento institucional (P-01) | Formato de documento común, generado en el backend (§9) | 🟡 |
+| 5 | Aprobar «Dictar en laboratorio» puede dejar al grupo sin ningún aula (AC-01) | Simular antes de confirmar y no aprobar si no hay lugar | 🔴 |
+| 6 | Las aulas con el mismo nombre abren y editan la del otro pabellón (AC-02) | Identificar el espacio por su `id` | 🔴 |
+| 7 | El Inicio dice que todas las secciones tienen aula sin haber asignado (UI-01) | Distinguir «sin asignar» de «todo asignado» | 🔴 |
+| 8 | Resolver una sección en revisión es un callejón sin salida (§3) | Rehacer la tarjeta con los datos para decidir y tres acciones claras | 🟠 |
+| 9 | No se puede crear ni editar una sección, un curso o una matrícula sin CSV (DA-02, DA-03) | Nueva área **«Datos académicos»** con alta, edición e importación en el mismo lugar (§8) | 🟠 |
+| 10 | Importar un CSV parcial **borra** datos (DA-01) | Importación en modo «agregar y actualizar» por defecto, con vista previa de cambios | 🟠 |
+| 11 | Las métricas del Inicio no reflejan el trabajo de Coordinación (M-01) | Cuatro KPI que piden acción (§7) | 🟠 |
+| 12 | Playfair e Inter no combinan y la jerarquía se aplana (T-06) | **Inter como única familia** del producto | 🟡 |
+| 13 | La navegación esconde 9 de 18 destinos y el contenido no usa la pantalla (L-01, L-02) | Barra lateral agrupada y área de trabajo fluida | 🟡 |
+| 14 | El PDF exportado no parece un documento institucional (P-01) | Formato de documento común, generado en el backend (§9) | 🟡 |
 
 ### 1.2 Decisiones que se proponen
 
@@ -51,6 +54,16 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
   - La tarjeta muestra: «Última asignación: 26 nov., 12:28 · automática · 228 revisadas · ✅ Conforme · [Ver en el Historial] [Asignar de nuevo]».
 - **Listo cuando:** al recargar el Inicio se ve la última corrida con su fecha, origen y veredicto.
 - **Relacionado:** F-10 (la versión funcional), M-01.
+
+### UI-01 · El Inicio dice «Todas tienen un espacio asignado» sin haber asignado 🔴
+
+- **Dónde:** Inicio de Coordinación; `InicioAdmin.tsx:313-318`.
+- **Qué pasa:** con la base recién cargada (228 secciones, ninguna corrida), «Secciones que requieren revisión» dice «No hay secciones pendientes de revisión. Todas tienen un espacio asignado».
+- **Por qué importa:** es un dato falso: Coordinación puede creer que el periodo ya está listo.
+- **Causa:** la frase se elige con «0 escaladas y 0 incompletas», sin comprobar que exista alguna asignación.
+- **Solución:** distinguir «sin asignar» («228 secciones todavía no tienen aula», con el botón de asignar) de «todo asignado».
+- **Listo cuando:** antes de la primera corrida no se afirma que hay aulas asignadas.
+- **Relacionado:** A-01, F-10.
 
 ### A-02 · Carga de datos dice «Sin cargar» cuando los datos existen 🟠
 
@@ -132,6 +145,79 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Por qué importa:** una columna casi vacía ocupa ancho en una tabla ya larga, y en el PDF deja la mitad de las celdas con una raya.
 - **Solución:** mostrarla solo para laboratorios; en pantalla, como ícono con un tooltip con los programas.
 - **Listo cuando:** la columna no ocupa espacio en las filas que no la usan.
+
+### IM-01 · El informe de errores cambia los valores por «N» 🟠
+
+- **Dónde:** *Carga* → «Ver el resultado completo»; `frontend/src/utils/erroresImportacion.ts:16-22`.
+- **Qué pasa:** con `demo/pruebas/30-horarios-todo-o-nada.csv`, los títulos dicen «La hora de inicio (N) debe ser menor a la hora de fin (N)», «…en el periodo N-N» y «la franja DOMINGO N de DEMO002-B se repite (ya aparece en la fila N)».
+- **Por qué importa:** parece un error del sistema, y el valor solo se ve al desplegar cada grupo.
+- **Causa:** `tipoDeError` reemplaza los números por `N` para agrupar, y esa clave se usa como título.
+- **Solución:** agrupar por la clave genérica, pero titular con un texto propio por tipo («Hora de inicio posterior a la de fin»). Si el grupo tiene una sola fila, mostrar su mensaje original. Empezar los mensajes con mayúscula.
+- **Listo cuando:** ningún título muestra «N» en lugar de un dato.
+
+### IM-02 · «Fila 2» es la fila 3 del archivo 🟠
+
+- **Dónde:** `validacionImportacion.service.ts:34-35` e importadores (`Fila ${i + 1}`).
+- **Qué pasa:** en el mismo archivo, la hora invertida está en la línea 3 (la 1 es la cabecera) y el informe dice «Fila 2».
+- **Por qué importa:** al corregir en Excel se edita la fila equivocada.
+- **Solución:** informar el número de línea de la hoja (`i + 2`), también en «ya aparece en la fila…».
+- **Listo cuando:** el número coincide con el que muestra Excel.
+
+### IM-03 · La pantalla dice que las filas buenas se guardan, y no se guarda ninguna 🟠
+
+- **Dónde:** aviso superior de *Carga* (`CargaDatos.tsx`).
+- **Qué pasa:** el aviso dice «Si un archivo tiene filas con problemas, las demás sí se guardan». Con una fila válida y cuatro con errores, el resultado es «0 guardadas» y «No se guardó ninguna fila».
+- **Causa:** el texto quedó anterior a la regla «todo o nada» (Issue 1.16).
+- **Solución:** «Si el archivo tiene alguna fila con problemas, no se guarda nada. Corrígelo y súbelo de nuevo».
+- **Listo cuando:** el aviso y el resultado dicen lo mismo.
+- **Relacionado:** A-03.
+
+### IM-04 · Cargar 3 secciones asigna aulas a todo el periodo sin avisarlo 🟠
+
+- **Dónde:** diálogo «¿Importar este archivo?» y `importacion.service.ts` (`dispararAsignacionSiPeriodoCompleto`).
+- **Qué pasa:** el diálogo anuncia «Se creará 1 curso» y «Se agregarán 3 secciones». Al confirmar, además, se asignan **227 secciones** que no tenían aula.
+- **Por qué importa:** Coordinación no sabe que está asignando, y la asignación avisa y cambia lo que ven docentes y alumnos.
+- **Solución:** decirlo en la confirmación («Después se asignarán las aulas del periodo 2026-2») y dejar desmarcarlo para cargar varios archivos antes de asignar.
+- **Listo cuando:** ninguna asignación corre sin estar anunciada antes de confirmar.
+
+### IM-05 · «Cursos procesados» y «alumnos procesados» cuentan filas 🟡
+
+- **Dónde:** resultado de la carga; `cursosSecciones.importer.ts:180` y el importador de matrículas.
+- **Qué pasa:** el diálogo anuncia «1 curso» y «6 alumnos nuevos»; el resultado dice «cursos procesados 3» y «alumnos procesados 7». En la base hay 1 curso y 6 alumnos.
+- **Causa:** el contador suma una vez por fila.
+- **Solución:** contar códigos distintos y usar los mismos conceptos que la vista previa. Escribir «matrículas» con tilde.
+- **Listo cuando:** las cifras de antes y después coinciden.
+
+### IM-06 · Un archivo rechazado se registra con filas aceptadas 🟡
+
+- **Dónde:** `importacionRegistro.service.ts:47-53`, tabla `importaciones`.
+- **Qué pasa:** el archivo de 5 filas con 4 errores queda como `aceptadas 1, rechazadas 4`, aunque no se guardó ninguna.
+- **Causa:** `filasAceptadas = recibidas - rechazadas`.
+- **Solución:** si la carga no se guardó, `filasAceptadas = 0` y un resultado `RECHAZADA`, distinto de la carga parcial.
+- **Listo cuando:** el registro coincide con lo guardado.
+- **Relacionado:** DA-05.
+
+### IM-07 · Dos alumnos pueden quedar con el mismo correo 🟠
+
+- **Dónde:** importador de matrículas; `schema.prisma`, `Alumno.correo` sin `@unique`.
+- **Qué pasa:** un CSV con un alumno nuevo que usa el correo de otro se guarda como «Carga completada sin errores», y la vista previa no lo advierte.
+- **Por qué importa:** el correo deja de identificar a la persona.
+- **Solución:** validar correos repetidos en el archivo y contra la base antes de guardar. Decidir si el modelo exige unicidad. Corregir el comentario de `importacion.service.ts` que la da por hecha.
+- **Listo cuando:** el archivo se rechaza indicando la fila y el alumno que ya usa ese correo.
+
+### IM-09 · Tras importar, el archivo sigue «listo para importar» ⚪
+
+- **Dónde:** tarjetas de *Carga*.
+- **Qué pasa:** con el resultado ya visible, el archivo sigue seleccionado y «Importar» activo. Los resultados anteriores quedan en pantalla con cifras viejas («4 secciones pendientes» cuando ya queda 1).
+- **Solución:** limpiar la selección al terminar y marcar o cerrar los resultados superados.
+- **Listo cuando:** no se puede reimportar sin volver a elegir el archivo.
+
+### IM-10 · La vista previa no muestra los avisos ⚪
+
+- **Dónde:** diálogo de confirmación.
+- **Qué pasa:** dice «1 aviso: los verás en el resultado», cuando el aviso (un alumno con dos clases a la vez) es justo lo que ayuda a decidir. También sobran líneas como «Se marcarán inactivas 0 secciones», y el resumen dice «1 filas leídas».
+- **Solución:** listar los avisos en el diálogo, omitir las líneas en cero y concordar el singular.
+- **Listo cuando:** todo aviso se lee antes de confirmar.
 
 ---
 
@@ -259,7 +345,7 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 ### C-01 · El panel muestra solo 50 espacios 🔴
 
 - **Dónde:** Espacios, Laboratorios, Historial y la comprobación; `backend/src/services/espacioAdmin.service.ts:260` y `frontend/src/services/admin.ts:207`.
-- **Qué pasa:** Espacios dice «50 de 50» y Laboratorios «14 de 14». Faltan Aula 304 - Lab 05, 305 - Lab 06, 306 - Lab 07 y 307 - Lab 08 del Nuevo Pabellón.
+- **Qué pasa:** Espacios dice «50 de 50» y Laboratorios «14 de 14». Faltan Aula 304 - Lab 05, 305 - Lab 06, 306 - Lab 07 y 307 - Lab 08 del Nuevo Pabellón. En el Historial, los espacios que quedan fuera se leen como «un espacio» («202SW0802 · 3-LAB pasó a un espacio»; el 28 nov. se vio en 4 filas).
 - **Por qué importa:** 4 laboratorios no se pueden ver ni editar desde el panel; Jefatura no puede actualizar su software y Coordinación no los ve al decidir.
 - **Causa:** el backend pagina con `limite ?? 50`, y `obtenerEspacios()` hace una sola petición sin `limite` ni lectura del total.
 - **Solución:**
@@ -385,6 +471,24 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** desde el detalle de una sección se ve su historial sin buscarla en otra pantalla.
 - **Relacionado:** B-05, J-36, L-05.
 
+### UI-03 · «Nuevo espacio» se abre con los campos en rojo 🟠
+
+- **Dónde:** *Espacios* → «Nuevo espacio».
+- **Qué pasa:** antes de escribir, código, pabellón, piso y capacidad muestran su error, y «Crear espacio» está desactivado. «Tipo de espacio» aparece dos veces seguidas y «Pabellón» es texto libre.
+- **Por qué importa:** parece que algo ya falló; un pabellón escrito distinto crea uno nuevo en los filtros.
+- **Solución:** mostrar cada error al salir del campo o al intentar guardar; dejar un solo rótulo; elegir el pabellón de una lista.
+- **Listo cuando:** el formulario se abre sin errores.
+
+### AC-02 · Las aulas con el mismo nombre abren y editan la del otro pabellón 🔴
+
+- **Dónde:** *Espacios* → «Ver detalle» y «Editar espacio»; `EspaciosAdmin.tsx:338` y `:407`.
+- **Qué pasa:** al pulsar «Ver detalle» del Aula 105 del Nuevo Pabellón se abre la del Antiguo (41 puestos), y «Editar espacio» carga sus datos. Hay 14 nombres repetidos entre los dos pabellones.
+- **Por qué importa:** Coordinación puede cambiar el aforo o deshabilitar el aula equivocada, y la del Nuevo Pabellón no se puede abrir.
+- **Causa:** el detalle se guarda en la URL por `identificador` (`?espacio=Aula+105`) y se busca la primera coincidencia.
+- **Solución:** usar el `id` del espacio en la URL, como ya hace Secciones, y mostrar el pabellón en el título del panel.
+- **Listo cuando:** cada fila abre su propio espacio, también al recargar.
+- **Relacionado:** C-05, C-01.
+
 ---
 
 ## 5. Flujo D · Bandejas de pendientes
@@ -450,6 +554,13 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** toda solicitud pendiente se cuenta en el Inicio.
 - **Relacionado:** M-01, D-03.
 
+### AC-16 · Textos de accesibilidad que llaman «alumno» al docente ⚪
+
+- **Dónde:** *Accesibilidad* de Coordinación.
+- **Qué pasa:** el subtítulo dice «Alumnos que pidieron aulas en el piso 1» y, al rechazar el pedido de un docente, «el alumno lo verá».
+- **Solución:** «Personas» y «quien lo pidió», según el rol de la solicitud.
+- **Listo cuando:** ningún texto llama alumno a un docente.
+
 ---
 
 ## 6. Flujo E · Cuentas de usuario
@@ -458,9 +569,11 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 - **Dónde:** Claves (`pages/admin/ClavesAdminPage.tsx`).
 - **Qué pasa:** para restablecer una clave hay que escribir un código a ciegas; no hay listas de docentes ni de alumnos.
+- **Segunda pasada (28 nov.):** la confirmación repite lo escrito («Se generará una clave nueva para «abc !»»); el nombre aparece recién cuando la clave anterior ya no sirve.
 - **Por qué importa:** un error de un dígito restablece la clave de otra persona.
 - **Solución:** listas de Docentes y Alumnos en «Datos académicos» (§8), con el estado de la cuenta en cada fila: «Activa», «Debe cambiar la clave inicial», «Sin cuenta». «Restablecer clave» se hace desde la fila o el detalle.
-- **Listo cuando:** se busca a una persona por nombre o código antes de restablecer su clave.
+  Mientras no existan las listas, buscar primero y mostrar nombre, rol y código en el diálogo de confirmación.
+- **Listo cuando:** se busca a una persona por nombre o código antes de restablecer su clave, y la confirmación muestra su nombre.
 
 ### E-02 · «Claves y contraseñas» mezcla mi cuenta con la de otros 🟡
 
@@ -494,9 +607,24 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Qué pasa:** unos formularios marcan los campos obligatorios con asterisco y otros no; algunos subtítulos repiten el rol («Coordinación Académica») en lugar de explicar la pantalla.
 - **Por qué importa:** el usuario no sabe qué campos puede dejar vacíos hasta que el formulario falla.
 - **Solución:** regla única: se marcan los opcionales («opcional») y no los obligatorios; el subtítulo de cada formulario describe la tarea, no el rol.
-
----
 - **Listo cuando:** todos los formularios marcan los campos opcionales y ninguno usa asteriscos.
+
+### AC-08 · El alta manual acepta cualquier código y cualquier correo 🟠
+
+- **Dónde:** *Alta de docentes*; `usuario.service.ts:16-35`.
+- **Qué pasa:** se creó un docente con código `abc !` y un correo de Gmail en el campo «Correo institucional». La clave inicial es ese mismo código. En alumnos, según el código, tampoco se exigen los 8 dígitos (no se probó en pantalla).
+- **Por qué importa:** el código es el usuario de acceso; un alumno sin 8 dígitos no puede usar la consulta pública.
+- **Solución:** validar el formato del código (alumno: 8 dígitos; docente: el patrón que defina la Facultad) y decidir si se exige el dominio institucional. Aplicarlo igual en la importación.
+- **Listo cuando:** el formulario explica el formato y rechaza lo que no cumple.
+- **Relacionado:** E-03, IM-07.
+
+### AC-15 · Alta y Claves no siguen la disposición del resto del panel 🟡
+
+- **Dónde:** *Alta de docentes* y *Claves y contraseñas*, en escritorio.
+- **Qué pasa:** el contenido es una columna angosta pegada a la izquierda, bajo el título va el nombre del rol en vez de una descripción, no se marca ninguna entrada del menú y tras un alta «Volver al inicio» se estira a todo el ancho, más grande que la acción principal.
+- **Solución:** la cabecera y el ancho de las demás pantallas, y los botones del mismo tamaño entre sí.
+- **Listo cuando:** estas pantallas se ven como Espacios o Periodos.
+- **Relacionado:** E-03, J-26, J-28.
 
 ## 7. Las métricas del Inicio
 
@@ -504,10 +632,11 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 - **Dónde:** Inicio de Coordinación (`InicioAdmin.tsx`).
 - **Qué pasa:** de las cinco métricas, dos casi siempre muestran «—» y una lleva a una página que Coordinación no puede abrir (análisis abajo).
+- **Segunda pasada (28 nov.):** a 390 px, «Ver alertas», «Ver incidencias» y «Ver historial» miden 24 px de alto, y «Agregar horario», 20 px.
 - **Por qué importa:** el Inicio debería decir qué hay que hacer hoy, y no lo dice.
-- **Solución:** las cuatro métricas de §7.2, todas pulsables, y la tarjeta de la última asignación (A-01).
-- **Listo cuando:** cada métrica del Inicio cuenta un pendiente de Coordinación y lleva a resolverlo.
-- **Relacionado:** A-01, D-01, D-06.
+- **Solución:** las cuatro métricas de §7.2, todas pulsables, y la tarjeta de la última asignación (A-01). Toda la tarjeta es el enlace y ningún enlace de acción baja de 44 px de alto en móvil.
+- **Listo cuando:** cada métrica del Inicio cuenta un pendiente de Coordinación y lleva a resolverlo. En móvil, ningún enlace de acción baja de 44 px de alto.
+- **Relacionado:** A-01, D-01, D-06, J-33.
 
 ### 7.1 Análisis de las cinco actuales
 
@@ -548,11 +677,11 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 
 - **Dónde:** Carga de datos e importadores (`backend/src/importers/`, `importacion.service.ts`).
 - **Qué pasa:** dejar una sección fuera del CSV de cursos la **inactiva**, y las matrículas de cada sección incluida en el CSV **se reemplazan** por completo.
-- **Por qué importa:** un archivo con una sola sección nueva desactiva las demás del curso; un CSV con un alumno deja a la sección con ese único alumno. No hay vista previa que lo advierta ni forma de deshacerlo.
+- **Por qué importa:** un archivo con una sola sección nueva desactiva las demás del curso; un CSV con un alumno deja a la sección con ese único alumno. La vista previa (Issue 1.17) muestra a quién quita, con el botón en rojo, pero no hay modo «agregar» ni forma de deshacerlo.
 - **Solución:**
   - Importación con `modo: 'agregar' | 'sincronizar'`. Por defecto, **«Agregar y actualizar»**: lo que viene se crea o actualiza, y lo que no viene se deja como está.
   - «Sincronizar» es una opción explícita, con la lista de lo que se retirará y una casilla para confirmarlo.
-  - Vista previa con antes y después (§8.5) y «Deshacer» (DA-05).
+  - Ampliar la vista previa actual con el antes y el después (§8.5) y «Deshacer» (DA-05).
 - **Listo cuando:** importar un CSV con una sola sección no cambia ninguna otra, y QA lo cubre.
 
 ### DA-02 · No se puede crear una sección ni un curso sin CSV 🟠
@@ -583,12 +712,15 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 
 - **Dónde:** `CargaDatos.tsx`.
 - **Qué pasa:** cursos, horarios y docentes se cargan una vez por periodo y las matrículas varias veces, pero las cuatro tarjetas pesan igual. No hay registro de qué se importó ni forma de deshacerlo.
+- **Segunda pasada (28 nov.):** tras un rechazo y una recarga, la tarjeta muestra «Con errores» y la hora, sin enlace al informe, y esa fecha reemplaza la de la última carga buena.
 - **Por qué importa:** después de un error en una importación no se sabe qué cambió ni se puede volver atrás; y la carga más frecuente (matrículas) no está más a mano que las otras.
 - **Solución:**
   - Una pestaña «Importaciones» con cada lote: fecha, tipo, origen, quién y resultado, con «Descargar errores» y «Deshacer».
   - Tabla `LoteImportacion` y `POST /importaciones/:id/deshacer` (§8.7).
   - La carga de matrículas como acción frecuente; las demás, en el menú «Importar ▾».
-- **Listo cuando:** cada importación queda registrada y se puede deshacer durante el periodo.
+  - Guardar los errores de cada intento, ofrecer «Ver errores» y mostrar aparte la última carga guardada.
+- **Listo cuando:** cada importación queda registrada y se puede deshacer durante el periodo. El informe de errores se puede abrir después de recargar.
+- **Relacionado:** IM-06, L-05.
 
 **Consecuencia:** tampoco hay listas de docentes ni de alumnos (E-01), así que después de importar no hay dónde ver ni corregir lo que quedó.
 
@@ -871,6 +1003,7 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
   2. Activarlo. `2026-2` pasa a CERRADO.
   3. Intentar reactivar `2026-2`: responde «El periodo 2026-2 está cerrado y no se puede reactivar».
   4. Asignar aulas en `2027-1`: responde «conforme» con 0 secciones revisadas.
+- **Segunda pasada (28 nov.):** el diálogo avisa que el cierre no se puede deshacer, pero no que 2027-1 no tiene secciones. Tras activarlo, todos los alumnos y docentes quedan sin clases y el Inicio dice «Todas tienen un espacio asignado» (UI-01).
 - **Por qué importa:** un clic equivocado (activar `2027-1` en lugar de abrirlo para cargar datos) cierra el semestre en curso, y el error no se puede corregir desde el sistema. El diálogo dice «no se puede deshacer», pero no dice que el periodo nuevo está vacío.
 - **Causa:** `activarPeriodo` no comprueba que el periodo tenga datos, y activar uno cierra el anterior en la misma operación.
 - **Solución:**
@@ -879,14 +1012,14 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
   - **Confirmación fuerte** para cerrar: escribir el código del periodo (A-06).
   - **Asignación sin datos:** si el periodo no tiene secciones, la corrida no dice «conforme»: «No hay secciones que asignar en 2027-1».
 - **Listo cuando:** no se puede activar un periodo vacío, y activar uno no cierra el anterior. QA cubre los dos casos.
-- **Relacionado:** A-06, F-17.
+- **Relacionado:** A-06, F-17, UI-01.
 
 ### F-04 · Los docentes y alumnos importados no pueden entrar 🔴
 
 - **Dónde:** importadores de docentes y de matrículas, `POST /admin/docentes` y `/admin/alumnos`, y el mensaje del seed; la clave sale de `generarClaveInicial()` (`backend/src/lib/claves.ts:13`).
 - **Qué pasa:**
   1. Después del seed, que anuncia «Docentes y alumnos reales: código / código», intentar entrar con el código como clave: «Credenciales inválidas», tanto para docentes como para alumnos.
-  2. El importador de docentes y el de matrículas crean la cuenta con una clave aleatoria. El de docentes la devuelve en la respuesta, pero la pantalla de *Carga* no la muestra; el de matrículas ni siquiera la devuelve.
+  2. El importador de docentes y el de matrículas crean la cuenta con una clave aleatoria y el backend la devuelve en la respuesta (`clavesIniciales`), pero la pantalla de *Carga* no la muestra ni permite descargarla: el resultado dice «cuentas creadas 2», sin las claves.
   3. En cambio, el alta individual usa el código como clave.
 - **Por qué importa:** tras una carga masiva, ninguna persona importada puede entrar. Coordinación tendría que restablecer la clave de cada una en *Claves*. Y la clave inicial depende de cómo se creó la cuenta.
 - **Decisión de producto (27 nov.):** clave aleatoria siempre, sin correo. SAIE no envía correos ni lo hará.
@@ -937,6 +1070,7 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 
 - **Dónde:** «Reubicar secciones» de una alerta de capacidad (`reubicacion.service.ts`).
 - **Qué pasa:** con 10 PCs malogradas en Lab 01 (11 puestos), reubicar desde la alerta. De 9 secciones, 7 reciben otro laboratorio y 2 (una de 41 alumnos que tenía un bloque de 32 puestos, y otra) quedan **sin ningún espacio**. Su docente, en *Mi horario*, ve la clase sin aula.
+- **Segunda pasada (28 nov.):** por faltar 1 y 2 puestos, reubicar dejó sin ningún laboratorio a dos secciones de 50 y 51 alumnos que tenían tres cada una.
 - **Por qué importa:** si no hay alternativa, la sección pierde el espacio que tenía aunque fuera algo mejor que nada. El diálogo avisa que «las que no encuentren otro espacio quedarán…», pero no dice cuáles antes de confirmar.
 - **Solución:**
   - **Simular antes de confirmar:** «7 cambian de laboratorio; 2 no tienen alternativa». Para esas 2, Coordinación elige: conservar la asignación actual marcada «con capacidad insuficiente», o dejarlas sin aula.
@@ -982,3 +1116,23 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 - **Listo cuando:**
   - una sección en dos aulas, a la que se le amplía una, queda en una sola tras volver a asignar (prueba de QA);
   - «Buscar una mejor aula» funciona a mitad del ciclo y muestra el antes y el después antes de aplicar.
+
+### AC-01 · Aprobar «Dictar en laboratorio» puede dejar al curso sin ningún aula 🔴
+
+- **Dónde:** *Dictar en laboratorio* → «Aprobar»; `fusionLaboratorio.service.ts`.
+- **Qué pasa:** al aprobar 202SW0806, grupo 2 (49 alumnos), la teoría se retiró y soltó el Aula 102, y el laboratorio, ya con todas las franjas, quedó en revisión. El curso, que tenía aula para la teoría y tres laboratorios para la práctica, quedó sin ningún espacio. En la prueba, uno de los laboratorios tenía 14 PCs marcadas como malogradas, lo que redujo el espacio disponible.
+- **Por qué importa:** una aprobación quita las aulas al grupo en pleno ciclo y no hay botón para deshacerla.
+- **Causa:** la teoría se desactiva en una transacción (`:361-384`) y la reasignación corre después; si no encuentra lugar, no se revierte nada.
+- **Solución:** simular antes de confirmar. El diálogo dice dónde quedará el grupo o que no hay lugar. Si no hay lugar, no aprobar, o aplicar el cambio solo cuando la reasignación tenga éxito. Redactar el resultado sin código interno: hoy se lee «Aprobada. quedó en revisión: [CONTIGUEDAD_NO_ALCANZADA] … alumnos..».
+- **Listo cuando:** ninguna aprobación deja a un grupo sin aula sin que Coordinación lo haya elegido sabiéndolo.
+- **Relacionado:** F-09, DO-11.
+
+### AC-04 · El Historial llama «Alerta generada» a una alerta resuelta 🟠
+
+- **Dónde:** *Historial* → «Registro de actividad»; `frontend/src/utils/diccionarios.ts:60`.
+- **Qué pasa:** la fila «Se marcó como resuelta una alerta de software» lleva la etiqueta roja «Alerta generada».
+- **Por qué importa:** quien audita lee lo contrario de lo que pasó.
+- **Causa:** el evento `ALERTA` se registra al resolver (`alerta.service.ts:258-265`) y su rótulo supone una creación.
+- **Solución:** rótulo «Alerta resuelta», en verde, con el rol que la resolvió. Si se registran las creaciones, darles su propio tipo.
+- **Listo cuando:** la etiqueta y la frase dicen lo mismo.
+- **Relacionado:** L-05.

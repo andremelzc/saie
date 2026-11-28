@@ -28,9 +28,10 @@ La pregunta para cada pantalla fue: **¿ayuda a terminar uno de estos flujos sin
 | 1 | Para desbloquear una sección, Jefatura tiene que recordar tres programas, adivinar qué laboratorio está libre el sábado de 10:00 a 12:00 y luego esperar a que Coordinación pulse «Reintentar» (J-01 a J-03). | Tarjeta con los laboratorios candidatos y botón «Instalar aquí», que abre el formulario con el laboratorio y el software ya marcados; al guardar, SAIE reintenta la asignación solo. | 🔴 |
 | 2 | Resolver una incidencia de «Equipo que no funciona» o «Falta software» no cambia el laboratorio; hay que ir a otra pantalla y volver a cerrarla (J-08). | Acciones dentro de la incidencia que actualizan el laboratorio y la cierran en un solo paso. | 🟠 |
 | 3 | Desmarcar un programa puede dejar sin software a secciones ya asignadas y el formulario no lo advierte (J-16). | Mostrar «Lo piden 3 secciones» junto a cada programa y una vista previa de las alertas antes de guardar. | 🔴 |
-| 4 | Las tarjetas de Laboratorios no abren nada: no se ve qué software tiene, cuándo está libre ni sus incidencias (J-11). | Detalle del laboratorio con horario semanal, software, PCs, incidencias e historial. | 🟠 |
-| 5 | Las solicitudes de software de los docentes llegan solo a Coordinación, aunque quien instala es Jefatura (J-19). | Las solicitudes aprobadas aparecen en Jefatura como «Por instalar». | 🟠 |
-| 6 | Hay tres bandejas separadas (secciones que esperan software, alertas e incidencias) con estilos distintos, y «Alertas: 0» convive con una sección bloqueada por software (J-06). | Una bandeja «Pendientes» con tres tipos y el mismo formato. | 🟠 |
+| 4 | Una alerta de software se puede cerrar aunque el programa siga faltando (AC-03) | Comprobar la causa antes de cerrar y reabrirla si persiste | 🔴 |
+| 5 | Las tarjetas de Laboratorios no abren nada: no se ve qué software tiene, cuándo está libre ni sus incidencias (J-11). | Detalle del laboratorio con horario semanal, software, PCs, incidencias e historial. | 🟠 |
+| 6 | Las solicitudes de software de los docentes llegan solo a Coordinación, aunque quien instala es Jefatura (J-19). | Las solicitudes aprobadas aparecen en Jefatura como «Por instalar». | 🟠 |
+| 7 | Hay tres bandejas separadas (secciones que esperan software, alertas e incidencias) con estilos distintos, y «Alertas: 0» convive con una sección bloqueada por software (J-06). | Una bandeja «Pendientes» con tres tipos y el mismo formato. | 🟠 |
 
 ### 1.2 Decisiones que se proponen
 
@@ -198,7 +199,7 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 ### J-16 · Desmarcar un programa no advierte que lo usan secciones asignadas 🔴
 
 - **Dónde:** lista de software de `CambioLaboratorio.tsx`.
-- **Qué pasa:** 47 casillas en orden alfabético, sin categorías. Desmarcar un programa no advierte que hay secciones asignadas a ese laboratorio que lo exigen; la alerta aparece después, en otra pantalla.
+- **Qué pasa:** 47 casillas en orden alfabético, sin categorías. Desmarcar un programa no advierte que hay secciones asignadas a ese laboratorio que lo exigen; la alerta aparece después, en otra pantalla. Confirmado en la copia local el 28 nov.: no se advierte nada antes de guardar.
 - **Por qué importa:** un clic equivocado deja secciones asignadas sin el software que necesitan, y Jefatura no se entera.
 - **Solución:**
   - Agrupar por categoría, con filtro «Instalados · No instalados».
@@ -227,6 +228,16 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Por qué importa:** un paso que no aporta y un desplegable largo donde es fácil elegir el laboratorio de nombre parecido en el otro pabellón.
 - **Solución:** al entrar desde el detalle, el laboratorio ya está elegido. El desplegable solo queda en el acceso directo, con búsqueda y agrupado por pabellón.
 - **Listo cuando:** desde el detalle o desde «Instalar aquí» no hay que elegir el laboratorio.
+
+### AC-05 · «Cambio de laboratorio» guarda la mitad y rechaza la otra 🟠
+
+- **Dónde:** *Cambio de laboratorio*; `CambioLaboratorio.tsx:332`.
+- **Qué pasa:** se desmarcó un programa y se escribieron 30 PCs malogradas en un laboratorio de 21. El campo no avisa; al guardar, el programa se quita (y genera una alerta) y las PCs se rechazan: «…excede el aforo nominal (21) de Aula 307 - Laboratorio 08 Los demás cambios sí se guardaron».
+- **Por qué importa:** quien corrige un error de tecleo ya cambió el software sin haberlo confirmado.
+- **Causa:** son dos peticiones separadas y el máximo no se valida en el campo.
+- **Solución:** validar el máximo al escribir y no guardar nada si un dato es inválido. Al guardar, decir qué cambió y cuántas alertas generó.
+- **Listo cuando:** un valor inválido no guarda ningún cambio.
+- **Relacionado:** J-16, J-17, J-34.
 
 ### 3.3 Solución conjunta: detalle del laboratorio
 
@@ -312,6 +323,16 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 - **Por qué importa:** si el texto vacío deja fuera un tipo que el filtro sí muestra, el usuario no sabe si ese tipo se revisó.
 - **Solución:** título «Alertas», igual al menú, y un estado vacío que no enumere tipos: «No hay alertas pendientes».
 - **Listo cuando:** el título y el estado vacío coinciden con el menú y los filtros.
+
+### AC-03 · Una alerta de software se cierra aunque el programa siga faltando 🔴
+
+- **Dónde:** *Centro de alertas* → «Marcar como resuelta»; `alerta.service.ts:235-269`.
+- **Qué pasa:** se quitó Docker Desktop de un laboratorio donde 202SW0806 lo exige, y se marcó la alerta como resuelta sin reinstalarlo. El Inicio de Jefatura dice «No hay alertas pendientes», la asignación sigue vigente y un cambio posterior en el mismo laboratorio no volvió a crearla. La comprobación sí lo cuenta («software completo (1)»).
+- **Por qué importa:** la sección llega a clase sin el programa y nadie tiene ya un aviso.
+- **Causa:** resolver solo cambia el estado; no comprueba la causa.
+- **Solución:** en el mismo diálogo, si la causa persiste, decirlo («Docker Desktop sigue sin instalar para 1 sección») y exigir un motivo, o impedir el cierre. La comprobación debe reabrir la alerta.
+- **Listo cuando:** ningún incumplimiento queda sin una alerta visible.
+- **Relacionado:** F-05 (el caso contrario).
 
 ---
 
@@ -551,7 +572,7 @@ Probados en la copia local, con alertas e incidencias reales creadas para la pru
 ### F-15 · La tarjeta de alerta de software arma mal la frase 🟡
 
 - **Dónde:** Alertas y el Inicio de Jefatura; `frontend/src/utils/textoMotor.ts:245`.
-- **Qué pasa:** se lee «Falta instalar en Software incompatible en Aula 207 - Laboratorio 01: 202SW0104 sec. 1-LAB (Aula 207 - Laboratorio 01: MATLAB 2024a).».
+- **Qué pasa:** se lee «Falta instalar en Software incompatible en Aula 207 - Laboratorio 01: 202SW0104 sec. 1-LAB (Aula 207 - Laboratorio 01: MATLAB 2024a).». Se repitió el 28 nov.: «Falta instalar en Software incompatible en Aula 307…».
 - **Por qué importa:** la tarjeta dice el espacio dos veces y el programa al final, entre paréntesis; no se entiende qué falta ni dónde instalarlo.
 - **Causa:** el frontend recorta con una expresión regular el texto libre del motivo, y el formato del motivo cambió.
 - **Solución:** el backend envía la alerta con datos estructurados (`{ seccion, espacio, faltantes: [{ nombre, version }] }`) y el frontend escribe «Falta MATLAB 2024a en Lab 01 · Nuevo para Cálculo I · Grupo 1 · Laboratorio».

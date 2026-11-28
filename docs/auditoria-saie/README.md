@@ -1,6 +1,6 @@
 # Auditoría de SAIE — UI/UX y funcional, por rol
 
-> **Fecha:** 2026-11-27 · **Código auditado:** rama `develop` en `62c42d3`, la misma del deploy. **Cada hallazgo trae su solución.**
+> **Fecha:** 2026-11-27 · **Código auditado:** rama `develop` en `62c42d3`, la misma del deploy. **Cada hallazgo trae su solución.** Una [segunda pasada](segunda-pasada.md) del 28 nov. sumó hallazgos, ya integrados en estos archivos.
 
 La auditoría revisa los cuatro roles de SAIE con dos preguntas:
 - **UI/UX:** ¿la pantalla sirve para terminar el trabajo?
@@ -10,11 +10,11 @@ Cada rol tiene un archivo con sus dos partes. Lo que vale para todos está en un
 
 | Archivo | Qué cubre | Hallazgos |
 |---|---|---|
-| [coordinacion.md](coordinacion.md) | Preparar el periodo, asignar aulas, resolver secciones en revisión, espacios y software, bandejas, cuentas, Inicio, datos académicos y PDF | A-01 a A-10, B-01 a B-08, C-01 a C-14, D-01 a D-06, E-01 a E-05, M-01, DA-01 a DA-05, P-01 · F-01, F-04, F-06 a F-10, F-21 |
-| [jefatura.md](jefatura.md) | Desbloquear secciones que esperan software, mantener los laboratorios, incidencias, alertas, Inicio y navegación | J-01 a J-36 · F-05, F-15, F-16 |
-| [docente.md](docente.md) | Inicio, horario, espacios, incidencias, los tres tipos de solicitud y las propuestas nuevas | DO-01 a DO-12 · F-03, F-11 |
-| [estudiante.md](estudiante.md) | Inicio, horario, ruta, perfil y accesibilidad, Telegram y la consulta pública | ES-01 a ES-07 · F-20 |
-| [transversal.md](transversal.md) | Formatos, controles, navegación y tipografía comunes; fallos de la API y de los datos de prueba | T-01 a T-14, L-01 a L-05 · F-02, F-12 a F-14, F-17 a F-19 |
+| [coordinacion.md](coordinacion.md) | Preparar el periodo, asignar aulas, resolver secciones en revisión, espacios y software, bandejas, cuentas, Inicio, datos académicos y PDF | A-01 a A-10, B-01 a B-08, C-01 a C-14, D-01 a D-06, E-01 a E-05, M-01, DA-01 a DA-05, P-01 · F-01, F-04, F-06 a F-10, F-21 · IM-01 a IM-07, IM-09, IM-10, UI-01, UI-03, AC-01, AC-02, AC-04, AC-08, AC-15, AC-16 |
+| [jefatura.md](jefatura.md) | Desbloquear secciones que esperan software, mantener los laboratorios, incidencias, alertas, Inicio y navegación | J-01 a J-36 · F-05, F-15, F-16 · AC-03, AC-05 |
+| [docente.md](docente.md) | Inicio, horario, espacios, incidencias, los tres tipos de solicitud y las propuestas nuevas | DO-01 a DO-12 · F-03, F-11 · UI-05, AC-11, AC-12, AC-14 |
+| [estudiante.md](estudiante.md) | Inicio, horario, ruta, perfil y accesibilidad, Telegram y la consulta pública | ES-01 a ES-07 · F-20 · UI-02, UI-08, AC-07, AC-17 |
+| [transversal.md](transversal.md) | Formatos, controles, navegación y tipografía comunes; fallos de la API y de los datos de prueba | T-01 a T-14, L-01 a L-05 · F-02, F-12 a F-14, F-17 a F-19 · UI-04, UI-06 |
 
 Los IDs no cambian de un archivo a otro, así que un hallazgo se puede citar desde cualquier parte (por ejemplo, «F-02» o «J-16»).
 
@@ -37,7 +37,7 @@ Todos los hallazgos, de UI/UX o funcionales, usan los mismos campos, para que ca
 
 Los campos que no aplican se omiten. Cuando una solución es grande (la tarjeta de decisión, el detalle del laboratorio, Datos académicos, DO-11 o DO-12), el hallazgo da lo esencial y remite a la sección donde está el diseño completo.
 
-**Prefijos:** A a E, M, DA y P (Coordinación, por flujo), J (Jefatura), DO (Docente), ES (Estudiante), T y L (transversales de formato y de navegación) y F (funcionales, probados ejecutando la acción).
+**Prefijos:** A a E, M, DA y P (Coordinación, por flujo), J (Jefatura), DO (Docente), ES (Estudiante), T y L (transversales de formato y de navegación) y F (funcionales, probados ejecutando la acción). La segunda pasada usa IM (importaciones), UI (revisión de pantallas) y AC (acciones por rol); sus repetidos se integraron en un hallazgo anterior ([equivalencias](segunda-pasada.md#hallazgos-integrados-en-uno-anterior)).
 
 **Revisión contra el código (27 nov.):** al pasar los hallazgos a este formato se verificó cada uno contra `develop` (`62c42d3`). Tres afirmaciones tomadas del deploy ya no se cumplen en `develop` y se corrigieron en su hallazgo: los campos de los formularios del docente ya tienen nombre accesible (DO-04, DO-09), el explorador del docente ya muestra el aforo real (DO-07) y la barra de aforo de Laboratorios ya tiene `role="meter"` (J-35).
 
@@ -48,6 +48,7 @@ Los campos que no aplican se omiten. Cuando una solución es grande (la tarjeta 
 **Dos entornos:**
 - **UI/UX de Coordinación y Jefatura:** en el deploy, con Claude in Chrome (capturas, texto y DOM en vivo) y leyendo el código.
 - **Lo funcional y los portales de docente y estudiante:** en una **copia local aislada**, con PostgreSQL en Docker y los datos de `seed-plantilla.xlsx` (228 secciones, 54 espacios, 68 docentes). Ahí se ejecutó cada acción, por la API y en pantalla, y se revisó su efecto en la base, sin tocar Supabase.
+- **Segunda pasada (28 nov.):** importaciones completas, pantallas en ancho de móvil y acciones de los cuatro roles, en la copia local ([registro](segunda-pasada.md)).
 
 **Preguntas que se hicieron en cada flujo:**
 
@@ -76,6 +77,11 @@ Los campos que no aplican se omiten. Cuando una solución es grande (la tarjeta 
 
 | ID | Rol | Problema | Solución |
 |---|---|---|---|
+| AC-01 | Coordinación | Aprobar «Dictar en laboratorio» puede dejar al grupo sin ningún aula | Simular antes de confirmar y no aprobar si no hay lugar |
+| AC-02 | Coordinación | Las aulas con el mismo nombre abren y editan la del otro pabellón | Identificar el espacio por su `id` |
+| UI-01 | Coordinación | El Inicio dice que todas las secciones tienen aula sin haber asignado | Distinguir «sin asignar» de «todo asignado» |
+| AC-03 | Jefatura | Una alerta de software se cierra aunque el programa siga faltando | Comprobar la causa antes de cerrar y reabrirla si persiste |
+| UI-02 | Estudiante | La consulta pública rechaza los códigos de curso reales | Aceptar el formato real del código |
 | F-01 | Coordinación | Activar un periodo vacío cierra el vigente para siempre | Comprobar que esté listo, y cerrar como acción aparte |
 | F-04 | Coordinación | Los docentes y alumnos importados no pueden entrar: su clave es aleatoria y nadie la ve | Una regla de clave inicial y descarga de claves al importar |
 | C-01 | Coordinación | El panel muestra solo 50 espacios: 4 laboratorios no se pueden ver ni editar | Pedir todos y paginar en pantalla |
@@ -117,14 +123,14 @@ Un solo plan para los cuatro roles. Cada etapa se puede entregar sola; dentro de
 
 | Etapa | Contenido | Hallazgos | Esfuerzo |
 |---|---|---|---|
-| **0 · Seguridad y datos** | Validar el periodo antes de activarlo; claves de los importados; volver a asignar sin conservar, con vista previa; sección propia en el pedido de software; Jefatura ve todas las incidencias; vincular Telegram sin enviar la clave; consulta pública con los 3 últimos dígitos del DNI; JSON inválido como 400 | F-01, F-04, F-03, F-02, F-21, ES-05, F-20, F-13 | Bajo a medio |
-| **1 · Correcciones rápidas** | Pedir todos los espacios; aulas siempre con pabellón; flecha de los desplegables; días con formato; botones del mismo tamaño; textos de bandejas y de errores; métricas de PCs; barra fija de Guardar en Jefatura; Historial en el menú de Jefatura y enlazado desde la sección | C-01, C-02, ES-01, DO-02, T-03, A-08, T-02, B-07, J-04, J-07, J-09, J-10, J-14, J-21, J-22, J-30, J-34, J-35, J-36, C-14, F-14 a F-18, DO-01, DO-03, DO-10, T-12 | Bajo |
-| **2 · Que lo que se ve sea cierto** | Alertas que se cierran solas; reasignar al cambiar el tipo; mismo diagnóstico al reubicar y al reintentar; reubicar sin dejar secciones sin aula; última corrida en el Inicio; duplicados; plantilla del seed con software | F-05, F-06, F-07, F-09, F-10/A-01, F-11, F-12 | Medio |
-| **3 · Decidir sin salir de la pantalla** | Tarjeta de decisión de Coordinación; candidatos e «Instalar aquí» en Jefatura con reasignación automática; vista previa al cambiar software y PCs; aprobar software con su efecto y tarea para Jefatura | §3 de Coordinación, M-01, B-03 a B-06, B-08, J-01 a J-03, J-05, J-16, J-17, J-19, F-08 | Medio |
-| **4 · Sistema visual y navegación** | Inter y escala tipográfica; formateadores; reglas de controles; barra lateral y ancho fluido en el panel; menú de cuenta en todos los roles; portales con el mismo nombre y menú corto | T-01, T-04 a T-11, T-13, T-14, L-01 a L-05, J-28, J-29, J-31 a J-33, ES-03, F-19 | Medio |
+| **0 · Seguridad y datos** | Validar el periodo antes de activarlo; claves de los importados; volver a asignar sin conservar, con vista previa; sección propia en el pedido de software; Jefatura ve todas las incidencias; vincular Telegram sin enviar la clave; consulta pública con los 3 últimos dígitos del DNI; JSON inválido como 400; no aprobar cambios que dejen sin aula; abrir el espacio correcto; no cerrar alertas con la causa presente; validar códigos y correos | F-01, F-04, F-03, F-02, F-21, ES-05, F-20, F-13, AC-01, AC-02, AC-03, AC-08, IM-07 | Bajo a medio |
+| **1 · Correcciones rápidas** | Pedir todos los espacios; aulas siempre con pabellón; flecha de los desplegables; días con formato; botones del mismo tamaño; textos de bandejas y de errores; métricas de PCs; barra fija de Guardar en Jefatura; Historial en el menú de Jefatura y enlazado desde la sección; estado «sin asignar» en el Inicio; consulta pública por curso; textos y cifras de la importación; formularios y vista móvil | C-01, C-02, ES-01, DO-02, T-03, A-08, T-02, B-07, J-04, J-07, J-09, J-10, J-14, J-21, J-22, J-30, J-34, J-35, J-36, C-14, F-14 a F-18, DO-01, DO-03, DO-10, T-12, UI-01 a UI-06, UI-08, IM-01 a IM-03, IM-05, IM-09, IM-10, AC-04, AC-11, AC-14, AC-16, AC-17 | Bajo |
+| **2 · Que lo que se ve sea cierto** | Alertas que se cierran solas; reasignar al cambiar el tipo; mismo diagnóstico al reubicar y al reintentar; reubicar sin dejar secciones sin aula; última corrida en el Inicio; duplicados; plantilla del seed con software; registro fiel de las importaciones | F-05, F-06, F-07, F-09, F-10/A-01, F-11, F-12, IM-06 | Medio |
+| **3 · Decidir sin salir de la pantalla** | Tarjeta de decisión de Coordinación; candidatos e «Instalar aquí» en Jefatura con reasignación automática; vista previa al cambiar software y PCs; aprobar software con su efecto y tarea para Jefatura; anunciar la asignación al importar; validar el cambio de laboratorio antes de guardar | §3 de Coordinación, M-01, B-03 a B-06, B-08, J-01 a J-03, J-05, J-16, J-17, J-19, F-08, IM-04, AC-05 | Medio |
+| **4 · Sistema visual y navegación** | Inter y escala tipográfica; formateadores; reglas de controles; barra lateral y ancho fluido en el panel; menú de cuenta en todos los roles; portales con el mismo nombre y menú corto; disposición de Alta y Claves | T-01, T-04 a T-11, T-13, T-14, L-01 a L-05, J-28, J-29, J-31 a J-33, ES-03, F-19, AC-15 | Medio |
 | **5 · Datos académicos** | Listas de secciones, docentes y alumnos; alta y edición individual; matricular y retirar; estado del periodo; importación que no borra, con vista previa y deshacer; matrículas desde Excel y «Pegar lista» | §8 de Coordinación, DA-01 a DA-03, DA-05, A-02 a A-05, E-01 a E-04 | Alto |
-| **6 · Laboratorios y bandejas** | Detalle del laboratorio, con su historial; bandeja única de Pendientes en Jefatura y de Solicitudes en Coordinación; incidencias que actualizan el laboratorio; «Mis solicitudes» del docente; pedir instalación y asignar a mano | J-06, J-08, J-11 a J-15, J-18, J-20, J-23 a J-27, D-02 a D-06, B-01, B-02, C-03 a C-13, DO-04, DO-06, DO-09 | Alto |
-| **7 · Portales** | Aviso de bloque de laboratorios; la ficha médica pasa a ser solo «Accesibilidad»; explorador de espacios con horario; detalles del horario; dictar en aula teórica; clases de un solo día | ES-02, ES-04, ES-06, ES-07, DO-05, DO-07, DO-08, DO-11, DO-12 | Medio a alto |
+| **6 · Laboratorios y bandejas** | Detalle del laboratorio, con su historial; bandeja única de Pendientes en Jefatura y de Solicitudes en Coordinación; incidencias que actualizan el laboratorio; «Mis solicitudes» del docente; pedir instalación y asignar a mano; detalle de las incidencias del docente | J-06, J-08, J-11 a J-15, J-18, J-20, J-23 a J-27, D-02 a D-06, B-01, B-02, C-03 a C-13, DO-04, DO-06, DO-09, AC-12 | Alto |
+| **7 · Portales** | Aviso de bloque de laboratorios; la ficha médica pasa a ser solo «Accesibilidad»; explorador de espacios con horario; detalles del horario; dictar en aula teórica; clases de un solo día; aviso de cambio de aula al alumno | ES-02, ES-04, ES-06, ES-07, DO-05, DO-07, DO-08, DO-11, DO-12, AC-07 | Medio a alto |
 | **8 · Reporte del SUM y documento oficial** | Lector del PDF del SUM; `ciclo` y `creditos` en `Curso`; reporte de matriculados del SUM si existe; PDF institucional desde el backend | DA-04, P-01, §8.5 a §8.7 y §9 de Coordinación | Alto |
 
 Las decisiones de producto ya están tomadas (ver la sección siguiente), salvo la fuente de las matrículas, que solo afecta a la etapa 8.
@@ -167,13 +173,18 @@ Se probó y se comportó como debe. Conviene que QA lo cubra para que no se romp
   - el docente solo reporta en sus clases y pide «Dictar en laboratorio» solo para sus secciones de teoría;
   - el alumno solo ve la ruta de sus clases.
 - **Sin duplicados donde ya se pensó:** alertas por la misma causa, «Dictar en laboratorio» pendiente y doble clic en «Enviar reporte».
-- **Reasignaciones que funcionan:** editar el horario, aprobar «Dictar en laboratorio» y aprobar el piso 1 (9 de 14 clases al piso 1 en ~2 s, con ruta por ascensor).
+- **Reasignaciones que funcionan:** editar el horario y aprobar el piso 1 (9 de 14 clases al piso 1 en ~2 s, con ruta por ascensor). Aprobar «Dictar en laboratorio» funciona cuando hay un laboratorio libre; si no lo hay, ver AC-01.
 - **Reubicar con sensatez:** sobre una alerta vencida, conserva las aulas que siguen sirviendo, y pide confirmación.
-- **Restablecer clave:** obliga a cambiarla en el primer ingreso y bloquea todo lo demás hasta entonces.
+- **Restablecer clave:** muestra la clave una sola vez, obliga a cambiarla en el primer ingreso y bloquea todo lo demás hasta entonces.
+- **Importaciones:** un archivo con errores se rechaza completo y los errores se pueden descargar; la vista previa nombra las matrículas que se van a quitar; un CSV de Excel en Windows-1252 conserva tildes y eñes.
+- **Confirmaciones:** aprobar, rechazar, reubicar, activar un periodo y restablecer una clave piden confirmación y explican el efecto general.
+- **Avisos entre roles:** el motivo de un rechazo y la respuesta a una incidencia llegan al docente, que además recibe «Cambio de aula» con el antes y el ahora.
+- **Otros:** el detalle de una sección se cierra con Esc y devuelve el foco; salir de «Cambio de laboratorio» sin guardar pide confirmación; la alerta de capacidad calcula bien un bloque; *Periodos* rechaza una fecha de fin anterior a la de inicio; a 390 px, con texto normal, no hubo desplazamiento horizontal en las pantallas medidas.
 
 ## Lo que falta probar
 
-- **Importaciones completas:** solo se revisó la vista previa. Falta guardar, el trabajo en segundo plano y la asignación encadenada.
+- **Acciones:** guardar la creación, edición y baja de un espacio; editar una sección; «Reintentar» y «Asignar aulas del periodo» desde la pantalla; alta de alumnos; rechazo de un pedido de software y edición del catálogo.
+- **Importaciones grandes** y su avance en segundo plano.
 - **Avisos por Telegram:** desactivados en el entorno local.
-- **Vista móvil** de los cuatro roles, **teclado** y **lector de pantalla** (aquí solo se anotaron los casos vistos de pasada).
-- **Carga:** varios usuarios a la vez (lo cubre la suite k6 de QA).
+- **Teclado**, **lector de pantalla** y un **teléfono real** (la vista móvil se revisó en marcos de 390 y 360 px).
+- **Sesión vencida**, dos usuarios a la vez y **carga** (esto último lo cubre la suite k6 de QA).

@@ -111,6 +111,13 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Solución:** si la sección no tiene requisitos, decir «Tu curso no pide software» en lugar del estado.
 - **Listo cuando:** una sección sin requisitos de software no muestra «Software completo».
 
+### AC-14 · El explorador del docente no parte del momento actual 🟡
+
+- **Dónde:** portal del docente → *Espacios*.
+- **Qué pasa:** «Consultar otro día u hora» empieza en lunes 08:00–10:00 un sábado; «Mi laboratorio» abre el primero de la lista y no el de la clase en curso; «0 PCs inoperativas» va en rojo.
+- **Solución:** partir de hoy y de la clase en curso o siguiente; usar el color neutro cuando es cero.
+- **Listo cuando:** los valores iniciales corresponden a hoy.
+
 ---
 
 ## 5. Incidencias y software
@@ -121,11 +128,13 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Qué pasa:**
   - el formulario pide nombre, versión y categoría, pero no la sección. `seccionId` es opcional en el esquema (`solicitudSoftware.service.ts:62`) y solo llega por la API, así que la aprobación «Agregar a la sección» de Coordinación no se usa nunca desde la interfaz;
   - el docente no ve el catálogo, así que no sabe si el programa ya existe; lo descubre cuando el pedido falla («ya existe en el catálogo»).
+- **Segunda pasada (28 nov.):** agregar una versión evita esa comprobación. Con «Blender» en el catálogo e instalado en 18 laboratorios, se aceptó el pedido «Blender 4.2» y, al aprobarlo, quedaron dos entradas; la nueva, «Sin uso». El diálogo no menciona la que ya existe ni deja corregir la categoría. La comprobación de repetidos compara nombre y versión juntos (`solicitudSoftware.service.ts:179-187` y `:287-312`).
 - **Por qué importa:** un pedido sin sección no llega a ser requisito de ninguna clase, que es lo que el docente quiere. Y el error de «ya existe» llega después de llenar el formulario.
 - **Solución:**
   - Selector de sección, solo con las del docente, obligatorio.
   - Un buscador del catálogo antes del formulario: «MATLAB 2024a ya está en el catálogo e instalado en 3 laboratorios. ¿Quieres pedirlo para tu sección?». Si ya existe, el pedido es «agregar como requisito», sin crear el programa.
-- **Listo cuando:** todo pedido creado desde la interfaz tiene sección, y no se puede pedir como nuevo un programa que ya está en el catálogo.
+  - Docente y Coordinación ven las entradas del catálogo con el mismo nombre, aunque cambie la versión, y se ofrece usar la existente.
+- **Listo cuando:** todo pedido creado desde la interfaz tiene sección, y no se puede pedir como nuevo un programa que ya está en el catálogo. Tampoco se crea una segunda entrada del mismo programa sin que Coordinación la haya visto junto a la primera.
 - **Nota:** en `develop`, los campos ya tienen nombre accesible (`Campo` los envuelve en un `<label>`).
 - **Relacionado:** F-03, F-08, F-11.
 
@@ -138,6 +147,28 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Solución:** «Lo atenderá Soporte técnico (Jefatura)» para todos los espacios, junto con el cambio de F-02.
 - **Listo cuando:** el texto coincide con quién recibe la incidencia, en aulas y en laboratorios.
 - **Relacionado:** F-02.
+
+### UI-05 · El reporte de incidencia preselecciona otra clase 🟠
+
+- **Dónde:** portal del docente → *Incidencias*, «Clase afectada».
+- **Qué pasa:** con 202SW0806, grupo 2, en curso en el Aula 102, el formulario propone 202SW0207, sección 4, en el Aula 210 (la primera de la lista).
+- **Por qué importa:** quien reporta con prisa puede enviar la incidencia de otra aula.
+- **Solución:** preseleccionar la clase en curso o la siguiente de hoy; si no hay, dejar «Elige la clase».
+- **Listo cuando:** durante una clase, el formulario abre con su aula.
+
+### AC-11 · El enlace de evidencia acepta cualquier texto 🟡
+
+- **Dónde:** reporte de incidencia del docente.
+- **Qué pasa:** «esto no es un enlace» se guarda y Jefatura lo ve como «Evidencia».
+- **Solución:** exigir `http` o `https`, y mostrarlo como enlace.
+- **Listo cuando:** un texto que no es un enlace se rechaza bajo el campo.
+
+### AC-12 · «Mis incidencias» no muestra lo que el docente reportó 🟡
+
+- **Dónde:** Incidencias del docente.
+- **Qué pasa:** se ven código, tipo, estado, aula, clase y respuesta; faltan descripción, foto, enlace y prioridad.
+- **Solución:** un desplegable «Ver detalle» en la misma tarjeta.
+- **Listo cuando:** el docente puede releer su reporte completo.
 
 ---
 
@@ -176,7 +207,7 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ## 7. Lo que funciona bien
 
-- **Dictar en laboratorio:** valida que la sección sea del docente, que sea de teoría y que no haya un pedido pendiente. Al aprobarse, la teoría y el laboratorio quedan en el mismo laboratorio («Aula 207 - Laboratorio 01 en todas sus franjas»), y el horario del docente se actualiza.
+- **Dictar en laboratorio:** valida que la sección sea del docente, que sea de teoría y que no haya un pedido pendiente. Al aprobarse, la teoría y el laboratorio quedan en el mismo laboratorio («Aula 207 - Laboratorio 01 en todas sus franjas»), y el horario del docente se actualiza. Esto vale cuando hay un laboratorio libre; si no lo hay, el grupo queda sin aula (AC-01).
 - **Aulas en el piso 1:** rechaza fechas pasadas, se puede retirar y queda pendiente hasta que Coordinación la aprueba.
 - **Incidencias:**
   - solo se reporta sobre clases propias y vigentes;
