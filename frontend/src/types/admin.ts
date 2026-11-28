@@ -243,6 +243,27 @@ export interface ResumenAsignacionDTO {
   /** Issue 2.17: veredicto del verificador posterior a la corrida. */
   verificacion: ResultadoVerificacionDTO | null;
   resultados: ResultadoSeccionDTO[];
+  /** F-21: el antes y el después de «Buscar una mejor aula». */
+  comparacion?: ComparacionAsignacionDTO;
+}
+
+/** F-21: un espacio de la comparación, con su capacidad real. */
+export interface EspacioComparadoDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  capacidad: number;
+}
+
+export interface ComparacionAsignacionDTO {
+  /** `true`: vista previa, no se guardó nada. */
+  simulada: boolean;
+  alumnos: number;
+  antes: EspacioComparadoDTO[];
+  despues: EspacioComparadoDTO[];
+  /** `true` si la propuesta usa menos espacios que la asignación actual. */
+  mejora: boolean;
 }
 
 export type TipoImportacion = 'cursos-secciones' | 'horarios' | 'matriculas' | 'docentes';

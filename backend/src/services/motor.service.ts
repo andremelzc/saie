@@ -130,13 +130,58 @@ export async function cargarSeccionInputPorId(
   };
 }
 
+/** F-21: opciones de la asignación de una sección. */
+export interface OpcionesAsignacionSeccion {
+  /** `false`: no conservar la asignación actual aunque siga sirviendo («Buscar una mejor aula»). */
+  conservar?: boolean;
+  /** `true`: calcular sin guardar nada (vista previa). */
+  simular?: boolean;
+}
+
+/** F-21: el resultado de una sección y los datos para mostrar el antes y el después. */
+export interface ResultadoSeccionIndividual {
+  resultado: ResultadoOrquestacion;
+  /** Espacios de la asignación vigente antes de correr (vacío si no tenía). */
+  espacioIdsAnteriores: string[];
+  alumnos: number;
+  espacios: EspacioConexo[];
+}
+
+/** F-21: frase del Historial cuando una asignación se reemplaza por una con menos espacios. */
+export function detalleMejora(
+  resultado: ResultadoOrquestacion,
+  espacios: EspacioConexo[],
+): string | null {
+  if (!resultado.mejora) return null;
+  const porId = new Map(espacios.map((e) => [e.id, e]));
+  const nombres = resultado.espacioIds
+    .map((id) => porId.get(id))
+    .filter((e): e is EspacioConexo => Boolean(e))
+    .map((e) => `${e.identificador} · ${e.pabellon}, piso ${e.piso}`);
+  const n = resultado.espacioIds.length;
+  return `Reasignada: ahora cabe en ${n === 1 ? 'un solo espacio' : `${n} espacios`} (${nombres.join(', ')}); antes ocupaba ${resultado.mejora.espacioIdsAnteriores.length}`;
+}
+
 /**
  * Issue 2.10 & 2.15: Ejecuta la orquestación para una sección individual y persiste el resultado en la BD.
+ * F-21: con `conservar: false` busca sin conservar la asignación actual; con `simular: true` no
+ * guarda nada.
  */
 export async function procesarAsignacionSeccionIndividual(
   seccionId: string,
   prisma: PrismaClient,
+  opciones: OpcionesAsignacionSeccion = {},
 ): Promise<ResultadoOrquestacion> {
+  return (await calcularAsignacionSeccion(seccionId, prisma, opciones)).resultado;
+}
+
+/** F-21: igual que `procesarAsignacionSeccionIndividual`, con los datos de la comparación. */
+export async function calcularAsignacionSeccion(
+  seccionId: string,
+  prisma: PrismaClient,
+  opciones: OpcionesAsignacionSeccion = {},
+): Promise<ResultadoSeccionIndividual> {
+  const { conservar = true, simular = false } = opciones;
   const seccionInput = await cargarSeccionInputPorId(seccionId, prisma);
   if (!seccionInput) {
     throw new Error(`Sección con ID ${seccionId} no encontrada`);
@@ -205,14 +250,46 @@ export async function procesarAsignacionSeccionIndividual(
       }
     : null;
 
-  const resultado = orquestarAsignacionSeccion({
+  const espacioIdsAnteriores =
+    asignacionPrevia?.estado === EstadoAsignacion.VIGENTE ? asignacionPrevia.espacioIds : [];
+
+  const resultadoMotor = orquestarAsignacionSeccion({
     seccion: seccionInput,
     todosLosEspacios,
     asignacionesVigentes: ocupacionesVigentes,
     obtenerVecinosContiguos: obtenerVecinos,
     paralelasAsignadas: paralelas,
     asignacionPrevia,
+    conservar,
+    // F-21: al buscar una mejor aula, preferir bloques que incluyan las aulas actuales.
+    ...(!conservar && { preferirEspacioIds: espacioIdsAnteriores }),
   });
+  // F-21: sin conservar, el motor puede devolver otro bloque del mismo tamaño. Solo cuenta como
+  // cambio si usa menos espacios; si no, se mantiene la asignación actual.
+  const sinMejora =
+    !conservar &&
+    espacioIdsAnteriores.length > 0 &&
+    (resultadoMotor.estado !== EstadoAsignacion.VIGENTE ||
+      resultadoMotor.espacioIds.length >= espacioIdsAnteriores.length);
+  const resultado: ResultadoOrquestacion = sinMejora
+    ? {
+        ...resultadoMotor,
+        estado: EstadoAsignacion.VIGENTE,
+        espacioIds: espacioIdsAnteriores,
+        motivoEscalamiento: undefined,
+        conservadaPorIdempotencia: true,
+      }
+    : !conservar && espacioIdsAnteriores.length > 0
+      ? { ...resultadoMotor, mejora: { espacioIdsAnteriores } }
+      : resultadoMotor;
+
+  const salida: ResultadoSeccionIndividual = {
+    resultado,
+    espacioIdsAnteriores,
+    alumnos: seccionInput.alumnosMatriculados,
+    espacios: todosLosEspacios,
+  };
+  if (simular) return salida;
 
   // Si no fue conservada por idempotencia, persistir en base de datos
   if (!resultado.conservadaPorIdempotencia) {
@@ -250,9 +327,10 @@ export async function procesarAsignacionSeccionIndividual(
           espaciosIds: resultado.espacioIds,
           puntaje: resultado.puntajeCercania ?? null,
           detalle:
-            resultado.estado === EstadoAsignacion.VIGENTE
+            detalleMejora(resultado, todosLosEspacios) ??
+            (resultado.estado === EstadoAsignacion.VIGENTE
               ? `Asignación automática exitosa a espacios: [${resultado.espacioIds.join(', ')}] (Puntaje cercanía: ${resultado.puntajeCercania ?? 'N/A'})`
-              : `Sección escalada a revisión manual: ${resultado.motivoEscalamiento}`,
+              : `Sección escalada a revisión manual: ${resultado.motivoEscalamiento}`),
         },
       });
 
@@ -277,7 +355,7 @@ export async function procesarAsignacionSeccionIndividual(
     }
   }
 
-  return resultado;
+  return salida;
 }
 
 /** Opciones de la corrida del periodo. */
@@ -512,9 +590,10 @@ export async function procesarCorridaBatchPeriodo(
           espaciosIds: res.espacioIds,
           puntaje: res.puntajeCercania ?? null,
           detalle: `[Origen: ${origen}] Corrida Batch [${resultadoBatch.corridaId}] - ${
-            res.estado === EstadoAsignacion.VIGENTE
+            detalleMejora(res, todosLosEspacios) ??
+            (res.estado === EstadoAsignacion.VIGENTE
               ? `Asignada a: [${res.espacioIds.join(', ')}]`
-              : `Escalada: ${res.motivoEscalamiento}`
+              : `Escalada: ${res.motivoEscalamiento}`)
           }`,
         })),
       }),

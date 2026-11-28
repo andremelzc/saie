@@ -43,11 +43,21 @@ export async function ejecutarReorganizacion(_req: Request, res: Response): Prom
   }
 }
 
+/** F-21: opciones de `POST /asignaciones/seccion/:id`; sin cuerpo, se comporta como antes. */
+const OpcionesSeccionSchema = z
+  .object({
+    conservar: z.boolean().optional(),
+    simular: z.boolean().optional(),
+  })
+  .strict();
+
 /** Issue 2.15 — POST /api/v1/asignaciones/seccion/:id: una sola sección (alta tardía o reintento). */
 export async function ejecutarSeccion(req: Request, res: Response): Promise<void> {
   try {
     const { id } = SeccionParamSchema.parse(req.params);
-    const data = await ejecutarAsignacionADemanda(id, prisma);
+    // F-21: `conservar: false` («Buscar una mejor aula») y `simular: true` (vista previa).
+    const opciones = OpcionesSeccionSchema.parse(req.body ?? {});
+    const data = await ejecutarAsignacionADemanda(id, prisma, 'DEMANDA', opciones);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

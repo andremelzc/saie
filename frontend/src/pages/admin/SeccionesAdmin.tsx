@@ -1,3 +1,4 @@
+import BuscarMejorAula from '../../components/admin/BuscarMejorAula';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PARAMS_SECCIONES, RUTAS, VALOR_EDITAR_HORARIO } from '../../config/rutas';
@@ -831,6 +832,21 @@ export const SeccionesAdmin: React.FC = () => {
                 Asignada el {formatearFechaCorta(seleccionada.asignacion.fechaAsignacion)}
               </p>
             )}
+
+            {/* F-21: mejorar la asignación a mitad del ciclo, con vista previa (solo Coordinación). */}
+            {!editando &&
+              seleccionada.camposEditables.length > 0 &&
+              seleccionada.asignacion?.estado === 'VIGENTE' &&
+              seleccionada.asignacion.espacios.length > 1 && (
+                <BuscarMejorAula
+                  key={seleccionada.id}
+                  seccionId={seleccionada.id}
+                  onAplicado={(mensaje) => {
+                    recargar();
+                    mostrar('exito', mensaje);
+                  }}
+                />
+              )}
 
             {editando ? (
               // Docentes y catálogo se piden al abrir la edición (y salen de la caché si ya se vieron).

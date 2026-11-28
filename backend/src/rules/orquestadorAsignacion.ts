@@ -24,6 +24,44 @@ export interface OrquestarAsignacionInput {
   paralelasAsignadas?: AsignacionParalelaUbicacion[];
   asignacionPrevia?: AsignacionExistenteContexto | null;
   maxEspaciosPorBloque?: number;
+  /**
+   * F-21: `false` no conserva la asignación previa aunque siga sirviendo («Buscar una mejor
+   * aula»). Por defecto se conserva (Issue 2.20), salvo que haya un bloque con menos espacios.
+   */
+  conservar?: boolean;
+  /**
+   * F-21: entre bloques con la misma cantidad de espacios, preferir los que incluyen estos (los
+   * de la asignación anterior), para que la mayoría de los alumnos no cambie de salón.
+   */
+  preferirEspacioIds?: string[];
+}
+
+/**
+ * F-21: busca para una sección un bloque con MENOS espacios que el que tiene. Devuelve la nueva
+ * asignación (marcada con `mejora`) o `null` si no hay una mejora clara. `asignacionesVigentes` no
+ * debe incluir la asignación actual de la sección, para que sus propios espacios cuenten libres.
+ *
+ * Conservar es intencional (Issue 2.20: la corrida nocturna no debe mover secciones sin motivo),
+ * así que solo se reemplaza una asignación cuando la mejora es medible: menos espacios.
+ */
+export function buscarBloqueMenor(
+  input: OrquestarAsignacionInput & { espacioIdsActuales: string[] },
+): ResultadoOrquestacion | null {
+  const { espacioIdsActuales, ...resto } = input;
+  if (espacioIdsActuales.length <= 1) return null;
+  const nuevo = orquestarAsignacionSeccion({
+    ...resto,
+    asignacionPrevia: null,
+    conservar: false,
+    preferirEspacioIds: espacioIdsActuales,
+  });
+  if (
+    nuevo.estado !== EstadoAsignacion.VIGENTE ||
+    nuevo.espacioIds.length >= espacioIdsActuales.length
+  ) {
+    return null;
+  }
+  return { ...nuevo, mejora: { espacioIdsAnteriores: espacioIdsActuales } };
 }
 
 /**
@@ -143,13 +181,21 @@ export function orquestarAsignacionSeccion(input: OrquestarAsignacionInput): Res
     paralelasAsignadas = [],
     asignacionPrevia,
     maxEspaciosPorBloque = 4,
+    conservar = true,
+    preferirEspacioIds,
   } = input;
 
   const huellaEntrada = calcularHuellaEntradaSeccion(seccion);
 
   // Idempotencia: si ya existía asignación VIGENTE, los requerimientos no cambiaron y sus
-  // espacios siguen sirviendo (Issue 2.22), se conserva.
-  if (puedeConservarse(seccion, asignacionPrevia, todosLosEspacios)) {
+  // espacios siguen sirviendo (Issue 2.22), se conserva. F-21: salvo que ahora quepa en un bloque
+  // con menos espacios, o que se pida no conservar.
+  if (conservar && puedeConservarse(seccion, asignacionPrevia, todosLosEspacios)) {
+    const mejor = buscarBloqueMenor({
+      ...input,
+      espacioIdsActuales: asignacionPrevia.espacioIds,
+    });
+    if (mejor) return mejor;
     return {
       seccionId: seccion.id,
       codigoSeccion: seccion.codigoSeccion,
@@ -287,6 +333,7 @@ export function orquestarAsignacionSeccion(input: OrquestarAsignacionInput): Res
   // (5) Menor desperdicio exacto
   // (6) Menor número de piso
   // (7) Orden léxico de identificadores
+  const preferidos = new Set(preferirEspacioIds ?? []);
   const tramoDesperdicio = (b: BloqueConMetricas) =>
     Math.floor(b.bloque.desperdicio / MARGEN_DESPERDICIO_ASIENTOS);
 
@@ -299,6 +346,13 @@ export function orquestarAsignacionSeccion(input: OrquestarAsignacionInput): Res
 
     if (a.bloque.espacios.length !== b.bloque.espacios.length) {
       return a.bloque.espacios.length - b.bloque.espacios.length;
+    }
+
+    // F-21: al mejorar una asignación, primero los bloques que comparten espacios con la anterior.
+    if (preferidos.size > 0) {
+      const enComun = (x: BloqueConMetricas) =>
+        x.bloque.espacioIds.filter((id) => preferidos.has(id)).length;
+      if (enComun(a) !== enComun(b)) return enComun(b) - enComun(a);
     }
 
     if (tramoDesperdicio(a) !== tramoDesperdicio(b)) {

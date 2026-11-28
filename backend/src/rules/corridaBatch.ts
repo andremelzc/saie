@@ -8,6 +8,7 @@ import {
 import { HttpError } from '../lib/http';
 import { AsignacionParalelaUbicacion } from './cercaniaParalelas';
 import {
+  buscarBloqueMenor,
   orquestarAsignacionSeccion,
   calcularHuellaEntradaSeccion,
   puedeConservarse,
@@ -169,6 +170,43 @@ export function ejecutarCorridaBatch(input: CorridaBatchInput): ResultadoCorrida
     }
   }
 
+  // F-21: una asignación conservada de varios espacios se reemplaza si ahora cabe en un bloque con
+  // menos. Se busca después de reservar todas las conservadas (para no tomar espacios ajenos) y
+  // quitando la reserva propia, así sus espacios cuentan libres. El nuevo bloque reemplaza a la
+  // reserva anterior antes de recorrer el lote.
+  const mejoras = new Map<string, ResultadoOrquestacion>();
+  for (const seccion of secciones) {
+    const previa = mapaPrevias.get(seccion.id);
+    if (!previa || !idsConservadas.has(seccion.id) || previa.espacioIds.length <= 1) continue;
+    const indice = ocupacionesVigentes.findIndex((o) => o.id === previa.id);
+    const mejor = buscarBloqueMenor({
+      seccion,
+      todosLosEspacios,
+      asignacionesVigentes: ocupacionesVigentes.filter((_, i) => i !== indice),
+      obtenerVecinosContiguos,
+      paralelasAsignadas: (mapaParalelasPorCurso.get(seccion.cursoId) ?? []).filter(
+        (p) => p.seccionId !== seccion.id,
+      ),
+      maxEspaciosPorBloque,
+      espacioIdsActuales: previa.espacioIds,
+    });
+    if (!mejor) continue;
+    ocupacionesVigentes[indice] = { ...ocupacionesVigentes[indice], espacioIds: mejor.espacioIds };
+    const paralelas = mapaParalelasPorCurso.get(seccion.cursoId) ?? [];
+    mapaParalelasPorCurso.set(
+      seccion.cursoId,
+      paralelas.filter((p) => p.seccionId !== seccion.id),
+    );
+    registrarUbicacionParalela(
+      seccion.cursoId,
+      seccion.id,
+      seccion.codigoSeccion,
+      mejor.espacioIds,
+    );
+    idsConservadas.delete(seccion.id);
+    mejoras.set(seccion.id, mejor);
+  }
+
   const desglosePorTipoEspacio = {
     [TipoEspacio.AULA_TEORICA]: { total: 0, asignadas: 0, escaladas: 0, conservadas: 0 },
     [TipoEspacio.LABORATORIO]: { total: 0, asignadas: 0, escaladas: 0, conservadas: 0 },
@@ -191,7 +229,13 @@ export function ejecutarCorridaBatch(input: CorridaBatchInput): ResultadoCorrida
     // Idempotencia: Verificar si la asignación previa vigente sigue siendo 100% válida
     let resultado: ResultadoOrquestacion;
 
-    if (asignacionPrevia && idsConservadas.has(seccion.id)) {
+    const mejora = mejoras.get(seccion.id);
+    if (mejora) {
+      // F-21: ya reservada arriba, con menos espacios que la anterior.
+      resultado = { ...mejora, huellaEntrada: huellaActual };
+      contadorAsignadas++;
+      desglose.asignadas++;
+    } else if (asignacionPrevia && idsConservadas.has(seccion.id)) {
       resultado = {
         seccionId: seccion.id,
         codigoSeccion: seccion.codigoSeccion,
@@ -243,6 +287,7 @@ export function ejecutarCorridaBatch(input: CorridaBatchInput): ResultadoCorrida
     // corrida. Las conservadas ya se registraron antes del recorrido.
     if (
       !idsConservadas.has(seccion.id) &&
+      !mejoras.has(seccion.id) &&
       resultado.estado === EstadoAsignacion.VIGENTE &&
       resultado.espacioIds.length > 0
     ) {

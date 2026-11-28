@@ -1,13 +1,23 @@
 import { EstadoAsignacion, PrismaClient } from '@prisma/client';
+import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
+import { EspacioConexo } from '../rules/buscarBloqueContiguo';
 import { HttpError } from '../lib/http';
 import { ResultadoVerificacion } from '../rules/verificadorCorrida';
 import { ResultadoOrquestacion } from '../types/asignacion';
 import {
+  ComparacionAsignacionDTO,
+  EspacioComparadoDTO,
   ResumenAsignacionDTO,
   ResultadoSeccionDTO,
   OrigenCorrida,
 } from '../types/asignacionDemanda';
-import { procesarAsignacionSeccionIndividual, procesarCorridaBatchPeriodo } from './motor.service';
+import {
+  calcularAsignacionSeccion,
+  OpcionesAsignacionSeccion,
+  procesarAsignacionSeccionIndividual,
+  ResultadoSeccionIndividual,
+  procesarCorridaBatchPeriodo,
+} from './motor.service';
 import { asegurarPeriodoEscribible, obtenerPeriodoVigente } from './periodo.service';
 import { verificarCorridaPeriodo } from './verificador.service';
 
@@ -53,6 +63,33 @@ function resumir(
   };
 }
 
+/** F-21: el antes y el después de «Buscar una mejor aula». */
+function comparar(
+  calculo: ResultadoSeccionIndividual,
+  simulada: boolean,
+): ComparacionAsignacionDTO {
+  const porId = new Map(calculo.espacios.map((e) => [e.id, e]));
+  const aDTO = (ids: string[]): EspacioComparadoDTO[] =>
+    ids
+      .map((id) => porId.get(id))
+      .filter((e): e is EspacioConexo => Boolean(e))
+      .map((e) => ({
+        id: e.id,
+        identificador: e.identificador,
+        pabellon: e.pabellon,
+        piso: e.piso,
+        capacidad: calcularCapacidadReal(e),
+      }));
+  const { resultado, espacioIdsAnteriores } = calculo;
+  return {
+    simulada,
+    alumnos: calculo.alumnos,
+    antes: aDTO(espacioIdsAnteriores),
+    despues: aDTO(resultado.estado === EstadoAsignacion.VIGENTE ? resultado.espacioIds : []),
+    mejora: Boolean(resultado.mejora),
+  };
+}
+
 /**
  * Issue 2.26: «Reorganizar con prioridad». Corre el periodo procesando primero las escaladas y sin
  * conservar asignaciones, con el mismo candado que las demás corridas (409 si hay otra en curso).
@@ -91,11 +128,14 @@ export async function ejecutarReorganizacionConPrioridad(
  * - Sección inexistente: 404.
  * - `origen` (Issue 2.18) marca en la auditoría si la corrida vino de Coordinación o de la
  *   tarea programada por tiempo.
+ * - F-21: en el modo por sección, `conservar: false` busca sin conservar la asignación actual
+ *   («Buscar una mejor aula») y `simular: true` devuelve la propuesta sin guardar.
  */
 export async function ejecutarAsignacionADemanda(
   seccionId: string | undefined,
   prisma: PrismaClient,
   origen: OrigenCorrida = 'DEMANDA',
+  opciones: OpcionesAsignacionSeccion = {},
 ): Promise<ResumenAsignacionDTO> {
   const bloqueado = await adquirirCandado();
   if (!bloqueado) {
@@ -118,11 +158,23 @@ export async function ejecutarAsignacionADemanda(
       // Issue 4.64 (R50): no se reasigna una sección de un periodo cerrado.
       await asegurarPeriodoEscribible(prisma, seccion.periodo);
 
-      const resultado = await procesarAsignacionSeccionIndividual(seccionId, prisma);
+      if (opciones.conservar !== false && opciones.simular !== true) {
+        // Reintentar de siempre (conserva si sigue sirviendo; F-21: mejora si cabe en menos).
+        const resultado = await procesarAsignacionSeccionIndividual(seccionId, prisma);
+        const verificacion = await verificarCorridaPeriodo(seccion.periodo, prisma);
+        return resumir('seccion', seccion.periodo, null, [resultado], verificacion);
+      }
+
+      const calculo = await calcularAsignacionSeccion(seccionId, prisma, opciones);
+      const simulada = opciones.simular === true;
       // Issue 2.17: la verificación cubre el periodo completo para detectar dobles reservas
-      // cruzadas con otras secciones, además de revisar la asignación recién recalculada.
-      const verificacion = await verificarCorridaPeriodo(seccion.periodo, prisma);
-      return resumir('seccion', seccion.periodo, null, [resultado], verificacion);
+      // cruzadas con otras secciones, además de revisar la asignación recién recalculada. Una
+      // simulación no guardó nada: no hay qué verificar.
+      const verificacion = simulada ? null : await verificarCorridaPeriodo(seccion.periodo, prisma);
+      const resumen = resumir('seccion', seccion.periodo, null, [calculo.resultado], verificacion);
+      return opciones.conservar === false
+        ? { ...resumen, comparacion: comparar(calculo, simulada) }
+        : resumen;
     }
 
     const periodo = await obtenerPeriodoVigente(prisma);

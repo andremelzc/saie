@@ -47,6 +47,11 @@ export interface ResultadoOrquestacion {
   motivoFallbackPiso1?: string;
   huellaEntrada: string;
   conservadaPorIdempotencia?: boolean;
+  /**
+   * F-21: la sección tenía una asignación válida que se reemplazó por una con menos espacios. Lleva
+   * los espacios anteriores para el Historial y el aviso de cambio de aula.
+   */
+  mejora?: { espacioIdsAnteriores: string[] };
 }
 
 export interface ResumenConteoEspacio {

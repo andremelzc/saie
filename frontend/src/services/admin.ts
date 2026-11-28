@@ -142,6 +142,22 @@ export async function reintentarSeccion(seccionId: string): Promise<ResumenAsign
 }
 
 /**
+ * POST /v1/asignaciones/seccion/:id con `conservar: false` (F-21, «Buscar una mejor aula»). Con
+ * `simular` devuelve la propuesta sin guardar; sin él, la aplica.
+ */
+export async function buscarMejorAula(
+  seccionId: string,
+  simular: boolean,
+): Promise<ResumenAsignacionDTO> {
+  const { data } = await api.post<Respuesta<ResumenAsignacionDTO>>(
+    `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}`,
+    { conservar: false, simular },
+    { timeout: 30000 },
+  );
+  return data.data;
+}
+
+/**
  * GET /v1/admin/importaciones/ultima (Issues 4.54 y 4.55): la última carga de cada tipo de
  * archivo según el servidor, igual para cualquier navegador y persona de Coordinación.
  */
