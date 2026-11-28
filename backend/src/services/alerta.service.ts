@@ -16,6 +16,7 @@ import {
 } from '../types/alertas';
 import { TokenPayload } from '../types/auth';
 import { verificarAccesoEspacio } from './acceso.service';
+import { afectadasPorCausaActual } from './deteccionAlertas.service';
 
 type Db = Prisma.TransactionClient;
 
@@ -228,6 +229,19 @@ export async function listarAlertasActivas(
   return alertas.map(aAlertaDTO);
 }
 
+/** AC-03: «Docker Desktop sigue sin instalar para 1 sección (CC-101 grupo 2)». */
+export function mensajeCausaPersiste(tipo: TipoAlerta, afectadas: AsignacionAfectadaDTO[]): string {
+  const secciones = afectadas.length === 1 ? '1 sección' : `${afectadas.length} secciones`;
+  const detalle = afectadas
+    .map((a) => `${a.codigoCurso} grupo ${a.codigoSeccion}: ${a.detalle}`)
+    .join('; ');
+  const causa =
+    tipo === TipoAlerta.SOFTWARE
+      ? `Falta software para ${secciones}`
+      : `La capacidad sigue sin alcanzar para ${secciones}`;
+  return `La causa sigue presente. ${causa} (${detalle}). Corrígela antes de marcar la alerta como resuelta.`;
+}
+
 /**
  * Issue 4.7: marca una alerta como resuelta y deja constancia en la auditoría. Jefatura solo
  * puede resolver las de sus laboratorios (403); una alerta ya resuelta responde 409.
@@ -247,6 +261,12 @@ export async function resolverAlerta(
 
     if (alerta.estado === EstadoAlerta.RESUELTA) {
       throw new HttpError(409, 'La alerta ya fue resuelta');
+    }
+
+    // AC-03: no se cierra una alerta cuya causa sigue presente; hay que corregirla primero.
+    const persisten = await afectadasPorCausaActual(alerta.espacioId, alerta.tipo, tx);
+    if (persisten.length > 0) {
+      throw new HttpError(409, mensajeCausaPersiste(alerta.tipo, persisten));
     }
 
     const resuelta = await tx.alerta.update({

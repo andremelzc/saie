@@ -103,7 +103,8 @@ export const AlertasAdmin: React.FC = () => {
   const esCoordinacion = sesion?.rol === 'COORDINACION_ACADEMICA';
   const [errorAccion, setErrorAccion] = useState<{
     mensaje: string;
-    reintentar: () => void;
+    /** Sin «Reintentar» cuando la causa sigue presente (AC-03): reintentar daría lo mismo. */
+    reintentar?: () => void;
   } | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('TODAS');
 
@@ -134,7 +135,11 @@ export const AlertasAdmin: React.FC = () => {
       invalidarCacheCarga('alertas');
       setResueltasLocal((prev) => new Set(prev).add(id));
     } else if (resultado) {
-      setErrorAccion({ mensaje: resultado.error, reintentar: () => manejarResolver(id) });
+      const causaPersiste = resultado.error.startsWith('La causa sigue presente');
+      setErrorAccion({
+        mensaje: resultado.error,
+        reintentar: causaPersiste ? undefined : () => manejarResolver(id),
+      });
     }
     setEnCurso(null);
   }

@@ -1,9 +1,15 @@
-import { EstadoAsignacion, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
+import { EstadoAsignacion, PrismaClient, TipoAlerta, TipoEventoAuditoria } from '@prisma/client';
+import { emitirAlertasCreadas } from '../events/emisores';
+import { logger } from '../lib/logger';
 import {
   AsignacionVerificable,
+  REGLAS_VERIFICACION,
   ResultadoVerificacion,
   verificarCorrida,
 } from '../rules/verificadorCorrida';
+import { AlertaRegistradaDTO } from '../types/alertas';
+import { registrarAlertaDesdeDeteccion } from './alerta.service';
+import { afectadasPorCausaActual } from './deteccionAlertas.service';
 import { cargarContextoEspacios } from './motor.service';
 import { mapearSoftwareRequerido } from './software.service';
 
@@ -63,8 +69,67 @@ export async function verificarCorridaPeriodo(
   });
 
   await registrarVerificacionEnAuditoria(verificacion, prisma, corridaId);
+  await reabrirAlertasPorVerificacion(verificacion, asignacionesDb, prisma);
 
   return verificacion;
+}
+
+/**
+ * AC-03: si la comprobación encuentra software faltante o capacidad insuficiente, vuelve a abrir
+ * la alerta del espacio (o crea una nueva), aunque alguien la haya marcado como resuelta. Así
+ * ningún incumplimiento queda sin una alerta visible. Un fallo aquí no tumba la verificación.
+ */
+async function reabrirAlertasPorVerificacion(
+  verificacion: ResultadoVerificacion,
+  asignacionesDb: { id: string; espacios: { espacioId: string }[] }[],
+  prisma: PrismaClient,
+): Promise<void> {
+  const tipoPorRegla: Partial<Record<string, TipoAlerta>> = {
+    [REGLAS_VERIFICACION.SOFTWARE_COMPLETO]: TipoAlerta.SOFTWARE,
+    [REGLAS_VERIFICACION.CAPACIDAD_SUFICIENTE]: TipoAlerta.CAPACIDAD,
+  };
+  const espaciosPorAsignacion = new Map(
+    asignacionesDb.map((a) => [a.id, a.espacios.map((e) => e.espacioId)]),
+  );
+  const pares = new Map<string, { espacioId: string; tipo: TipoAlerta }>();
+  for (const regla of verificacion.reglas) {
+    const tipo = tipoPorRegla[regla.regla];
+    if (!tipo) continue;
+    for (const v of regla.violaciones) {
+      for (const espacioId of espaciosPorAsignacion.get(v.asignacionId) ?? []) {
+        pares.set(`${tipo}:${espacioId}`, { espacioId, tipo });
+      }
+    }
+  }
+  if (pares.size === 0) return;
+
+  try {
+    const creadas: AlertaRegistradaDTO[] = [];
+    for (const { espacioId, tipo } of pares.values()) {
+      const alerta = await prisma.$transaction(async (tx) => {
+        const afectadas = await afectadasPorCausaActual(espacioId, tipo, tx);
+        if (afectadas.length === 0) return null;
+        const espacio = await tx.espacio.findUnique({
+          where: { id: espacioId },
+          select: { identificador: true },
+        });
+        return registrarAlertaDesdeDeteccion(
+          tipo,
+          espacioId,
+          espacio?.identificador ?? espacioId,
+          afectadas,
+          tx,
+        );
+      });
+      if (alerta?.creada) creadas.push(alerta);
+    }
+    emitirAlertasCreadas(creadas);
+  } catch (error: unknown) {
+    logger.warn(
+      { causa: error instanceof Error ? error.name : 'desconocido' },
+      'No se pudieron reabrir las alertas de la verificación',
+    );
+  }
 }
 
 /**
