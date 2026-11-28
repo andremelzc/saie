@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { EstadoAsignacion, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
+import { DiaSemana, EstadoAsignacion, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { EspacioConexo } from '../rules/buscarBloqueContiguo';
 import {
@@ -136,6 +136,17 @@ export interface OpcionesAsignacionSeccion {
   conservar?: boolean;
   /** `true`: calcular sin guardar nada (vista previa). */
   simular?: boolean;
+  /**
+   * AC-01: simular la sección como quedaría tras «Dictar en laboratorio», antes de aplicarlo: con
+   * las franjas y los alumnos de la teoría, y sin contar como ocupadas las aulas que la teoría
+   * libera. Solo se usa con `simular: true`.
+   */
+  fusion?: {
+    horariosExtra: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
+    alumnosExtra: number;
+    movilidadReducida: boolean;
+    liberarSeccionIds: string[];
+  };
 }
 
 /** F-21: el resultado de una sección y los datos para mostrar el antes y el después. */
@@ -181,11 +192,21 @@ export async function calcularAsignacionSeccion(
   prisma: PrismaClient,
   opciones: OpcionesAsignacionSeccion = {},
 ): Promise<ResultadoSeccionIndividual> {
-  const { conservar = true, simular = false } = opciones;
-  const seccionInput = await cargarSeccionInputPorId(seccionId, prisma);
-  if (!seccionInput) {
+  const { conservar = true, simular = false, fusion } = opciones;
+  if (fusion && !simular) throw new Error('La simulación de una fusión no se puede guardar');
+  const seccionCargada = await cargarSeccionInputPorId(seccionId, prisma);
+  if (!seccionCargada) {
     throw new Error(`Sección con ID ${seccionId} no encontrada`);
   }
+  const seccionInput = fusion
+    ? {
+        ...seccionCargada,
+        alumnosMatriculados: seccionCargada.alumnosMatriculados + fusion.alumnosExtra,
+        movilidadReducida: seccionCargada.movilidadReducida || fusion.movilidadReducida,
+        horarios: [...seccionCargada.horarios, ...fusion.horariosExtra],
+      }
+    : seccionCargada;
+  const excluidas = [seccionId, ...(fusion?.liberarSeccionIds ?? [])];
 
   const { todosLosEspacios, obtenerVecinos } = await cargarContextoEspacios(prisma);
 
@@ -193,7 +214,7 @@ export async function calcularAsignacionSeccion(
   const asignacionesVigentesDb = await prisma.asignacion.findMany({
     where: {
       estado: EstadoAsignacion.VIGENTE,
-      seccionId: { not: seccionId },
+      seccionId: { notIn: excluidas },
       // Issue 4.64 (R52): solo cuentan las asignaciones del mismo periodo.
       seccion: { periodo: seccionInput.periodo },
     },
@@ -217,12 +238,14 @@ export async function calcularAsignacionSeccion(
   }));
 
   // Consultar ubicación de secciones paralelas del mismo curso
-  const paralelas = await consultarUbicacionesSeccionesParalelas(
-    seccionInput.cursoId,
-    seccionId,
-    seccionInput.periodo,
-    prisma,
-  );
+  const paralelas = (
+    await consultarUbicacionesSeccionesParalelas(
+      seccionInput.cursoId,
+      seccionId,
+      seccionInput.periodo,
+      prisma,
+    )
+  ).filter((p) => !excluidas.includes(p.seccionId));
 
   // Consultar asignación previa de esta sección
   const asignacionPreviaDb = await prisma.asignacion.findFirst({

@@ -46,6 +46,7 @@ import {
 import {
   listarSolicitudesLaboratorioAdmin,
   resolverSolicitudLaboratorioAdmin,
+  simularSolicitudLaboratorioAdmin,
 } from '../controllers/fusionLaboratorio.controller';
 import {
   listarAccesibilidadAdmin,
@@ -114,6 +115,12 @@ router.patch('/accesibilidad/:id/resolver', soloCoordinacion, resolverAccesibili
 
 // «Dictar todo en laboratorio» (Issue 7.17): Coordinación aprueba o rechaza lo que piden los docentes.
 router.get('/solicitudes-laboratorio', soloCoordinacion, listarSolicitudesLaboratorioAdmin);
+// AC-01: vista previa de la aprobación (sin guardar nada).
+router.get(
+  '/solicitudes-laboratorio/:id/simulacion',
+  soloCoordinacion,
+  simularSolicitudLaboratorioAdmin,
+);
 router.patch(
   '/solicitudes-laboratorio/:id/resolver',
   soloCoordinacion,

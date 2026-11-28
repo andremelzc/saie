@@ -17,6 +17,7 @@ import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
 import { registrarAccionDePersona } from './auditoriaAcciones.service';
 import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { obtenerDocenteDeCuenta } from './docente.service';
+import { calcularAsignacionSeccion } from './motor.service';
 import { asegurarPeriodoEscribible } from './periodo.service';
 
 /**
@@ -71,6 +72,14 @@ export interface SolicitudFusionDTO {
   docente: { codigoDocente: string; nombre: string };
   seccionTeoria: SeccionFusionDTO;
   seccionLaboratorio: SeccionFusionDTO;
+}
+
+/** AC-01: dónde quedaría el grupo si se aprueba, calculado sin guardar nada. */
+export interface SimulacionFusionDTO {
+  /** `true` si el motor encuentra un laboratorio para el grupo en todas sus franjas. */
+  cabe: boolean;
+  /** «Laboratorio 3 · Nuevo Pabellón, piso 2» o por qué no hay lugar, en lenguaje llano. */
+  resultado: string;
 }
 
 export interface FusionesAdminDTO {
@@ -254,6 +263,30 @@ function franjasQueSeCruzan(teoria: HorarioSlot[], laboratorio: HorarioSlot[]): 
 }
 
 /**
+ * AC-01: el motivo de escalamiento sin el código interno: «[CONTIGUEDAD_NO_ALCANZADA] No hay…»
+ * pasa a «No hay…», y sin puntos repetidos al final.
+ */
+export function motivoLegible(motivo: string | null | undefined): string {
+  const limpio = (motivo ?? '')
+    .replace(/\[[A-Z0-9_]+\]\s*/g, '')
+    .replace(/\.{2,}$/, '.')
+    .trim();
+  return limpio || 'no se encontró un laboratorio libre';
+}
+
+/** «Lab 3 · Nuevo Pabellón, piso 2, Lab 4 · Nuevo Pabellón, piso 2»: cada espacio con su pabellón. */
+async function nombrarEspacios(espacioIds: string[], prisma: PrismaClient) {
+  const espacios = await prisma.espacio.findMany({
+    where: { id: { in: espacioIds } },
+    select: { id: true, identificador: true, pabellon: true, piso: true },
+  });
+  return {
+    espacios: espacios.map((e) => ({ id: e.id, identificador: e.identificador })),
+    texto: espacios.map((e) => `${e.identificador} · ${e.pabellon}, piso ${e.piso}`).join(', '),
+  };
+}
+
+/**
  * Resultado de la reasignación, en lenguaje llano: «Laboratorio L-01 en todas sus franjas» o «quedó
  * en revisión: motivo». Si no se pudo reasignar ahora (corrida en curso), se dice.
  */
@@ -265,15 +298,11 @@ async function reasignarFusionada(
     const resumen = await ejecutarAsignacionADemanda(seccionId, prisma);
     const r = resumen.resultados[0];
     if (r?.estado === EstadoAsignacion.VIGENTE) {
-      const espacios = await prisma.espacio.findMany({
-        where: { id: { in: r.espacioIds } },
-        select: { id: true, identificador: true },
-      });
-      const nombres = espacios.map((e) => e.identificador).join(', ');
-      return { resultado: `${nombres} en todas sus franjas`, espacios };
+      const { espacios, texto } = await nombrarEspacios(r.espacioIds, prisma);
+      return { resultado: `${texto} en todas sus franjas`, espacios };
     }
     return {
-      resultado: `quedó en revisión: ${r?.motivoEscalamiento ?? 'no se encontró un laboratorio libre'}`,
+      resultado: `quedó en revisión: ${motivoLegible(r?.motivoEscalamiento)}`,
       espacios: [],
     };
   } catch (error: unknown) {
@@ -328,31 +357,18 @@ export async function resolverSolicitudFusion(
     );
   }
 
-  const [teoria, laboratorio] = await Promise.all([
-    prisma.seccion.findUnique({
-      where: { id: solicitud.seccionTeoriaId },
-      include: { horarios: true, matriculas: true },
-    }),
-    prisma.seccion.findUnique({
-      where: { id: solicitud.seccionLaboratorioId },
-      include: { horarios: true, matriculas: { select: { alumnoId: true } } },
-    }),
-  ]);
-  if (!teoria?.activa || !laboratorio?.activa) {
-    throw new HttpError(409, 'La sección de teoría o la de laboratorio ya no está activa');
-  }
-  await asegurarPeriodoEscribible(prisma, teoria.periodo);
+  const { teoria, laboratorio, nuevasMatriculas } = await prepararFusion(solicitud, prisma);
 
-  const cruces = franjasQueSeCruzan(teoria.horarios, laboratorio.horarios);
-  if (cruces.length > 0) {
+  // AC-01: antes de tocar nada, comprobar que el grupo cabe en un laboratorio en todas sus
+  // franjas. Si no cabe, no se aprueba: la teoría conserva su aula.
+  const simulacion = await simularFusion(teoria, laboratorio, nuevasMatriculas, prisma);
+  if (!simulacion.cabe) {
     throw new HttpError(
       409,
-      `No se pueden juntar: la teoría y el laboratorio se cruzan (${textoFranjas(cruces).join(', ')})`,
+      `No se aprobó: ${simulacion.resultado}. El grupo conserva sus aulas actuales; puedes rechazar la solicitud con ese motivo.`,
     );
   }
 
-  const enLaboratorio = new Set(laboratorio.matriculas.map((m) => m.alumnoId));
-  const nuevasMatriculas = teoria.matriculas.filter((m) => !enLaboratorio.has(m.alumnoId));
   const franjasAntes = textoFranjas(laboratorio.horarios);
   const franjasDespues = textoFranjas([...laboratorio.horarios, ...teoria.horarios]);
   const nombre = `${solicitud.seccionTeoria.curso.codigo}-${teoria.codigoSeccion}`;
@@ -423,4 +439,80 @@ export async function resolverSolicitudFusion(
   });
 
   return aSolicitudFusionDTO(aprobada);
+}
+
+/** Las dos secciones a juntar, validadas, y las matrículas de la teoría que faltan en el laboratorio. */
+async function prepararFusion(solicitud: FusionConDetalle, prisma: PrismaClient) {
+  const [teoria, laboratorio] = await Promise.all([
+    prisma.seccion.findUnique({
+      where: { id: solicitud.seccionTeoriaId },
+      include: { horarios: true, matriculas: true },
+    }),
+    prisma.seccion.findUnique({
+      where: { id: solicitud.seccionLaboratorioId },
+      include: { horarios: true, matriculas: { select: { alumnoId: true } } },
+    }),
+  ]);
+  if (!teoria?.activa || !laboratorio?.activa) {
+    throw new HttpError(409, 'La sección de teoría o la de laboratorio ya no está activa');
+  }
+  await asegurarPeriodoEscribible(prisma, teoria.periodo);
+
+  const cruces = franjasQueSeCruzan(teoria.horarios, laboratorio.horarios);
+  if (cruces.length > 0) {
+    throw new HttpError(
+      409,
+      `No se pueden juntar: la teoría y el laboratorio se cruzan (${textoFranjas(cruces).join(', ')})`,
+    );
+  }
+
+  const enLaboratorio = new Set(laboratorio.matriculas.map((m) => m.alumnoId));
+  const nuevasMatriculas = teoria.matriculas.filter((m) => !enLaboratorio.has(m.alumnoId));
+  return { teoria, laboratorio, nuevasMatriculas };
+}
+
+/** AC-01: corre el motor sobre el laboratorio tal como quedaría, sin guardar nada. */
+async function simularFusion(
+  teoria: Awaited<ReturnType<typeof prepararFusion>>['teoria'],
+  laboratorio: Awaited<ReturnType<typeof prepararFusion>>['laboratorio'],
+  nuevasMatriculas: Awaited<ReturnType<typeof prepararFusion>>['nuevasMatriculas'],
+  prisma: PrismaClient,
+): Promise<SimulacionFusionDTO> {
+  const { resultado, alumnos } = await calcularAsignacionSeccion(laboratorio.id, prisma, {
+    simular: true,
+    fusion: {
+      horariosExtra: teoria.horarios.map((h) => ({
+        diaSemana: h.diaSemana,
+        horaInicio: h.horaInicio,
+        horaFin: h.horaFin,
+      })),
+      alumnosExtra: nuevasMatriculas.length,
+      movilidadReducida: nuevasMatriculas.some((m) => m.movilidadReducida),
+      liberarSeccionIds: [teoria.id],
+    },
+  });
+  if (resultado.estado === EstadoAsignacion.VIGENTE && resultado.espacioIds.length > 0) {
+    const { texto } = await nombrarEspacios(resultado.espacioIds, prisma);
+    return {
+      cabe: true,
+      resultado: `El grupo (${alumnos} alumnos) quedará en ${texto} en todas sus franjas`,
+    };
+  }
+  return {
+    cabe: false,
+    resultado: `no hay un laboratorio libre para los ${alumnos} alumnos del grupo en todas sus franjas (${motivoLegible(resultado.motivoEscalamiento)})`,
+  };
+}
+
+/**
+ * AC-01 — GET /api/v1/admin/solicitudes-laboratorio/:id/simulacion: qué pasaría al aprobar, para
+ * mostrarlo en el diálogo antes de confirmar.
+ */
+export async function simularSolicitudFusion(
+  id: string,
+  prisma: PrismaClient,
+): Promise<SimulacionFusionDTO> {
+  const solicitud = await solicitudPendiente(id, prisma);
+  const { teoria, laboratorio, nuevasMatriculas } = await prepararFusion(solicitud, prisma);
+  return simularFusion(teoria, laboratorio, nuevasMatriculas, prisma);
 }

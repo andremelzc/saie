@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   obtenerSolicitudesLaboratorio,
   resolverSolicitudLaboratorio,
+  simularSolicitudLaboratorio,
 } from '../../services/fusionLaboratorio';
+import { mensajeDeError } from '../../services/errores';
+import { Aviso } from '../../components/ui/Aviso';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { useAccion } from '../../hooks/useAccion';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
@@ -15,7 +18,11 @@ import { ICONOS } from '../../components/ui/iconos';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import type { OpcionSegmentada } from '../../components/ui/SelectorSegmentado';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
-import type { DecisionLaboratorio, SolicitudLaboratorioDTO } from '../../types/fusionLaboratorio';
+import type {
+  DecisionLaboratorio,
+  SimulacionLaboratorioDTO,
+  SolicitudLaboratorioDTO,
+} from '../../types/fusionLaboratorio';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { textoFranjas, tituloSolicitudLaboratorio } from '../../utils/fusionLaboratorio';
 import { ESTADO_SOLICITUD } from '../../utils/solicitudes';
@@ -109,6 +116,39 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
   // La solicitud sobre la que se está confirmando la aprobación o escribiendo el rechazo.
   const [aprobando, setAprobando] = useState<SolicitudLaboratorioDTO | null>(null);
   const [rechazando, setRechazando] = useState<SolicitudLaboratorioDTO | null>(null);
+  // AC-01: antes de aprobar se simula dónde quedará el grupo; sin lugar, no se puede aprobar.
+  const [simulacion, setSimulacion] = useState<
+    | { estado: 'cargando' }
+    | { estado: 'listo'; datos: SimulacionLaboratorioDTO }
+    | { estado: 'error'; mensaje: string }
+    | null
+  >(null);
+
+  const ultimaSimulacion = useRef<string | null>(null);
+
+  /** Abre el diálogo de aprobación y calcula, sin guardar nada, dónde quedará el grupo. */
+  function abrirAprobacion(s: SolicitudLaboratorioDTO) {
+    setAprobando(s);
+    setSimulacion({ estado: 'cargando' });
+    ultimaSimulacion.current = s.id;
+    simularSolicitudLaboratorio(s.id)
+      .then((datos) => {
+        if (ultimaSimulacion.current === s.id) setSimulacion({ estado: 'listo', datos });
+      })
+      .catch((e: unknown) => {
+        if (ultimaSimulacion.current === s.id) {
+          setSimulacion({ estado: 'error', mensaje: mensajeDeError(e) });
+        }
+      });
+  }
+
+  function cerrarAprobacion() {
+    ultimaSimulacion.current = null;
+    setAprobando(null);
+    setSimulacion(null);
+  }
+
+  const puedeAprobar = simulacion?.estado === 'listo' && simulacion.datos.cabe;
 
   const pendientes = datos?.pendientes ?? [];
   const resueltas = datos?.resueltas ?? [];
@@ -129,7 +169,7 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
           : `Solicitud de ${tituloSolicitudLaboratorio(s)} rechazada.`,
     });
     if (!r?.ok) return;
-    setAprobando(null);
+    cerrarAprobacion();
     setRechazando(null);
     invalidarCacheCarga(CLAVE);
     recargar();
@@ -161,7 +201,7 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
           <TarjetaSolicitud
             key={s.id}
             solicitud={s}
-            onAprobar={setAprobando}
+            onAprobar={abrirAprobacion}
             onRechazar={setRechazando}
           />
         ))}
@@ -198,12 +238,40 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
       <DialogoConfirmacion
         abierto={aprobando !== null}
         titulo={`¿Aprobar dictar todo en laboratorio para ${aprobando ? tituloSolicitudLaboratorio(aprobando) : ''}?`}
-        descripcion="Las franjas de la teoría pasarán a su laboratorio, la teoría se retirará y liberará su aula, y el laboratorio se reasignará ahora con un mismo espacio en todas sus franjas. Se avisará a los alumnos."
+        descripcion={
+          <div className="flex flex-col gap-3">
+            <p className="m-0">
+              Las franjas de la teoría pasarán a su laboratorio, la teoría se retirará y liberará su
+              aula, y el laboratorio se reasignará con un mismo espacio en todas sus franjas. Se
+              avisará a los alumnos.
+            </p>
+            {simulacion?.estado === 'cargando' && (
+              <p className="m-0 text-saie-muted" role="status">
+                Calculando dónde quedará el grupo…
+              </p>
+            )}
+            {simulacion?.estado === 'listo' &&
+              (simulacion.datos.cabe ? (
+                <Aviso tono="info">{simulacion.datos.resultado}.</Aviso>
+              ) : (
+                <Aviso tono="advertencia">
+                  <strong>No se puede aprobar todavía:</strong> {simulacion.datos.resultado}. El
+                  grupo conservaría sus aulas actuales; puedes rechazar la solicitud con ese motivo.
+                </Aviso>
+              ))}
+            {simulacion?.estado === 'error' && (
+              <Aviso tono="error">
+                No pudimos calcular dónde quedará el grupo. {simulacion.mensaje}
+              </Aviso>
+            )}
+          </div>
+        }
+        confirmarDeshabilitado={!puedeAprobar}
         textoConfirmar="Sí, aprobar y reasignar"
         cargando={accion.cargando}
         textoCargando="Juntando y reasignando…"
         onConfirmar={() => resolver({ decision: 'APROBAR' })}
-        onCancelar={() => setAprobando(null)}
+        onCancelar={cerrarAprobacion}
       />
 
       {rechazando && (

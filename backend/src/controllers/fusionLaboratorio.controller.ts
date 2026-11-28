@@ -9,6 +9,7 @@ import {
   listarFusionesDeDocente,
   ResolverFusionSchema,
   resolverSolicitudFusion,
+  simularSolicitudFusion,
 } from '../services/fusionLaboratorio.service';
 
 const ParamSchema = z.object({
@@ -43,6 +44,17 @@ export async function listarSolicitudesLaboratorioAdmin(
 ): Promise<void> {
   try {
     const data = await listarFusiones(prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** AC-01 — GET /api/v1/admin/solicitudes-laboratorio/:id/simulacion: dónde quedaría el grupo. */
+export async function simularSolicitudLaboratorioAdmin(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = ParamSchema.parse(req.params);
+    const data = await simularSolicitudFusion(id, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

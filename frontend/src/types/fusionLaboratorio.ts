@@ -39,3 +39,11 @@ export interface SolicitudesLaboratorioAdminDTO {
 
 export type DecisionLaboratorio =
   { decision: 'APROBAR' } | { decision: 'RECHAZAR'; motivo: string };
+
+/** AC-01: dónde quedaría el grupo si se aprueba, calculado sin guardar nada. */
+export interface SimulacionLaboratorioDTO {
+  /** `true` si hay un laboratorio para el grupo en todas sus franjas. */
+  cabe: boolean;
+  /** Dónde quedará el grupo, o por qué no hay lugar, en lenguaje llano. */
+  resultado: string;
+}

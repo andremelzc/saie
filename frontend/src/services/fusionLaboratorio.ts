@@ -2,6 +2,7 @@ import api from './api';
 import type {
   DecisionLaboratorio,
   SolicitudesLaboratorioAdminDTO,
+  SimulacionLaboratorioDTO,
   SolicitudLaboratorioDTO,
 } from '../types/fusionLaboratorio';
 
@@ -34,6 +35,15 @@ export async function crearSolicitudLaboratorio(entrada: {
 export async function obtenerSolicitudesLaboratorio(): Promise<SolicitudesLaboratorioAdminDTO> {
   const { data } = await api.get<Respuesta<SolicitudesLaboratorioAdminDTO>>(
     '/v1/admin/solicitudes-laboratorio',
+  );
+  return data.data;
+}
+
+/** GET /v1/admin/solicitudes-laboratorio/:id/simulacion (AC-01): dónde quedaría el grupo. */
+export async function simularSolicitudLaboratorio(id: string): Promise<SimulacionLaboratorioDTO> {
+  const { data } = await api.get<Respuesta<SimulacionLaboratorioDTO>>(
+    `/v1/admin/solicitudes-laboratorio/${encodeURIComponent(id)}/simulacion`,
+    { timeout: 60000 },
   );
   return data.data;
 }
