@@ -171,6 +171,13 @@ export function etiquetaRol(rol?: RolCuenta): string {
   return rol ? ROL[rol] : 'Administrativo';
 }
 
+/** Para la cabecera en el teléfono, donde el nombre completo se cortaba (UI-06). */
+export function etiquetaRolCorta(rol?: RolCuenta): string {
+  if (rol === 'COORDINACION_ACADEMICA') return 'Coordinación';
+  if (rol === 'JEFATURA_LABORATORIOS') return 'Jefatura';
+  return etiquetaRol(rol);
+}
+
 /** Resumen del resultado de reubicar: cuántas secciones cambiaron de espacio y cuántas escalaron. */
 export function resumirReubicacion(r: ResultadoReubicacionDTO): string {
   const enRevision = r.secciones.filter((s) => s.estado === 'ESCALADA').length;

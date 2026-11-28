@@ -37,6 +37,7 @@ import {
   todasLasSesiones,
   rotuloClase,
 } from '../utils/horario';
+import { formatearEspacio } from '../utils/etiquetas';
 
 const UN_MINUTO_MS = 60_000;
 
@@ -256,14 +257,15 @@ const ListaDeClases: React.FC<{
           return (
             <li
               key={`${s.seccionId}-${s.horaInicio}`}
-              className={`flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-saie-divider bg-white px-4 py-3 ${
+              // En el teléfono: la hora arriba y el curso con sus aulas a todo el ancho (UI-08).
+              className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-xl border border-saie-divider bg-white px-4 py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto] ${
                 estado === 'FINALIZADA' ? 'opacity-60' : ''
               }`}
             >
-              <span className="w-28 shrink-0 text-sm font-bold tabular-nums text-saie-muted">
+              <span className="col-start-1 row-start-1 text-sm font-bold tabular-nums text-saie-muted">
                 {formatearRango(s.horaInicio, s.horaFin)}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col">
+              <span className="col-span-2 row-start-2 flex min-w-0 flex-col sm:col-span-1 sm:col-start-2 sm:row-start-1">
                 <span className="flex items-center gap-2 text-sm font-bold leading-5">
                   {/* El color del curso es el mismo en todas las pantallas (Issue 3.40). */}
                   <span
@@ -273,10 +275,19 @@ const ListaDeClases: React.FC<{
                   />
                   {s.nombreCurso}
                 </span>
-                <span className="text-sm text-saie-muted">{resumenUbicacion(s.espacios)}</span>
+                {/* Cada aula en su línea. */}
+                {s.espacios.length > 1 ? (
+                  s.espacios.map((e) => (
+                    <span key={e.id} className="text-sm text-saie-muted">
+                      {formatearEspacio(e)}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-sm text-saie-muted">{resumenUbicacion(s.espacios)}</span>
+                )}
               </span>
               {estado && (
-                <span className="flex flex-col gap-1.5">
+                <span className="col-start-2 row-start-1 flex flex-col items-end gap-1.5 sm:col-start-3">
                   <BadgeEstadoClase estado={estado} />
                   {estado === 'EN_CURSO' && ahora !== null && (
                     <BarraProgresoClase valor={progresoClase(s, ahora)} />

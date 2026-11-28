@@ -203,6 +203,8 @@ export const AlertasAdmin: React.FC = () => {
             valor={filtro}
             onCambiar={setFiltro}
             etiquetaGrupo="Filtrar por tipo"
+            ajustable
+            className="max-w-full"
           />
           {datos && (
             <p className="m-0 text-sm text-saie-muted" aria-live="polite">

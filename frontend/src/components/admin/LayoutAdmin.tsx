@@ -3,7 +3,7 @@ import BotonCerrarSesion from '../auth/BotonCerrarSesion';
 import logoBlanco from '../../assets/logo-blanco.svg';
 import { useAuth } from '../../context/useAuth';
 import { useTituloPagina } from '../../hooks/useTituloPagina';
-import { etiquetaRol, pestanasDeRol } from '../../utils/admin';
+import { pestanasDeRol } from '../../utils/admin';
 
 import { Contenedor } from '../ui/Contenedor';
 import { BotonEnlace } from '../ui/BotonEnlace';
@@ -11,6 +11,7 @@ import BarraPestanas from './BarraPestanas';
 import { EnlaceSaltar, ID_CONTENIDO } from '../ui/EnlaceSaltar';
 import { EstadoError } from '../ui/EstadoError';
 import { AvisoSinPeriodo } from './AvisoSinPeriodo';
+import { RolEnCabecera } from '../RolEnCabecera';
 
 /**
  * Marco común del panel administrativo.
@@ -64,16 +65,14 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
     >
       <EnlaceSaltar />
       <header className="bg-saie-primary text-white saie-no-imprimir">
-        <Contenedor className="flex min-h-18 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-4">
+        <Contenedor className="flex min-h-18 flex-wrap items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <img src={logoBlanco} alt="SAIE" className="h-9 w-auto shrink-0" />
-            <span className="inline-flex min-w-0 items-center truncate rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
-              {etiquetaRol(sesion?.rol)}
-            </span>
+            <RolEnCabecera rol={sesion?.rol} />
           </div>
           <BotonCerrarSesion
             compacto
-            className="shrink-0 border-white/30! bg-white/10! text-white! hover:bg-white/20!"
+            className="shrink-0 whitespace-nowrap border-white/30! bg-white/10! text-white! hover:bg-white/20!"
           />
         </Contenedor>
       </header>
