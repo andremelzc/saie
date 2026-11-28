@@ -72,8 +72,8 @@ describe('Inicio del docente (Issue 7.8)', () => {
   it('muestra las cifras del periodo y la barra de navegación del portal', async () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
     expect(await screen.findByText('secciones activas')).toBeInTheDocument();
-    expect(screen.getByText('alumnos a cargo')).toBeInTheDocument();
-    expect(screen.getByText('33')).toBeInTheDocument(); // 32 + 1 alumnos
+    expect(screen.getByText(/^alumnos en \d+ cursos?$/)).toBeInTheDocument();
+    expect(screen.getByText('33')).toBeInTheDocument(); // alumnos distintos
     const nav = screen.getByRole('navigation', { name: 'Navegación del portal docente' });
     expect(within(nav).getByRole('link', { name: 'Horario' })).toHaveAttribute(
       'href',

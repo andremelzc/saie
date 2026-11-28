@@ -153,13 +153,17 @@ export async function obtenerHorarioDocente(
         include: {
           ...INCLUIR_SECCION_CON_ASIGNACION,
           _count: { select: { matriculas: true } },
+          matriculas: { select: { alumnoId: true } },
         },
         orderBy: [{ cursoId: 'asc' }, { codigoSeccion: 'asc' }],
       })
     : [];
 
-  const asignacionesActivas: AsignacionActivaDocenteDTO[] = secciones
-    .filter((s) => s.asignaciones[0]?.estado === EstadoAsignacion.VIGENTE)
+  const activas = secciones.filter((s) => s.asignaciones[0]?.estado === EstadoAsignacion.VIGENTE);
+  // DO-03: la teoría y el laboratorio de un grupo comparten alumnos; cada uno cuenta una vez.
+  const alumnos = new Set(activas.flatMap((s) => (s.matriculas ?? []).map((m) => m.alumnoId)));
+
+  const asignacionesActivas: AsignacionActivaDocenteDTO[] = activas
     .map((s) => ({
       asignacionId: s.asignaciones[0].id,
       codigoCurso: s.curso.codigo,
@@ -184,6 +188,7 @@ export async function obtenerHorarioDocente(
     vista: dia ? 'dia' : 'semana',
     dias: agruparPorDia(construirSesiones(secciones), dia),
     asignacionesActivas,
+    ...(alumnos.size > 0 && { alumnosACargo: alumnos.size }),
     cambiosDeAula: await cambiosDeAulaDocente(secciones, prisma),
   };
 }

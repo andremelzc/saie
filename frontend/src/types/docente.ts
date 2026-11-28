@@ -36,6 +36,8 @@ export type EspacioCambioAulaDTO = CambioAulaDocenteDTO['espaciosNuevos'][number
 
 export interface HorarioDocenteDTO extends HorarioSemanalDTO {
   asignacionesActivas: AsignacionActivaDocenteDTO[];
+  /** Alumnos distintos de esas secciones; ausente si no hay ninguno matriculado. */
+  alumnosACargo?: number;
   /** Issue 7.18: cambios de aula recientes, del más reciente al más antiguo. */
   cambiosDeAula: CambioAulaDocenteDTO[];
 }
