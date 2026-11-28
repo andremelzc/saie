@@ -81,7 +81,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
         </AuthProvider>
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('heading', { name: 'Centro de alertas' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Alertas' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Panel Administrativo' })).toBeInTheDocument();
   });
 

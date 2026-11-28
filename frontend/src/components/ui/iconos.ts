@@ -4,6 +4,7 @@
  * (la alerta y el monitor, por ejemplo, en cuatro). Se dibujan con `<Icono trazo={ICONOS.x} />`.
  */
 export const ICONOS = {
+  info: 'M12 8h.01M11 12h1v4h1m-1-13a9 9 0 100 18 9 9 0 000-18z',
   monitor:
     'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
   errorCirculo:

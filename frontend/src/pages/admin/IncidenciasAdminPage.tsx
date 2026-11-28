@@ -287,8 +287,8 @@ export const IncidenciasAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      titulo="Revisión de incidencias"
-      subtitulo="Jefatura de Laboratorios"
+      titulo="Incidencias"
+      subtitulo="Problemas que reportan los docentes en aulas y laboratorios."
       acciones={
         <Boton
           variante="secundario"
@@ -308,19 +308,21 @@ export const IncidenciasAdminPage: React.FC = () => {
           etiquetaGrupo="Estado de las incidencias"
           className="self-start"
         />
-        <div className="max-w-xs">
-          <Campo etiqueta="Prioridad">
-            <select
-              value={prioridad}
-              onChange={(e) => setPrioridad(e.target.value as 'TODAS' | PrioridadIncidencia)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODAS">Todas</option>
-              <option value="ALTA">Alta</option>
-              <option value="MEDIA">Media</option>
-              <option value="BAJA">Baja</option>
-            </select>
-          </Campo>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span aria-hidden="true" className="text-sm font-medium text-saie-text">
+            Prioridad
+          </span>
+          <SelectorSegmentado<'TODAS' | PrioridadIncidencia>
+            opciones={[
+              { valor: 'TODAS', etiqueta: 'Todas' },
+              { valor: 'ALTA', etiqueta: 'Alta' },
+              { valor: 'MEDIA', etiqueta: 'Media' },
+              { valor: 'BAJA', etiqueta: 'Baja' },
+            ]}
+            valor={prioridad}
+            onCambiar={setPrioridad}
+            etiquetaGrupo="Prioridad"
+          />
         </div>
         {datos && (
           <p className="m-0 text-sm text-saie-muted" aria-live="polite">

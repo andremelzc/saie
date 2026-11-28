@@ -56,9 +56,9 @@ const ListaAlertas: React.FC<{
   if (!error && !hayAlertas) {
     return (
       <EstadoVacio
-        titulo="Sin alertas pendientes"
+        titulo="No hay alertas pendientes"
+        descripcion="Cuando haya una, aparecerá aquí."
         icono={ICONOS.escudo}
-        descripcion="No hay alertas de software ni de capacidad en este momento."
       />
     );
   }
@@ -167,11 +167,11 @@ export const AlertasAdmin: React.FC = () => {
   const subtitulo =
     sesion?.rol === 'JEFATURA_LABORATORIOS'
       ? 'Alertas de los laboratorios bajo tu responsabilidad.'
-      : 'Alertas de software y capacidad de todos los espacios.';
+      : 'Alertas de todos los espacios.';
 
   return (
     <LayoutAdmin
-      titulo="Centro de alertas"
+      titulo="Alertas"
       subtitulo={subtitulo}
       acciones={
         <Boton

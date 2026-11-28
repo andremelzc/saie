@@ -16,10 +16,10 @@ import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { CLAVE_LABORATORIOS_ESTADO, obtenerLaboratoriosConEstado } from '../../services/admin';
 import type { LaboratorioConEstadoDTO } from '../../services/admin';
 import type { EstadoOcupacionEspacio } from '../../types/mapa';
-import { formatearRango } from '../../utils/horario';
+import { formatearHora } from '../../utils/horario';
 import { plural } from '../../utils/texto';
 import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, formatearSeccion, formatearNombre } from '../../utils/etiquetas';
 
 type FiltroEstado = 'TODOS' | 'ALERTA_ACTIVA' | 'DISPONIBLE' | 'OCUPADO' | 'DESHABILITADO';
 
@@ -48,7 +48,7 @@ const normalizar = (texto: string) =>
 
 const TONO_ESTADO: Record<EstadoOcupacionEspacio, TonoBadge> = {
   DISPONIBLE: 'exito',
-  OCUPADO: 'peligro',
+  OCUPADO: 'neutro',
   ALERTA_ACTIVA: 'advertencia',
   DESHABILITADO: 'neutro',
 };
@@ -73,7 +73,13 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
           <p className="m-0 text-sm text-saie-muted">Piso {lab.piso}</p>
         </div>
         {lab.estado && (
-          <BadgeEstado tono={TONO_ESTADO[lab.estado]}>{ETIQUETA_ESTADO[lab.estado]}</BadgeEstado>
+          <BadgeEstado
+            tono={TONO_ESTADO[lab.estado]}
+            // «Ocupado» es lo normal (J-10): ícono informativo, no el de advertencia.
+            icono={lab.estado === 'OCUPADO' ? ICONOS.info : undefined}
+          >
+            {ETIQUETA_ESTADO[lab.estado]}
+          </BadgeEstado>
         )}
       </header>
 
@@ -117,8 +123,11 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
 
       {lab.asignacion && (
         <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm">
-          Ahora: {lab.asignacion.codigoCurso} · Sección {lab.asignacion.codigoSeccion},{' '}
-          {formatearRango(lab.asignacion.horaInicio, lab.asignacion.horaFin)}
+          Ahora: {formatearSeccion({ ...lab.asignacion, tipoEspacioRequerido: lab.tipo })} ·{' '}
+          {lab.asignacion.docenteNombre
+            ? formatearNombre(lab.asignacion.docenteNombre)
+            : 'Docente por asignar'}{' '}
+          · hasta las {formatearHora(lab.asignacion.horaFin)}
         </p>
       )}
       {lab.alertas.length > 0 && (
