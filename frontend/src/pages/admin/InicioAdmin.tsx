@@ -35,7 +35,6 @@ import type {
 import {
   describirMotivoEscalamiento,
   accionSoftwareFaltante,
-  codigoSeccionCompleto,
   rotuloSeccion,
   separarDatosIncompletos,
   softwareFaltanteDeMotivo,
@@ -48,6 +47,7 @@ import { ICONOS } from '../../components/ui/iconos';
 import { TEXTOS_ASIGNACION } from '../../config/textos';
 import { Metrica, TiraMetricas } from '../../components/admin/Metrica';
 import ReorganizacionPrioridad from '../../components/admin/ReorganizacionPrioridad';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 
 /**
  * Issue 4.20 — inicio de Coordinación Académica.
@@ -193,8 +193,7 @@ const FilaEscalada: React.FC<{
         {/* «Grupo 2 · Laboratorio» en vez de «2-LAB», que se leía como «Laboratorio 2». */}
         <p className="m-0 text-sm font-semibold text-saie-text">{rotuloSeccion(seccion.seccion)}</p>
         <p className="m-0 text-sm text-saie-muted">
-          {codigoSeccionCompleto(seccion.seccion)} · {alumnos}{' '}
-          {alumnos === 1 ? 'alumno' : 'alumnos'}
+          {seccion.seccion.codigoCurso} · {alumnos} {alumnos === 1 ? 'alumno' : 'alumnos'}
         </p>
         <div className="flex flex-wrap items-start gap-2 text-sm text-saie-muted">
           <BadgeEstado tono="advertencia">{motivo.etiqueta}</BadgeEstado>
@@ -216,20 +215,14 @@ const FilaEscalada: React.FC<{
           </details>
         )}
       </div>
-      <div className="grid shrink-0 grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
-        {motivo.accion && (
-          <BotonEnlace to={motivo.accion.to} variante="secundario" tamano="sm" anchoCompleto>
-            {motivo.accion.etiqueta}
-          </BotonEnlace>
-        )}
+      <GrupoAcciones className="w-full shrink-0 sm:w-auto">
         <Boton
-          variante="secundario"
+          variante={motivo.accion ? 'secundario' : 'primario'}
           tamano="sm"
           onClick={() => onReintentar(seccion)}
           cargando={reintentando}
           textoCargando="Reintentando…"
           disabled={deshabilitado}
-          anchoCompleto
           title={
             motivo.codigo === 'SIN_HORARIOS_DEFINIDOS'
               ? 'Vuelve a intentar después de cargar el horario'
@@ -238,7 +231,12 @@ const FilaEscalada: React.FC<{
         >
           Reintentar
         </Boton>
-      </div>
+        {motivo.accion && (
+          <BotonEnlace to={motivo.accion.to} variante="primario" tamano="sm">
+            {motivo.accion.etiqueta}
+          </BotonEnlace>
+        )}
+      </GrupoAcciones>
     </li>
   );
 };
@@ -278,11 +276,11 @@ const DatosIncompletos: React.FC<{ secciones: SeccionEscaladaDTO[] }> = ({ secci
           >
             <span className="flex flex-col">
               <span>{rotuloSeccion(s.seccion)}</span>
-              <span className="text-saie-muted">{codigoSeccionCompleto(s.seccion)}</span>
+              <span className="text-saie-muted">{s.seccion.codigoCurso}</span>
             </span>
             <Link
               to={rutaEditarHorarioSeccion(s.seccion.codigoCurso, s.seccion.id)}
-              aria-label={`Agregar horario a ${rotuloSeccion(s.seccion)} (${codigoSeccionCompleto(s.seccion)})`}
+              aria-label={`Agregar horario a ${rotuloSeccion(s.seccion)} (${s.seccion.codigoCurso})`}
               className="font-semibold text-saie-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saie-primary"
             >
               Agregar horario
@@ -373,7 +371,7 @@ const SeccionesEsperanSoftware: React.FC = () => {
               className="flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2 text-sm"
             >
               <span className="font-semibold text-saie-text">{rotuloSeccion(s.seccion)}</span>
-              <span className="text-saie-muted">{codigoSeccionCompleto(s.seccion)}</span>
+              <span className="text-saie-muted">{s.seccion.codigoCurso}</span>
               <span>
                 <span className="text-saie-muted">Falta: </span>
                 {falta.length > 0 ? falta.join(', ') : 'software requerido por la sección'}

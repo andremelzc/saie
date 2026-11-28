@@ -211,11 +211,11 @@ describe('Inicio del panel administrativo', () => {
         name: 'Datos incompletos: falta cargar horarios (1)',
       });
       expect(within(bloque).getByText('Demo · Grupo DEMO · Teoría')).toBeInTheDocument();
-      expect(within(bloque).getByText('DEMO001 · DEMO')).toBeInTheDocument();
+      expect(within(bloque).getByText('DEMO001')).toBeInTheDocument();
       // Cada sección se corrige por separado desde Secciones, con el editor de horario abierto.
       expect(
         within(bloque).getByRole('link', {
-          name: 'Agregar horario a Demo · Grupo DEMO · Teoría (DEMO001 · DEMO)',
+          name: 'Agregar horario a Demo · Grupo DEMO · Teoría (DEMO001)',
         }),
       ).toHaveAttribute('href', '/admin/secciones?buscar=DEMO001&seccion=sec3&editar=horario');
       // La carga masiva sigue disponible como opción secundaria.
@@ -257,9 +257,9 @@ describe('Inicio del panel administrativo', () => {
 
       // «2-LAB» se leía como «Laboratorio 2»: ahora es «Grupo 2 · Laboratorio».
       expect(
-        await screen.findByText('BASE DE DATOS I · Grupo 2 · Laboratorio'),
+        await screen.findByText('Base de Datos I · Grupo 2 · Laboratorio'),
       ).toBeInTheDocument();
-      expect(screen.getByText('202SW0503 · 2-LAB · 7 alumnos')).toBeInTheDocument();
+      expect(screen.getByText('202SW0503 · 7 alumnos')).toBeInTheDocument();
       // El motivo completo, sin recortar.
       const textoMotivo = screen.getByText(motivo);
       expect(textoMotivo).not.toHaveClass('truncate');
@@ -274,7 +274,7 @@ describe('Inicio del panel administrativo', () => {
     it('muestra el total de escaladas, el periodo y las secciones', async () => {
       montar();
       expect(await screen.findByText('Algoritmos · Grupo 01 · Teoría')).toBeInTheDocument();
-      expect(screen.getByText('IS101 · 01 · 45 alumnos')).toBeInTheDocument();
+      expect(screen.getByText('IS101 · 45 alumnos')).toBeInTheDocument();
       expect(screen.getByText(/Periodo 2026-II/)).toBeInTheDocument();
       expect(screen.getByText('Horario ocupado')).toBeInTheDocument();
       expect(
@@ -663,9 +663,9 @@ describe('Inicio del panel administrativo', () => {
       // Solo las de software faltante: las demás escaladas son asunto de Coordinación.
       expect(within(bloque).getAllByRole('listitem')).toHaveLength(1);
       expect(
-        within(bloque).getByText('BASE DE DATOS I · Grupo 2 · Laboratorio'),
+        within(bloque).getByText('Base de Datos I · Grupo 2 · Laboratorio'),
       ).toBeInTheDocument();
-      expect(within(bloque).getByText('202SW0503 · 2-LAB')).toBeInTheDocument();
+      expect(within(bloque).getByText('202SW0503')).toBeInTheDocument();
       expect(within(bloque).getByText('MySQL')).toBeInTheDocument();
       expect(within(bloque).getByText(/Lunes 17:00–19:00 · 7 alumnos matriculados/)).toBeVisible();
       expect(within(bloque).getByText(/Coordinación debe pulsar «Reintentar»/)).toBeVisible();

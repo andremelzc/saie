@@ -1,10 +1,11 @@
 import type { ResultadoReubicacionDTO } from '../types/admin';
 import type { DiaSemana, TipoEspacio } from '../types/consulta';
-import { ETIQUETA_DIA, rotuloClase, formatearRango } from './horario';
+import { ETIQUETA_DIA, formatearRango } from './horario';
 import { RUTAS } from '../config/rutas';
 import type { RolCuenta } from '../types/auth';
 import { ROL } from './diccionarios';
 import { ICONOS } from '../components/ui/iconos';
+import { formatearSeccion } from './etiquetas';
 
 export interface MotivoEscalamientoInfo {
   codigo: string | null;
@@ -213,12 +214,9 @@ interface SeccionRotulable {
   tipoEspacioRequerido: TipoEspacio;
 }
 
-/**
- * Rótulo legible de una sección para el panel: «BASE DE DATOS I · Grupo 2 · Laboratorio». El
- * código «2-LAB» solo, en cambio, se lee como «Laboratorio 2» y confunde con los espacios.
- */
+/** Rótulo de una sección en el panel; el formato único está en `formatearSeccion` (T-01). */
 export function rotuloSeccion(s: SeccionRotulable): string {
-  return `${s.nombreCurso} · ${rotuloClase(s)}`;
+  return formatearSeccion(s);
 }
 
 /** Código técnico de la sección, como dato secundario: «202SW0503 · 2-LAB». */
