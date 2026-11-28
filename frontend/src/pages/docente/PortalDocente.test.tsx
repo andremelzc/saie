@@ -234,7 +234,8 @@ describe('Espacios y equipos del docente (Issue 7.9)', () => {
   });
 
   it('consulta otra franja solo cuando está completa y es válida', async () => {
-    montar(<EspaciosDocentePage />);
+    // AC-14: arranca en la clase en curso (lunes 08:00–10:00).
+    montar(<EspaciosDocentePage ahora={LUNES_930} />);
     await screen.findByRole('list', { name: 'Espacios encontrados' });
     fireEvent.click(screen.getByLabelText('Consultar otro día u hora'));
     await waitFor(() =>

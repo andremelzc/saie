@@ -1,6 +1,6 @@
 import type { RegistroAuditoriaDTO } from '../types/admin';
 import { TEXTOS_ASIGNACION } from '../config/textos';
-import { describirMotivoEscalamiento } from './admin';
+import { describirMotivoEscalamiento, etiquetaRol } from './admin';
 import { etiquetaReglaVerificacion } from './diccionarios';
 import { formatearFechaCorta } from './fechas';
 import { plural } from './texto';
@@ -187,7 +187,7 @@ export function fraseDeRegistro(r: RegistroAuditoriaDTO, espacios: EspaciosPorId
     const etiqueta = etiquetas[tipo] ?? '';
     return {
       frase: `Se marcó como resuelta una alerta ${etiqueta}`.trim(),
-      contexto: null,
+      contexto: r.cuenta?.rol ? `La resolvió ${etiquetaRol(r.cuenta.rol)}` : null,
       tecnico,
     };
   }

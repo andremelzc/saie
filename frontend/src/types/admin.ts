@@ -450,6 +450,8 @@ export interface RegistroAuditoriaDTO {
   fechaHora: string;
   asignacionId: string | null;
   alertaId: string | null;
+  /** Persona que hizo la acción; ausente o `null` en los asientos del motor. */
+  cuenta?: { id: string; nombre: string; rol?: RolCuenta } | null;
   seccion: {
     id: string;
     codigoCurso: string;

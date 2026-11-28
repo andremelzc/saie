@@ -33,6 +33,7 @@ import ImagenProtegida from '../../components/ui/ImagenProtegida';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { formatearEspacio } from '../../utils/etiquetas';
+import { esEnlaceWeb } from '../../utils/enlace';
 
 const MIN_COMENTARIO = 3;
 const MAX_COMENTARIO = 1000;
@@ -45,11 +46,6 @@ const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
 ];
 
 const TITULO_DT = 'text-sm font-semibold text-saie-muted';
-
-/** Solo se enlaza la evidencia si es una URL web; si no, se muestra como texto. */
-function esEnlace(texto: string): boolean {
-  return /^https?:\/\/\S+$/i.test(texto.trim());
-}
 
 /** Tarjeta de una incidencia en la bandeja. */
 const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => void }> = ({
@@ -402,7 +398,7 @@ export const IncidenciasAdminPage: React.FC = () => {
                   <div>
                     <dt className={TITULO_DT}>Evidencia</dt>
                     <dd className="m-0 break-words">
-                      {esEnlace(seleccionada.evidencia) ? (
+                      {esEnlaceWeb(seleccionada.evidencia) ? (
                         <a
                           href={seleccionada.evidencia}
                           target="_blank"

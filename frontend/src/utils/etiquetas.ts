@@ -84,7 +84,7 @@ export const ESTADO_CLASE_ASIGNADA: Record<EstadoAsignacionDTO, EstadoVisual> = 
 export const EVENTO_AUDITORIA: Record<TipoEventoAuditoria, EstadoVisual> = {
   ASIGNACION: { etiqueta: 'Asignación', tono: 'exito' },
   ESCALAMIENTO: { etiqueta: 'Enviada a revisión', tono: 'advertencia' },
-  ALERTA: { etiqueta: 'Alerta', tono: 'peligro' },
+  ALERTA: { etiqueta: 'Alerta resuelta', tono: 'exito' },
   VERIFICACION: { etiqueta: 'Verificación', tono: 'info' },
   EDICION_ESPACIO: { etiqueta: 'Espacio editado', tono: 'neutro' },
   EDICION_SECCION: { etiqueta: 'Sección editada', tono: 'neutro' },

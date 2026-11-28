@@ -40,6 +40,7 @@ import { formatearEspacio, formatearSeccion } from '../../utils/etiquetas';
 import { proximaClaseDocente } from '../../utils/docente';
 import { diaDeFecha, fechaActual, minutosDeFecha } from '../../utils/horario';
 import { type HorarioDocenteDTO } from '../../types/docente';
+import { esEnlaceWeb } from '../../utils/enlace';
 
 const MIN_DESCRIPCION = 5;
 const MAX_DESCRIPCION = 1000;
@@ -245,6 +246,10 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
   };
 
   const descripcion = datos.descripcion.trim();
+  const enlaceInvalido = datos.evidencia.trim() !== '' && !esEnlaceWeb(datos.evidencia);
+  // El error del enlace aparece al salir del campo, no mientras se escribe.
+  const [enlaceRevisado, setEnlaceRevisado] = useState(false);
+  const errorEnlace = enlaceInvalido && enlaceRevisado;
   const motivoBloqueo = !asignacion
     ? 'Elige la clase afectada.'
     : !espacio
@@ -253,7 +258,9 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
         ? 'Elige el tipo de incidencia.'
         : descripcion.length < MIN_DESCRIPCION
           ? `Describe el problema (al menos ${MIN_DESCRIPCION} caracteres).`
-          : null;
+          : enlaceInvalido
+            ? 'Corrige el enlace o déjalo vacío.'
+            : null;
 
   async function enviar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -296,6 +303,7 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
   const reportarOtra = () => {
     setConfirmacion(null);
     setForm(null);
+    setEnlaceRevisado(false);
     setErrorEnvio(null);
     setFoto(null);
     setErrorFoto(null);
@@ -435,19 +443,30 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
             </p>
           )}
         </div>
-        <Campo
-          etiqueta="O un enlace (opcional)"
-          ayuda="Si la foto está en otro sitio, o un dato que ayude a ubicar el problema."
-        >
-          <input
-            type="text"
-            value={datos.evidencia}
-            maxLength={MAX_EVIDENCIA}
-            onChange={(e) => cambiar('evidencia', e.target.value)}
-            placeholder="Ej. https://drive.google.com/…"
-            className={CLASE_CAMPO}
-          />
-        </Campo>
+        <div className="flex flex-col gap-1">
+          <Campo etiqueta="O un enlace (opcional)" ayuda="Si la foto está en otro sitio.">
+            <input
+              type="url"
+              value={datos.evidencia}
+              maxLength={MAX_EVIDENCIA}
+              onChange={(e) => cambiar('evidencia', e.target.value)}
+              onBlur={() => setEnlaceRevisado(true)}
+              aria-invalid={errorEnlace || undefined}
+              aria-describedby={errorEnlace ? 'error-enlace-incidencia' : undefined}
+              placeholder="Ej. https://drive.google.com/…"
+              className={CLASE_CAMPO}
+            />
+          </Campo>
+          {errorEnlace && (
+            <p
+              id="error-enlace-incidencia"
+              role="alert"
+              className="m-0 text-sm text-saie-danger-strong"
+            >
+              Escribe un enlace que empiece con http:// o https://
+            </p>
+          )}
+        </div>
 
         {errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
 

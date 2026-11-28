@@ -21,9 +21,15 @@ import {
 import type { DiaSemana, TipoEspacio } from '../../types/consulta';
 import type { EspacioExploradorDTO, EstadoLaboratorioDocenteDTO } from '../../types/docente';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
-import { describirCambioLaboratorio, laboratoriosDelDocente } from '../../utils/docente';
+import {
+  describirCambioLaboratorio,
+  franjaInicial,
+  laboratorioActual,
+  laboratoriosDelDocente,
+  type Franja,
+} from '../../utils/docente';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { DIAS_LECTIVOS, ETIQUETA_DIA, formatearRango } from '../../utils/horario';
+import { DIAS_LECTIVOS, ETIQUETA_DIA, fechaActual, formatearRango } from '../../utils/horario';
 import { plural } from '../../utils/texto';
 import { formatearEspacio } from '../../utils/etiquetas';
 
@@ -60,15 +66,19 @@ const FilaEspacio: React.FC<{ e: EspacioExploradorDTO }> = ({ e }) => (
 );
 
 /** Explorador de aulas y laboratorios con su disponibilidad en una franja (Issue 7.9). */
-const ExploradorEspacios: React.FC = () => {
+const ExploradorEspacios: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const [tipo, setTipo] = useState<'TODOS' | TipoEspacio>('TODOS');
   const [piso, setPiso] = useState('TODOS');
   const [capacidad, setCapacidad] = useState('');
   const [soloDisponibles, setSoloDisponibles] = useState(false);
   const [enOtraFranja, setEnOtraFranja] = useState(false);
-  const [dia, setDia] = useState<DiaSemana>('LUNES');
-  const [horaInicio, setHoraInicio] = useState('08:00');
-  const [horaFin, setHoraFin] = useState('10:00');
+  // AC-14: «otro día u hora» parte de hoy y de la clase en curso o siguiente.
+  const horario = useCarga(obtenerHorarioDocente, { clave: CLAVE_HORARIO_DOCENTE });
+  const [elegida, setElegida] = useState<Franja | null>(null);
+  const { dia, horaInicio, horaFin } =
+    elegida ?? franjaInicial(horario.datos ?? null, ahora ?? fechaActual());
+  const cambiarFranja = (cambio: Partial<Franja>) =>
+    setElegida({ dia, horaInicio, horaFin, ...cambio });
   const capacidadDiferida = useValorDiferido(capacidad);
 
   const franjaValida = !enOtraFranja || horaInicio < horaFin;
@@ -179,7 +189,7 @@ const ExploradorEspacios: React.FC = () => {
             <Campo etiqueta="Día">
               <select
                 value={dia}
-                onChange={(e) => setDia(e.target.value as DiaSemana)}
+                onChange={(e) => cambiarFranja({ dia: e.target.value as DiaSemana })}
                 className={CLASE_CAMPO}
               >
                 {DIAS_LECTIVOS.map((d) => (
@@ -193,7 +203,7 @@ const ExploradorEspacios: React.FC = () => {
               <input
                 type="time"
                 value={horaInicio}
-                onChange={(e) => setHoraInicio(e.target.value)}
+                onChange={(e) => cambiarFranja({ horaInicio: e.target.value })}
                 className={CLASE_CAMPO}
               />
             </Campo>
@@ -201,7 +211,7 @@ const ExploradorEspacios: React.FC = () => {
               <input
                 type="time"
                 value={horaFin}
-                onChange={(e) => setHoraFin(e.target.value)}
+                onChange={(e) => cambiarFranja({ horaFin: e.target.value })}
                 aria-invalid={!franjaValida || undefined}
                 aria-describedby={!franjaValida ? 'error-franja' : undefined}
                 className={CLASE_CAMPO}
@@ -239,7 +249,11 @@ const DetalleLaboratorio: React.FC<{ estado: EstadoLaboratorioDocenteDTO }> = ({
   const { laboratorio: lab, cursos, historial } = estado;
   const cifras = [
     { valor: lab.pcsOperativas, etiqueta: 'PCs operativas', tono: 'text-saie-success-strong' },
-    { valor: lab.pcsMalogradas, etiqueta: 'PCs inoperativas', tono: 'text-saie-danger-strong' },
+    {
+      valor: lab.pcsMalogradas,
+      etiqueta: 'PCs inoperativas',
+      tono: lab.pcsMalogradas ? 'text-saie-danger-strong' : 'text-saie-text',
+    },
     { valor: lab.aforoNominal, etiqueta: 'Puestos en total', tono: 'text-saie-text' },
   ];
   return (
@@ -332,12 +346,15 @@ const DetalleLaboratorio: React.FC<{ estado: EstadoLaboratorioDocenteDTO }> = ({
 };
 
 /** Pestaña «Mi laboratorio»: solo los laboratorios donde el docente tiene clase. */
-const MiLaboratorio: React.FC = () => {
+const MiLaboratorio: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const horario = useCarga(obtenerHorarioDocente, { clave: CLAVE_HORARIO_DOCENTE });
   const asignaciones = horario.datos?.asignacionesActivas;
   const laboratorios = useMemo(() => laboratoriosDelDocente(asignaciones ?? []), [asignaciones]);
   const [elegido, setElegido] = useState<string | null>(null);
-  const labId = elegido ?? laboratorios[0]?.id ?? null;
+  const actualPorHorario = horario.datos
+    ? laboratorioActual(horario.datos, ahora ?? fechaActual())
+    : null;
+  const labId = elegido ?? actualPorHorario ?? laboratorios[0]?.id ?? null;
 
   const cargar = useCallback(() => obtenerEstadoLaboratorio(labId ?? ''), [labId]);
   const estado = useCarga(cargar, {
@@ -401,7 +418,7 @@ const MiLaboratorio: React.FC = () => {
  * Espacios y equipos del docente (Issue 7.9), con datos reales (Issue 7.12): el explorador de
  * disponibilidad del campus y el estado de los equipos de sus laboratorios.
  */
-export const EspaciosDocentePage: React.FC = () => {
+export const EspaciosDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const [seccion, setSeccion] = useState<SeccionPantalla>('explorar');
   return (
     <PaginaDocente
@@ -424,7 +441,11 @@ export const EspaciosDocentePage: React.FC = () => {
         <h2 className="sr-only">
           {seccion === 'explorar' ? 'Explorador de espacios' : 'Estado de mi laboratorio'}
         </h2>
-        {seccion === 'explorar' ? <ExploradorEspacios /> : <MiLaboratorio />}
+        {seccion === 'explorar' ? (
+          <ExploradorEspacios ahora={ahora} />
+        ) : (
+          <MiLaboratorio ahora={ahora} />
+        )}
       </section>
     </PaginaDocente>
   );

@@ -303,7 +303,15 @@ export const CrearIncidenciaSchema = z
     prioridad: z
       .enum(PrioridadIncidencia, { error: 'La prioridad no es válida' })
       .default(PrioridadIncidencia.MEDIA),
-    evidencia: z.string().trim().max(500).optional(),
+    // AC-11: si se escribe algo, tiene que ser un enlace web.
+    evidencia: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^(https?:\/\/\S+)?$/i, {
+        error: 'El enlace debe empezar con http:// o https://',
+      })
+      .optional(),
   })
   .strict();
 

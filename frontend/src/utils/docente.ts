@@ -1,7 +1,14 @@
 import type { DiaSemana } from '../types/consulta';
 import type { AsignacionActivaDocenteDTO, CambioHistorialLaboratorioDTO } from '../types/docente';
 import type { HorarioSemanalDTO, SesionDTO } from '../types/horario';
-import { estadoDeClase, proximoDiaConClases, sesionesDeDia } from './horario';
+import {
+  diaDeFecha,
+  diaLectivoInicial,
+  estadoDeClase,
+  minutosDeFecha,
+  proximoDiaConClases,
+  sesionesDeDia,
+} from './horario';
 
 export interface ProximaClase {
   sesion: SesionDTO;
@@ -26,6 +33,44 @@ export function proximaClaseDocente(
   const siguiente = proximoDiaConClases(horario, hoy);
   if (!siguiente) return null;
   return { sesion: siguiente.sesiones[0], dia: siguiente.dia, esHoy: false };
+}
+
+export interface Franja {
+  dia: DiaSemana;
+  horaInicio: string;
+  horaFin: string;
+}
+
+const enPunto = (hora: number) => `${String(hora).padStart(2, '0')}:00`;
+
+/**
+ * AC-14: la franja con la que arranca el explorador: la clase en curso o la siguiente de hoy y, si
+ * hoy no queda ninguna, las dos horas que empiezan ahora (dentro de 08:00–22:00).
+ */
+export function franjaInicial(horario: HorarioSemanalDTO | null, ahora: Date): Franja {
+  const dia = diaLectivoInicial(ahora);
+  const proxima = horario ? proximaClaseDocente(horario, dia, minutosDeFecha(ahora)) : null;
+  if (proxima?.esHoy && dia === diaDeFecha(ahora)) {
+    return { dia, horaInicio: proxima.sesion.horaInicio, horaFin: proxima.sesion.horaFin };
+  }
+  const hora = Math.min(Math.max(ahora.getHours(), 8), 20);
+  return { dia, horaInicio: enPunto(hora), horaFin: enPunto(hora + 2) };
+}
+
+/** El laboratorio de la clase en curso o siguiente; `null` si ninguna clase es en laboratorio. */
+export function laboratorioActual(horario: HorarioSemanalDTO, ahora: Date): string | null {
+  const dias = Object.fromEntries(
+    Object.entries(horario.dias).map(([dia, sesiones]) => [
+      dia,
+      (sesiones ?? []).filter((s) => s.espacios.some((e) => e.tipo === 'LABORATORIO')),
+    ]),
+  );
+  const proxima = proximaClaseDocente(
+    { ...horario, dias },
+    diaDeFecha(ahora),
+    minutosDeFecha(ahora),
+  );
+  return proxima?.sesion.espacios.find((e) => e.tipo === 'LABORATORIO')?.id ?? null;
 }
 
 /** Laboratorios distintos donde el docente tiene una asignación vigente (para ver sus equipos). */
