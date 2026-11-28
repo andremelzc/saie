@@ -94,7 +94,7 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
           Incidencia registrada
         </h2>
         <p className="m-0 text-sm text-saie-muted">
-          Jefatura de Laboratorios ya puede verla. Guarda el código para hacerle seguimiento.
+          Soporte técnico (Jefatura) ya puede verla. Guarda el código para hacerle seguimiento.
         </p>
       </div>
       <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -444,7 +444,9 @@ export const IncidenciasDocentePage: React.FC = () => {
 
         {errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
 
-        <div>
+        <div className="flex flex-col items-start gap-2">
+          {/* F-02: Jefatura atiende todas las incidencias, también las de aulas teóricas. */}
+          <p className="m-0 text-sm text-saie-muted">Lo atenderá Soporte técnico (Jefatura).</p>
           <Boton
             type="submit"
             disabled={motivoBloqueo !== null}
@@ -462,7 +464,7 @@ export const IncidenciasDocentePage: React.FC = () => {
   return (
     <PaginaDocente
       titulo="Reportar una incidencia"
-      descripcion="Informa una falla de equipos, software o del espacio. Jefatura de Laboratorios la atenderá."
+      descripcion="Informa una falla de equipos, software o del espacio, en un laboratorio o un aula. Lo atenderá Soporte técnico (Jefatura)."
     >
       {cuerpo()}
       <SeccionMisIncidencias estado={misIncidencias} />

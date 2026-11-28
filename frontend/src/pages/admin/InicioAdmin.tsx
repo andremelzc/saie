@@ -61,7 +61,7 @@ import ReorganizacionPrioridad from '../../components/admin/ReorganizacionPriori
 const obtenerIncidenciasPendientes = () => obtenerIncidencias({ estado: 'PENDIENTE' });
 
 /**
- * Cifra de incidencias pendientes en el inicio de Coordinación y de Jefatura (Issue 4.60): una
+ * Cifra de incidencias pendientes en el inicio de Jefatura (Issue 4.60, F-02): una
  * incidencia de prioridad alta no debe esperar a que alguien entre a buscarla.
  */
 const MetricaIncidencias: React.FC = () => {
@@ -722,7 +722,7 @@ const InicioCoordinacion: React.FC = () => {
             to={RUTAS.alertasAdmin}
             textoEnlace="Ver alertas"
           />
-          <MetricaIncidencias />
+          {/* F-02: las incidencias las atiende Jefatura; Coordinación no las cuenta ni las abre. */}
           <Metrica
             etiqueta="Con aula nueva"
             valor={resumenCorrida?.asignadas ?? null}

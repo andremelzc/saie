@@ -1,4 +1,4 @@
-import { EstadoIncidencia, PrismaClient, RolCuenta } from '@prisma/client';
+import { EstadoIncidencia, PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { detectarTipoImagen, MAX_BYTES_IMAGEN, TipoImagenEvidencia } from '../lib/imagenEvidencia';
 import { TokenPayload } from '../types/auth';
@@ -86,19 +86,13 @@ export async function obtenerImagenParaDocente(
   return leerImagen(incidenciaId, prisma);
 }
 
-/** GET /api/v1/admin/incidencias/:id/imagen — Coordinación todas; Jefatura las de sus laboratorios. */
+/** GET /api/v1/admin/incidencias/:id/imagen — F-02: la misma regla que el listado (todas). */
 export async function obtenerImagenParaAdmin(
-  auth: TokenPayload,
+  _auth: TokenPayload,
   incidenciaId: string,
   prisma: PrismaClient,
 ): Promise<ImagenDTO> {
-  const soloResponsable =
-    auth.rol === RolCuenta.JEFATURA_LABORATORIOS
-      ? { espacio: { responsables: { some: { cuentaId: auth.sub } } } }
-      : {};
-  const visible = await prisma.incidencia.count({
-    where: { id: incidenciaId, ...soloResponsable },
-  });
+  const visible = await prisma.incidencia.count({ where: { id: incidenciaId } });
   if (visible === 0) throw new HttpError(404, 'La incidencia no existe');
   return leerImagen(incidenciaId, prisma);
 }

@@ -1,9 +1,8 @@
-import { EstadoIncidencia, Prisma, PrismaClient, RolCuenta } from '@prisma/client';
+import { EstadoIncidencia, Prisma, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { HttpError } from '../lib/http';
 import { TokenPayload } from '../types/auth';
 import { FiltrosIncidencias, IncidenciaAdminDTO } from '../types/incidencias';
-import { verificarAccesoEspacio } from './acceso.service';
 
 const INCLUIR_INCIDENCIA = {
   espacio: true,
@@ -45,8 +44,9 @@ function aIncidenciaDTO(i: IncidenciaConDetalle): IncidenciaAdminDTO {
 }
 
 /**
- * Issue 7.6: incidencias reportadas por docentes. Coordinación ve todas; Jefatura solo las de
- * los laboratorios que tiene a su cargo (EspacioResponsable). Por defecto, las pendientes.
+ * Issue 7.6 / F-02: incidencias reportadas por docentes. Jefatura es el soporte técnico de todos
+ * los espacios y ve todas, de laboratorios y de aulas teóricas (antes solo las de sus
+ * laboratorios, y las de aulas no le llegaban a nadie). Por defecto, las pendientes.
  * Orden: mayor prioridad primero y, a igual prioridad, las más antiguas primero.
  */
 export async function listarIncidencias(
@@ -54,11 +54,6 @@ export async function listarIncidencias(
   auth: TokenPayload,
   db: Pick<PrismaClient, 'incidencia'>,
 ): Promise<IncidenciaAdminDTO[]> {
-  const soloResponsable =
-    auth.rol === RolCuenta.JEFATURA_LABORATORIOS
-      ? { espacio: { responsables: { some: { cuentaId: auth.sub } } } }
-      : {};
-
   const pagina = filtros.pagina ?? 1;
   const limite = filtros.limite ?? 50;
 
@@ -67,7 +62,6 @@ export async function listarIncidencias(
       estado: filtros.estado ?? EstadoIncidencia.PENDIENTE,
       ...(filtros.prioridad && { prioridad: filtros.prioridad }),
       ...(filtros.espacioId && { espacioId: filtros.espacioId }),
-      ...soloResponsable,
     },
     include: INCLUIR_INCIDENCIA,
     orderBy: { fechaReporte: 'asc' },
@@ -95,8 +89,8 @@ export const CerrarIncidenciaSchema = z
 export type CerrarIncidenciaInput = z.infer<typeof CerrarIncidenciaSchema>;
 
 /**
- * Issue 7.6: Jefatura resuelve o descarta una incidencia pendiente, con comentario de cierre.
- * Jefatura solo puede cerrar las de sus laboratorios (403); una ya cerrada responde 409.
+ * Issue 7.6 / F-02: Jefatura resuelve o descarta una incidencia pendiente, con comentario de
+ * cierre, en cualquier espacio (laboratorio o aula teórica). Una ya cerrada responde 409.
  */
 export async function cerrarIncidencia(
   incidenciaId: string,
@@ -109,8 +103,6 @@ export async function cerrarIncidencia(
     if (!incidencia) {
       throw new HttpError(404, `La incidencia con ID '${incidenciaId}' no existe`);
     }
-
-    await verificarAccesoEspacio(auth, incidencia.espacioId, tx);
 
     if (incidencia.estado !== EstadoIncidencia.PENDIENTE) {
       throw new HttpError(409, 'La incidencia ya fue cerrada');
