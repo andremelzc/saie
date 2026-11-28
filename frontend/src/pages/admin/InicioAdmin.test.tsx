@@ -667,9 +667,7 @@ describe('Inicio del panel administrativo', () => {
       ).toBeInTheDocument();
       expect(within(bloque).getByText('202SW0503 · 2-LAB')).toBeInTheDocument();
       expect(within(bloque).getByText('MySQL')).toBeInTheDocument();
-      expect(
-        within(bloque).getByText(/Lunes 17:00 – 19:00 · 7 alumnos matriculados/),
-      ).toBeVisible();
+      expect(within(bloque).getByText(/Lunes 17:00–19:00 · 7 alumnos matriculados/)).toBeVisible();
       expect(within(bloque).getByText(/Coordinación debe pulsar «Reintentar»/)).toBeVisible();
       expect(
         within(bloque).getByRole('link', { name: 'Instalar en un laboratorio' }),

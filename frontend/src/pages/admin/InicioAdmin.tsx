@@ -380,7 +380,7 @@ const SeccionesEsperanSoftware: React.FC = () => {
               </span>
               <span className="text-saie-muted">
                 {horarios.length > 0 &&
-                  `${horarios.map((h) => formatearBloqueHorario(h, false)).join(' · ')} · `}
+                  `${horarios.map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)).join(' · ')} · `}
                 {plural(
                   s.seccion.alumnosMatriculados,
                   'alumno matriculado',

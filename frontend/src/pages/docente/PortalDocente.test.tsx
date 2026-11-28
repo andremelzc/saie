@@ -161,7 +161,7 @@ describe('Horario y asignaciones del docente (Issue 7.8)', () => {
     expect(screen.getByRole('heading', { name: 'IS101 · Sección 1' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'IS202 · Sección 2' })).toBeInTheDocument();
     expect(screen.getByText('32 alumnos')).toBeInTheDocument();
-    expect(screen.getByText('Miércoles 08:00 – 10:00')).toBeInTheDocument();
+    expect(screen.getByText('Miércoles 08:00–10:00')).toBeInTheDocument();
   });
 });
 

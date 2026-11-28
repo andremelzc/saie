@@ -71,7 +71,9 @@ const TarjetaAsignacion: React.FC<{ a: AsignacionActivaDocenteDTO }> = ({ a }) =
           ) : (
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0 tabular-nums">
               {a.horarios.map((h) => (
-                <li key={`${h.diaSemana}-${h.horaInicio}`}>{formatearBloqueHorario(h, false)}</li>
+                <li key={`${h.diaSemana}-${h.horaInicio}`}>
+                  {formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)}
+                </li>
               ))}
             </ul>
           )}

@@ -155,9 +155,9 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
       expect(within(calculo).getByText('MA-201 · 1 sección · Periodo 2026-II')).toBeVisible();
       expect(within(calculo).getByText('Sección B')).toBeVisible();
       expect(within(calculo).getByText('Mg. Jorge Salazar Ruiz')).toBeVisible();
-      expect(within(calculo).getByText('Mar 08:00 – 10:00')).toBeVisible();
-      expect(within(calculo).getByText('Jue 08:00 – 10:00')).toBeVisible();
-      expect(within(calculo).getByText('Martes, 08:00 – 10:00')).toBeVisible();
+      expect(within(calculo).getByText('Mar 08:00–10:00')).toBeVisible();
+      expect(within(calculo).getByText('Jue 08:00–10:00')).toBeVisible();
+      expect(within(calculo).getByText('Martes, 08:00–10:00')).toBeVisible();
       expect(within(calculo).getByText(/^A-105 · /)).toBeVisible();
     });
 

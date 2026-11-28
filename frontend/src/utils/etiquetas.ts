@@ -133,12 +133,13 @@ export function etiquetaDia(dia: string, corto = false): string {
   return tabla[dia as DiaSemana] ?? dia;
 }
 
-/** «Lun 08:00 – 10:00»: un bloque de horario en lenguaje llano. */
+/** «Sábado 10:00–12:00»: la única forma de escribir un día con su hora (T-02). */
 export function formatearBloqueHorario(
-  bloque: { diaSemana: string; horaInicio: string; horaFin: string },
-  corto = true,
+  diaSemana: string,
+  horaInicio: string,
+  horaFin: string,
 ): string {
-  return `${etiquetaDia(bloque.diaSemana, corto)} ${bloque.horaInicio.slice(0, 5)} – ${bloque.horaFin.slice(0, 5)}`;
+  return `${etiquetaDia(diaSemana)} ${horaInicio.slice(0, 5)}–${horaFin.slice(0, 5)}`;
 }
 
 /** «1 sección», «3 secciones»: plural sencillo para los conteos de la interfaz. */

@@ -2,6 +2,7 @@ import { DiaSemana, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { periodoSchema } from '../lib/periodo';
 import type { ProgresoImportacion } from '../types/importacion';
+import { nombreDia } from '../lib/horario';
 
 export const HorarioSchema = z.object({
   codigoCurso: z.string().min(1, 'El código del curso es requerido'),
@@ -118,7 +119,7 @@ export async function importarHorarios(
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       errores.push(
-        `Fila ${i + 1} (${codigoCurso}-${codigoSeccion} ${diaSemana} ${horaInicio}): ${msg}`,
+        `Fila ${i + 1} (${codigoCurso}-${codigoSeccion} ${nombreDia(diaSemana)} ${horaInicio}): ${msg}`,
       );
     }
   }

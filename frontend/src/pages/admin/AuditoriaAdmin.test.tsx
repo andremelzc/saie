@@ -432,7 +432,7 @@ describe('Informe de salones (Issue 4.33)', () => {
           docente: 'Dra. García',
           aula: { identificador: 'Lab 03', pabellon: 'A', piso: 2 },
           sinAula: false,
-          horarios: ['LUNES 08:00-10:00'],
+          horarios: ['Lunes 08:00–10:00'],
           alumnosMatriculados: 30,
           softwareRequerido: ['Docker 24.0'],
         },

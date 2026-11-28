@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ItemConsultaAsignacion, TipoEspacio } from '../../types/consulta';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
-import { ETIQUETA_DIA, estadoAMostrar } from '../../utils/horario';
+import { ETIQUETA_DIA, estadoAMostrar, formatearRango } from '../../utils/horario';
 import { ICONOS } from '../ui/iconos';
 import { BadgeEstado } from '../ui/BadgeEstado';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
@@ -324,7 +324,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
                   <li key={idx} className="font-semibold text-saie-text text-sm">
                     {ETIQUETA_DIA[h.diaSemana]}{' '}
                     <span className="font-normal text-saie-muted font-mono">
-                      {h.horaInicio} - {h.horaFin}
+                      {formatearRango(h.horaInicio, h.horaFin)}
                     </span>
                   </li>
                 ))}

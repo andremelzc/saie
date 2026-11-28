@@ -59,7 +59,7 @@ describe('fusionLaboratorio (Issue 7.17)', () => {
         { diaSemana: 'JUEVES', horaInicio: '20:00', horaFin: '22:00' },
         { diaSemana: 'LUNES', horaInicio: '08:00:00', horaFin: '10:00:00' },
       ]),
-    ).toBe('Lunes 08:00 – 10:00, Jueves 20:00 – 22:00');
+    ).toBe('Lunes 08:00–10:00, Jueves 20:00–22:00');
     expect(textoFranjas([])).toBe('sin horario');
   });
 

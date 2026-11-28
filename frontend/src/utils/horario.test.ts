@@ -61,7 +61,7 @@ describe('utilidades del horario del alumno (Issue #145 / 3.16)', () => {
   it('convierte horas en minutos y da formato a los rangos', () => {
     expect(aMinutos('08:30')).toBe(510);
     expect(aMinutos('08:30:00')).toBe(510);
-    expect(formatearRango('08:00:00', '10:00')).toBe('08:00 – 10:00');
+    expect(formatearRango('08:00:00', '10:00')).toBe('08:00–10:00');
   });
 
   it('obtiene el día de la semana de una fecha y un día lectivo inicial', () => {

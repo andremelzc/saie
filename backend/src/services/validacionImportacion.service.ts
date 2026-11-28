@@ -7,6 +7,7 @@ import { MatriculaSchema } from '../importers/matriculas.importer';
 import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { resolverSoftwarePorNombre } from './software.service';
 import { TipoImportacion } from '../types/importacion';
+import { formatearBloqueHorario, nombreDia } from '../lib/horario';
 
 type Db = Pick<PrismaClient, 'curso' | 'seccion' | 'software' | 'periodo' | 'alumno'>;
 
@@ -137,8 +138,6 @@ function errorSeccionInexistente(
   return `Fila ${fila}: No existe la sección ${d.codigoSeccion} para el curso ${d.codigoCurso} en el periodo ${d.periodo}`;
 }
 
-const texto = (h: HorarioSlot) => `${h.diaSemana} ${h.horaInicio}-${h.horaFin}`;
-
 async function validarHorarios(filas: unknown[], db: Db, r: ValidacionImportacion): Promise<void> {
   const validas = validarEsquema(filas, HorarioSchema, r.errores).filter((v) => {
     // Misma regla y mensaje que el importador: el inicio debe ser anterior al fin.
@@ -152,7 +151,8 @@ async function validarHorarios(filas: unknown[], db: Db, r: ValidacionImportacio
     validas,
     (d) =>
       `${claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo)}|${d.diaSemana}|${d.horaInicio}`,
-    (d) => `la franja ${d.diaSemana} ${d.horaInicio} de ${d.codigoCurso}-${d.codigoSeccion}`,
+    (d) =>
+      `la franja ${nombreDia(d.diaSemana)} ${d.horaInicio} de ${d.codigoCurso}-${d.codigoSeccion}`,
     r.errores,
   );
 
@@ -203,7 +203,7 @@ function avisarChoquesDeDocentes(
         const a = franjas[i];
         const b = franjas[j];
         if (a.seccion === b.seccion || !haySolapamientoHorario(a.horario, b.horario)) continue;
-        const aviso = `El docente de ${a.seccion} y ${b.seccion} tendría dos clases a la vez (${texto(a.horario)} y ${texto(b.horario)})`;
+        const aviso = `El docente de ${a.seccion} y ${b.seccion} tendría dos clases a la vez (${formatearBloqueHorario(a.horario)} y ${formatearBloqueHorario(b.horario)})`;
         if (!avisados.has(aviso)) {
           avisados.add(aviso);
           r.advertencias.push(aviso);
@@ -299,7 +299,7 @@ async function validarMatriculas(
         );
         if (choque) {
           r.advertencias.push(
-            `El alumno ${alumno} tendría dos clases a la vez: ${a.curso.codigo}-${a.codigoSeccion} y ${b.curso.codigo}-${b.codigoSeccion} (${texto(choque)})`,
+            `El alumno ${alumno} tendría dos clases a la vez: ${a.curso.codigo}-${a.codigoSeccion} y ${b.curso.codigo}-${b.codigoSeccion} (${formatearBloqueHorario(choque)})`,
           );
         }
       }

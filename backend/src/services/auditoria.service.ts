@@ -15,6 +15,7 @@ import {
   ReporteSeccionDTO,
 } from '../types/auditoria';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { formatearBloqueHorario } from '../lib/horario';
 
 /**
  * Issue 4.32 — auditoría e historial de asignaciones.
@@ -252,7 +253,7 @@ export async function generarReporteAsignaciones(
         ? { identificador: aula.identificador, pabellon: aula.pabellon, piso: aula.piso }
         : null,
       sinAula: !aula,
-      horarios: s.horarios.map((h) => `${h.diaSemana} ${h.horaInicio}-${h.horaFin}`),
+      horarios: s.horarios.map(formatearBloqueHorario),
       alumnosMatriculados: s._count.matriculas,
       softwareRequerido: s.softwareRequerido
         .map((fila) => formatearSoftware(fila.software))

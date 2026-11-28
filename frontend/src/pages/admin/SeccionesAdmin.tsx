@@ -806,7 +806,7 @@ export const SeccionesAdmin: React.FC = () => {
                           key={`${h.diaSemana}-${h.horaInicio}-${h.horaFin}`}
                           className="tabular-nums"
                         >
-                          {formatearBloqueHorario(h, false)}
+                          {formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)}
                         </li>
                       ))}
                     </ul>

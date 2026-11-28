@@ -1,6 +1,6 @@
 import type { ResultadoReubicacionDTO } from '../types/admin';
 import type { DiaSemana, TipoEspacio } from '../types/consulta';
-import { ETIQUETA_DIA, rotuloClase } from './horario';
+import { ETIQUETA_DIA, rotuloClase, formatearRango } from './horario';
 import { RUTAS } from '../config/rutas';
 import type { RolCuenta } from '../types/auth';
 import { ROL } from './diccionarios';
@@ -231,7 +231,7 @@ function textoFranjas(horarios: { diaSemana: DiaSemana; horaInicio: string; hora
   return horarios
     .map(
       (h) =>
-        `el ${ETIQUETA_DIA[h.diaSemana].toLowerCase()} ${h.horaInicio.slice(0, 5)}–${h.horaFin.slice(0, 5)}`,
+        `el ${ETIQUETA_DIA[h.diaSemana].toLowerCase()} ${formatearRango(h.horaInicio, h.horaFin)}`,
     )
     .join(' y ');
 }

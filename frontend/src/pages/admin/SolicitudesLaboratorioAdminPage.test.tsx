@@ -43,9 +43,7 @@ describe('SolicitudesLaboratorioAdminPage (Issue 7.17)', () => {
     const tarjeta = (await screen.findByText(/202SW0805 · Grupo 2/)).closest('li') as HTMLElement;
     expect(within(tarjeta).getByText(/Dra. Rojas \(0A0690\)/)).toBeInTheDocument();
     expect(within(tarjeta).getByText(/Toda la práctica es con Git/)).toBeInTheDocument();
-    expect(
-      within(tarjeta).getByText('Jueves 18:00 – 20:00, Jueves 20:00 – 22:00'),
-    ).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Jueves 18:00–20:00, Jueves 20:00–22:00')).toBeInTheDocument();
   });
 
   it('al aprobar confirma, reasigna y muestra el resultado', async () => {

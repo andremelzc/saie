@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { CursoSeccionSchema, DocenteSchema, HorarioSchema, MatriculaSchema } from '../importers';
 import { TipoImportacion, VistaPreviaImportacionDTO } from '../types/importacion';
 import { validarImportacion } from './validacionImportacion.service';
+import { formatearBloqueHorario } from '../lib/horario';
 
 /**
  * Issue 1.17 (riesgo R35): vista previa de una importación. Calcula, sin escribir nada, lo que el
@@ -156,9 +157,7 @@ async function vistaHorarios(filas: unknown[], db: Db): Promise<Cambios> {
     for (const h of s.horarios) {
       if (enArchivo.has(`${h.diaSemana}|${h.horaInicio}`)) continue;
       retirados++;
-      retiros.push(
-        `${s.curso.codigo} sec. ${s.codigoSeccion}: ${h.diaSemana} ${h.horaInicio}-${h.horaFin}`,
-      );
+      retiros.push(`${s.curso.codigo} sec. ${s.codigoSeccion}: ${formatearBloqueHorario(h)}`);
     }
   }
 

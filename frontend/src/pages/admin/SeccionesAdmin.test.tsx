@@ -164,11 +164,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     const panel = await screen.findByRole('dialog');
     const bloques = within(panel).getAllByRole('listitem');
     expect(bloques.map((b) => b.textContent)).toEqual(
-      expect.arrayContaining([
-        'Lunes 08:00 – 10:00',
-        'Miércoles 14:00 – 16:00',
-        'Viernes 10:00 – 12:00',
-      ]),
+      expect.arrayContaining(['Lunes 08:00–10:00', 'Miércoles 14:00–16:00', 'Viernes 10:00–12:00']),
     );
   });
 
@@ -569,7 +565,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Guardar cambios' }));
 
       expect(
-        within(panel).getAllByText('Se cruza con la franja Lunes 08:00 – 10:00.').length,
+        within(panel).getAllByText('Se cruza con la franja Lunes 08:00–10:00.').length,
       ).toBeGreaterThan(0);
       expect(editar).not.toHaveBeenCalled();
     });

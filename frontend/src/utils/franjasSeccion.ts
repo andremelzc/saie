@@ -1,7 +1,8 @@
 import type { DiaSemana } from '../types/consulta';
 import type { ResultadoEdicionSeccionDTO } from '../types/admin';
-import { DIAS_LECTIVOS, ETIQUETA_DIA, aMinutos } from './horario';
+import { DIAS_LECTIVOS, aMinutos } from './horario';
 import { plural } from './texto';
+import { formatearBloqueHorario } from './etiquetas';
 
 /**
  * Issue 4.62 — edición del horario de una sección desde la pantalla de Secciones.
@@ -54,9 +55,9 @@ export function nuevaFranja(existentes: Franja[]): FranjaEditable {
   return { clave: nuevaClave(), diaSemana: dia, horaInicio: '08:00', horaFin: '10:00' };
 }
 
-/** «Lunes 08:00 – 10:00». */
+/** «Lunes 08:00–10:00». */
 export function textoFranja(f: Franja): string {
-  return `${ETIQUETA_DIA[f.diaSemana]} ${f.horaInicio} – ${f.horaFin}`;
+  return formatearBloqueHorario(f.diaSemana, f.horaInicio, f.horaFin);
 }
 
 function seCruzan(a: Franja, b: Franja): boolean {

@@ -67,7 +67,7 @@ export function formatearHora(hora: string): string {
 }
 
 export function formatearRango(horaInicio: string, horaFin: string): string {
-  return `${formatearHora(horaInicio)} – ${formatearHora(horaFin)}`;
+  return `${formatearHora(horaInicio)}–${formatearHora(horaFin)}`;
 }
 
 export function fechaActual(): Date {

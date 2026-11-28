@@ -73,7 +73,7 @@ describe('TarjetaResultado (Issue #135 / 3.6)', () => {
 
     // 5. Horario
     expect(screen.getByText(/LUNES/i)).toBeInTheDocument();
-    expect(screen.getByText(/08:00 - 10:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/08:00–10:00/i)).toBeInTheDocument();
 
     // 6. Docente
     expect(screen.getByText('D001 - Carlos Mendoza')).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('TarjetaResultado (Issue #135 / 3.6)', () => {
     expect(screen.getByText(/Piso 2/i)).toBeInTheDocument();
     expect(screen.getByText(/^NUE-lab-1 · /)).toBeInTheDocument();
     expect(screen.getByText(/MARTES/i)).toBeInTheDocument();
-    expect(screen.getByText(/10:00 - 12:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/10:00–12:00/i)).toBeInTheDocument();
     expect(screen.getByText('D002 - Ana Silva')).toBeInTheDocument();
   });
 
