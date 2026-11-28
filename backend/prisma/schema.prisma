@@ -96,6 +96,9 @@ enum TipoEventoAuditoria {
 enum EstadoPeriodo {
   EN_PREPARACION
   VIGENTE
+  // F-01: el periodo anterior al activar otro. Solo consulta, pero se puede volver a activar
+  // mientras no se cierre; sus asignaciones pasan a históricas recién al cerrarlo.
+  CONCLUIDO
   CERRADO
 }
 

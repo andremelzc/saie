@@ -131,6 +131,16 @@ export async function ejecutarAsignacionADemanda(
       return resumir('periodo', null, null, [], null);
     }
 
+    // F-01: un periodo sin secciones no es «conforme»: no hay nada que asignar. A demanda se le
+    // dice a Coordinación; la corrida programada no falla y devuelve el resumen vacío.
+    const secciones = await prisma.seccion.count({ where: { periodo, activa: true } });
+    if (secciones === 0) {
+      if (origen === 'DEMANDA') {
+        throw new HttpError(422, `No hay secciones que asignar en ${periodo}`);
+      }
+      return resumir('periodo', periodo, null, [], null);
+    }
+
     const batch = await procesarCorridaBatchPeriodo(periodo, prisma, origen);
     const verificacion = await verificarCorridaPeriodo(periodo, prisma, batch.corridaId);
     return resumir('periodo', periodo, batch.corridaId, batch.resultados, verificacion);

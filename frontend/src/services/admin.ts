@@ -368,7 +368,7 @@ export async function registrarPeriodo(entrada: NuevoPeriodoDTO): Promise<Period
   return data.data;
 }
 
-/** POST /v1/admin/periodos/:codigo/activar (Issue 4.64): cierra el vigente y activa este. */
+/** POST /v1/admin/periodos/:codigo/activar (F-01): activa este; el vigente queda concluido. */
 export async function activarPeriodo(codigo: string): Promise<PeriodoDTO> {
   const { data } = await api.post<Respuesta<PeriodoDTO>>(
     `/v1/admin/periodos/${encodeURIComponent(codigo)}/activar`,
@@ -377,11 +377,14 @@ export async function activarPeriodo(codigo: string): Promise<PeriodoDTO> {
   return data.data;
 }
 
-/** POST /v1/admin/periodos/:codigo/cerrar (Issue 4.64): el periodo pasa a solo consulta. */
-export async function cerrarPeriodo(codigo: string): Promise<PeriodoDTO> {
+/**
+ * POST /v1/admin/periodos/:codigo/cerrar (F-01): el periodo pasa a solo consulta, sin vuelta
+ * atrás. `confirmacion` es el código que la persona escribió.
+ */
+export async function cerrarPeriodo(codigo: string, confirmacion: string): Promise<PeriodoDTO> {
   const { data } = await api.post<Respuesta<PeriodoDTO>>(
     `/v1/admin/periodos/${encodeURIComponent(codigo)}/cerrar`,
-    {},
+    { confirmacion },
   );
   return data.data;
 }

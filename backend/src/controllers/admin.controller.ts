@@ -16,6 +16,7 @@ import { listarSeccionesEscaladas } from '../services/revision.service';
 import {
   activarPeriodo,
   cerrarPeriodo,
+  CerrarPeriodoSchema,
   listarPeriodos,
   NuevoPeriodoSchema,
   registrarPeriodo,
@@ -216,7 +217,7 @@ export async function registrarPeriodoAdmin(req: Request, res: Response): Promis
 
 const PeriodoParamSchema = z.object({ codigo: periodoSchema });
 
-/** Issue 4.64 — POST /api/v1/admin/periodos/:codigo/activar: cierra el vigente y activa este. */
+/** F-01 — POST /api/v1/admin/periodos/:codigo/activar: activa este; el vigente queda concluido. */
 export async function activarPeriodoAdmin(req: Request, res: Response): Promise<void> {
   try {
     const { codigo } = PeriodoParamSchema.parse(req.params);
@@ -231,7 +232,8 @@ export async function activarPeriodoAdmin(req: Request, res: Response): Promise<
 export async function cerrarPeriodoAdmin(req: Request, res: Response): Promise<void> {
   try {
     const { codigo } = PeriodoParamSchema.parse(req.params);
-    const data = await cerrarPeriodo(codigo, req.auth!, prisma);
+    const { confirmacion } = CerrarPeriodoSchema.parse(req.body ?? {});
+    const data = await cerrarPeriodo(codigo, confirmacion, req.auth!, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

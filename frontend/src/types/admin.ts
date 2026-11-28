@@ -460,12 +460,21 @@ export interface PeriodosDTO {
   vigente: string | null;
   /** Del más reciente al más antiguo. */
   periodos: string[];
-  /** Issue 4.64: cada periodo registrado con su estado y fechas. */
-  registrados: PeriodoDTO[];
+  /** Issue 4.64: cada periodo registrado con su estado, fechas y lo que tiene cargado. */
+  registrados: PeriodoListadoDTO[];
 }
 
-/** Issue 4.64: ciclo de vida de un periodo. Solo uno puede estar vigente. */
-export type EstadoPeriodo = 'EN_PREPARACION' | 'VIGENTE' | 'CERRADO';
+/**
+ * Issue 4.64 / F-01: ciclo de vida de un periodo. Solo uno puede estar vigente. «Concluido» es el
+ * anterior al activar otro: solo consulta, pero se puede volver a activar mientras no se cierre.
+ */
+export type EstadoPeriodo = 'EN_PREPARACION' | 'VIGENTE' | 'CONCLUIDO' | 'CERRADO';
+
+/** F-01: lo cargado en un periodo; se activa solo si tiene las tres cosas (`listo`). */
+export interface PeriodoListadoDTO extends PeriodoDTO {
+  conteos: { secciones: number; horarios: number; matriculas: number };
+  listo: boolean;
+}
 
 export interface PeriodoDTO {
   codigo: string;

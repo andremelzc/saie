@@ -87,6 +87,11 @@ async function validarPeriodos(
       errores.push(
         `Fila ${v.fila}: El periodo ${v.datos.periodo} está cerrado y solo admite consulta`,
       );
+    } else if (estado === 'CONCLUIDO') {
+      // F-01: concluido también es solo consulta, hasta que se vuelva a activar.
+      errores.push(
+        `Fila ${v.fila}: El periodo ${v.datos.periodo} está concluido y solo admite consulta`,
+      );
     }
   }
 }

@@ -13,9 +13,30 @@ const LISTADO: PeriodosDTO = {
   vigente: '2026-2',
   periodos: ['2027-1', '2026-2', '2026-1'],
   registrados: [
-    { codigo: '2027-1', fechaInicio: '2027-03-15', fechaFin: null, estado: 'EN_PREPARACION' },
-    { codigo: '2026-2', fechaInicio: '2026-08-17', fechaFin: '2026-12-19', estado: 'VIGENTE' },
-    { codigo: '2026-1', fechaInicio: null, fechaFin: null, estado: 'CERRADO' },
+    {
+      codigo: '2027-1',
+      fechaInicio: '2027-03-15',
+      fechaFin: null,
+      estado: 'EN_PREPARACION',
+      conteos: { secciones: 0, horarios: 0, matriculas: 0 },
+      listo: false,
+    },
+    {
+      codigo: '2026-2',
+      fechaInicio: '2026-08-17',
+      fechaFin: '2026-12-19',
+      estado: 'VIGENTE',
+      conteos: { secciones: 10, horarios: 20, matriculas: 300 },
+      listo: true,
+    },
+    {
+      codigo: '2026-1',
+      fechaInicio: null,
+      fechaFin: null,
+      estado: 'CERRADO',
+      conteos: { secciones: 10, horarios: 20, matriculas: 300 },
+      listo: true,
+    },
   ],
 };
 
@@ -83,7 +104,14 @@ describe('Periodos (Issue 4.64)', () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({
       data: {
         success: true,
-        data: { codigo: '2027-2', fechaInicio: null, fechaFin: null, estado: 'EN_PREPARACION' },
+        data: {
+          codigo: '2027-2',
+          fechaInicio: null,
+          fechaFin: null,
+          estado: 'EN_PREPARACION',
+          conteos: { secciones: 0, horarios: 0, matriculas: 0 },
+          listo: false,
+        },
       },
     } as never);
     montar();

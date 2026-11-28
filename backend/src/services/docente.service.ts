@@ -209,7 +209,7 @@ export interface FiltrosExplorador {
  */
 export async function explorarEspacios(
   filtros: FiltrosExplorador,
-  prisma: Pick<PrismaClient, 'espacio' | 'asignacion'>,
+  prisma: Pick<PrismaClient, 'espacio' | 'asignacion' | 'periodo'>,
   ahora: Date = new Date(),
 ): Promise<ExploradorEspaciosDTO> {
   const franja =
@@ -234,8 +234,11 @@ export async function explorarEspacios(
     take: 200,
   });
 
+  // F-01: solo ocupan las asignaciones del periodo vigente; las de un periodo concluido siguen
+  // VIGENTES (para poder reactivarlo), pero ya no se dictan.
+  const periodoVigente = await obtenerPeriodoVigente(prisma);
   const vigentes = await prisma.asignacion.findMany({
-    where: { estado: EstadoAsignacion.VIGENTE },
+    where: { estado: EstadoAsignacion.VIGENTE, seccion: { periodo: periodoVigente ?? '' } },
     include: { espacios: true, seccion: { include: { horarios: true } } },
   });
 
@@ -329,11 +332,13 @@ export async function registrarIncidencia(
 ): Promise<IncidenciaRegistradaDTO> {
   const docente = await obtenerDocenteDeCuenta(cuentaId, prisma);
 
+  // F-01: solo se reporta sobre clases del periodo vigente.
+  const periodoVigente = await obtenerPeriodoVigente(prisma);
   const asignacion = await prisma.asignacion.findFirst({
     where: {
       id: entrada.asignacionId,
       estado: EstadoAsignacion.VIGENTE,
-      seccion: { docenteId: docente.id },
+      seccion: { docenteId: docente.id, periodo: periodoVigente ?? '' },
     },
     include: { espacios: true },
   });
@@ -453,14 +458,16 @@ const MAX_CAMBIOS_HISTORIAL = 20;
 export async function obtenerEstadoLaboratorioDocente(
   cuentaId: string,
   espacioId: string,
-  prisma: Pick<PrismaClient, 'docente' | 'asignacion' | 'historialEspacio'>,
+  prisma: Pick<PrismaClient, 'docente' | 'asignacion' | 'historialEspacio' | 'periodo'>,
 ): Promise<EstadoLaboratorioDocenteDTO> {
   const docente = await obtenerDocenteDeCuenta(cuentaId, prisma);
+  const periodoVigente = await obtenerPeriodoVigente(prisma);
 
   const asignaciones = await prisma.asignacion.findMany({
     where: {
       estado: EstadoAsignacion.VIGENTE,
-      seccion: { docenteId: docente.id },
+      // F-01: solo los laboratorios de sus clases del periodo vigente.
+      seccion: { docenteId: docente.id, periodo: periodoVigente ?? '' },
       espacios: { some: { espacioId, espacio: { tipo: TipoEspacio.LABORATORIO } } },
     },
     include: {

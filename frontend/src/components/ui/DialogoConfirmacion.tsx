@@ -14,6 +14,8 @@ export interface DialogoConfirmacionProps {
   variante?: 'primario' | 'peligro';
   cargando?: boolean;
   textoCargando?: string;
+  /** Deshabilita «Confirmar» (por ejemplo, hasta escribir el código pedido). La descripción dice por qué. */
+  confirmarDeshabilitado?: boolean;
   onConfirmar: () => void;
   onCancelar: () => void;
 }
@@ -32,6 +34,7 @@ export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
   variante = 'primario',
   cargando = false,
   textoCargando,
+  confirmarDeshabilitado = false,
   onConfirmar,
   onCancelar,
 }) => {
@@ -84,6 +87,7 @@ export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
             variante={variante}
             tamano="sm"
             onClick={onConfirmar}
+            disabled={confirmarDeshabilitado}
             cargando={cargando}
             textoCargando={textoCargando}
           >

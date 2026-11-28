@@ -213,7 +213,8 @@ export async function leerDatosParaCatalogo(prisma: PrismaCatalogo): Promise<{
   secciones: SeccionParaCatalogo[];
 }> {
   const periodosAbiertos = await prisma.periodo.findMany({
-    where: { estado: { not: EstadoPeriodo.CERRADO } },
+    // F-01: un periodo concluido también es solo consulta.
+    where: { estado: { in: [EstadoPeriodo.EN_PREPARACION, EstadoPeriodo.VIGENTE] } },
     select: { codigo: true },
   });
   const laboratorios = await prisma.espacio.findMany({
