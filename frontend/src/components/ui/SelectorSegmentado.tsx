@@ -23,6 +23,11 @@ export interface SelectorSegmentadoProps<T extends string> {
   idBase?: string;
   /** `vertical` apila las opciones (para una barra lateral); por defecto, en fila. */
   orientacion?: 'horizontal' | 'vertical';
+  /**
+   * Para muchas opciones o rótulos largos (UI-04): pasan a las filas que hagan falta en lugar de
+   * encimarse, y la activa se marca en su propio botón.
+   */
+  ajustable?: boolean;
   className?: string;
 }
 
@@ -42,6 +47,7 @@ export function SelectorSegmentado<T extends string>({
   deshabilitado = false,
   idBase,
   orientacion = 'horizontal',
+  ajustable = false,
   className = '',
 }: SelectorSegmentadoProps<T>) {
   const vertical = orientacion === 'vertical';
@@ -77,15 +83,18 @@ export function SelectorSegmentado<T extends string>({
         {...(comoPestanas
           ? { role: 'tablist', 'aria-label': etiquetaGrupo, 'aria-orientation': orientacion }
           : {})}
-        className="relative grid"
+        className={ajustable ? 'flex flex-wrap gap-1' : 'relative grid'}
         style={
-          vertical
-            ? { gridTemplateRows: `repeat(${total}, minmax(0, 1fr))` }
-            : { gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }
+          ajustable
+            ? undefined
+            : vertical
+              ? { gridTemplateRows: `repeat(${total}, minmax(0, 1fr))` }
+              : { gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }
         }
       >
         <span
           aria-hidden="true"
+          hidden={ajustable}
           className={`saie-selector-pulgar absolute rounded-lg bg-saie-primary shadow-md ${
             vertical ? 'inset-x-0 top-0' : 'inset-y-0 left-0'
           }`}
@@ -117,8 +126,10 @@ export function SelectorSegmentado<T extends string>({
               disabled={deshabilitado}
               onClick={() => onCambiar(opcion.valor)}
               className={`relative min-h-11 min-w-0 cursor-pointer whitespace-nowrap rounded-lg bg-transparent px-1 text-sm sm:min-w-24 sm:px-4 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+                ajustable ? 'grow basis-auto px-3!' : ''
+              } ${
                 activa
-                  ? 'font-bold text-white'
+                  ? `font-bold text-white ${ajustable ? 'bg-saie-primary!' : ''}`
                   : 'font-medium text-saie-text hover:bg-saie-primary/5'
               }`}
             >

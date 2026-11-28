@@ -17,12 +17,13 @@ import type {
 } from '../../types/accesibilidad';
 import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
+import { formatearEspacios } from '../../utils/etiquetas';
 
 type Vista = 'pendientes' | 'aprobadas';
 
 const CLAVE = 'accesibilidad';
 
-/** Dónde está hoy cada clase del alumno; las que no están en el piso 1 se resaltan. */
+/** Dónde está hoy cada clase de la persona; las que no están en el piso 1 se resaltan. */
 const ListaSecciones: React.FC<{ secciones: SeccionAccesibilidadDTO[] }> = ({ secciones }) => {
   if (secciones.length === 0) {
     return <p className="m-0 text-sm text-saie-muted">No tiene clases en el periodo vigente.</p>;
@@ -46,9 +47,7 @@ const ListaSecciones: React.FC<{ secciones: SeccionAccesibilidadDTO[] }> = ({ se
             <BadgeEstado tono="advertencia">Sin aula asignada</BadgeEstado>
           ) : (
             <span className="flex flex-wrap items-center gap-2">
-              <span className="tabular-nums">
-                {s.espacios.map((e) => `${e.identificador} (piso ${e.piso})`).join(', ')}
-              </span>
+              <span className="tabular-nums">{formatearEspacios(s.espacios, 'largo')}</span>
               <BadgeEstado tono={s.fueraDePiso1 ? 'peligro' : 'exito'}>
                 {s.fueraDePiso1 ? 'Fuera del piso 1' : 'Piso 1'}
               </BadgeEstado>
@@ -161,8 +160,8 @@ export const AccesibilidadAdminPage: React.FC = () => {
       titulo="Accesibilidad"
       subtitulo={
         datos?.periodo
-          ? `Alumnos que pidieron aulas en el piso 1 · periodo ${datos.periodo}`
-          : 'Alumnos que pidieron aulas en el piso 1'
+          ? `Personas que pidieron aulas en el piso 1 · periodo ${datos.periodo}`
+          : 'Personas que pidieron aulas en el piso 1'
       }
       acciones={
         <Boton
@@ -200,7 +199,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
             icono={ICONOS.usuarioRelleno}
             descripcion={
               vista === 'pendientes'
-                ? 'Cuando un alumno marque en su perfil que no puede subir a pisos superiores, aparecerá aquí.'
+                ? 'Cuando alguien marque en su perfil que no puede subir a pisos superiores, aparecerá aquí.'
                 : 'Las declaraciones que apruebes aparecerán aquí con el piso de cada clase.'
             }
           />
@@ -221,7 +220,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
       <DialogoConfirmacion
         abierto={aprobando !== null}
         titulo={`¿Aprobar la declaración de ${aprobando?.alumno.nombre ?? ''}?`}
-        descripcion="El sistema marcará la prioridad del piso 1 en todas sus matrículas y reasignará sus clases ahora. Si alguna no consigue el piso 1, quedará una alerta de accesibilidad."
+        descripcion="El sistema marcará la prioridad del piso 1 y reasignará sus clases ahora. Si alguna no consigue el piso 1, quedará una alerta de accesibilidad."
         textoConfirmar="Sí, aprobar y reasignar"
         cargando={accion.cargando}
         textoCargando="Reasignando sus clases…"
@@ -233,7 +232,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
         <DialogoRechazoSolicitud
           titulo={`¿Rechazar la declaración de ${rechazando.alumno.nombre}?`}
           idBase="accesibilidad"
-          destinatario="el alumno"
+          destinatario="quien lo pidió"
           textoConfirmar="Rechazar la declaración"
           cargando={accion.cargando}
           onConfirmar={confirmarRechazo}

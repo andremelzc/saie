@@ -1,4 +1,4 @@
-import { EstadoAlerta, TipoAlerta } from '@prisma/client';
+import { EstadoAlerta, TipoAlerta, TipoEspacio } from '@prisma/client';
 
 /** Asignación vigente que quedó incompatible o sin capacidad tras un cambio en un espacio. */
 export interface AsignacionAfectadaDTO {
@@ -42,6 +42,11 @@ export interface AsignacionAlertaDTO {
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
+  tipoEspacioRequerido?: TipoEspacio;
+  /** Alerta de software: lo que esta sección pide y el espacio no tiene. */
+  faltantes?: { nombre: string; version: string }[];
+  /** Alerta de capacidad: personas que admite su bloque y alumnos matriculados. */
+  capacidad?: { admite: number; alumnos: number };
 }
 
 export interface AlertaDTO {

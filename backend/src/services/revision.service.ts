@@ -19,6 +19,16 @@ export async function listarSeccionesEscaladas(
   if (!periodo) {
     return { periodo: null, total: 0, secciones: [] };
   }
+  // UI-01: «ninguna en revisión» no es lo mismo que «todas con aula».
+  const sinAsignar = await prisma.seccion.count({
+    where: {
+      periodo,
+      activa: true,
+      asignaciones: {
+        none: { estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] } },
+      },
+    },
+  });
 
   const pagina = paginacion?.pagina ?? 1;
   const limite = paginacion?.limite ?? 50;
@@ -33,6 +43,13 @@ export async function listarSeccionesEscaladas(
           horarios: true,
           _count: { select: { matriculas: true } },
           softwareRequerido: { include: { software: true } },
+          // La última asignación que sí tuvo aula (C-14).
+          asignaciones: {
+            where: { estado: EstadoAsignacion.HISTORICA, espacios: { some: {} } },
+            orderBy: { fechaAsignacion: 'desc' },
+            take: 1,
+            include: { espacios: { include: { espacio: true } } },
+          },
         },
       },
     },
@@ -45,6 +62,13 @@ export async function listarSeccionesEscaladas(
     asignacionId: a.id,
     fechaEscalamiento: a.fechaAsignacion,
     motivoEscalamiento: a.motivoEscalamiento,
+    ...(a.seccion.asignaciones?.[0] && {
+      asignacionAnterior: a.seccion.asignaciones[0].espacios.map(({ espacio }) => ({
+        identificador: espacio.identificador,
+        pabellon: espacio.pabellon,
+        piso: espacio.piso,
+      })),
+    }),
     seccion: {
       id: a.seccion.id,
       codigoCurso: a.seccion.curso.codigo,
@@ -68,5 +92,5 @@ export async function listarSeccionesEscaladas(
     },
   }));
 
-  return { periodo, total: secciones.length, secciones };
+  return { periodo, total: secciones.length, sinAsignar, secciones };
 }

@@ -7,6 +7,8 @@ export interface SeccionEscaladaDTO {
   asignacionId: string;
   fechaEscalamiento: Date;
   motivoEscalamiento: string | null;
+  /** Dónde estaba antes de pasar a revisión; ausente si nunca tuvo aula (C-14). */
+  asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
   seccion: {
     id: string;
     codigoCurso: string;
@@ -24,5 +26,7 @@ export interface SeccionEscaladaDTO {
 export interface SeccionesEscaladasDTO {
   periodo: string | null;
   total: number;
+  /** Secciones activas que todavía no tienen aula ni esperan revisión (nunca se asignaron). */
+  sinAsignar?: number;
   secciones: SeccionEscaladaDTO[];
 }

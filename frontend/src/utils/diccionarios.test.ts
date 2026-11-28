@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('diccionarios', () => {
   it('traduce los códigos conocidos', () => {
     expect(describirEstadoAsignacion('VIGENTE').etiqueta).toBe('Aula confirmada');
-    expect(describirEventoAuditoria('ALERTA').tono).toBe('peligro');
+    expect(describirEventoAuditoria('ALERTA').tono).toBe('exito');
     expect(etiquetaTipoEspacio('LABORATORIO')).toBe('Laboratorio');
     expect(etiquetaTipoAlerta('SOFTWARE')).toBe('Software');
     expect(etiquetaCampoEspacio('piso')).toBe('el piso');

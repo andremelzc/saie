@@ -42,11 +42,12 @@ describe('LoginDocente (Issue #204 / 7.7)', () => {
     expect(screen.queryByRole('link', { name: /crear cuenta/i })).not.toBeInTheDocument();
   });
 
-  it('muestra el label "Código de docente" y el placeholder con ejemplo ficticio D001', () => {
+  it('muestra el label "Código de docente" con su ayuda y sin ejemplo', () => {
     renderizar(<LoginDocente />);
 
     const inputCodigo = screen.getByLabelText(/Código de docente/i);
-    expect(inputCodigo).toHaveAttribute('placeholder', 'Ej. D001');
+    expect(inputCodigo).toHaveAttribute('placeholder', '');
+    expect(inputCodigo).toHaveAccessibleDescription('Tu código de docente, el mismo del SUM');
   });
 
   it('permite alternar la visibilidad de la contraseña con el botón de ojo', () => {

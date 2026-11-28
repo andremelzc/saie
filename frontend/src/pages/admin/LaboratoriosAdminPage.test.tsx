@@ -75,12 +75,12 @@ describe('Listado de laboratorios (Issue 4.16)', () => {
 
   it('muestra el aforo real frente al nominal de cada laboratorio', async () => {
     montar(<LaboratoriosAdminPage />);
-    const lab04 = await screen.findByRole('article', { name: 'Laboratorio Lab 04' });
+    const lab04 = await screen.findByRole('article', { name: 'Lab 04 · Nuevo' });
     expect(lab04).toHaveTextContent('Aforo real 27 de 30 nominal');
     expect(within(lab04).getByRole('meter')).toHaveAttribute('aria-valuenow', '27');
     expect(within(lab04).getByText('Con alerta')).toBeInTheDocument();
     expect(
-      within(lab04).getByRole('link', { name: 'Reportar cambio de Lab 04' }),
+      within(lab04).getByRole('link', { name: 'Reportar cambio de Lab 04 · Nuevo' }),
     ).toBeInTheDocument();
   });
 
@@ -88,18 +88,12 @@ describe('Listado de laboratorios (Issue 4.16)', () => {
     montar(<LaboratoriosAdminPage />);
     expect(await tarjetas()).toHaveLength(3);
     fireEvent.change(screen.getByLabelText('Piso'), { target: { value: '3' } });
-    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual([
-      'Laboratorio Lab 01',
-    ]);
+    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual(['Lab 01 · Nuevo']);
     fireEvent.change(screen.getByLabelText('Piso'), { target: { value: 'TODOS' } });
     fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'ALERTA_ACTIVA' } });
-    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual([
-      'Laboratorio Lab 04',
-    ]);
+    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual(['Lab 04 · Nuevo']);
     fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'DISPONIBLE' } });
-    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual([
-      'Laboratorio Lab 01',
-    ]);
+    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual(['Lab 01 · Nuevo']);
   });
 
   it('busca por nombre y permite limpiar los filtros', async () => {

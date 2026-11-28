@@ -63,17 +63,17 @@ describe('TarjetaResultado (Issue #135 / 3.6)', () => {
     expect(screen.getByText('Aula teórica')).toBeInTheDocument();
 
     // 2. Pabellón
-    expect(screen.getByText('Pabellón Antiguo')).toBeInTheDocument();
+    expect(screen.getByText(/Pabellón Antiguo, piso/)).toBeInTheDocument();
 
     // 3. Piso
     expect(screen.getByText(/Piso 1/i)).toBeInTheDocument();
 
     // 4. Identificador de espacio
-    expect(screen.getByText('ANT-101')).toBeInTheDocument();
+    expect(screen.getByText(/^ANT-101 · /)).toBeInTheDocument();
 
     // 5. Horario
     expect(screen.getByText(/LUNES/i)).toBeInTheDocument();
-    expect(screen.getByText(/08:00 - 10:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/08:00–10:00/i)).toBeInTheDocument();
 
     // 6. Docente
     expect(screen.getByText('D001 - Carlos Mendoza')).toBeInTheDocument();
@@ -87,11 +87,11 @@ describe('TarjetaResultado (Issue #135 / 3.6)', () => {
 
     // Diferencia visualmente con etiqueta e icono
     expect(screen.getByText('Laboratorio')).toBeInTheDocument();
-    expect(screen.getByText('Pabellón Nuevo')).toBeInTheDocument();
+    expect(screen.getByText(/Pabellón Nuevo, piso/)).toBeInTheDocument();
     expect(screen.getByText(/Piso 2/i)).toBeInTheDocument();
-    expect(screen.getByText('NUE-lab-1')).toBeInTheDocument();
+    expect(screen.getByText(/^NUE-lab-1 · /)).toBeInTheDocument();
     expect(screen.getByText(/MARTES/i)).toBeInTheDocument();
-    expect(screen.getByText(/10:00 - 12:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/10:00–12:00/i)).toBeInTheDocument();
     expect(screen.getByText('D002 - Ana Silva')).toBeInTheDocument();
   });
 
@@ -119,8 +119,8 @@ describe('TarjetaResultado (Issue #135 / 3.6)', () => {
     render(<TarjetaResultado asignacion={mockBloqueMultiple} />);
 
     expect(screen.getByText('Varios espacios para esta clase')).toBeInTheDocument();
-    expect(screen.getByText('ANT-lab-1')).toBeInTheDocument();
-    expect(screen.getByText('ANT-lab-2')).toBeInTheDocument();
+    expect(screen.getByText(/^ANT-lab-1 · /)).toBeInTheDocument();
+    expect(screen.getByText(/^ANT-lab-2 · /)).toBeInTheDocument();
     expect(screen.getAllByText('Laboratorio')).toHaveLength(2);
   });
 

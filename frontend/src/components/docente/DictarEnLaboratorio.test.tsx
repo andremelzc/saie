@@ -81,7 +81,7 @@ describe('Dictar todo en laboratorio: portal docente (Issue 7.17)', () => {
 
     fireEvent.change(select, { target: { value: 'sec-teo' } });
     expect(
-      screen.getByText('Todo en laboratorio: Jueves 18:00 – 20:00, Jueves 20:00 – 22:00'),
+      screen.getByText('Todo en laboratorio: Jueves 18:00–20:00, Jueves 20:00–22:00'),
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Por qué necesitas/), {
       target: { value: 'Toda la práctica es en las PCs' },

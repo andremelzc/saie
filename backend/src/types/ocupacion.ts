@@ -1,4 +1,5 @@
 import { DiaSemana, TipoAlerta, TipoEspacio } from '@prisma/client';
+import { AsignacionAlertaDTO } from './alertas';
 
 export type EstadoOcupacionEspacio = 'DISPONIBLE' | 'OCUPADO' | 'ALERTA_ACTIVA' | 'DESHABILITADO';
 
@@ -24,6 +25,7 @@ export interface AlertaOcupacionDTO {
   id: string;
   tipo: TipoAlerta;
   motivo: string;
+  asignacionesAfectadas?: AsignacionAlertaDTO[];
 }
 
 /** Estado de un espacio en la franja consultada (vista del panel, Issue 4.11). */

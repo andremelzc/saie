@@ -17,6 +17,8 @@ import {
 import { TokenPayload } from '../types/auth';
 import { verificarAccesoEspacio } from './acceso.service';
 import { afectadasPorCausaActual } from './deteccionAlertas.service';
+import { afectadasDeAlerta, AlertaConDetalle, INCLUIR_ALERTA } from './detalleAlerta';
+import { obtenerPeriodoVigente } from './periodo.service';
 
 type Db = Prisma.TransactionClient;
 
@@ -96,6 +98,13 @@ export async function registrarAlerta(
   };
 }
 
+const ETIQUETA_MOTIVO: Record<TipoAlerta, string> = {
+  SOFTWARE: 'Software incompatible',
+  CAPACIDAD: 'Capacidad insuficiente',
+  ACCESIBILIDAD: 'Accesibilidad',
+  ESPACIO_DESHABILITADO: 'Espacio deshabilitado',
+};
+
 /**
  * Convierte el resultado de una detección (Issue 4.3 o 4.4) en una alerta persistida,
  * con un motivo que nombra los cursos y grupos afectados.
@@ -111,7 +120,7 @@ export async function registrarAlertaDesdeDeteccion(
     return null;
   }
 
-  const etiqueta = tipo === 'SOFTWARE' ? 'Software incompatible' : 'Capacidad insuficiente';
+  const etiqueta = ETIQUETA_MOTIVO[tipo];
   const detalle = afectadas
     .map((a) => `${a.codigoCurso} sec. ${a.codigoSeccion} (${a.detalle})`)
     .join('; ');
@@ -159,15 +168,6 @@ export async function registrarAlertaAccesibilidad(
   );
 }
 
-const INCLUIR_ALERTA = {
-  espacio: true,
-  asignacionesAfectadas: {
-    include: { asignacion: { include: { seccion: { include: { curso: true } } } } },
-  },
-} satisfies Prisma.AlertaInclude;
-
-type AlertaConDetalle = Prisma.AlertaGetPayload<{ include: typeof INCLUIR_ALERTA }>;
-
 function aAlertaDTO(alerta: AlertaConDetalle): AlertaDTO {
   return {
     id: alerta.id,
@@ -181,18 +181,7 @@ function aAlertaDTO(alerta: AlertaConDetalle): AlertaDTO {
       pabellon: alerta.espacio.pabellon,
       piso: alerta.espacio.piso,
     },
-    asignacionesAfectadas: alerta.asignacionesAfectadas
-      .map((x) => ({
-        asignacionId: x.asignacionId,
-        codigoCurso: x.asignacion.seccion.curso.codigo,
-        nombreCurso: x.asignacion.seccion.curso.nombre,
-        codigoSeccion: x.asignacion.seccion.codigoSeccion,
-      }))
-      .sort(
-        (a, b) =>
-          a.codigoCurso.localeCompare(b.codigoCurso) ||
-          a.codigoSeccion.localeCompare(b.codigoSeccion),
-      ),
+    asignacionesAfectadas: afectadasDeAlerta(alerta),
   };
 }
 
@@ -203,8 +192,12 @@ function aAlertaDTO(alerta: AlertaConDetalle): AlertaDTO {
 export async function listarAlertasActivas(
   filtros: FiltrosAlertas,
   auth: TokenPayload,
-  db: Pick<PrismaClient, 'alerta'>,
+  db: Pick<PrismaClient, 'alerta' | 'periodo'>,
 ): Promise<AlertaDTO[]> {
+  // F-17: solo lo del periodo vigente; sin periodo vigente no hay pendientes que atender.
+  const periodo = await obtenerPeriodoVigente(db);
+  if (!periodo) return [];
+
   const soloResponsable =
     auth.rol === RolCuenta.JEFATURA_LABORATORIOS
       ? { espacio: { responsables: { some: { cuentaId: auth.sub } } } }
@@ -216,6 +209,7 @@ export async function listarAlertasActivas(
   const alertas = await db.alerta.findMany({
     where: {
       estado: EstadoAlerta.PENDIENTE,
+      asignacionesAfectadas: { some: { asignacion: { seccion: { periodo } } } },
       ...(filtros.tipo && { tipo: filtros.tipo }),
       ...(filtros.espacioId && { espacioId: filtros.espacioId }),
       ...soloResponsable,
@@ -235,10 +229,11 @@ export function mensajeCausaPersiste(tipo: TipoAlerta, afectadas: AsignacionAfec
   const detalle = afectadas
     .map((a) => `${a.codigoCurso} grupo ${a.codigoSeccion}: ${a.detalle}`)
     .join('; ');
-  const causa =
-    tipo === TipoAlerta.SOFTWARE
-      ? `Falta software para ${secciones}`
-      : `La capacidad sigue sin alcanzar para ${secciones}`;
+  const causas: Partial<Record<TipoAlerta, string>> = {
+    SOFTWARE: `Falta software para ${secciones}`,
+    ESPACIO_DESHABILITADO: `El espacio sigue deshabilitado para ${secciones}`,
+  };
+  const causa = causas[tipo] ?? `La capacidad sigue sin alcanzar para ${secciones}`;
   return `La causa sigue presente. ${causa} (${detalle}). Corrígela antes de marcar la alerta como resuelta.`;
 }
 

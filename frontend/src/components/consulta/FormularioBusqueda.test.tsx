@@ -24,6 +24,8 @@ describe('detectarTipoCodigo (Issue #134 / 3.5)', () => {
     expect(detectarTipoCodigo('CC-101')).toBe('CURSO');
     expect(detectarTipoCodigo('SI-201')).toBe('CURSO');
     expect(detectarTipoCodigo('is-301')).toBe('CURSO');
+    expect(detectarTipoCodigo('202SW0104')).toBe('CURSO');
+    expect(detectarTipoCodigo('202sw0806')).toBe('CURSO');
   });
 
   it('rechaza entradas vacías, con espacios o longitudes incorrectas', () => {
@@ -50,13 +52,13 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     const boton = screen.getByRole('button', { name: /buscar/i });
 
     expect(input).toBeInTheDocument();
-    expect(input).toHaveAttribute('placeholder', 'Ej. 20200001 o CC-101');
+    expect(input).toHaveAttribute('placeholder', 'Ej. 20200001 o 202SW0104');
     expect(boton).toBeEnabled();
 
     // Texto de ayuda en 14 px (text-sm) visible inicialmente
     expect(
       screen.getByText(
-        'Ingresa tu código de alumno (8 dígitos, ej: 20200001) o código de curso (ej: CC-101).',
+        'Ingresa tu código de alumno (8 dígitos, ej: 20200001) o código de curso (ej: 202SW0104).',
       ),
     ).toBeInTheDocument();
   });
@@ -72,7 +74,7 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     expect(boton).toBeEnabled();
     fireEvent.click(boton);
     expect(
-      screen.getByText('Ingresa 8 dígitos (alumno) o un código de curso como CC-101'),
+      screen.getByText('Ingresa 8 dígitos (alumno) o un código de curso como 202SW0104'),
     ).toBeInTheDocument();
 
     // Entrada válida de alumno (8 dígitos)
@@ -99,7 +101,7 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     fireEvent.blur(input);
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(
-      screen.getByText('Ingresa 8 dígitos (alumno) o un código de curso como CC-101'),
+      screen.getByText('Ingresa 8 dígitos (alumno) o un código de curso como 202SW0104'),
     ).toBeInTheDocument();
 
     // Si el usuario vuelve a escribir, el error desaparece inmediatamente
@@ -121,7 +123,7 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(
-      screen.getByText('Ingresa 8 dígitos (alumno) o un código de curso como CC-101'),
+      screen.getByText('Ingresa 8 dígitos (alumno) o un código de curso como 202SW0104'),
     ).toBeInTheDocument();
   });
 

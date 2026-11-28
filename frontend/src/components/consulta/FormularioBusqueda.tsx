@@ -54,7 +54,7 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
     tocado && tipoDetectado === null && !(vacio && !intentoEnvio)
       ? vacio
         ? 'Escribe tu código de alumno o el código de un curso.'
-        : 'Ingresa 8 dígitos (alumno) o un código de curso como CC-101'
+        : 'Ingresa 8 dígitos (alumno) o un código de curso como 202SW0104'
       : null;
   const errorFecha =
     intentoEnvio && faltaFecha ? 'Escribe tu fecha de nacimiento para ver tus aulas.' : null;
@@ -236,7 +236,7 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
               value={codigo}
               onChange={handleChange}
               onBlur={handleBlur}
-              placeholder="Ej. 20200001 o CC-101"
+              placeholder="Ej. 20200001 o 202SW0104"
               disabled={cargando}
               aria-required="true"
               aria-invalid={tieneError}
@@ -324,7 +324,8 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
               <path d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
             </svg>
             <span>
-              Ingresa tu código de alumno (8 dígitos, ej: 20200001) o código de curso (ej: CC-101).
+              Ingresa tu código de alumno (8 dígitos, ej: 20200001) o código de curso (ej:
+              202SW0104).
             </span>
           </p>
         )}

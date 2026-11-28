@@ -1,6 +1,7 @@
 import type { HorarioSemanalDTO, SesionDTO } from '../types/horario';
 import type { FranjaFusionDTO, SolicitudLaboratorioDTO } from '../types/fusionLaboratorio';
-import { DIAS_LECTIVOS, ETIQUETA_DIA, agruparClases, aMinutos, todasLasSesiones } from './horario';
+import { DIAS_LECTIVOS, agruparClases, aMinutos, todasLasSesiones } from './horario';
+import { formatearBloqueHorario } from './etiquetas';
 
 /**
  * Issue 7.17 — «dictar todo en laboratorio»: qué secciones de teoría del docente se pueden juntar
@@ -60,9 +61,7 @@ export function candidatasLaboratorio(horario: HorarioSemanalDTO): CandidataLabo
 export function textoFranjas(franjas: FranjaFusionDTO[]): string {
   if (franjas.length === 0) return 'sin horario';
   return ordenarFranjas(franjas)
-    .map(
-      (f) => `${ETIQUETA_DIA[f.diaSemana]} ${f.horaInicio.slice(0, 5)} – ${f.horaFin.slice(0, 5)}`,
-    )
+    .map((f) => formatearBloqueHorario(f.diaSemana, f.horaInicio, f.horaFin))
     .join(', ');
 }
 

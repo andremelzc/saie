@@ -211,11 +211,11 @@ describe('Inicio del panel administrativo', () => {
         name: 'Datos incompletos: falta cargar horarios (1)',
       });
       expect(within(bloque).getByText('Demo · Grupo DEMO · Teoría')).toBeInTheDocument();
-      expect(within(bloque).getByText('DEMO001 · DEMO')).toBeInTheDocument();
+      expect(within(bloque).getByText('DEMO001')).toBeInTheDocument();
       // Cada sección se corrige por separado desde Secciones, con el editor de horario abierto.
       expect(
         within(bloque).getByRole('link', {
-          name: 'Agregar horario a Demo · Grupo DEMO · Teoría (DEMO001 · DEMO)',
+          name: 'Agregar horario a Demo · Grupo DEMO · Teoría (DEMO001)',
         }),
       ).toHaveAttribute('href', '/admin/secciones?buscar=DEMO001&seccion=sec3&editar=horario');
       // La carga masiva sigue disponible como opción secundaria.
@@ -257,9 +257,9 @@ describe('Inicio del panel administrativo', () => {
 
       // «2-LAB» se leía como «Laboratorio 2»: ahora es «Grupo 2 · Laboratorio».
       expect(
-        await screen.findByText('BASE DE DATOS I · Grupo 2 · Laboratorio'),
+        await screen.findByText('Base de Datos I · Grupo 2 · Laboratorio'),
       ).toBeInTheDocument();
-      expect(screen.getByText('202SW0503 · 2-LAB · 7 alumnos')).toBeInTheDocument();
+      expect(screen.getByText('202SW0503 · 7 alumnos')).toBeInTheDocument();
       // El motivo completo, sin recortar.
       const textoMotivo = screen.getByText(motivo);
       expect(textoMotivo).not.toHaveClass('truncate');
@@ -274,7 +274,7 @@ describe('Inicio del panel administrativo', () => {
     it('muestra el total de escaladas, el periodo y las secciones', async () => {
       montar();
       expect(await screen.findByText('Algoritmos · Grupo 01 · Teoría')).toBeInTheDocument();
-      expect(screen.getByText('IS101 · 01 · 45 alumnos')).toBeInTheDocument();
+      expect(screen.getByText('IS101 · 45 alumnos')).toBeInTheDocument();
       expect(screen.getByText(/Periodo 2026-II/)).toBeInTheDocument();
       expect(screen.getByText('Horario ocupado')).toBeInTheDocument();
       expect(
@@ -619,14 +619,15 @@ describe('Inicio del panel administrativo', () => {
       ]);
     });
 
-    it('muestra labs activos y PCs operativas e inoperativas', async () => {
+    it('muestra una sola métrica de PCs, con los laboratorios afectados', async () => {
       alertas.mockResolvedValue([]);
       montar();
-      expect(await screen.findByText('Laboratorios activos')).toBeInTheDocument();
-      expect(valorMetrica('Laboratorios activos')).toHaveTextContent('2/3');
-      // Solo cuentan los laboratorios habilitados: 27 + 25 operativas, 3 + 0 inoperativas.
-      expect(valorMetrica('PCs operativas')).toHaveTextContent('52');
-      expect(valorMetrica('PCs inoperativas')).toHaveTextContent('3');
+      // Solo cuentan los laboratorios habilitados: 3 fuera de servicio de 55.
+      await waitFor(() =>
+        expect(valorMetrica('PCs fuera de servicio')).toHaveTextContent('3 de 55'),
+      );
+      expect(screen.getByText(/Con PCs fuera de servicio/)).toBeVisible();
+      expect(screen.queryByText('Laboratorios activos')).toBeNull();
     });
 
     it('muestra las secciones escaladas por software faltante, con qué instalar', async () => {
@@ -663,13 +664,11 @@ describe('Inicio del panel administrativo', () => {
       // Solo las de software faltante: las demás escaladas son asunto de Coordinación.
       expect(within(bloque).getAllByRole('listitem')).toHaveLength(1);
       expect(
-        within(bloque).getByText('BASE DE DATOS I · Grupo 2 · Laboratorio'),
+        within(bloque).getByText('Base de Datos I · Grupo 2 · Laboratorio'),
       ).toBeInTheDocument();
-      expect(within(bloque).getByText('202SW0503 · 2-LAB')).toBeInTheDocument();
+      expect(within(bloque).getByText('202SW0503')).toBeInTheDocument();
       expect(within(bloque).getByText('MySQL')).toBeInTheDocument();
-      expect(
-        within(bloque).getByText(/Lunes 17:00 – 19:00 · 7 alumnos matriculados/),
-      ).toBeVisible();
+      expect(within(bloque).getByText(/Lunes 17:00–19:00 · 7 alumnos matriculados/)).toBeVisible();
       expect(within(bloque).getByText(/Coordinación debe pulsar «Reintentar»/)).toBeVisible();
       expect(
         within(bloque).getByRole('link', { name: 'Instalar en un laboratorio' }),
@@ -679,7 +678,7 @@ describe('Inicio del panel administrativo', () => {
     it('sin escaladas por software no muestra el bloque', async () => {
       alertas.mockResolvedValue([]);
       montar();
-      expect(await screen.findByText('Laboratorios activos')).toBeInTheDocument();
+      expect(await screen.findByText('PCs fuera de servicio')).toBeInTheDocument();
       await waitFor(() => expect(escaladas).toHaveBeenCalled());
       expect(screen.queryByRole('region', { name: /Secciones que esperan software/ })).toBeNull();
     });
@@ -688,7 +687,16 @@ describe('Inicio del panel administrativo', () => {
       alertas.mockResolvedValue([
         alerta({
           id: '1',
-          motivo: 'Falta Docker',
+          motivo: 'm',
+          asignacionesAfectadas: [
+            {
+              asignacionId: 's1',
+              codigoCurso: 'IS101',
+              nombreCurso: 'Algoritmos',
+              codigoSeccion: '01',
+              faltantes: [{ nombre: 'Docker', version: '24' }],
+            },
+          ],
           espacio: { id: 'l1', identificador: 'Lab 04', pabellon: 'N', piso: 2 },
         }),
         alerta({ id: '2', tipo: 'CAPACIDAD', motivo: 'Antigua' }),
@@ -696,7 +704,7 @@ describe('Inicio del panel administrativo', () => {
       ]);
       montar();
       const seccion = await screen.findByRole('region', { name: 'Alerta más reciente' });
-      expect(within(seccion).getByText('Falta Docker')).toBeInTheDocument();
+      expect(within(seccion).getByText(/^Falta Docker 24 en Lab 04/)).toBeInTheDocument();
       expect(valorMetrica('Alertas pendientes')).toHaveTextContent('2');
     });
 

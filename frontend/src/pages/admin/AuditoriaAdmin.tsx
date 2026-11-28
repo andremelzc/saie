@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RUTAS } from '../../config/rutas';
+import { RUTAS, PARAMS_HISTORIAL } from '../../config/rutas';
 import { ICONOS } from '../../components/ui/iconos';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
@@ -39,6 +39,8 @@ import { DetalleTecnico } from '../../components/ui/DetalleTecnico';
 import { Drawer } from '../../components/ui/Drawer';
 import { fraseDeRegistro, indexarEspacios, tieneDetalleTecnico } from '../../utils/textoMotor';
 import type { EspaciosPorId } from '../../utils/textoMotor';
+import { formatearEspacios } from '../../utils/etiquetas';
+import { useSearchParams } from 'react-router-dom';
 
 /** Vuelve a pedir los datos cuando cambia `version` (botón «Actualizar»), sin tocar los filtros. */
 function useRecargarAl(version: number, recargar: () => void): void {
@@ -141,7 +143,7 @@ const DatosSeccion: React.FC<{ a: HistorialAsignacionDTO; onAbrir: () => void }>
 const DatosAula: React.FC<{ a: HistorialAsignacionDTO }> = ({ a }) =>
   a.espacios.length > 0 ? (
     <>
-      <span className="block">{a.espacios.map((e) => e.identificador).join(', ')}</span>
+      <span className="block">{formatearEspacios(a.espacios)}</span>
       <span className="block text-sm text-saie-muted">{ubicacionDeEspacios(a.espacios)}</span>
     </>
   ) : (
@@ -598,7 +600,13 @@ export const AuditoriaAdmin: React.FC = () => {
   const [vista, setVista] = useState<Vista>('historial');
   // Antes «Actualizar» recargaba toda la página y se perdían la pestaña, los filtros y el scroll.
   const [version, setVersion] = useState(0);
-  const [comunes, setComunes] = useState<FiltrosComunes>({ seccion: null, desde: '', hasta: '' });
+  // C-14: desde el detalle de una sección se llega con ella ya elegida.
+  const [parametros] = useSearchParams();
+  const [comunes, setComunes] = useState<FiltrosComunes>(() => {
+    const id = parametros.get(PARAMS_HISTORIAL.seccionId);
+    const nombre = parametros.get(PARAMS_HISTORIAL.nombre) ?? 'Sección elegida';
+    return { seccion: id ? { id, nombre } : null, desde: '', hasta: '' };
+  });
   const [abierta, setAbierta] = useState<HistorialAsignacionDTO | null>(null);
   // Para nombrar las aulas que el motor guarda como UUID (Issue 4.49).
   const { datos: listaEspacios } = useCarga(cargarEspacios, { clave: 'espacios:nombres' });

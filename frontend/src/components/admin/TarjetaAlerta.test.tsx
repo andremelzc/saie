@@ -40,7 +40,7 @@ describe('TarjetaAlerta', () => {
     render(<TarjetaAlerta alerta={alerta} onResolver={onResolver} />);
 
     expect(screen.getByText('Exceso de aforo detectado')).toBeInTheDocument();
-    expect(screen.getByText('Lab 1')).toBeInTheDocument();
+    expect(screen.getByText('Lab 1 · Pabellón A')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Marcar como resuelta' }));
     expect(onResolver).not.toHaveBeenCalled();
@@ -64,12 +64,12 @@ describe('TarjetaAlerta', () => {
   it('pliega los cursos afectados y los expande', () => {
     render(<TarjetaAlerta alerta={{ ...alerta, asignacionesAfectadas: cursos }} />);
 
-    expect(screen.getByText(/IS101 · 01/)).toBeInTheDocument();
-    expect(screen.getByText(/IS102 · 02/)).toBeInTheDocument();
-    expect(screen.queryByText(/IS103 · 03/)).toBeNull();
+    expect(screen.getByText(/Algoritmos · 01/)).toBeInTheDocument();
+    expect(screen.getByText(/Estructuras · 02/)).toBeInTheDocument();
+    expect(screen.queryByText(/Bases de datos · 03/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /\+1 curso/ }));
-    expect(screen.getByText(/IS103 · 03/)).toBeInTheDocument();
+    expect(screen.getByText(/Bases de datos · 03/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ver menos' })).toHaveAttribute(
       'aria-expanded',
       'true',

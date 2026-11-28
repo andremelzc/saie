@@ -97,3 +97,15 @@ export function rutaDestinoTrasLogin(sesion: {
   if (sesion.debeCambiarClave) return RUTAS.cambiarClave;
   return rutaInicioDeRol(sesion.rol);
 }
+
+/** Parámetros del Historial para llegar con una sección ya elegida (C-14). */
+export const PARAMS_HISTORIAL = { seccionId: 'seccionId', nombre: 'seccion' } as const;
+
+/** El Historial filtrado por una sección. */
+export function rutaHistorialSeccion(seccionId: string, nombre: string): string {
+  const params = new URLSearchParams({
+    [PARAMS_HISTORIAL.seccionId]: seccionId,
+    [PARAMS_HISTORIAL.nombre]: nombre,
+  });
+  return `${RUTAS.auditoriaAdmin}?${params.toString()}`;
+}

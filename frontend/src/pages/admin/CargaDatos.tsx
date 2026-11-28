@@ -72,6 +72,16 @@ const FLUJOS: Flujo[] = [
 ];
 
 const ETIQUETAS_PROCESADOS: Record<string, string> = {
+  cursosProcesados: 'cursos',
+  seccionesProcesadas: 'secciones',
+  seccionesInactivadas: 'secciones inactivadas',
+  horariosProcesados: 'franjas de horario',
+  horariosRetirados: 'franjas retiradas',
+  alumnosProcesados: 'alumnos',
+  cuentasCreadas: 'cuentas de acceso creadas',
+  matriculasProcesadas: 'matrículas',
+  matriculasRetiradas: 'matrículas retiradas',
+  docentesProcesados: 'docentes',
   cursos: 'cursos',
   secciones: 'secciones',
   bloques: 'bloques de horario',
@@ -148,7 +158,10 @@ function leerUltimaCarga(tipo: TipoImportacion): UltimaCarga | null {
 
 function descargarErrores(tipo: TipoImportacion, errores: string[]) {
   if (typeof URL.createObjectURL !== 'function') return;
-  const filas = errores.map((error, indice) => `"${indice + 1}","${error.replaceAll('"', '""')}"`);
+  const filas = errores.map((error) => {
+    const fila = /^Fila (\d+)/.exec(error)?.[1] ?? '';
+    return `"${fila}","${error.replaceAll('"', '""')}"`;
+  });
   const contenido = ['fila,error', ...filas].join('\n');
   const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -375,7 +388,7 @@ const ErroresAgrupados: React.FC<{ errores: string[] }> = ({ errores }) => {
       {grupos.map((grupo, i) => (
         <Acordeon
           key={grupo.tipo}
-          titulo={`${grupo.tipo} (${textoFilasConProblemas(grupo.errores.length)})`}
+          titulo={`${grupo.titulo} (${textoFilasConProblemas(grupo.errores.length)})`}
           abiertoInicial={i === 0}
         >
           <ul className="m-0 list-disc pl-5 text-sm text-saie-text">
@@ -405,7 +418,9 @@ const ResumenResultado: React.FC<{
   onSiguiente?: () => void;
   etiquetaSiguiente?: string;
   onAbrir: () => void;
-}> = ({ resultado, onSiguiente, etiquetaSiguiente, onAbrir }) => {
+  /** Otra carga posterior cambió los datos: las cifras de esta ya no son las actuales. */
+  superado?: boolean;
+}> = ({ resultado, onSiguiente, etiquetaSiguiente, onAbrir, superado = false }) => {
   const haySiguiente = resultado.exitosa && Boolean(onSiguiente) && Boolean(etiquetaSiguiente);
 
   return (
@@ -421,13 +436,20 @@ const ResumenResultado: React.FC<{
         </BadgeEstado>
       </div>
       <p className="m-0 text-sm text-saie-muted">
-        {resultado.filasRecibidas} filas leídas · {filasGuardadas(resultado)} guardadas
+        {plural(resultado.filasRecibidas, 'fila leída', 'filas leídas')} ·{' '}
+        {plural(filasGuardadas(resultado), 'guardada', 'guardadas')}
         {resultado.errores.length > 0 && ` · ${resultado.errores.length} con problemas`}
         {(resultado.advertencias?.length ?? 0) > 0 &&
           ` · ${resultado.advertencias!.length} ${resultado.advertencias!.length === 1 ? 'aviso' : 'avisos'}`}
       </p>
-      {resultado.asignacion && (
-        <p className="m-0 text-sm text-saie-text">{textoAsignacion(resultado.asignacion)}</p>
+      {superado ? (
+        <p className="m-0 text-sm text-saie-muted">
+          Resultado anterior a la última carga: sus cifras pueden haber cambiado.
+        </p>
+      ) : (
+        resultado.asignacion && (
+          <p className="m-0 text-sm text-saie-text">{textoAsignacion(resultado.asignacion)}</p>
+        )
       )}
       {resultado.clavesIniciales && resultado.clavesIniciales.length > 0 && (
         <CredencialesIniciales credenciales={resultado.clavesIniciales} />
@@ -456,11 +478,15 @@ export const DescripcionVistaPrevia: React.FC<{ vista: VistaPreviaImportacionDTO
   const restantes = vista.retiros.length - MAX_RETIROS_VISIBLES;
   return (
     <div className="flex flex-col gap-3">
-      <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-        {vista.frases.map((frase) => (
-          <li key={frase}>{frase}.</li>
-        ))}
-      </ul>
+      {vista.frases.length > 0 ? (
+        <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+          {vista.frases.map((frase) => (
+            <li key={frase}>{frase}.</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0">El archivo no cambia nada de lo ya cargado.</p>
+      )}
       {vista.retiros.length > 0 && (
         <div className="flex flex-col gap-1">
           <p className="m-0 font-semibold">Se quitará:</p>
@@ -477,9 +503,16 @@ export const DescripcionVistaPrevia: React.FC<{ vista: VistaPreviaImportacionDTO
         </div>
       )}
       {vista.advertencias.length > 0 && (
-        <p className="m-0 text-saie-muted">
-          {plural(vista.advertencias.length, 'aviso', 'avisos')}: los verás en el resultado.
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="m-0 font-semibold">
+            {plural(vista.advertencias.length, 'aviso', 'avisos')} antes de confirmar:
+          </p>
+          <ul className="m-0 flex max-h-48 list-disc flex-col gap-0.5 overflow-y-auto pl-5">
+            {vista.advertencias.map((aviso) => (
+              <li key={aviso}>{aviso}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -496,6 +529,8 @@ export const ZonaCarga: React.FC<{
   onEstado: (tipo: TipoImportacion, estado: EstadoFlujo, fecha: string) => void;
   onSiguiente?: () => void;
   etiquetaSiguiente?: string;
+  /** Fecha de la última importación hecha en cualquiera de las zonas. */
+  ultimaImportacion?: string;
 }> = ({
   tipo,
   titulo,
@@ -506,6 +541,7 @@ export const ZonaCarga: React.FC<{
   onEstado,
   onSiguiente,
   etiquetaSiguiente,
+  ultimaImportacion = '',
 }) => {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
@@ -513,6 +549,8 @@ export const ZonaCarga: React.FC<{
   const [enviando, setEnviando] = useState(false);
   const [avance, setAvance] = useState<{ procesadas: number; total: number } | null>(null);
   const [resultado, setResultado] = useState<ResultadoImportacionDTO | null>(null);
+  /** Cuándo llegó ese resultado, para saber si una carga posterior lo dejó atrás. */
+  const [momento, setMomento] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
   // El detalle del resultado vive en un drawer: la tarjeta solo conserva el resumen.
@@ -603,7 +641,11 @@ export const ZonaCarga: React.FC<{
     setAvance(null);
     if (salida?.ok) {
       setResultado(salida.valor);
-      onEstado(tipo, salida.valor.exitosa ? 'cargado' : 'con-errores', new Date().toISOString());
+      // IM-09: para volver a importar hay que elegir el archivo otra vez.
+      setArchivo(null);
+      const fecha = new Date().toISOString();
+      setMomento(fecha);
+      onEstado(tipo, salida.valor.exitosa ? 'cargado' : 'con-errores', fecha);
     } else if (salida) {
       setError(salida.error);
     }
@@ -695,6 +737,7 @@ export const ZonaCarga: React.FC<{
       {resultado && (
         <ResumenResultado
           resultado={resultado}
+          superado={ultimaImportacion > momento}
           onSiguiente={onSiguiente}
           etiquetaSiguiente={etiquetaSiguiente}
           onAbrir={() => setDetalleAbierto(true)}
@@ -757,9 +800,9 @@ const ERRORES_FRECUENTES = [
     accion: 'Corrige la columna del correo.',
   },
   {
-    mensaje: 'Fila N: …',
-    causa: 'Esa fila no se guarda; el resto del archivo sí.',
-    accion: 'Corrige la fila y vuelve a subir el archivo (no duplica nada).',
+    mensaje: 'Cualquier mensaje con un número de fila',
+    causa: 'Mientras quede una fila con problemas no se guarda ninguna.',
+    accion: 'Corrige las filas y vuelve a subir el archivo (no duplica nada).',
   },
 ];
 
@@ -777,11 +820,11 @@ const GuiaCarga: React.FC = () => (
           </li>
           <li>
             <strong>Horarios.</strong> Asigna el día y la hora de cada bloque. Si la sección todavía
-            no existe, la fila no se guarda.
+            no existe, el archivo no se guarda.
           </li>
           <li>
             <strong>Matrículas.</strong> Registra los alumnos por sección. Si el archivo marca que
-            se cree la cuenta de acceso, el alumno podrá entrar con su código como clave inicial.
+            se cree la cuenta de acceso, el resultado entrega la clave inicial de cada alumno.
           </li>
           <li>
             <strong>Docentes</strong> (opcional). Registra docentes y sus cuentas de acceso.
@@ -986,6 +1029,7 @@ const OPCIONES_AYUDA = [
 ];
 
 export const CargaDatos: React.FC = () => {
+  const [ultimaImportacion, setUltimaImportacion] = useState('');
   const { hash } = useLocation();
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   const [pestanaAyuda, setPestanaAyuda] = useState<Ayuda>('guia');
@@ -1055,8 +1099,8 @@ export const CargaDatos: React.FC = () => {
       }
     >
       <p className="m-0 rounded-xl border border-saie-divider bg-white px-4 py-3 text-sm text-saie-muted">
-        Sigue el orden 1 → 2 → 3 → 4. Si un archivo tiene filas con problemas, las demás sí se
-        guardan, pero no se asignan aulas en ese periodo.
+        Sigue el orden 1 → 2 → 3 → 4. Si el archivo tiene alguna fila con problemas, no se guarda
+        nada. Corrígelo y súbelo de nuevo.
       </p>
 
       <section aria-labelledby="titulo-zonas" className="flex flex-col gap-3">
@@ -1074,7 +1118,11 @@ export const CargaDatos: React.FC = () => {
                 estado={ultima?.estado ?? 'sin-cargar'}
                 ultimaCarga={ultima}
                 consultando={consultando}
-                onEstado={marcarEstado}
+                onEstado={(tipo, estado, fecha) => {
+                  setUltimaImportacion(fecha);
+                  marcarEstado(tipo, estado, fecha);
+                }}
+                ultimaImportacion={ultimaImportacion}
                 onSiguiente={siguiente ? () => irAZona(siguiente.tipo) : undefined}
                 etiquetaSiguiente={
                   siguiente ? siguiente.titulo.replace(/^\d+\.\s*/, '') : undefined

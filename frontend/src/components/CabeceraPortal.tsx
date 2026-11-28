@@ -17,7 +17,10 @@ export const CabeceraPortal: React.FC<CabeceraPortalProps> = ({ portal }) => {
 
   return (
     <header className="bg-saie-primary text-white">
-      <Contenedor ancho="normal" className="flex h-18 items-center justify-between gap-3">
+      <Contenedor
+        ancho="normal"
+        className="flex min-h-18 flex-wrap py-2 items-center justify-between gap-3"
+      >
         <div className="flex min-w-0 items-center gap-4">
           <Link
             to="/"
@@ -39,7 +42,7 @@ export const CabeceraPortal: React.FC<CabeceraPortalProps> = ({ portal }) => {
           </p>
           <BotonCerrarSesion
             compacto
-            className="border-white/30! bg-white/10! text-white! hover:bg-white/20!"
+            className="whitespace-nowrap border-white/30! bg-white/10! text-white! hover:bg-white/20!"
           />
         </div>
       </Contenedor>

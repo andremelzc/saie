@@ -8,9 +8,11 @@ export const LONGITUD_MINIMA_CLAVE = 8;
 
 export const CambiarClaveSchema = z
   .object({
-    claveActual: z.string().min(1, 'La clave actual es requerida'),
+    claveActual: z
+      .string({ error: 'La clave actual es requerida' })
+      .min(1, 'La clave actual es requerida'),
     claveNueva: z
-      .string()
+      .string({ error: 'La clave nueva es requerida' })
       .min(
         LONGITUD_MINIMA_CLAVE,
         `La clave nueva debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres`,

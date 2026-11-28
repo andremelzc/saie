@@ -77,7 +77,6 @@ describe('MapaOcupacionPage', () => {
 
     const detalle = screen.getByRole('complementary', { name: 'Detalle del espacio' });
     expect(within(detalle).getByRole('heading', { name: 'Aula 101' })).toBeVisible();
-    expect(within(detalle).getByText('NUE-101')).toBeVisible();
 
     fireEvent.click(within(detalle).getByRole('button', { name: 'Cerrar detalle' }));
     expect(screen.getByText(/Elige un aula o laboratorio/)).toBeInTheDocument();

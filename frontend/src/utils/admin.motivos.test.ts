@@ -32,7 +32,7 @@ describe('rótulos y acción de las secciones escaladas', () => {
   };
 
   it('rotula la sección como grupo y tipo, con el código aparte', () => {
-    expect(rotuloSeccion(seccion)).toBe('BASE DE DATOS I · Grupo 2 · Laboratorio');
+    expect(rotuloSeccion(seccion)).toBe('Base de Datos I · Grupo 2 · Laboratorio');
     expect(codigoSeccionCompleto(seccion)).toBe('202SW0503 · 2-LAB');
   });
 

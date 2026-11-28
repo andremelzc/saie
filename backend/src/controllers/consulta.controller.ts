@@ -13,7 +13,11 @@ const CodigoAlumnoParamSchema = z.object({
 
 /** F-20: el código solo no basta; se pide también la fecha de nacimiento del alumno. */
 const ConsultaAlumnoSchema = z.object({
-  codigo: z.string().trim().min(1, 'El código de alumno es requerido').max(20),
+  codigo: z
+    .string({ error: 'El código de alumno es requerido' })
+    .trim()
+    .min(1, 'El código de alumno es requerido')
+    .max(20),
   fechaNacimiento: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato AAAA-MM-DD'),

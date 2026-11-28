@@ -1,10 +1,11 @@
 import type { ResultadoReubicacionDTO } from '../types/admin';
 import type { DiaSemana, TipoEspacio } from '../types/consulta';
-import { ETIQUETA_DIA, rotuloClase } from './horario';
+import { ETIQUETA_DIA, formatearRango } from './horario';
 import { RUTAS } from '../config/rutas';
 import type { RolCuenta } from '../types/auth';
 import { ROL } from './diccionarios';
 import { ICONOS } from '../components/ui/iconos';
+import { formatearSeccion } from './etiquetas';
 
 export interface MotivoEscalamientoInfo {
   codigo: string | null;
@@ -110,6 +111,13 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
         trazo: ICONOS.ajustes,
         secundaria: true,
       },
+      // J-36: Jefatura puede leer el historial; sin la entrada solo llegaba quien escribía la URL.
+      {
+        to: RUTAS.auditoriaAdmin,
+        etiqueta: 'Historial',
+        trazo: T_AUDITORIA,
+        secundaria: true,
+      },
     ];
   }
   return [
@@ -163,6 +171,13 @@ export function etiquetaRol(rol?: RolCuenta): string {
   return rol ? ROL[rol] : 'Administrativo';
 }
 
+/** Para la cabecera en el teléfono, donde el nombre completo se cortaba (UI-06). */
+export function etiquetaRolCorta(rol?: RolCuenta): string {
+  if (rol === 'COORDINACION_ACADEMICA') return 'Coordinación';
+  if (rol === 'JEFATURA_LABORATORIOS') return 'Jefatura';
+  return etiquetaRol(rol);
+}
+
 /** Resumen del resultado de reubicar: cuántas secciones cambiaron de espacio y cuántas escalaron. */
 export function resumirReubicacion(r: ResultadoReubicacionDTO): string {
   const enRevision = r.secciones.filter((s) => s.estado === 'ESCALADA').length;
@@ -213,12 +228,9 @@ interface SeccionRotulable {
   tipoEspacioRequerido: TipoEspacio;
 }
 
-/**
- * Rótulo legible de una sección para el panel: «BASE DE DATOS I · Grupo 2 · Laboratorio». El
- * código «2-LAB» solo, en cambio, se lee como «Laboratorio 2» y confunde con los espacios.
- */
+/** Rótulo de una sección en el panel; el formato único está en `formatearSeccion` (T-01). */
 export function rotuloSeccion(s: SeccionRotulable): string {
-  return `${s.nombreCurso} · ${rotuloClase(s)}`;
+  return formatearSeccion(s);
 }
 
 /** Código técnico de la sección, como dato secundario: «202SW0503 · 2-LAB». */
@@ -231,7 +243,7 @@ function textoFranjas(horarios: { diaSemana: DiaSemana; horaInicio: string; hora
   return horarios
     .map(
       (h) =>
-        `el ${ETIQUETA_DIA[h.diaSemana].toLowerCase()} ${h.horaInicio.slice(0, 5)}–${h.horaFin.slice(0, 5)}`,
+        `el ${ETIQUETA_DIA[h.diaSemana].toLowerCase()} ${formatearRango(h.horaInicio, h.horaFin)}`,
     )
     .join(' y ');
 }

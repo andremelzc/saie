@@ -57,7 +57,8 @@ export function describirEstadoAsignacion(estado: string | null | undefined): En
 export const EVENTO_AUDITORIA: Record<string, EntradaEstado> = {
   ASIGNACION: { etiqueta: 'Aula asignada', tono: 'exito' },
   ESCALAMIENTO: { etiqueta: 'Enviada a revisión', tono: 'advertencia' },
-  ALERTA: { etiqueta: 'Alerta generada', tono: 'peligro' },
+  // AC-04: el asiento se registra al resolver la alerta.
+  ALERTA: { etiqueta: 'Alerta resuelta', tono: 'exito' },
   VERIFICACION: { etiqueta: 'Comprobación', tono: 'info' },
   EDICION_ESPACIO: { etiqueta: 'Espacio editado', tono: 'neutro' },
   EDICION_SECCION: { etiqueta: 'Sección editada', tono: 'neutro' },
@@ -84,6 +85,7 @@ export const TIPO_ALERTA: Record<string, string> = {
   SOFTWARE: 'Software',
   CAPACIDAD: 'Capacidad',
   ACCESIBILIDAD: 'Accesibilidad',
+  ESPACIO_DESHABILITADO: 'Espacio deshabilitado',
 };
 
 export function etiquetaTipoAlerta(tipo: string | null | undefined): string {

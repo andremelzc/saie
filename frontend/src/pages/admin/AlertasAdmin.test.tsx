@@ -18,17 +18,23 @@ const base: AlertaDTO = {
   fechaDeteccion: '2026-10-10T10:00:00.000Z',
   espacio: { id: 'e1', identificador: 'LAB-301', pabellon: 'A', piso: 3 },
   asignacionesAfectadas: [
-    { asignacionId: 's1', codigoCurso: 'IS101', nombreCurso: 'Algoritmos', codigoSeccion: '01' },
+    {
+      asignacionId: 's1',
+      codigoCurso: 'IS101',
+      nombreCurso: 'Algoritmos',
+      codigoSeccion: '01',
+      faltantes: [{ nombre: 'MATLAB', version: 'R2024a' }],
+    },
   ],
 };
 
 describe('Tarjeta de alerta (Issue 4.9)', () => {
   it('muestra laboratorio, tipo, motivo, cursos afectados, fecha y estado', () => {
     render(<TarjetaAlerta alerta={base} onResolver={() => {}} />);
-    expect(screen.getByText('LAB-301')).toBeInTheDocument();
+    expect(screen.getByText('LAB-301 · Pabellón A')).toBeInTheDocument();
     expect(screen.getByText('Software')).toBeInTheDocument();
-    expect(screen.getByText('Falta MATLAB R2024a')).toBeInTheDocument();
-    expect(screen.getByText(/IS101 · 01/)).toBeInTheDocument();
+    expect(screen.getByText(/^Falta MATLAB R2024a en LAB-301/)).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Algoritmos · 01');
     expect(screen.getByText(/Detectada el/)).toBeInTheDocument();
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
   });
@@ -81,7 +87,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
         </AuthProvider>
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('heading', { name: 'Centro de alertas' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Alertas' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Panel Administrativo' })).toBeInTheDocument();
   });
 
@@ -108,7 +114,9 @@ describe('Lista de alertas (Issue 4.10)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sí, marcar como resuelta' }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/admin/alertas/a1/resolver'));
-    expect(await screen.findByText('Alerta de LAB-301 marcada como resuelta.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Alerta de LAB-301 · Pabellón A marcada como resuelta.'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
   });
 
@@ -174,7 +182,9 @@ describe('Lista de alertas (Issue 4.10)', () => {
     fireEvent.click(within(aviso).getByRole('button', { name: 'Reintentar' }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('Alerta de LAB-301 marcada como resuelta.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Alerta de LAB-301 · Pabellón A marcada como resuelta.'),
+    ).toBeInTheDocument();
   });
 
   describe('reubicar secciones (Issue 2.22)', () => {

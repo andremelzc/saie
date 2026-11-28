@@ -15,6 +15,7 @@ import {
   rotuloClase,
 } from '../lib/clasesAgrupadas';
 import { SesionDTO } from '../types/portal';
+import { formatearEspacios } from '../lib/formatoEspacio';
 
 export const NOMBRE_DIA: Record<DiaSemana, string> = {
   LUNES: 'Lunes',
@@ -27,9 +28,7 @@ export const NOMBRE_DIA: Record<DiaSemana, string> = {
 };
 
 function listarEspacios(sesion: SesionDTO): string {
-  return sesion.espacios.length > 0
-    ? sesion.espacios.map((e) => e.identificador).join(', ')
-    : 'Aula por confirmar';
+  return sesion.espacios.length > 0 ? formatearEspacios(sesion.espacios) : 'Aula por confirmar';
 }
 
 /**
@@ -133,9 +132,7 @@ export async function consultarClaseActual(
   if (enCurso) {
     const espacios =
       enCurso.espacios.length > 0
-        ? enCurso.espacios
-            .map((e) => `${e.identificador} (Pabellón ${e.pabellon}, Piso ${e.piso})`)
-            .join(', ')
+        ? formatearEspacios(enCurso.espacios, 'largo')
         : 'Aula por confirmar';
     const minutosRestantes = minutosDesdeHora(enCurso.horaFin) - minutos;
     return [
@@ -155,9 +152,7 @@ export async function consultarClaseActual(
   if (proxima) {
     const espacios =
       proxima.espacios.length > 0
-        ? proxima.espacios
-            .map((e) => `${e.identificador} (Pabellón ${e.pabellon}, Piso ${e.piso})`)
-            .join(', ')
+        ? formatearEspacios(proxima.espacios, 'largo')
         : 'Aula por confirmar';
     const minutosParaEmpezar = minutosDesdeHora(proxima.horaInicio) - minutos;
     return [

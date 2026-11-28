@@ -54,6 +54,7 @@ export const horarioDocente = (o: Partial<HorarioDocenteDTO> = {}): HorarioDocen
     ],
     MIERCOLES: [sesion({ diaSemana: 'MIERCOLES' })],
   },
+  alumnosACargo: 33,
   asignacionesActivas: [
     {
       asignacionId: 'asg-1',

@@ -4,6 +4,7 @@ import { logger } from '../lib/logger';
 import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
+import { formatearEspacio } from '../lib/formatoEspacio';
 
 /**
  * Issue 4.60: avisos inmediatos a Jefatura de Laboratorios por Telegram.
@@ -23,6 +24,7 @@ const TIPO_ALERTA: Record<TipoAlerta, string> = {
   SOFTWARE: 'software',
   CAPACIDAD: 'capacidad',
   ACCESIBILIDAD: 'accesibilidad',
+  ESPACIO_DESHABILITADO: 'espacio deshabilitado',
 };
 
 /** La descripción de una incidencia puede ser larga: en el aviso basta el comienzo. */
@@ -134,7 +136,7 @@ export async function avisarIncidenciaAJefatura(
   const incidencia = await deps.prisma.incidencia.findUnique({
     where: { id: evento.incidenciaId },
     include: {
-      espacio: { select: { identificador: true } },
+      espacio: { select: { identificador: true, pabellon: true, piso: true } },
       asignacion: { select: { seccion: { select: { codigoSeccion: true, curso: true } } } },
     },
   });
@@ -144,7 +146,7 @@ export async function avisarIncidenciaAJefatura(
     identificadorSeguimiento: incidencia.identificadorSeguimiento,
     tipo: incidencia.tipo,
     descripcion: incidencia.descripcion,
-    espacio: incidencia.espacio.identificador,
+    espacio: formatearEspacio(incidencia.espacio, 'largo'),
     curso: `${incidencia.asignacion.seccion.curso.codigo} ${incidencia.asignacion.seccion.curso.nombre}`,
     seccion: incidencia.asignacion.seccion.codigoSeccion,
   });
@@ -164,10 +166,10 @@ export async function avisarAlertaAJefatura(
 
   const espacio = await deps.prisma.espacio.findUnique({
     where: { id: evento.espacioId },
-    select: { identificador: true },
+    select: { identificador: true, pabellon: true, piso: true },
   });
   return enviarAJefatura(
-    formatearAvisoAlerta(evento, espacio?.identificador ?? 'sin espacio'),
+    formatearAvisoAlerta(evento, espacio ? formatearEspacio(espacio, 'largo') : 'sin espacio'),
     deps,
   );
 }

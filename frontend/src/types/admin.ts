@@ -1,10 +1,11 @@
 import type { DiaSemana } from './consulta';
 import type { RolCuenta } from './auth';
+import { type CategoriaSoftware } from './solicitudesSoftware';
 
 /** Contratos del panel administrativo (espejo de backend/src/types/*). */
 
 /** Issue 3.59: ACCESIBILIDAD = una sección con movilidad reducida quedó fuera del piso 1. */
-export type TipoAlerta = 'SOFTWARE' | 'CAPACIDAD' | 'ACCESIBILIDAD';
+export type TipoAlerta = 'SOFTWARE' | 'CAPACIDAD' | 'ACCESIBILIDAD' | 'ESPACIO_DESHABILITADO';
 export type EstadoAlerta = 'PENDIENTE' | 'RESUELTA';
 export type TipoEspacio = 'AULA_TEORICA' | 'LABORATORIO';
 
@@ -13,6 +14,11 @@ export interface AsignacionAlertaDTO {
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
+  tipoEspacioRequerido?: TipoEspacio;
+  /** Alerta de software: lo que la sección pide y el espacio no tiene. */
+  faltantes?: { nombre: string; version: string }[];
+  /** Alerta de capacidad: personas que admite su bloque y alumnos matriculados. */
+  capacidad?: { admite: number; alumnos: number };
 }
 
 /** GET /v1/admin/alertas (Issue 4.6). */
@@ -35,6 +41,7 @@ export interface SoftwareResumenDTO {
 
 export interface SoftwareDTO extends SoftwareResumenDTO {
   activo: boolean;
+  categoria?: CategoriaSoftware;
 }
 
 export interface ListadoSoftwareDTO {
@@ -129,6 +136,8 @@ export interface SeccionEscaladaDTO {
   asignacionId: string;
   fechaEscalamiento: string;
   motivoEscalamiento: string | null;
+  /** Dónde estaba antes de pasar a revisión; ausente si nunca tuvo aula (C-14). */
+  asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
   seccion: {
     id: string;
     codigoCurso: string;
@@ -146,6 +155,8 @@ export interface SeccionEscaladaDTO {
 export interface SeccionesEscaladasDTO {
   periodo: string | null;
   total: number;
+  /** Secciones activas que todavía no tienen aula ni esperan revisión. */
+  sinAsignar?: number;
   secciones: SeccionEscaladaDTO[];
 }
 
@@ -439,6 +450,8 @@ export interface RegistroAuditoriaDTO {
   fechaHora: string;
   asignacionId: string | null;
   alertaId: string | null;
+  /** Persona que hizo la acción; ausente o `null` en los asientos del motor. */
+  cuenta?: { id: string; nombre: string; rol?: RolCuenta } | null;
   seccion: {
     id: string;
     codigoCurso: string;

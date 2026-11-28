@@ -1,5 +1,6 @@
 import type { CambioAulaDocenteDTO, EspacioCambioAulaDTO } from '../types/docente';
-import { etiquetaTipoEspacio, rotuloClase } from './horario';
+import { rotuloClase } from './horario';
+import { formatearEspacios } from './etiquetas';
 
 /**
  * Issue 7.18 (riesgo R24): avisos de cambio de aula en el portal docente.
@@ -40,12 +41,10 @@ export function avisosPendientes(
   return cambios.filter((c) => !vistos.includes(c.id));
 }
 
-/** «Laboratorio L-03 (Nuevo, piso 2)» o «sin aula» si la sección se quedó sin espacio. */
+/** «Lab 03 · Nuevo Pabellón, piso 2» o «sin aula» si la sección se quedó sin espacio. */
 export function textoEspacios(espacios: EspacioCambioAulaDTO[]): string {
   if (espacios.length === 0) return 'sin aula por ahora';
-  return espacios
-    .map((e) => `${etiquetaTipoEspacio(e.tipo)} ${e.identificador} (${e.pabellon}, piso ${e.piso})`)
-    .join(', ');
+  return formatearEspacios(espacios, 'largo');
 }
 
 /** Título del aviso: «202SW0805 · Grupo 2 · Laboratorio». */

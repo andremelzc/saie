@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { generarClaveInicial } from '../lib/claves';
 import { codigoDocenteSchema, correoInstitucionalSchema } from '../lib/formatosInstitucionales';
+import { filaDeHoja } from '../lib/filaDeHoja';
 
 export const DocenteSchema = z.object({
   // AC-08: mismos formatos que el alta manual.
@@ -52,7 +53,9 @@ export async function importarDocentes(
     const validacion = DocenteSchema.safeParse(datos[i]);
 
     if (!validacion.success) {
-      errores.push(`Fila ${i + 1}: ${validacion.error.issues.map((e) => e.message).join(', ')}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)}: ${validacion.error.issues.map((e) => e.message).join(', ')}`,
+      );
       continue;
     }
 
@@ -124,7 +127,7 @@ export async function importarDocentes(
       docentesProcesados++;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      errores.push(`Fila ${i + 1} (${codigoDocente}): ${msg}`);
+      errores.push(`Fila ${filaDeHoja(i)} (${codigoDocente}): ${msg}`);
     }
   }
 

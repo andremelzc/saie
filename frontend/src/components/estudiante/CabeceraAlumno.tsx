@@ -4,9 +4,9 @@ import BotonCerrarSesion from '../auth/BotonCerrarSesion';
 import logoBlanco from '../../assets/logo-blanco.svg';
 import { RUTAS } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
-import { etiquetaRol } from '../../utils/admin';
 import { Contenedor } from '../ui/Contenedor';
 import type { AnchoContenedor } from '../ui/Contenedor';
+import { RolEnCabecera } from '../RolEnCabecera';
 
 export interface CabeceraAlumnoProps {
   /** Ancho máximo: debe ser el mismo de la barra de pestañas y del contenido de la pantalla. */
@@ -32,7 +32,10 @@ export const CabeceraAlumno: React.FC<CabeceraAlumnoProps> = ({
 
   return (
     <header className="bg-saie-primary text-white">
-      <Contenedor ancho={ancho} className="flex h-18 items-center justify-between gap-3">
+      <Contenedor
+        ancho={ancho}
+        className="flex min-h-18 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2"
+      >
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           {/* ACC-18: foco blanco sobre fondo guinda (contraste 10,9:1) — Issue #403 */}
           <Link
@@ -42,13 +45,11 @@ export const CabeceraAlumno: React.FC<CabeceraAlumnoProps> = ({
           >
             <img src={logoBlanco} alt="SAIE" className="h-9 w-auto" />
           </Link>
-          <span className="inline-flex min-w-0 items-center truncate rounded-full bg-white/15 px-3 py-1 text-xs font-medium sm:text-sm">
-            {etiquetaRol(sesion?.rol ?? 'ALUMNO')}
-          </span>
+          <RolEnCabecera rol={sesion?.rol ?? 'ALUMNO'} />
         </div>
         <BotonCerrarSesion
           compacto
-          className="shrink-0 border-white/30! bg-white/10! text-white! hover:bg-white/20!"
+          className="shrink-0 whitespace-nowrap border-white/30! bg-white/10! text-white! hover:bg-white/20!"
         />
       </Contenedor>
     </header>

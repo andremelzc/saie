@@ -9,7 +9,7 @@ import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { Drawer } from '../../components/ui/Drawer';
-import { RUTAS, rutaEditarHorarioSeccion } from '../../config/rutas';
+import { RUTAS, rutaEditarHorarioSeccion, rutaHistorialSeccion } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
 import { useAccion } from '../../hooks/useAccion';
 import { useCarga } from '../../hooks/useCarga';
@@ -35,19 +35,24 @@ import type {
 import {
   describirMotivoEscalamiento,
   accionSoftwareFaltante,
-  codigoSeccionCompleto,
   rotuloSeccion,
   separarDatosIncompletos,
   softwareFaltanteDeMotivo,
 } from '../../utils/admin';
-import { formatearBloqueHorario } from '../../utils/etiquetas';
-import { formatearFechaCorta } from '../../utils/fechas';
+import {
+  formatearBloqueHorario,
+  formatearEspacio,
+  formatearEspacios,
+  ETIQUETA_TIPO_ALERTA,
+} from '../../utils/etiquetas';
+import { formatearFechaCorta, formatearDiaMes } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
-import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
+import { fraseDeAlerta } from '../../utils/alertas';
 import { ICONOS } from '../../components/ui/iconos';
 import { TEXTOS_ASIGNACION } from '../../config/textos';
 import { Metrica, TiraMetricas } from '../../components/admin/Metrica';
 import ReorganizacionPrioridad from '../../components/admin/ReorganizacionPrioridad';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 
 /**
  * Issue 4.20 — inicio de Coordinación Académica.
@@ -193,8 +198,7 @@ const FilaEscalada: React.FC<{
         {/* «Grupo 2 · Laboratorio» en vez de «2-LAB», que se leía como «Laboratorio 2». */}
         <p className="m-0 text-sm font-semibold text-saie-text">{rotuloSeccion(seccion.seccion)}</p>
         <p className="m-0 text-sm text-saie-muted">
-          {codigoSeccionCompleto(seccion.seccion)} · {alumnos}{' '}
-          {alumnos === 1 ? 'alumno' : 'alumnos'}
+          {seccion.seccion.codigoCurso} · {alumnos} {alumnos === 1 ? 'alumno' : 'alumnos'}
         </p>
         <div className="flex flex-wrap items-start gap-2 text-sm text-saie-muted">
           <BadgeEstado tono="advertencia">{motivo.etiqueta}</BadgeEstado>
@@ -203,6 +207,19 @@ const FilaEscalada: React.FC<{
         </div>
         {accionSoftware && (
           <p className="m-0 text-sm font-medium text-saie-text">{accionSoftware}</p>
+        )}
+        {seccion.asignacionAnterior && (
+          <p className="m-0 text-sm text-saie-text">
+            Antes estaba en {formatearEspacios(seccion.asignacionAnterior)} · lo perdió el{' '}
+            {formatearDiaMes(seccion.fechaEscalamiento)}.{' '}
+            <Link
+              to={rutaHistorialSeccion(seccion.seccion.id, rotuloSeccion(seccion.seccion))}
+              aria-label={`Historial de ${rotuloSeccion(seccion.seccion)}`}
+              className="font-semibold text-saie-primary underline-offset-2 hover:underline"
+            >
+              Historial
+            </Link>
+          </p>
         )}
         {/*
           El código del motivo es interno (lo escribe el motor). Se muestra plegado y bajo una
@@ -216,20 +233,14 @@ const FilaEscalada: React.FC<{
           </details>
         )}
       </div>
-      <div className="grid shrink-0 grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
-        {motivo.accion && (
-          <BotonEnlace to={motivo.accion.to} variante="secundario" tamano="sm" anchoCompleto>
-            {motivo.accion.etiqueta}
-          </BotonEnlace>
-        )}
+      <GrupoAcciones className="w-full shrink-0 sm:w-auto">
         <Boton
-          variante="secundario"
+          variante={motivo.accion ? 'secundario' : 'primario'}
           tamano="sm"
           onClick={() => onReintentar(seccion)}
           cargando={reintentando}
           textoCargando="Reintentando…"
           disabled={deshabilitado}
-          anchoCompleto
           title={
             motivo.codigo === 'SIN_HORARIOS_DEFINIDOS'
               ? 'Vuelve a intentar después de cargar el horario'
@@ -238,7 +249,12 @@ const FilaEscalada: React.FC<{
         >
           Reintentar
         </Boton>
-      </div>
+        {motivo.accion && (
+          <BotonEnlace to={motivo.accion.to} variante="primario" tamano="sm">
+            {motivo.accion.etiqueta}
+          </BotonEnlace>
+        )}
+      </GrupoAcciones>
     </li>
   );
 };
@@ -278,11 +294,11 @@ const DatosIncompletos: React.FC<{ secciones: SeccionEscaladaDTO[] }> = ({ secci
           >
             <span className="flex flex-col">
               <span>{rotuloSeccion(s.seccion)}</span>
-              <span className="text-saie-muted">{codigoSeccionCompleto(s.seccion)}</span>
+              <span className="text-saie-muted">{s.seccion.codigoCurso}</span>
             </span>
             <Link
               to={rutaEditarHorarioSeccion(s.seccion.codigoCurso, s.seccion.id)}
-              aria-label={`Agregar horario a ${rotuloSeccion(s.seccion)} (${codigoSeccionCompleto(s.seccion)})`}
+              aria-label={`Agregar horario a ${rotuloSeccion(s.seccion)} (${s.seccion.codigoCurso})`}
               className="font-semibold text-saie-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saie-primary"
             >
               Agregar horario
@@ -302,8 +318,41 @@ const ListaEscaladas: React.FC<{
   onReintentar: (seccion: SeccionEscaladaDTO) => void;
   /** Secciones sin aula por datos incompletos: se listan aparte, debajo de esta lista. */
   incompletas?: number;
-}> = ({ secciones, cargando, reintentando, onReintentar, incompletas = 0 }) => {
+  /** Secciones que nunca se asignaron (UI-01). */
+  sinAsignar?: number;
+  onAsignar: () => void;
+  asignando: boolean;
+}> = ({
+  secciones,
+  cargando,
+  reintentando,
+  onReintentar,
+  incompletas = 0,
+  sinAsignar = 0,
+  onAsignar,
+  asignando,
+}) => {
   if (cargando) return <EsqueletoCarga texto="Cargando secciones pendientes…" />;
+
+  if (secciones.length === 0 && sinAsignar > 0) {
+    return (
+      <EstadoVacio
+        compacto
+        titulo="Falta asignar aulas"
+        icono={ICONOS.alerta}
+        descripcion={
+          sinAsignar === 1
+            ? '1 sección todavía no tiene aula.'
+            : `${sinAsignar} secciones todavía no tienen aula.`
+        }
+        accion={
+          <Boton variante="secundario" tamano="sm" onClick={onAsignar} disabled={asignando}>
+            Asignar aulas
+          </Boton>
+        }
+      />
+    );
+  }
 
   if (secciones.length === 0) {
     // Si hay secciones con datos incompletos no se puede decir que todas tienen aula.
@@ -373,14 +422,14 @@ const SeccionesEsperanSoftware: React.FC = () => {
               className="flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2 text-sm"
             >
               <span className="font-semibold text-saie-text">{rotuloSeccion(s.seccion)}</span>
-              <span className="text-saie-muted">{codigoSeccionCompleto(s.seccion)}</span>
+              <span className="text-saie-muted">{s.seccion.codigoCurso}</span>
               <span>
                 <span className="text-saie-muted">Falta: </span>
                 {falta.length > 0 ? falta.join(', ') : 'software requerido por la sección'}
               </span>
               <span className="text-saie-muted">
                 {horarios.length > 0 &&
-                  `${horarios.map((h) => formatearBloqueHorario(h, false)).join(' · ')} · `}
+                  `${horarios.map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)).join(' · ')} · `}
                 {plural(
                   s.seccion.alumnosMatriculados,
                   'alumno matriculado',
@@ -404,8 +453,8 @@ const SeccionesEsperanSoftware: React.FC = () => {
 };
 
 /**
- * Inicio de Jefatura de Laboratorios (Issue 4.16): laboratorios activos, PCs operativas e
- * inoperativas, la alerta más reciente, accesos y el mapa de ocupación con sus laboratorios
+ * Inicio de Jefatura de Laboratorios (Issue 4.16): alertas e incidencias pendientes, PCs fuera
+ * de servicio, la alerta más reciente, accesos y el mapa de ocupación con sus laboratorios
  * resaltados (componente del mapa de los Issues 4.13 y 4.14).
  */
 const InicioJefatura: React.FC = () => {
@@ -421,7 +470,8 @@ const InicioJefatura: React.FC = () => {
   const laboratorios = labs.datos ?? [];
   const activos = laboratorios.filter((l) => l.habilitado);
   const inoperativas = activos.reduce((t, l) => t + (l.pcsMalogradas ?? 0), 0);
-  const operativas = activos.reduce((t, l) => t + l.capacidadReal, 0);
+  const totalPcs = inoperativas + activos.reduce((t, l) => t + l.capacidadReal, 0);
+  const conPcsFueraDeServicio = activos.filter((l) => (l.pcsMalogradas ?? 0) > 0);
   const resaltados = laboratorios
     .map((l) => ENLACE_PLANOS.idDeEspacio(l.pabellon, l.identificador))
     .filter((id): id is string => id !== null);
@@ -435,7 +485,7 @@ const InicioJefatura: React.FC = () => {
 
   return (
     <LayoutAdmin titulo="Inicio" subtitulo="Jefatura de Laboratorios">
-      <TiraMetricas etiqueta="Resumen de laboratorios" className="grid-cols-2 lg:grid-cols-5">
+      <TiraMetricas etiqueta="Resumen de laboratorios" className="grid-cols-2 lg:grid-cols-3">
         <Metrica
           etiqueta="Alertas pendientes"
           valor={pendientes.length}
@@ -448,28 +498,25 @@ const InicioJefatura: React.FC = () => {
         />
         <MetricaIncidencias />
         <Metrica
-          etiqueta="Laboratorios activos"
-          valor={`${activos.length}/${laboratorios.length}`}
-          cargando={labs.cargando && !labs.datos}
-          icono={ICONOS.monitor}
-          to={RUTAS.laboratoriosAdmin}
-          textoEnlace="Ver laboratorios"
-        />
-        <Metrica
-          etiqueta="PCs operativas"
-          valor={operativas}
-          cargando={labs.cargando && !labs.datos}
-          tono="exito"
-          icono={ICONOS.checkCirculo}
-        />
-        <Metrica
-          etiqueta="PCs inoperativas"
-          valor={inoperativas}
+          etiqueta="PCs fuera de servicio"
+          valor={`${inoperativas} de ${totalPcs}`}
           cargando={labs.cargando && !labs.datos}
           tono={inoperativas > 0 ? 'peligro' : 'neutro'}
-          icono={ICONOS.errorCirculo}
+          icono={inoperativas > 0 ? ICONOS.errorCirculo : ICONOS.checkCirculo}
+          to={RUTAS.laboratoriosAdmin}
+          textoEnlace="Ver laboratorios"
+          className="col-span-2 lg:col-span-1"
         />
       </TiraMetricas>
+
+      {conPcsFueraDeServicio.length > 0 && (
+        <p className="m-0 text-sm text-saie-text">
+          <span className="font-semibold">Con PCs fuera de servicio: </span>
+          {conPcsFueraDeServicio
+            .map((l) => `${formatearEspacio(l)}: ${l.pcsMalogradas}`)
+            .join('; ')}
+        </p>
+      )}
 
       {error && <AvisoError mensaje={error} onReintentar={reintentar} />}
       {cargandoTodo ? (
@@ -488,14 +535,22 @@ const InicioJefatura: React.FC = () => {
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <BadgeEstado tono="advertencia">
-                      {destacada.tipo === 'SOFTWARE' ? 'Software' : 'Capacidad'}
+                      {ETIQUETA_TIPO_ALERTA[destacada.tipo]}
                     </BadgeEstado>
-                    <span className="text-sm font-semibold">{destacada.espacio.identificador}</span>
+                    <span className="text-sm font-semibold">
+                      {formatearEspacio(destacada.espacio)}
+                    </span>
                     <span className="text-sm text-saie-muted">
                       {formatearFechaCorta(destacada.fechaDeteccion)}
                     </span>
                   </div>
-                  <p className="m-0 text-sm">{fraseDeMotivoAlerta(destacada.motivo)}</p>
+                  <p className="m-0 text-sm">
+                    {fraseDeAlerta(
+                      destacada.tipo,
+                      destacada.espacio,
+                      destacada.asignacionesAfectadas,
+                    )}
+                  </p>
                   <BotonEnlace
                     to={RUTAS.alertasAdmin}
                     variante="fantasma"
@@ -884,6 +939,9 @@ const InicioCoordinacion: React.FC = () => {
                 reintentando={reintentando}
                 onReintentar={reintentar}
                 incompletas={datosIncompletos.length}
+                sinAsignar={escaladas.datos?.sinAsignar}
+                onAsignar={() => setConfirmandoCorrida(true)}
+                asignando={corriendo || otraCorrida}
               />
             </div>
             <DatosIncompletos secciones={datosIncompletos} />

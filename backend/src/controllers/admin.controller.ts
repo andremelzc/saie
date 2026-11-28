@@ -83,7 +83,9 @@ const AlertasQuerySchema = z
 
 const CambioSoftwareSchema = z.object({
   softwareIds: z
-    .array(z.string().uuid('Cada software debe ser un id válido'))
+    .array(z.string().uuid('Cada software debe ser un id válido'), {
+      error: 'La lista de software es requerida',
+    })
     .max(100, 'Demasiados programas en la lista'),
 });
 

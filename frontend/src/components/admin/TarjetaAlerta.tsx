@@ -7,7 +7,9 @@ import { Boton } from '../ui/Boton';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 import { ICONOS } from '../ui/iconos';
 import { DetalleTecnico } from '../ui/DetalleTecnico';
-import { fraseDeMotivoAlerta, tieneDetalleTecnico } from '../../utils/textoMotor';
+import { fraseDeAlerta, nombreAfectada } from '../../utils/alertas';
+import { tieneDetalleTecnico } from '../../utils/textoMotor';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 /** Issue 4.9 — fila/tarjeta de alerta. Cada tipo tiene color, ícono y etiqueta propios. */
 
@@ -41,6 +43,12 @@ const ESTILO_TIPO: Record<TipoAlerta, { etiqueta: string; chip: string; trazo: s
     // Edificio con pisos
     trazo: ICONOS.edificio,
   },
+  // F-16: el espacio se deshabilitó con secciones dentro.
+  ESPACIO_DESHABILITADO: {
+    etiqueta: 'Espacio deshabilitado',
+    chip: 'bg-saie-canvas text-saie-text',
+    trazo: ICONOS.alerta,
+  },
 };
 
 export interface TarjetaAlertaProps {
@@ -69,14 +77,14 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const ocupada = resolviendo || reubicando;
 
-  const motivo = fraseDeMotivoAlerta(alerta.motivo);
+  const frase = fraseDeAlerta(alerta.tipo, alerta.espacio, alerta.asignacionesAfectadas);
   const cursos = alerta.asignacionesAfectadas;
   const visibles = mostrarTodos ? cursos : cursos.slice(0, MAX_CURSOS_VISIBLES);
   const ocultos = cursos.length - visibles.length;
 
   return (
     <article
-      aria-label={`Alerta de ${estilo.etiqueta.toLowerCase()} en ${alerta.espacio.identificador}`}
+      aria-label={`Alerta de ${estilo.etiqueta.toLowerCase()} en ${formatearEspacio(alerta.espacio)}`}
       data-tipo={alerta.tipo}
       className={`flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 shadow-sm ${resuelta ? 'opacity-70' : ''}`}
     >
@@ -100,7 +108,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
           </span>
           <div className="min-w-0">
             <h3 className="m-0 text-base font-bold text-saie-text">
-              {alerta.espacio.identificador}
+              {formatearEspacio(alerta.espacio)}
             </h3>
             <p className="m-0 text-sm text-saie-muted">
               {alerta.espacio.pabellon} · Piso {alerta.espacio.piso}
@@ -118,8 +126,8 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
       </header>
 
       <div className="flex flex-col gap-1">
-        <p className="m-0 text-sm text-saie-text">{motivo}</p>
-        {tieneDetalleTecnico(motivo, alerta.motivo) && <DetalleTecnico texto={alerta.motivo} />}
+        <p className="m-0 text-sm text-saie-text">{frase}</p>
+        {tieneDetalleTecnico(frase, alerta.motivo) && <DetalleTecnico texto={alerta.motivo} />}
       </div>
 
       <div>
@@ -136,7 +144,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
                   key={a.asignacionId}
                   className="rounded-md bg-saie-canvas px-2 py-1 text-sm text-saie-text"
                 >
-                  {a.codigoCurso} · {a.codigoSeccion} — {a.nombreCurso}
+                  {nombreAfectada(a)} <span className="text-saie-muted">{a.codigoCurso}</span>
                 </li>
               ))}
             </ul>
@@ -176,7 +184,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
                 <DialogoConfirmacion
                   abierto={confirmando}
                   titulo="¿Marcar como resuelta?"
-                  descripcion={`La alerta de ${alerta.espacio.identificador} dejará de aparecer en la lista de pendientes.`}
+                  descripcion={`La alerta de ${formatearEspacio(alerta.espacio)} dejará de aparecer en la lista de pendientes.`}
                   textoConfirmar="Sí, marcar como resuelta"
                   onConfirmar={() => {
                     setConfirmando(false);
@@ -201,7 +209,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
                 <DialogoConfirmacion
                   abierto={confirmandoReubicar}
                   titulo="¿Reubicar las secciones afectadas?"
-                  descripcion={`Se volverá a asignar cada sección afectada en ${alerta.espacio.identificador}. Las que no encuentren otro espacio quedarán en revisión en el inicio, y la alerta se marcará como resuelta.`}
+                  descripcion={`Se volverá a asignar cada sección afectada en ${formatearEspacio(alerta.espacio)}. Las que no encuentren otro espacio quedarán en revisión en el inicio, y la alerta se marcará como resuelta.`}
                   textoConfirmar="Sí, reubicar"
                   onConfirmar={() => {
                     setConfirmandoReubicar(false);

@@ -36,7 +36,10 @@ export function detectarCambioDeEspacios(
 }
 
 function aEspacios(ids: string[], todos: Map<string, EspacioConexo>): EspacioEventoDTO[] {
-  return ids.map((id) => ({ id, identificador: todos.get(id)?.identificador ?? id }));
+  return ids.map((id) => {
+    const e = todos.get(id);
+    return { id, identificador: e?.identificador ?? id, pabellon: e?.pabellon, piso: e?.piso };
+  });
 }
 
 /** Arma el contenido del evento `asignacion.cambiada` con los identificadores legibles. */

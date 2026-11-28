@@ -32,6 +32,7 @@ import {
   saludoSegunHora,
   sesionesDeDia,
 } from '../../utils/horario';
+import { plural } from '../../utils/texto';
 
 const UN_MINUTO_MS = 60_000;
 
@@ -78,7 +79,7 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
           )}
         </li>
         <li>
-          {rotuloClase(sesion)} · {resumenUbicacion(sesion.espacios)}
+          {rotuloClase(sesion)} — {resumenUbicacion(sesion.espacios, 'largo')}
         </li>
       </ul>
     </div>
@@ -89,7 +90,8 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
 function cifrasDocente(horario: HorarioDocenteDTO): { valor: string; etiqueta: string }[] {
   const r = resumenSemana(horario);
   const secciones = horario.asignacionesActivas.length;
-  const alumnos = horario.asignacionesActivas.reduce((t, a) => t + a.numeroAlumnos, 0);
+  const alumnos = horario.alumnosACargo ?? 0;
+  const cursos = new Set(horario.asignacionesActivas.map((a) => a.codigoCurso)).size;
   return [
     {
       valor: String(secciones),
@@ -99,7 +101,10 @@ function cifrasDocente(horario: HorarioDocenteDTO): { valor: string; etiqueta: s
       valor: String(r.clases),
       etiqueta: r.clases === 1 ? 'clase por semana' : 'clases por semana',
     },
-    { valor: String(alumnos), etiqueta: alumnos === 1 ? 'alumno a cargo' : 'alumnos a cargo' },
+    {
+      valor: String(alumnos),
+      etiqueta: `${alumnos === 1 ? 'alumno' : 'alumnos'} en ${plural(cursos, 'curso', 'cursos')}`,
+    },
     { valor: formatearMinutos(r.minutos), etiqueta: 'de clase a la semana' },
   ];
 }

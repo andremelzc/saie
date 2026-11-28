@@ -29,10 +29,11 @@ import {
   describirPrioridadIncidencia,
   etiquetaTipoIncidencia,
 } from '../../utils/diccionarios';
-import { ubicacionEspacio } from '../../utils/docente';
 import ImagenProtegida from '../../components/ui/ImagenProtegida';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
+import { formatearEspacio } from '../../utils/etiquetas';
+import { esEnlaceWeb } from '../../utils/enlace';
 
 const MIN_COMENTARIO = 3;
 const MAX_COMENTARIO = 1000;
@@ -45,11 +46,6 @@ const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
 ];
 
 const TITULO_DT = 'text-sm font-semibold text-saie-muted';
-
-/** Solo se enlaza la evidencia si es una URL web; si no, se muestra como texto. */
-function esEnlace(texto: string): boolean {
-  return /^https?:\/\/\S+$/i.test(texto.trim());
-}
 
 /** Tarjeta de una incidencia en la bandeja. */
 const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => void }> = ({
@@ -66,7 +62,7 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="m-0 text-base font-bold">
-            {etiquetaTipoIncidencia(inc.tipo)} · {inc.espacio.identificador}
+            {etiquetaTipoIncidencia(inc.tipo)} · {formatearEspacio(inc.espacio)}
           </h3>
           <p className="m-0 text-sm text-saie-muted">
             <span className="font-mono">{inc.identificadorSeguimiento}</span> · reportada el{' '}
@@ -287,8 +283,8 @@ export const IncidenciasAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      titulo="Revisión de incidencias"
-      subtitulo="Jefatura de Laboratorios"
+      titulo="Incidencias"
+      subtitulo="Problemas que reportan los docentes en aulas y laboratorios."
       acciones={
         <Boton
           variante="secundario"
@@ -308,19 +304,21 @@ export const IncidenciasAdminPage: React.FC = () => {
           etiquetaGrupo="Estado de las incidencias"
           className="self-start"
         />
-        <div className="max-w-xs">
-          <Campo etiqueta="Prioridad">
-            <select
-              value={prioridad}
-              onChange={(e) => setPrioridad(e.target.value as 'TODAS' | PrioridadIncidencia)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODAS">Todas</option>
-              <option value="ALTA">Alta</option>
-              <option value="MEDIA">Media</option>
-              <option value="BAJA">Baja</option>
-            </select>
-          </Campo>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span aria-hidden="true" className="text-sm font-medium text-saie-text">
+            Prioridad
+          </span>
+          <SelectorSegmentado<'TODAS' | PrioridadIncidencia>
+            opciones={[
+              { valor: 'TODAS', etiqueta: 'Todas' },
+              { valor: 'ALTA', etiqueta: 'Alta' },
+              { valor: 'MEDIA', etiqueta: 'Media' },
+              { valor: 'BAJA', etiqueta: 'Baja' },
+            ]}
+            valor={prioridad}
+            onCambiar={setPrioridad}
+            etiquetaGrupo="Prioridad"
+          />
         </div>
         {datos && (
           <p className="m-0 text-sm text-saie-muted" aria-live="polite">
@@ -364,7 +362,7 @@ export const IncidenciasAdminPage: React.FC = () => {
         titulo={seleccionada ? etiquetaTipoIncidencia(seleccionada.tipo) : 'Incidencia'}
         subtitulo={
           seleccionada
-            ? `${seleccionada.identificadorSeguimiento} · ${seleccionada.espacio.identificador}, ${ubicacionEspacio(seleccionada.espacio)}`
+            ? `${seleccionada.identificadorSeguimiento} · ${formatearEspacio(seleccionada.espacio, 'largo')}`
             : undefined
         }
         insignia={
@@ -400,7 +398,7 @@ export const IncidenciasAdminPage: React.FC = () => {
                   <div>
                     <dt className={TITULO_DT}>Evidencia</dt>
                     <dd className="m-0 break-words">
-                      {esEnlace(seleccionada.evidencia) ? (
+                      {esEnlaceWeb(seleccionada.evidencia) ? (
                         <a
                           href={seleccionada.evidencia}
                           target="_blank"

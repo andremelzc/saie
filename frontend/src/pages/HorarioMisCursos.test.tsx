@@ -76,8 +76,8 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
       renderizar();
 
       expect(screen.getByText('Docente: Dr. Luis Paredes Vega')).toBeVisible();
-      expect(screen.getByText('Aula teórica A-208')).toBeVisible();
-      expect(screen.getByText('Laboratorio L-301')).toBeVisible();
+      expect(screen.getByText(/^A-208 · /)).toBeVisible();
+      expect(screen.getByText(/^L-301 · /)).toBeVisible();
       expect(screen.getByText('14:00')).toBeVisible();
       expect(screen.getByText('16:00')).toBeVisible();
     });
@@ -125,9 +125,9 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
 
       const martes = screen.getByRole('region', { name: 'Martes' });
       expect(within(martes).getByText('MA-201 · Teoría')).toBeVisible();
-      expect(within(martes).getByText('Teoría A-105')).toBeVisible();
+      expect(within(martes).getByText(/^A-105 · /)).toBeVisible();
       expect(within(martes).getByText('CC-305 · Teoría')).toBeVisible();
-      expect(within(martes).getByText('Lab. L-301')).toBeVisible();
+      expect(within(martes).getByText(/^L-301 · /)).toBeVisible();
 
       const viernes = screen.getByRole('region', { name: 'Viernes' });
       expect(within(viernes).getByText('Por asignar')).toBeVisible();
@@ -155,10 +155,10 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
       expect(within(calculo).getByText('MA-201 · 1 sección · Periodo 2026-II')).toBeVisible();
       expect(within(calculo).getByText('Sección B')).toBeVisible();
       expect(within(calculo).getByText('Mg. Jorge Salazar Ruiz')).toBeVisible();
-      expect(within(calculo).getByText('Mar 08:00 – 10:00')).toBeVisible();
-      expect(within(calculo).getByText('Jue 08:00 – 10:00')).toBeVisible();
-      expect(within(calculo).getByText('Martes, 08:00 – 10:00')).toBeVisible();
-      expect(within(calculo).getByText('Aula teórica A-105')).toBeVisible();
+      expect(within(calculo).getByText('Mar 08:00–10:00')).toBeVisible();
+      expect(within(calculo).getByText('Jue 08:00–10:00')).toBeVisible();
+      expect(within(calculo).getByText('Martes, 08:00–10:00')).toBeVisible();
+      expect(within(calculo).getByText(/^A-105 · /)).toBeVisible();
     });
 
     it('agrupa las secciones de un mismo curso en un solo bloque', () => {

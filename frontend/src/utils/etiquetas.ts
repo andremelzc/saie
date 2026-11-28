@@ -12,6 +12,7 @@ import type {
 import type { RolCuenta } from '../types/auth';
 import type { DiaSemana } from '../types/consulta';
 import type { EstadoAsignacionDTO } from '../types/horario';
+import { rotuloClase } from './horario';
 
 /**
  * Vocabulario único de la interfaz. Los valores internos del backend (enums, códigos) nunca se
@@ -46,6 +47,7 @@ export const ETIQUETA_TIPO_ALERTA: Record<TipoAlerta, string> = {
   SOFTWARE: 'Software',
   CAPACIDAD: 'Capacidad',
   ACCESIBILIDAD: 'Accesibilidad',
+  ESPACIO_DESHABILITADO: 'Espacio deshabilitado',
 };
 
 export const ESTADO_ALERTA: Record<EstadoAlerta, EstadoVisual> = {
@@ -82,7 +84,7 @@ export const ESTADO_CLASE_ASIGNADA: Record<EstadoAsignacionDTO, EstadoVisual> = 
 export const EVENTO_AUDITORIA: Record<TipoEventoAuditoria, EstadoVisual> = {
   ASIGNACION: { etiqueta: 'Asignación', tono: 'exito' },
   ESCALAMIENTO: { etiqueta: 'Enviada a revisión', tono: 'advertencia' },
-  ALERTA: { etiqueta: 'Alerta', tono: 'peligro' },
+  ALERTA: { etiqueta: 'Alerta resuelta', tono: 'exito' },
   VERIFICACION: { etiqueta: 'Verificación', tono: 'info' },
   EDICION_ESPACIO: { etiqueta: 'Espacio editado', tono: 'neutro' },
   EDICION_SECCION: { etiqueta: 'Sección editada', tono: 'neutro' },
@@ -133,12 +135,13 @@ export function etiquetaDia(dia: string, corto = false): string {
   return tabla[dia as DiaSemana] ?? dia;
 }
 
-/** «Lun 08:00 – 10:00»: un bloque de horario en lenguaje llano. */
+/** «Sábado 10:00–12:00»: la única forma de escribir un día con su hora (T-02). */
 export function formatearBloqueHorario(
-  bloque: { diaSemana: string; horaInicio: string; horaFin: string },
-  corto = true,
+  diaSemana: string,
+  horaInicio: string,
+  horaFin: string,
 ): string {
-  return `${etiquetaDia(bloque.diaSemana, corto)} ${bloque.horaInicio.slice(0, 5)} – ${bloque.horaFin.slice(0, 5)}`;
+  return `${etiquetaDia(diaSemana)} ${horaInicio.slice(0, 5)}–${horaFin.slice(0, 5)}`;
 }
 
 /** «1 sección», «3 secciones»: plural sencillo para los conteos de la interfaz. */
@@ -155,4 +158,113 @@ export function textoResumenVerificacion(verificacion: ResultadoVerificacionDTO 
   const revisadas = plural(verificacion.totalRevisadas, 'asignación', 'asignaciones');
   if (verificacion.conforme) return `Verificación correcta · ${revisadas} · 0 problemas`;
   return `Verificación con problemas · ${revisadas} · ${plural(verificacion.totalViolaciones, 'problema')}`;
+}
+
+/** Lo mínimo de un espacio para nombrarlo siempre con su pabellón (T-03). */
+export interface EspacioConUbicacion {
+  identificador: string;
+  /** Sin pabellón (dato ausente) solo se puede escribir el identificador. */
+  pabellon?: string | null;
+  piso?: number | null;
+}
+
+/** `corto` para espacios reducidos; `largo` para detalles. */
+export type FormaEspacio = 'corto' | 'largo';
+
+/** «Aula 306 - Laboratorio 07»: el identificador de un laboratorio incluye su aula. */
+const LABORATORIO_CON_AULA = /^\s*(aula\s+\S+)\s*[-–]\s*laboratorio\s+(\S+)\s*$/i;
+
+function partesDelNombre(identificador: string): { nombre: string; aula: string } {
+  const lab = LABORATORIO_CON_AULA.exec(identificador);
+  return lab
+    ? { nombre: `Lab ${lab[2]}`, aula: ` (${lab[1]})` }
+    : { nombre: identificador, aula: '' };
+}
+
+/** «Nuevo» en la forma corta; «Nuevo Pabellón» o «Pabellón C» en la larga. */
+export function nombrePabellon(pabellon: string, forma: FormaEspacio = 'largo'): string {
+  // En la forma corta, «C» a secas no diría que es un pabellón: se conserva la palabra.
+  if (forma === 'corto' && !/^pabell/i.test(pabellon)) {
+    const corto = pabellon.replace(/\s+pabell[oó]n$/i, '');
+    if (corto.length > 2) return corto;
+  }
+  return /pabell/i.test(pabellon) ? pabellon : `Pabellón ${pabellon}`;
+}
+
+function ubicacion(e: EspacioConUbicacion, forma: FormaEspacio): string {
+  if (!e.pabellon) return '';
+  const piso = forma === 'largo' && e.piso != null ? `, piso ${e.piso}` : '';
+  return ` · ${nombrePabellon(e.pabellon, forma)}${piso}`;
+}
+
+/**
+ * Nombre único de un espacio (T-03): «Aula 203 · Antiguo» o «Aula 203 · Antiguo Pabellón,
+ * piso 2». Los laboratorios: «Lab 07 · Nuevo (Aula 306)».
+ */
+export function formatearEspacio(e: EspacioConUbicacion, forma: FormaEspacio = 'corto'): string {
+  const { nombre, aula } = partesDelNombre(e.identificador);
+  return `${nombre}${ubicacion(e, forma)}${aula}`;
+}
+
+function unirConY(partes: string[]): string {
+  return partes.length < 2
+    ? (partes[0] ?? '')
+    : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
+}
+
+/**
+ * Varios espacios; si todos están en el mismo lugar, la ubicación se escribe una vez:
+ * «Aula 203 y Aula 204 · Antiguo». Sin espacios devuelve una cadena vacía.
+ */
+export function formatearEspacios(
+  espacios: readonly EspacioConUbicacion[],
+  forma: FormaEspacio = 'corto',
+): string {
+  const lugares = new Set(espacios.map((e) => ubicacion(e, forma)));
+  if (espacios.length > 1 && lugares.size === 1) {
+    const nombres = espacios.map((e) => {
+      const { nombre, aula } = partesDelNombre(e.identificador);
+      return `${nombre}${aula}`;
+    });
+    return `${unirConY(nombres)}${[...lugares][0]}`;
+  }
+  return unirConY(espacios.map((e) => formatearEspacio(e, forma)));
+}
+
+/** Palabras que van en minúscula dentro de un nombre («Bases de Datos», «Redes y Transmisión»). */
+const PALABRAS_MENORES = new Set(
+  'a al con de del e el en la las los o para por sin sobre u y'.split(' '),
+);
+const NUMERO_ROMANO = /^(?:x{0,3})(?:ix|iv|v?i{0,3})$/i;
+
+/**
+ * Nombre de una persona o de un curso que viene del SUM en mayúsculas, en formato título y sin
+ * espacio antes de la coma (T-05). Un texto que ya trae minúsculas se respeta tal cual.
+ */
+export function formatearNombre(texto: string): string {
+  const limpio = texto
+    .replace(/\s+,/g, ',')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (limpio !== limpio.toLocaleUpperCase('es')) return limpio;
+  let primera = true;
+  return limpio.toLocaleLowerCase('es').replace(/\p{L}+/gu, (palabra) => {
+    const esPrimera = primera;
+    primera = false;
+    if (palabra && NUMERO_ROMANO.test(palabra)) return palabra.toLocaleUpperCase('es');
+    if (!esPrimera && PALABRAS_MENORES.has(palabra)) return palabra;
+    return palabra.charAt(0).toLocaleUpperCase('es') + palabra.slice(1);
+  });
+}
+
+/**
+ * «Redes y Transmisión de Datos · Grupo 2 · Laboratorio»: la sección por su curso y su grupo
+ * (T-01). El código del curso, si hace falta, va aparte como dato secundario.
+ */
+export function formatearSeccion(seccion: {
+  nombreCurso: string;
+  codigoSeccion: string;
+  tipoEspacioRequerido: TipoEspacio;
+}): string {
+  return `${formatearNombre(seccion.nombreCurso)} · ${rotuloClase(seccion)}`;
 }

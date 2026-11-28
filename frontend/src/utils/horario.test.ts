@@ -61,7 +61,7 @@ describe('utilidades del horario del alumno (Issue #145 / 3.16)', () => {
   it('convierte horas en minutos y da formato a los rangos', () => {
     expect(aMinutos('08:30')).toBe(510);
     expect(aMinutos('08:30:00')).toBe(510);
-    expect(formatearRango('08:00:00', '10:00')).toBe('08:00 – 10:00');
+    expect(formatearRango('08:00:00', '10:00')).toBe('08:00–10:00');
   });
 
   it('obtiene el día de la semana de una fecha y un día lectivo inicial', () => {
@@ -180,7 +180,7 @@ describe('utilidades del horario del alumno (Issue #145 / 3.16)', () => {
 
   it('resume la ubicación y decide qué estado de asignación destacar', () => {
     expect(resumenUbicacion([])).toBe('Por asignar');
-    expect(resumenUbicacion([LABORATORIO])).toBe('Lab. L-204');
+    expect(resumenUbicacion([LABORATORIO])).toBe('L-204 · Pabellón L');
 
     expect(estadoAMostrar('VIGENTE', 2)).toBeNull();
     expect(estadoAMostrar('VIGENTE', 0)).toBe('PENDIENTE');

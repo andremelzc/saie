@@ -104,7 +104,7 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       ['DOCENTE', '/docente/horario', 'Mi horario y asignaciones'],
       ['DOCENTE', '/docente/espacios', 'Explorar espacios y equipos'],
       ['DOCENTE', '/docente/incidencias', 'Reportar una incidencia'],
-      ['JEFATURA_LABORATORIOS', '/admin/incidencias', 'Revisión de incidencias'],
+      ['JEFATURA_LABORATORIOS', '/admin/incidencias', 'Incidencias'],
       ['COORDINACION_ACADEMICA', '/admin/laboratorios', 'Laboratorios y equipos'],
       ['JEFATURA_LABORATORIOS', '/admin/laboratorios', 'Laboratorios y equipos'],
       ['COORDINACION_ACADEMICA', '/admin/software', 'Catálogo de software'],

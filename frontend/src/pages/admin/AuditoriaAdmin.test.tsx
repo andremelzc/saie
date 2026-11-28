@@ -109,7 +109,7 @@ describe('Auditoria e historial (Issue 4.32)', () => {
 
     expect((await screen.findAllByText('IS101 · 1')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Anterior').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Lab 03').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Lab 03 · Pabellón A').length).toBeGreaterThan(0);
   });
 
   it('agrupa por corrida con un resumen legible y sin mostrar el UUID', async () => {
@@ -255,7 +255,7 @@ describe('Auditoria e historial (Issue 4.32)', () => {
     montar(<AuditoriaAdmin />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Registro de actividad' }));
 
-    const frases = await screen.findAllByText('CC-101 · 1 pasó a Aula 102 (Pabellón C, piso 3)');
+    const frases = await screen.findAllByText('CC-101 · 1 pasó a Aula 102 · Pabellón C, piso 3');
     expect(frases.length).toBeGreaterThan(0);
     expect(screen.getAllByText(/^Asignación automática del /).length).toBeGreaterThan(0);
     // El UUID solo existe dentro del bloque plegable «Detalle técnico».
@@ -432,7 +432,7 @@ describe('Informe de salones (Issue 4.33)', () => {
           docente: 'Dra. García',
           aula: { identificador: 'Lab 03', pabellon: 'A', piso: 2 },
           sinAula: false,
-          horarios: ['LUNES 08:00-10:00'],
+          horarios: ['Lunes 08:00–10:00'],
           alumnosMatriculados: 30,
           softwareRequerido: ['Docker 24.0'],
         },
@@ -467,7 +467,7 @@ describe('Informe de salones (Issue 4.33)', () => {
     // no hay CSS, así que se consulta la tabla.
     const tabla = within(screen.getByRole('region', { name: 'Cuadro de asignación de aulas' }));
     expect(tabla.getByText('Algoritmos')).toBeInTheDocument();
-    expect(tabla.getByText('Lab 03')).toBeInTheDocument();
+    expect(tabla.getByText('Lab 03 · Pabellón A')).toBeInTheDocument();
     expect(tabla.getByText('A · piso 2')).toBeInTheDocument();
     expect(tabla.getByText('Docker 24.0')).toBeInTheDocument();
   });

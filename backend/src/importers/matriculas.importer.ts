@@ -6,6 +6,7 @@ import { codigoAlumnoSchema, correoInstitucionalSchema } from '../lib/formatosIn
 import { CredencialInicialDTO } from './docentes.importer';
 import { periodoSchema } from '../lib/periodo';
 import type { ProgresoImportacion } from '../types/importacion';
+import { filaDeHoja } from '../lib/filaDeHoja';
 
 export const MatriculaSchema = z.object({
   // AC-08: mismos formatos que el alta manual.
@@ -36,7 +37,8 @@ export async function importarMatriculas(
   prisma: PrismaClient,
   onProgreso?: ProgresoImportacion,
 ): Promise<ResultadoImportacionMatriculas> {
-  let alumnosProcesados = 0;
+  // IM-05: un alumno ocupa una fila por sección; se cuenta una sola vez.
+  const alumnos = new Set<string>();
   let cuentasCreadas = 0;
   let matriculasProcesadas = 0;
   // Issue 1.17: alumnos que el archivo indica para cada sección, para retirar a los demás.
@@ -49,7 +51,9 @@ export async function importarMatriculas(
     const validacion = MatriculaSchema.safeParse(datos[i]);
 
     if (!validacion.success) {
-      errores.push(`Fila ${i + 1}: ${validacion.error.issues.map((e) => e.message).join(', ')}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)}: ${validacion.error.issues.map((e) => e.message).join(', ')}`,
+      );
       continue;
     }
 
@@ -133,7 +137,7 @@ export async function importarMatriculas(
         },
         include: { fichaMedica: { select: { condicionAccesible: true } } },
       });
-      alumnosProcesados++;
+      alumnos.add(codigoAlumno);
 
       // Issue 3.59 (riesgo R11 de la auditoría): la importación nunca borra la movilidad reducida
       // que el alumno declaró en su ficha. La matrícula la lleva si lo indica el CSV o la ficha.
@@ -145,7 +149,7 @@ export async function importarMatriculas(
       });
 
       if (!curso) {
-        errores.push(`Fila ${i + 1}: No existe el curso ${codigoCurso}`);
+        errores.push(`Fila ${filaDeHoja(i)}: No existe el curso ${codigoCurso}`);
         continue;
       }
 
@@ -161,7 +165,7 @@ export async function importarMatriculas(
 
       if (!seccion) {
         errores.push(
-          `Fila ${i + 1}: No existe la sección ${codigoSeccion} para el curso ${codigoCurso} en ${periodo}`,
+          `Fila ${filaDeHoja(i)}: No existe la sección ${codigoSeccion} para el curso ${codigoCurso} en ${periodo}`,
         );
         continue;
       }
@@ -195,7 +199,9 @@ export async function importarMatriculas(
       enArchivo.set(seccion.id, alumnosDeSeccion);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      errores.push(`Fila ${i + 1} (${codigoAlumno} en ${codigoCurso}-${codigoSeccion}): ${msg}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)} (${codigoAlumno} en ${codigoCurso}-${codigoSeccion}): ${msg}`,
+      );
     }
   }
 
@@ -214,7 +220,7 @@ export async function importarMatriculas(
   onProgreso?.(datos.length, datos.length);
 
   return {
-    alumnosProcesados,
+    alumnosProcesados: alumnos.size,
     cuentasCreadas,
     matriculasProcesadas,
     matriculasRetiradas,

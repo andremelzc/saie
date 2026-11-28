@@ -153,13 +153,17 @@ export async function obtenerHorarioDocente(
         include: {
           ...INCLUIR_SECCION_CON_ASIGNACION,
           _count: { select: { matriculas: true } },
+          matriculas: { select: { alumnoId: true } },
         },
         orderBy: [{ cursoId: 'asc' }, { codigoSeccion: 'asc' }],
       })
     : [];
 
-  const asignacionesActivas: AsignacionActivaDocenteDTO[] = secciones
-    .filter((s) => s.asignaciones[0]?.estado === EstadoAsignacion.VIGENTE)
+  const activas = secciones.filter((s) => s.asignaciones[0]?.estado === EstadoAsignacion.VIGENTE);
+  // DO-03: la teoría y el laboratorio de un grupo comparten alumnos; cada uno cuenta una vez.
+  const alumnos = new Set(activas.flatMap((s) => (s.matriculas ?? []).map((m) => m.alumnoId)));
+
+  const asignacionesActivas: AsignacionActivaDocenteDTO[] = activas
     .map((s) => ({
       asignacionId: s.asignaciones[0].id,
       codigoCurso: s.curso.codigo,
@@ -184,6 +188,7 @@ export async function obtenerHorarioDocente(
     vista: dia ? 'dia' : 'semana',
     dias: agruparPorDia(construirSesiones(secciones), dia),
     asignacionesActivas,
+    ...(alumnos.size > 0 && { alumnosACargo: alumnos.size }),
     cambiosDeAula: await cambiosDeAulaDocente(secciones, prisma),
   };
 }
@@ -285,18 +290,28 @@ export async function explorarEspacios(
 
 export const CrearIncidenciaSchema = z
   .object({
-    asignacionId: z.string().min(1, 'La asignación afectada es requerida'),
-    espacioId: z.string().min(1, 'El espacio es requerido'),
+    asignacionId: z
+      .string({ error: 'La asignación afectada es requerida' })
+      .min(1, 'La asignación afectada es requerida'),
+    espacioId: z.string({ error: 'El espacio es requerido' }).min(1, 'El espacio es requerido'),
     tipo: z.enum(TipoIncidencia, { error: 'El tipo de incidencia no es válido' }),
     descripcion: z
-      .string()
+      .string({ error: 'La descripción es requerida' })
       .trim()
       .min(5, 'La descripción debe tener al menos 5 caracteres')
       .max(1000, 'La descripción no puede superar los 1000 caracteres'),
     prioridad: z
       .enum(PrioridadIncidencia, { error: 'La prioridad no es válida' })
       .default(PrioridadIncidencia.MEDIA),
-    evidencia: z.string().trim().max(500).optional(),
+    // AC-11: si se escribe algo, tiene que ser un enlace web.
+    evidencia: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^(https?:\/\/\S+)?$/i, {
+        error: 'El enlace debe empezar con http:// o https://',
+      })
+      .optional(),
   })
   .strict();
 

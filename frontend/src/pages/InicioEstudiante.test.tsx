@@ -35,6 +35,8 @@ function sesion(
     seccionId: `${codigoCurso}-A`,
     codigoCurso,
     nombreCurso,
+    codigoSeccion: '1',
+    tipoEspacioRequerido: 'AULA_TEORICA',
     horaInicio,
     horaFin,
     espacios: [],

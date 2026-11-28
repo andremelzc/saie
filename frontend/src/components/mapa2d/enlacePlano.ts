@@ -2,6 +2,7 @@ import type { RutaReferencia } from '../ruta/tipos';
 import type { EspacioMapa2D } from './etiquetas';
 import { indiceFiguras, normalizar } from './indice';
 import type { Pabellon } from './plano';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 /**
  * Enlace entre la base de datos y los planos SVG.
@@ -124,7 +125,7 @@ export function espaciosDesdeOcupacion(
   for (const e of dto.espacios) {
     const id = enlace.idDeEspacio(dto.pabellon, e.identificador);
     if (!id) {
-      salida.sinFigura.push(`${dto.pabellon} · ${e.identificador}`);
+      salida.sinFigura.push(formatearEspacio({ ...e, pabellon: dto.pabellon }));
       continue;
     }
     if (e.estado === 'DESHABILITADO') {
@@ -183,7 +184,7 @@ export function avisosDeCruce(
   for (const e of espacios) {
     const id = enlace.idDeEspacio(e.pabellon, e.identificador);
     if (id) reclamadas.add(id);
-    else espaciosSinFigura.push(`${e.pabellon} · ${e.identificador}`);
+    else espaciosSinFigura.push(formatearEspacio(e));
   }
   return {
     figurasSinEspacio: enlace.figuras.filter((f) => !reclamadas.has(f.id)).map((f) => f.id),

@@ -31,13 +31,16 @@ import type { EspacioAsignadoDTO } from '../../types/consulta';
 import {
   describirEstadoIncidencia,
   describirPrioridadIncidencia,
-  etiquetaTipoEspacio,
   etiquetaTipoIncidencia,
   TIPO_INCIDENCIA,
 } from '../../utils/diccionarios';
-import { ubicacionEspacio } from '../../utils/docente';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { TIPOS_IMAGEN_EVIDENCIA, validarArchivoImagen } from '../../utils/imagenEvidencia';
+import { formatearEspacio, formatearSeccion } from '../../utils/etiquetas';
+import { proximaClaseDocente } from '../../utils/docente';
+import { diaDeFecha, fechaActual, minutosDeFecha } from '../../utils/horario';
+import { type HorarioDocenteDTO } from '../../types/docente';
+import { esEnlaceWeb } from '../../utils/enlace';
 
 const MIN_DESCRIPCION = 5;
 const MAX_DESCRIPCION = 1000;
@@ -65,11 +68,19 @@ interface Confirmacion {
   espacio: EspacioAsignadoDTO;
 }
 
-function formularioInicial(asignaciones: AsignacionActivaDocenteDTO[]): Formulario {
-  const primera = asignaciones[0];
+/** La clase en curso o la siguiente de hoy; si hoy no queda ninguna, no se elige por la persona. */
+function formularioInicial(horario: HorarioDocenteDTO | null, ahora: Date): Formulario {
+  const proxima = horario
+    ? proximaClaseDocente(horario, diaDeFecha(ahora), minutosDeFecha(ahora))
+    : null;
+  const sesion = proxima?.esHoy ? proxima.sesion : undefined;
+  const asignacion = horario?.asignacionesActivas.find(
+    (a) => a.codigoCurso === sesion?.codigoCurso && a.codigoSeccion === sesion?.codigoSeccion,
+  );
+  const deLaSesion = asignacion?.espacios.find((e) => e.id === sesion?.espacios[0]?.id);
   return {
-    asignacionId: primera?.asignacionId ?? '',
-    espacioId: primera?.espacios[0]?.id ?? '',
+    asignacionId: asignacion?.asignacionId ?? '',
+    espacioId: (deLaSesion ?? asignacion?.espacios[0])?.id ?? '',
     tipo: '',
     prioridad: 'MEDIA',
     descripcion: '',
@@ -111,10 +122,7 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
         <div>
           <dt className="text-xs font-semibold text-saie-muted">Ubicación</dt>
           <dd className="m-0">
-            <strong className="font-semibold">
-              {etiquetaTipoEspacio(c.espacio.tipo)} {c.espacio.identificador}
-            </strong>
-            <span className="block text-sm text-saie-muted">{ubicacionEspacio(c.espacio)}</span>
+            <strong className="font-semibold">{formatearEspacio(c.espacio, 'largo')}</strong>
           </dd>
         </div>
       </dl>
@@ -146,9 +154,7 @@ const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
         </div>
         <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
       </div>
-      <p className="m-0 text-sm text-saie-text">
-        {i.espacio.identificador} · {ubicacionEspacio(i.espacio)}
-      </p>
+      <p className="m-0 text-sm text-saie-text">{formatearEspacio(i.espacio, 'largo')}</p>
       <p className="m-0 text-sm text-saie-muted">
         Clase: {i.asignacion.codigoCurso} · Sección {i.asignacion.codigoSeccion} —{' '}
         {i.asignacion.nombreCurso}
@@ -200,7 +206,7 @@ const SeccionMisIncidencias: React.FC<{ estado: EstadoCarga<IncidenciaDocenteDTO
  * Reporte de incidencias del docente (Issue 7.10), conectado a POST /docente/incidencias
  * (Issue 7.12). Solo se puede reportar sobre un espacio de una clase propia con aula vigente.
  */
-export const IncidenciasDocentePage: React.FC = () => {
+export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const horario = useCarga(obtenerHorarioDocente, { clave: CLAVE_HORARIO_DOCENTE });
   const asignaciones = horario.datos?.asignacionesActivas ?? [];
   const misIncidencias = useCarga(obtenerMisIncidencias, { clave: CLAVE_INCIDENCIAS_DOCENTE });
@@ -219,14 +225,15 @@ export const IncidenciasDocentePage: React.FC = () => {
     setFoto(archivo && !error ? archivo : null);
   };
 
-  // El formulario arranca con la primera clase en cuanto llega el horario.
-  const datos = form ?? formularioInicial(asignaciones);
+  // UI-05: el formulario arranca con la clase de ahora en cuanto llega el horario.
+  const inicial = () => formularioInicial(horario.datos, ahora ?? fechaActual());
+  const datos = form ?? inicial();
   const asignacion = asignaciones.find((a) => a.asignacionId === datos.asignacionId);
   const espacio = asignacion?.espacios.find((e) => e.id === datos.espacioId);
 
   const cambiar = <K extends keyof Formulario>(campo: K, valor: Formulario[K]) => {
     setForm((previo) => {
-      const base = previo ?? formularioInicial(asignaciones);
+      const base = previo ?? inicial();
       const siguiente = { ...base, [campo]: valor };
       // Al cambiar de clase, el espacio pasa al primero de esa clase.
       if (campo === 'asignacionId') {
@@ -239,6 +246,10 @@ export const IncidenciasDocentePage: React.FC = () => {
   };
 
   const descripcion = datos.descripcion.trim();
+  const enlaceInvalido = datos.evidencia.trim() !== '' && !esEnlaceWeb(datos.evidencia);
+  // El error del enlace aparece al salir del campo, no mientras se escribe.
+  const [enlaceRevisado, setEnlaceRevisado] = useState(false);
+  const errorEnlace = enlaceInvalido && enlaceRevisado;
   const motivoBloqueo = !asignacion
     ? 'Elige la clase afectada.'
     : !espacio
@@ -247,7 +258,9 @@ export const IncidenciasDocentePage: React.FC = () => {
         ? 'Elige el tipo de incidencia.'
         : descripcion.length < MIN_DESCRIPCION
           ? `Describe el problema (al menos ${MIN_DESCRIPCION} caracteres).`
-          : null;
+          : enlaceInvalido
+            ? 'Corrige el enlace o déjalo vacío.'
+            : null;
 
   async function enviar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -290,6 +303,7 @@ export const IncidenciasDocentePage: React.FC = () => {
   const reportarOtra = () => {
     setConfirmacion(null);
     setForm(null);
+    setEnlaceRevisado(false);
     setErrorEnvio(null);
     setFoto(null);
     setErrorFoto(null);
@@ -336,9 +350,10 @@ export const IncidenciasDocentePage: React.FC = () => {
               onChange={(e) => cambiar('asignacionId', e.target.value)}
               className={CLASE_CAMPO}
             >
+              <option value="">Elige la clase</option>
               {asignaciones.map((a) => (
                 <option key={a.asignacionId} value={a.asignacionId}>
-                  {a.codigoCurso} · Sección {a.codigoSeccion} — {a.nombreCurso}
+                  {formatearSeccion({ ...a, tipoEspacioRequerido: a.espacios[0]?.tipo })}
                 </option>
               ))}
             </select>
@@ -352,7 +367,7 @@ export const IncidenciasDocentePage: React.FC = () => {
             >
               {(asignacion?.espacios ?? []).map((e) => (
                 <option key={e.id} value={e.id}>
-                  {etiquetaTipoEspacio(e.tipo)} {e.identificador} · {ubicacionEspacio(e)}
+                  {formatearEspacio(e, 'largo')}
                 </option>
               ))}
             </select>
@@ -428,19 +443,30 @@ export const IncidenciasDocentePage: React.FC = () => {
             </p>
           )}
         </div>
-        <Campo
-          etiqueta="O un enlace (opcional)"
-          ayuda="Si la foto está en otro sitio, o un dato que ayude a ubicar el problema."
-        >
-          <input
-            type="text"
-            value={datos.evidencia}
-            maxLength={MAX_EVIDENCIA}
-            onChange={(e) => cambiar('evidencia', e.target.value)}
-            placeholder="Ej. https://drive.google.com/…"
-            className={CLASE_CAMPO}
-          />
-        </Campo>
+        <div className="flex flex-col gap-1">
+          <Campo etiqueta="O un enlace (opcional)" ayuda="Si la foto está en otro sitio.">
+            <input
+              type="url"
+              value={datos.evidencia}
+              maxLength={MAX_EVIDENCIA}
+              onChange={(e) => cambiar('evidencia', e.target.value)}
+              onBlur={() => setEnlaceRevisado(true)}
+              aria-invalid={errorEnlace || undefined}
+              aria-describedby={errorEnlace ? 'error-enlace-incidencia' : undefined}
+              placeholder="Ej. https://drive.google.com/…"
+              className={CLASE_CAMPO}
+            />
+          </Campo>
+          {errorEnlace && (
+            <p
+              id="error-enlace-incidencia"
+              role="alert"
+              className="m-0 text-sm text-saie-danger-strong"
+            >
+              Escribe un enlace que empiece con http:// o https://
+            </p>
+          )}
+        </div>
 
         {errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
 

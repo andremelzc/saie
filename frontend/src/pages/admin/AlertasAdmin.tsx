@@ -11,7 +11,7 @@ import { useAccion } from '../../hooks/useAccion';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { obtenerAlertas, resolverAlerta, reubicarSeccionesAlerta } from '../../services/admin';
 import type { AlertaDTO, ResultadoReubicacionDTO, TipoAlerta } from '../../types/admin';
-import { ETIQUETA_TIPO_ALERTA } from '../../utils/etiquetas';
+import { ETIQUETA_TIPO_ALERTA, formatearEspacio } from '../../utils/etiquetas';
 import { resumirReubicacion } from '../../utils/admin';
 
 type Filtro = 'TODAS' | TipoAlerta;
@@ -20,6 +20,14 @@ const ETIQUETAS_FILTRO: Record<Filtro, string> = {
   TODAS: 'Todas',
   ...ETIQUETA_TIPO_ALERTA,
 };
+
+const FILTROS: Filtro[] = [
+  'TODAS',
+  'SOFTWARE',
+  'CAPACIDAD',
+  'ESPACIO_DESHABILITADO',
+  'ACCESIBILIDAD',
+];
 
 /**
  * Issue 4.10 — lista real de alertas. El backend ya restringe a Jefatura a sus laboratorios.
@@ -56,9 +64,9 @@ const ListaAlertas: React.FC<{
   if (!error && !hayAlertas) {
     return (
       <EstadoVacio
-        titulo="Sin alertas pendientes"
+        titulo="No hay alertas pendientes"
+        descripcion="Cuando haya una, aparecerá aquí."
         icono={ICONOS.escudo}
-        descripcion="No hay alertas de software ni de capacidad en este momento."
       />
     );
   }
@@ -115,6 +123,7 @@ export const AlertasAdmin: React.FC = () => {
     SOFTWARE: base.filter((a) => a.tipo === 'SOFTWARE').length,
     ACCESIBILIDAD: base.filter((a) => a.tipo === 'ACCESIBILIDAD').length,
     CAPACIDAD: base.filter((a) => a.tipo === 'CAPACIDAD').length,
+    ESPACIO_DESHABILITADO: base.filter((a) => a.tipo === 'ESPACIO_DESHABILITADO').length,
   };
   const pendientes = base.filter((a) => a.estado === 'PENDIENTE').length;
   const total = base.length;
@@ -123,7 +132,8 @@ export const AlertasAdmin: React.FC = () => {
     if (enCurso) return;
     setEnCurso(id);
     setErrorAccion(null);
-    const espacio = datos?.find((a) => a.id === id)?.espacio.identificador;
+    const alerta = datos?.find((a) => a.id === id);
+    const espacio = alerta && formatearEspacio(alerta.espacio);
     const resultado = await ejecutar(() => resolverAlerta(id), {
       exito: () =>
         espacio ? `Alerta de ${espacio} marcada como resuelta.` : 'Alerta marcada como resuelta.',
@@ -166,11 +176,11 @@ export const AlertasAdmin: React.FC = () => {
   const subtitulo =
     sesion?.rol === 'JEFATURA_LABORATORIOS'
       ? 'Alertas de los laboratorios bajo tu responsabilidad.'
-      : 'Alertas de software y capacidad de todos los espacios.';
+      : 'Alertas de todos los espacios.';
 
   return (
     <LayoutAdmin
-      titulo="Centro de alertas"
+      titulo="Alertas"
       subtitulo={subtitulo}
       acciones={
         <Boton
@@ -186,15 +196,15 @@ export const AlertasAdmin: React.FC = () => {
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SelectorSegmentado<Filtro>
-            opciones={(['TODAS', 'SOFTWARE', 'CAPACIDAD', 'ACCESIBILIDAD'] as Filtro[]).map(
-              (f) => ({
-                valor: f,
-                etiqueta: `${ETIQUETAS_FILTRO[f]} (${conteos[f]})`,
-              }),
-            )}
+            opciones={FILTROS.map((f) => ({
+              valor: f,
+              etiqueta: `${ETIQUETAS_FILTRO[f]} (${conteos[f]})`,
+            }))}
             valor={filtro}
             onCambiar={setFiltro}
             etiquetaGrupo="Filtrar por tipo"
+            ajustable
+            className="max-w-full"
           />
           {datos && (
             <p className="m-0 text-sm text-saie-muted" aria-live="polite">

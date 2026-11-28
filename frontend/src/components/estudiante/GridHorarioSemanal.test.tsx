@@ -54,10 +54,8 @@ describe('GridHorarioSemanal (Issue 3.39)', () => {
 
     const dialogo = await screen.findByRole('dialog', { name: /^Algoritmos/ });
     expect(within(dialogo).getByText('Dra. García')).toBeInTheDocument();
-    expect(
-      within(dialogo).getByText(/Laboratorio Lab 04 · Pabellón Nuevo, piso 2/),
-    ).toBeInTheDocument();
-    expect(within(dialogo).getByText('Lunes, 10:00 – 10:50')).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Lab 04 · Pabellón Nuevo, piso 2/)).toBeInTheDocument();
+    expect(within(dialogo).getByText('Lunes, 10:00–10:50')).toBeInTheDocument();
     expect(within(dialogo).getByText('Grupo 1 · Teoría')).toBeInTheDocument();
   });
 

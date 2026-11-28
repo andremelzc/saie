@@ -25,7 +25,7 @@ type Db = Prisma.TransactionClient;
 // ==========================================
 
 const nombre = z
-  .string()
+  .string({ error: 'El nombre del software es requerido' })
   .trim()
   .min(1, 'El nombre del software es requerido')
   .max(100, 'El nombre del software es muy largo');

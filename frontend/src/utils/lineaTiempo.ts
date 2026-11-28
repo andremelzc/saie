@@ -1,6 +1,7 @@
 import type { EstadoAsignacion, HistorialAsignacionDTO } from '../types/admin';
 import { describirMotivoEscalamiento } from './admin';
 import { ubicacionDeEspacios } from './historial';
+import { formatearEspacios } from './etiquetas';
 
 /** Un paso de la línea de tiempo de una sección (Issue 4.46). */
 export interface PasoLineaTiempo {
@@ -23,7 +24,7 @@ export function lineaTiempoDeSeccion(items: readonly HistorialAsignacionDTO[]): 
   const ordenados = [...items].sort((a, b) => a.fechaAsignacion.localeCompare(b.fechaAsignacion));
   let yaTuvoAula = false;
   const pasos = ordenados.map((a): PasoLineaTiempo => {
-    const aulas = a.espacios.map((e) => e.identificador).join(', ');
+    const aulas = formatearEspacios(a.espacios);
     if (a.estado === 'ESCALADA' || a.espacios.length === 0) {
       const motivo = describirMotivoEscalamiento(a.motivoEscalamiento);
       return {

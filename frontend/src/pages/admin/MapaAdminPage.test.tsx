@@ -88,7 +88,6 @@ describe('MapaAdminPage', () => {
 
     const detalle = screen.getByRole('complementary', { name: 'Detalle del espacio' });
     expect(within(detalle).getByText('Laboratorio')).toBeVisible();
-    expect(within(detalle).getByText('ANT-104')).toBeVisible();
     expect(within(detalle).getByText('40 personas')).toBeVisible();
     expect(within(detalle).getByText(/Redes \(sección 1-LAB\) · Ana Pérez/)).toBeVisible();
   });
@@ -97,12 +96,8 @@ describe('MapaAdminPage', () => {
     montar();
     await screen.findByRole('group', { name: /Plano del piso 1/ });
 
-    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent(
-      'Antiguo Pabellón · Aula 199',
-    );
-    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent(
-      'Nuevo Pabellón · Aula 399',
-    );
+    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent('Aula 199 · Antiguo');
+    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent('Aula 399 · Nuevo');
     expect(screen.getByText(/Fuera de servicio/)).toHaveTextContent('ANT-207');
   });
 

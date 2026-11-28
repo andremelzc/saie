@@ -22,6 +22,7 @@ vi.mock('../../services/admin', () => ({
   obtenerDocentes: vi.fn(),
   obtenerCatalogoActivo: vi.fn(),
   obtenerPeriodos: vi.fn(),
+  obtenerHistorial: vi.fn().mockResolvedValue({ items: [], total: 0, pagina: 1, limite: 200 }),
 }));
 
 const listar = vi.mocked(obtenerSecciones);
@@ -120,7 +121,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     montar();
     expect((await screen.findAllByText('IS101 · 1')).length).toBeGreaterThan(0);
     expect(enLista().getByText('Algoritmos')).toBeInTheDocument();
-    expect(enLista().getByText('Lab 03')).toBeInTheDocument();
+    expect(enLista().getByText('Lab 03 · Pabellón A')).toBeInTheDocument();
     expect(enLista().getByText('Aula confirmada')).toBeInTheDocument();
     expect(enLista().getByText('En revisión')).toBeInTheDocument();
   });
@@ -164,11 +165,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     const panel = await screen.findByRole('dialog');
     const bloques = within(panel).getAllByRole('listitem');
     expect(bloques.map((b) => b.textContent)).toEqual(
-      expect.arrayContaining([
-        'Lunes 08:00 – 10:00',
-        'Miércoles 14:00 – 16:00',
-        'Viernes 10:00 – 12:00',
-      ]),
+      expect.arrayContaining(['Lunes 08:00–10:00', 'Miércoles 14:00–16:00', 'Viernes 10:00–12:00']),
     );
   });
 
@@ -406,7 +403,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     montar();
     const articulo = await screen.findByRole('article', { name: /IS101/ });
     expect(within(articulo).getByText('IS101 · 1')).toBeInTheDocument();
-    expect(within(articulo).getByText('Lab 03')).toBeInTheDocument();
+    expect(within(articulo).getByText('Lab 03 · Pabellón A')).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
@@ -569,7 +566,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Guardar cambios' }));
 
       expect(
-        within(panel).getAllByText('Se cruza con la franja Lunes 08:00 – 10:00.').length,
+        within(panel).getAllByText('Se cruza con la franja Lunes 08:00–10:00.').length,
       ).toBeGreaterThan(0);
       expect(editar).not.toHaveBeenCalled();
     });

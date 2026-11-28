@@ -16,9 +16,10 @@ import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { CLAVE_LABORATORIOS_ESTADO, obtenerLaboratoriosConEstado } from '../../services/admin';
 import type { LaboratorioConEstadoDTO } from '../../services/admin';
 import type { EstadoOcupacionEspacio } from '../../types/mapa';
-import { formatearRango } from '../../utils/horario';
+import { formatearHora } from '../../utils/horario';
 import { plural } from '../../utils/texto';
-import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
+import { fraseDeAlerta } from '../../utils/alertas';
+import { formatearEspacio, formatearSeccion, formatearNombre } from '../../utils/etiquetas';
 
 type FiltroEstado = 'TODOS' | 'ALERTA_ACTIVA' | 'DISPONIBLE' | 'OCUPADO' | 'DESHABILITADO';
 
@@ -47,7 +48,7 @@ const normalizar = (texto: string) =>
 
 const TONO_ESTADO: Record<EstadoOcupacionEspacio, TonoBadge> = {
   DISPONIBLE: 'exito',
-  OCUPADO: 'peligro',
+  OCUPADO: 'neutro',
   ALERTA_ACTIVA: 'advertencia',
   DESHABILITADO: 'neutro',
 };
@@ -63,18 +64,22 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
   const software = lab.softwareInstalado ?? [];
   return (
     <article
-      aria-label={`Laboratorio ${lab.identificador}`}
+      aria-label={formatearEspacio(lab)}
       className="flex w-full flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="m-0 text-base font-bold">{lab.identificador}</h3>
-          <p className="m-0 text-sm text-saie-muted">
-            {lab.pabellon} · piso {lab.piso}
-          </p>
+          <h3 className="m-0 text-base font-bold">{formatearEspacio(lab)}</h3>
+          <p className="m-0 text-sm text-saie-muted">Piso {lab.piso}</p>
         </div>
         {lab.estado && (
-          <BadgeEstado tono={TONO_ESTADO[lab.estado]}>{ETIQUETA_ESTADO[lab.estado]}</BadgeEstado>
+          <BadgeEstado
+            tono={TONO_ESTADO[lab.estado]}
+            // «Ocupado» es lo normal (J-10): ícono informativo, no el de advertencia.
+            icono={lab.estado === 'OCUPADO' ? ICONOS.info : undefined}
+          >
+            {ETIQUETA_ESTADO[lab.estado]}
+          </BadgeEstado>
         )}
       </header>
 
@@ -88,7 +93,7 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
         </p>
         <div
           role="meter"
-          aria-label={`Aforo real de ${lab.identificador}`}
+          aria-label={`Aforo real de ${formatearEspacio(lab)}`}
           aria-valuemin={0}
           aria-valuemax={lab.aforoNominal}
           aria-valuenow={lab.capacidadReal}
@@ -118,14 +123,17 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
 
       {lab.asignacion && (
         <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm">
-          Ahora: {lab.asignacion.codigoCurso} · Sección {lab.asignacion.codigoSeccion},{' '}
-          {formatearRango(lab.asignacion.horaInicio, lab.asignacion.horaFin)}
+          Ahora: {formatearSeccion({ ...lab.asignacion, tipoEspacioRequerido: lab.tipo })} ·{' '}
+          {lab.asignacion.docenteNombre
+            ? formatearNombre(lab.asignacion.docenteNombre)
+            : 'Docente por asignar'}{' '}
+          · hasta las {formatearHora(lab.asignacion.horaFin)}
         </p>
       )}
       {lab.alertas.length > 0 && (
         <p className="m-0 text-sm text-saie-warning-strong">
           {plural(lab.alertas.length, 'alerta pendiente', 'alertas pendientes')}:{' '}
-          {fraseDeMotivoAlerta(lab.alertas[0].motivo)}
+          {fraseDeAlerta(lab.alertas[0].tipo, lab, lab.alertas[0].asignacionesAfectadas)}
         </p>
       )}
 
@@ -136,7 +144,7 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
             variante="secundario"
             tamano="sm"
           >
-            Reportar cambio <span className="sr-only">de {lab.identificador}</span>
+            Reportar cambio <span className="sr-only">de {formatearEspacio(lab)}</span>
           </BotonEnlace>
         </div>
       )}

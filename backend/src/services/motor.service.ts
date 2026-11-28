@@ -20,6 +20,7 @@ import {
 } from '../types/asignacion';
 import { OrigenCorrida } from '../types/asignacionDemanda';
 import { AsignacionFueraDePiso1, registrarAlertaAccesibilidad } from './alerta.service';
+import { formatearEspacio } from '../lib/formatoEspacio';
 
 /**
  * Carga los espacios habilitados y construye la función de vecinos contiguos desde Prisma.
@@ -168,7 +169,7 @@ export function detalleMejora(
   const nombres = resultado.espacioIds
     .map((id) => porId.get(id))
     .filter((e): e is EspacioConexo => Boolean(e))
-    .map((e) => `${e.identificador} · ${e.pabellon}, piso ${e.piso}`);
+    .map((e) => formatearEspacio(e, 'largo'));
   const n = resultado.espacioIds.length;
   return `Reasignada: ahora cabe en ${n === 1 ? 'un solo espacio' : `${n} espacios`} (${nombres.join(', ')}); antes ocupaba ${resultado.mejora.espacioIdsAnteriores.length}`;
 }

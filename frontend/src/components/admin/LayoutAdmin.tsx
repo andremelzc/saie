@@ -3,13 +3,15 @@ import BotonCerrarSesion from '../auth/BotonCerrarSesion';
 import logoBlanco from '../../assets/logo-blanco.svg';
 import { useAuth } from '../../context/useAuth';
 import { useTituloPagina } from '../../hooks/useTituloPagina';
-import { etiquetaRol, pestanasDeRol } from '../../utils/admin';
+import { pestanasDeRol } from '../../utils/admin';
 
 import { Contenedor } from '../ui/Contenedor';
 import { BotonEnlace } from '../ui/BotonEnlace';
 import BarraPestanas from './BarraPestanas';
 import { EnlaceSaltar, ID_CONTENIDO } from '../ui/EnlaceSaltar';
 import { EstadoError } from '../ui/EstadoError';
+import { AvisoSinPeriodo } from './AvisoSinPeriodo';
+import { RolEnCabecera } from '../RolEnCabecera';
 
 /**
  * Marco común del panel administrativo.
@@ -37,6 +39,8 @@ export interface LayoutAdminProps {
    * al menos 800 px de alto; por debajo, la página se desplaza con normalidad (Issue 4.36).
    */
   dashboard?: boolean;
+  /** F-17: solo la pantalla de Periodos lo fija; las demás dejan que el aviso lo consulte. */
+  sinPeriodoVigente?: boolean;
   children: React.ReactNode;
 }
 
@@ -46,6 +50,7 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
   acciones,
   volverA,
   dashboard = false,
+  sinPeriodoVigente,
   children,
 }) => {
   const { sesion } = useAuth();
@@ -54,22 +59,20 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
 
   return (
     <div
-      className={`flex min-h-screen flex-col bg-saie-canvas pb-[var(--saie-barra-inferior)] ${
+      className={`saie-panel flex min-h-screen flex-col bg-saie-canvas pb-[var(--saie-barra-inferior)] ${
         dashboard ? 'saie-tablero' : ''
       }`}
     >
       <EnlaceSaltar />
       <header className="bg-saie-primary text-white saie-no-imprimir">
-        <Contenedor className="flex min-h-18 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-4">
+        <Contenedor className="flex min-h-18 flex-wrap items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <img src={logoBlanco} alt="SAIE" className="h-9 w-auto shrink-0" />
-            <span className="inline-flex min-w-0 items-center truncate rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
-              {etiquetaRol(sesion?.rol)}
-            </span>
+            <RolEnCabecera rol={sesion?.rol} />
           </div>
           <BotonCerrarSesion
             compacto
-            className="shrink-0 border-white/30! bg-white/10! text-white! hover:bg-white/20!"
+            className="shrink-0 whitespace-nowrap border-white/30! bg-white/10! text-white! hover:bg-white/20!"
           />
         </Contenedor>
       </header>
@@ -100,12 +103,13 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
         <div className="saie-no-imprimir flex flex-wrap items-start justify-between gap-3">
           {/* El título cede ancho (basis y flex-1) para que las acciones queden en su misma fila. */}
           <div className="min-w-0 flex-1 basis-48">
-            <h1 className="m-0 text-2xl font-bold text-saie-text sm:text-3xl tracking-tight">
-              {titulo}
-            </h1>
+            <h1 className="m-0 font-bold text-saie-text tracking-tight">{titulo}</h1>
             {subtitulo && <p className="m-0 mt-1 text-sm text-saie-muted">{subtitulo}</p>}
           </div>
           {acciones}
+        </div>
+        <div className="saie-no-imprimir empty:hidden">
+          <AvisoSinPeriodo sinVigente={sinPeriodoVigente} />
         </div>
         {children}
       </Contenedor>
