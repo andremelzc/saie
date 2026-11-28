@@ -101,7 +101,23 @@ function tituloDrawer(
 ): string {
   if (creando) return 'Nuevo espacio';
   if (!seleccionado) return 'Espacio';
-  return editando ? `Editar ${seleccionado.identificador}` : seleccionado.identificador;
+  // AC-02: el pabellón va en el título; hay aulas con el mismo nombre en los dos.
+  const nombre = `${seleccionado.identificador} · ${seleccionado.pabellon}`;
+  return editando ? `Editar ${nombre}` : nombre;
+}
+
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * AC-02: los enlaces viejos guardaban el nombre (`?espacio=Aula 105`). Solo se respetan si el
+ * nombre es único; si se repite entre pabellones, no se adivina cuál es.
+ */
+function espacioPorNombreUnico(
+  espacios: EspacioAdminDTO[],
+  nombre: string,
+): EspacioAdminDTO | null {
+  const coincidencias = espacios.filter((e) => e.identificador === nombre);
+  return coincidencias.length === 1 ? coincidencias[0] : null;
 }
 
 /** Segunda línea del drawer: tipo y ubicación del espacio. */
@@ -110,7 +126,7 @@ function subtituloDrawer(
   seleccionado: EspacioAdminDTO | null,
 ): string | undefined {
   if (creando || !seleccionado) return undefined;
-  return `${etiquetaTipoEspacio(seleccionado.tipo)} · ${seleccionado.pabellon}, piso ${seleccionado.piso}`;
+  return `${etiquetaTipoEspacio(seleccionado.tipo)} · piso ${seleccionado.piso}`;
 }
 
 /**
@@ -319,7 +335,9 @@ export const EspaciosAdmin: React.FC = () => {
   const [piso, setPiso] = useState('TODOS');
   const [texto, setTexto] = useState('');
   const [soloDeshabilitados, setSoloDeshabilitados] = useState(false);
-  // El detalle abierto vive en la URL (`?espacio=AULA-101`): «Atrás» lo cierra y el enlace se comparte (Issue 4.51).
+  // El detalle abierto vive en la URL por id (`?espacio=<id>`): «Atrás» lo cierra y el enlace se
+  // comparte (Issue 4.51). AC-02: por id y no por nombre, porque hay aulas con el mismo nombre en
+  // los dos pabellones.
   const detalle = useDetalleEnUrl('espacio');
   /** El espacio recién creado o editado: el listado tarda en recargarse y no debe parecer «inexistente». */
   const [guardadoReciente, setGuardadoReciente] = useState<EspacioAdminDTO | null>(null);
@@ -335,8 +353,9 @@ export const EspaciosAdmin: React.FC = () => {
   const seleccionado =
     detalle.valor === null
       ? null
-      : (base.find((e) => e.identificador === detalle.valor) ??
-        (guardadoReciente?.identificador === detalle.valor ? guardadoReciente : null));
+      : (base.find((e) => e.id === detalle.valor) ??
+        (guardadoReciente?.id === detalle.valor ? guardadoReciente : null) ??
+        espacioPorNombreUnico(base, detalle.valor));
   const detalleNoEncontrado =
     detalle.valor !== null && datos !== null && !cargando && seleccionado === null;
   const pabellones = [...new Set(base.map((e) => e.pabellon))].sort((a, b) =>
@@ -404,7 +423,7 @@ export const EspaciosAdmin: React.FC = () => {
   }
 
   function abrirDetalle(espacio: EspacioAdminDTO) {
-    detalle.abrir(espacio.identificador);
+    detalle.abrir(espacio.id);
     setEditando(false);
     setCreando(false);
     setAlertas([]);
@@ -427,7 +446,7 @@ export const EspaciosAdmin: React.FC = () => {
   function manejarGuardado(resultado: ResultadoEdicionEspacioDTO) {
     const esNuevo = creando;
     setGuardadoReciente(resultado.espacio);
-    detalle.reemplazar(resultado.espacio.identificador);
+    detalle.reemplazar(resultado.espacio.id);
     setEditando(false);
     setCreando(false);
     setAlertas(resultado.alertas.map((a) => a.motivo));
@@ -624,8 +643,9 @@ export const EspaciosAdmin: React.FC = () => {
       {detalleNoEncontrado && (
         <Aviso tono="advertencia" className="flex flex-wrap items-center justify-between gap-3">
           <span>
-            No encontramos el espacio «{detalle.valor}». Puede que el enlace sea antiguo o que el
-            código haya cambiado.
+            {ES_UUID.test(detalle.valor ?? '')
+              ? 'No encontramos ese espacio. Puede que se haya eliminado.'
+              : `No encontramos el espacio «${detalle.valor}». Puede que el enlace sea antiguo o que el código haya cambiado.`}
           </span>
           <Boton variante="secundario" tamano="sm" onClick={detalle.cerrar}>
             Quitar del enlace
