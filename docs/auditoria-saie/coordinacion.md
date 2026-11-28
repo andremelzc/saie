@@ -59,6 +59,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### UI-01 · El Inicio dice «Todas tienen un espacio asignado» sin haber asignado 🔴
 
+> ✅ **Resuelto en `6d232a0`.**
+
 - **Dónde:** Inicio de Coordinación; `InicioAdmin.tsx:313-318`.
 - **Qué pasa:** con la base recién cargada (228 secciones, ninguna corrida), «Secciones que requieren revisión» dice «No hay secciones pendientes de revisión. Todas tienen un espacio asignado».
 - **Por qué importa:** es un dato falso: Coordinación puede creer que el periodo ya está listo.
@@ -122,6 +124,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-08 · El Informe muestra los días en mayúsculas y sin tilde 🟠
 
+> ✅ **Resuelto en `a210e8c`.**
+
 - **Dónde:** Informe de salones (`pages/admin/ReporteSalones.tsx`).
 - **Qué pasa:** «SABADO 10:00-12:00», «MIERCOLES»: el enum del backend sin formatear.
 - **Por qué importa:** el Informe es el documento que se presenta a la Escuela.
@@ -150,6 +154,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### IM-01 · El informe de errores cambia los valores por «N» 🟠
 
+> ✅ **Resuelto en `ddb6b6d`.**
+
 - **Dónde:** *Carga* → «Ver el resultado completo»; `frontend/src/utils/erroresImportacion.ts:16-22`.
 - **Qué pasa:** con `demo/pruebas/30-horarios-todo-o-nada.csv`, los títulos dicen «La hora de inicio (N) debe ser menor a la hora de fin (N)», «…en el periodo N-N» y «la franja DOMINGO N de DEMO002-B se repite (ya aparece en la fila N)».
 - **Por qué importa:** parece un error del sistema, y el valor solo se ve al desplegar cada grupo.
@@ -159,6 +165,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### IM-02 · «Fila 2» es la fila 3 del archivo 🟠
 
+> ✅ **Resuelto en `ddb6b6d`.**
+
 - **Dónde:** `validacionImportacion.service.ts:34-35` e importadores (`Fila ${i + 1}`).
 - **Qué pasa:** en el mismo archivo, la hora invertida está en la línea 3 (la 1 es la cabecera) y el informe dice «Fila 2».
 - **Por qué importa:** al corregir en Excel se edita la fila equivocada.
@@ -166,6 +174,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Listo cuando:** el número coincide con el que muestra Excel.
 
 ### IM-03 · La pantalla dice que las filas buenas se guardan, y no se guarda ninguna 🟠
+
+> ✅ **Resuelto en `ddb6b6d`.**
 
 - **Dónde:** aviso superior de *Carga* (`CargaDatos.tsx`).
 - **Qué pasa:** el aviso dice «Si un archivo tiene filas con problemas, las demás sí se guardan». Con una fila válida y cuatro con errores, el resultado es «0 guardadas» y «No se guardó ninguna fila».
@@ -183,6 +193,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Listo cuando:** ninguna asignación corre sin estar anunciada antes de confirmar.
 
 ### IM-05 · «Cursos procesados» y «alumnos procesados» cuentan filas 🟡
+
+> ✅ **Resuelto en `ddb6b6d`.**
 
 - **Dónde:** resultado de la carga; `cursosSecciones.importer.ts:180` y el importador de matrículas.
 - **Qué pasa:** el diálogo anuncia «1 curso» y «6 alumnos nuevos»; el resultado dice «cursos procesados 3» y «alumnos procesados 7». En la base hay 1 curso y 6 alumnos.
@@ -211,12 +223,16 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### IM-09 · Tras importar, el archivo sigue «listo para importar» ⚪
 
+> ✅ **Resuelto en `ddb6b6d`.**
+
 - **Dónde:** tarjetas de *Carga*.
 - **Qué pasa:** con el resultado ya visible, el archivo sigue seleccionado y «Importar» activo. Los resultados anteriores quedan en pantalla con cifras viejas («4 secciones pendientes» cuando ya queda 1).
 - **Solución:** limpiar la selección al terminar y marcar o cerrar los resultados superados.
 - **Listo cuando:** no se puede reimportar sin volver a elegir el archivo.
 
 ### IM-10 · La vista previa no muestra los avisos ⚪
+
+> ✅ **Resuelto en `ddb6b6d`.**
 
 - **Dónde:** diálogo de confirmación.
 - **Qué pasa:** dice «1 aviso: los verás en el resultado», cuando el aviso (un alumno con dos clases a la vez) es justo lo que ayuda a decidir. También sobran líneas como «Se marcarán inactivas 0 secciones», y el resumen dice «1 filas leídas».
@@ -323,6 +339,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### B-07 · Los botones de la tarjeta tienen tamaños distintos 🟡
 
+> ✅ **Resuelto en `5151b4c`.** Se creó `GrupoAcciones`.
+
 - **Dónde:** `FilaEscalada` en `InicioAdmin.tsx`.
 - **Qué pasa:** los dos botones piden ancho completo, pero su contenedor pasa de `grid` a `sm:flex` desde 640 px y en `flex` cada botón mide su texto: 278 y 103 px. Uno es enlace y el otro, botón.
 - **Por qué importa:** dos botones de tamaños y estilos distintos en la misma fila parecen de importancia distinta, y la acción principal no se distingue.
@@ -348,6 +366,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-01 · El panel muestra solo 50 espacios 🔴
 
+> ✅ **Resuelto en `f609995`.**
+
 - **Dónde:** Espacios, Laboratorios, Historial y la comprobación; `backend/src/services/espacioAdmin.service.ts:260` y `frontend/src/services/admin.ts:207`.
 - **Qué pasa:** Espacios dice «50 de 50» y Laboratorios «14 de 14». Faltan Aula 304 - Lab 05, 305 - Lab 06, 306 - Lab 07 y 307 - Lab 08 del Nuevo Pabellón. En el Historial, los espacios que quedan fuera se leen como «un espacio» («202SW0802 · 3-LAB pasó a un espacio»; el 28 nov. se vio en 4 filas).
 - **Por qué importa:** 4 laboratorios no se pueden ver ni editar desde el panel; Jefatura no puede actualizar su software y Coordinación no los ve al decidir.
@@ -359,6 +379,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** C-02.
 
 ### C-02 · Software y Laboratorios no coinciden en el número de laboratorios 🔴
+
+> ✅ **Resuelto en `f609995`.**
 
 - **Dónde:** Software («En uso: 18 laboratorios») y Laboratorios (14).
 - **Qué pasa:** Software dice «En uso: 18 laboratorios» y Laboratorios muestra 14.
@@ -465,6 +487,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-14 · El detalle de la sección no enlaza a su historial 🟡
 
+> ✅ **Resuelto en `b5308ec`.**
+
 - **Dónde:** el detalle de Secciones (`SeccionesAdmin.tsx:749`) y la tarjeta de la sección en revisión del Inicio.
 - **Qué pasa:** la línea de tiempo de una sección existe (`components/admin/LineaTiempoSeccion.tsx`), pero solo se abre desde el Historial, buscando la sección. El detalle de la sección solo dice «Asignada el 25 nov.».
 - **Por qué importa:** para saber por qué una sección cambió de aula o perdió su laboratorio, hay que salir del detalle, ir al Historial y buscarla de nuevo. Es el dato que falta en la tarjeta de decisión (§3.1: «lo perdió el 25 nov.»).
@@ -476,6 +500,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** B-05, J-36, L-05.
 
 ### UI-03 · «Nuevo espacio» se abre con los campos en rojo 🟠
+
+> ✅ **Resuelto en `6d232a0`.**
 
 - **Dónde:** *Espacios* → «Nuevo espacio».
 - **Qué pasa:** antes de escribir, código, pabellón, piso y capacidad muestran su error, y «Crear espacio» está desactivado. «Tipo de espacio» aparece dos veces seguidas y «Pabellón» es texto libre.
@@ -561,6 +587,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** M-01, D-03.
 
 ### AC-16 · Textos de accesibilidad que llaman «alumno» al docente ⚪
+
+> ✅ **Resuelto en `113fa6b`.**
 
 - **Dónde:** *Accesibilidad* de Coordinación.
 - **Qué pasa:** el subtítulo dice «Alumnos que pidieron aulas en el piso 1» y, al rechazar el pedido de un docente, «el alumno lo verá».
@@ -1144,6 +1172,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 - **Relacionado:** F-09, DO-11.
 
 ### AC-04 · El Historial llama «Alerta generada» a una alerta resuelta 🟠
+
+> ✅ **Resuelto en `113fa6b`.**
 
 - **Dónde:** *Historial* → «Registro de actividad»; `frontend/src/utils/diccionarios.ts:60`.
 - **Qué pasa:** la fila «Se marcó como resuelta una alerta de software» lleva la etiqueta roja «Alerta generada».

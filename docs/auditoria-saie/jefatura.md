@@ -100,6 +100,8 @@ laboratorio a tu cargo; después, Coordinación debe pulsar «Reintentar» para 
 
 ### J-04 · La sección se nombra en mayúsculas y distinto que en Coordinación 🟡
 
+> ✅ **Resuelto en `5151b4c`.** El formato de sección se aplica en las pantallas de esta etapa; el resto, cuando se toquen.
+
 - **Dónde:** tarjeta de la sección en el Inicio de Jefatura.
 - **Qué pasa:** «REDES Y TRANSMISIÓN DE DATOS · Grupo 2 · Laboratorio», con el nombre tal como viene del SUM, y debajo «202SW0707 · 2-LAB». En Coordinación se lee de otra forma.
 - **Por qué importa:** Jefatura y Coordinación hablan de la misma sección con palabras distintas, y el nombre en mayúsculas se lee como un error de carga.
@@ -144,6 +146,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 
 ### J-10 · «Ocupado» se pinta como un problema 🟡
 
+> ✅ **Resuelto en `5bb69d9`.**
+
 - **Dónde:** tarjetas de Laboratorios (`pages/admin/LaboratoriosAdminPage.tsx:50`, `OCUPADO: 'peligro'`).
 - **Qué pasa:** «Ocupado» se muestra en rojo con un triángulo de advertencia, el mismo tono que un problema.
 - **Por qué importa:** que un laboratorio esté en uso es lo normal; con todo en rojo, los problemas reales no destacan.
@@ -179,6 +183,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Relacionado:** C-07, C-08.
 
 ### J-14 · «Ahora» no dice el curso ni el docente 🟡
+
+> ✅ **Resuelto en `5bb69d9`.**
 
 - **Dónde:** tarjetas de Laboratorios.
 - **Qué pasa:** «Ahora: 202SW0607 · Sección 1-LAB, 10:00 – 12:00».
@@ -288,6 +294,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-09 · La bandeja de incidencias no sigue el formato de las demás 🟡
 
+> ✅ **Resuelto en `5bb69d9`.** Título, subtítulo y filtros; la plantilla común de bandeja queda para D-02 (Etapa 6).
+
 - **Dónde:** `IncidenciasAdminPage.tsx:290`.
 - **Qué pasa:** se llama «Revisión de incidencias» y su subtítulo es «Jefatura de Laboratorios», que no explica nada; en Alertas el subtítulo sí describe la pantalla. El filtro de estado es un selector segmentado y el de prioridad, un desplegable.
 - **Por qué importa:** cada bandeja se aprende de nuevo, y el subtítulo no le dice a quien llega qué tiene que hacer ahí.
@@ -320,6 +328,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-07 · Los textos de Alertas no coinciden con sus filtros ni con el menú 🟡
 
+> ✅ **Resuelto en `5bb69d9`.**
+
 - **Dónde:** `pages/admin/AlertasAdmin.tsx:61` y `:168`.
 - **Qué pasa:** el estado vacío dice «No hay alertas de software ni de capacidad», pero el filtro incluye «Accesibilidad». El título es «Centro de alertas» y en el menú, «Alertas».
 - **Por qué importa:** si el texto vacío deja fuera un tipo que el filtro sí muestra, el usuario no sabe si ese tipo se revisó.
@@ -346,6 +356,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-21 · «PCs operativas» y «PCs inoperativas» dicen lo mismo 🟡
 
+> ✅ **Resuelto en `821a093`.**
+
 - **Dónde:** métricas del Inicio de Jefatura (`InicioAdmin.tsx:459`).
 - **Qué pasa:** una es el total menos la otra, y «376» en verde no pide ninguna acción.
 - **Por qué importa:** dos métricas para un solo dato ocupan el lugar de una que pida acción, y «376» en verde no le dice a Jefatura nada que hacer.
@@ -353,6 +365,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 - **Listo cuando:** el Inicio muestra una sola métrica de PCs.
 
 ### J-22 · «Laboratorios activos 17/18» cuenta el Data center 🟡
+
+> ✅ **Resuelto en `821a093`.** Se quitó la métrica.
 
 - **Dónde:** `InicioAdmin.tsx:451`.
 - **Qué pasa:** el «1» que falta es el Data center, que no es asignable; no es un problema.
@@ -449,6 +463,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 
 ### J-30 · Los títulos no se distinguen y el plano no usa la fuente del producto 🟡
 
+> ✅ **Resuelto en `821a093`.** Aplicado al panel; los portales quedan para la Etapa 4.
+
 - **Dónde:** H1 y H2 de las pantallas de Jefatura y el SVG del mapa.
 - **Qué pasa:** el H1 va en Playfair de 30 px y los H2 en Inter de 16 px y peso 700, el mismo tamaño que los títulos de tarjeta. Los textos del plano caen en la `sans-serif` genérica del navegador, porque el SVG no hereda Inter.
 - **Por qué importa:** si un H2 y un título de tarjeta se ven iguales, no se distingue dónde empieza una sección; y el plano parece de otra aplicación.
@@ -485,6 +501,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 
 ### J-34 · «Guardar cambios» queda fuera de la pantalla 🟠
 
+> ✅ **Resuelto en `c6fc59e`.** La barra cuenta los cambios; las secciones afectadas dependen de J-16. El aviso de salida no cubre los botones «atrás» y «adelante» del navegador.
+
 - **Dónde:** `CambioLaboratorio.tsx:119` (lista con `max-h-80 overflow-auto`).
 - **Qué pasa:** la lista de software es un recuadro de 320 px con su propio desplazamiento que muestra 11 de 47 programas. «Guardar cambios» empieza en y = 1018 con una ventana de 945 px de alto, así que, después de marcar, hay que bajar a buscarlo.
 - **Por qué importa:** dos desplazamientos anidados, y el botón que confirma no está a la vista; es fácil salir sin guardar.
@@ -497,6 +515,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 
 ### J-35 · Un `?lab=` inválido en la URL se ignora sin avisar 🟡
 
+> ✅ **Resuelto en `c6fc59e`.**
+
 - **Dónde:** `CambioLaboratorio.tsx:281`.
 - **Qué pasa:** si el laboratorio de la URL no existe, el formulario abre vacío sin decir por qué.
 - **Por qué importa:** un enlace roto o viejo abre un formulario vacío y el usuario cree que el laboratorio desapareció.
@@ -505,6 +525,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 - **Nota:** la barra de aforo ya tiene `role="meter"` con `aria-valuenow` y `aria-valuemax` en `develop` (`LaboratoriosAdminPage.tsx:90`); lo que se vio en el deploy era una versión anterior.
 
 ### J-36 · Jefatura no tiene el Historial en su menú 🟡
+
+> ✅ **Resuelto en `b5308ec`.** El historial en el detalle del laboratorio depende de J-11.
 
 - **Dónde:** menú de Jefatura (`pestanasDeRol` en `utils/admin.ts`) y la pantalla Historial (`/admin/auditoria`, `pages/admin/AuditoriaAdmin.tsx`).
 - **Qué pasa:** el backend le permite leer el historial de asignaciones y el registro de actividad (`GET /admin/asignaciones/historial` y `GET /admin/auditoria`, «lectura para los dos roles del panel», `admin.routes.ts:144`), y la ruta del frontend acepta los dos roles. Pero el menú de Jefatura no tiene la entrada: solo llega quien escribe la URL.
@@ -575,6 +597,8 @@ Probados en la copia local, con alertas e incidencias reales creadas para la pru
 
 ### F-15 · La tarjeta de alerta de software arma mal la frase 🟡
 
+> ✅ **Resuelto en `7080e02`.**
+
 - **Dónde:** Alertas y el Inicio de Jefatura; `frontend/src/utils/textoMotor.ts:245`.
 - **Qué pasa:** se lee «Falta instalar en Software incompatible en Aula 207 - Laboratorio 01: 202SW0104 sec. 1-LAB (Aula 207 - Laboratorio 01: MATLAB 2024a).». Se repitió el 28 nov.: «Falta instalar en Software incompatible en Aula 307…».
 - **Por qué importa:** la tarjeta dice el espacio dos veces y el programa al final, entre paréntesis; no se entiende qué falta ni dónde instalarlo.
@@ -584,6 +608,8 @@ Probados en la copia local, con alertas e incidencias reales creadas para la pru
 - **Relacionado:** B-08.
 
 ### F-16 · Deshabilitar un espacio crea una alerta de «Capacidad insuficiente» 🟡
+
+> ✅ **Resuelto en `7080e02`.** Las alertas anteriores conservan su tipo; la migración se aplica en el despliegue.
 
 - **Dónde:** `espacioAdmin.service.ts:368`.
 - **Qué pasa:** al deshabilitar Aula 201 aparece «Capacidad insuficiente en Aula 201: … (el espacio fue deshabilitado)», bajo el filtro *Capacidad*.

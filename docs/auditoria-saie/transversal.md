@@ -51,6 +51,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-02 · El día y la hora se escriben de tres formas 🟡
 
+> ✅ **Resuelto en `a210e8c`.**
+
 - **Dónde:** Informe de salones (`pages/admin/ReporteSalones.tsx`), Inicio y Secciones.
 - **Qué pasa:** «Sábado 10:00 – 12:00», «SABADO 10:00-12:00» y «sábado 10:00–12:00». El Informe muestra el enum crudo del backend.
 - **Por qué importa:** el Informe es el documento que se presenta; «SABADO» y «MIERCOLES» sin tilde se ven como un error.
@@ -59,6 +61,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Relacionado:** A-08.
 
 ### T-03 · Un espacio se escribe de cuatro formas, a veces sin pabellón 🔴
+
+> ✅ **Resuelto en `83df815`.** El formato único queda en pantallas y avisos.
 
 - **Dónde:** todo el sistema; los casos graves están en ES-01, DO-02 y C-05.
 - **Qué pasa:** «Aula 203», «Aula 203 / Antiguo Pabellón · piso 2», «… — Antiguo Pabellón, piso 2» y «NUE-206». Hay dos Aulas 101 a 205 y 301, y dos «Laboratorio 01» a «04» y «08», uno en cada pabellón.
@@ -135,6 +139,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Listo cuando:** los campos de una misma fila tienen la misma altura.
 
 ### T-12 · La flecha de los desplegables queda pegada al borde 🟡
+
+> ✅ **Resuelto en `b410c79`.** Sin comprobar en pantalla.
 
 - **Dónde:** los 37 `select` del frontend, entre ellos los filtros de Software, Laboratorios e Incidencias.
 - **Qué pasa:** la flecha nativa queda a unos 8 px del borde derecho, mientras el texto empieza a 16 px del borde izquierdo y la esquina tiene radio 12.
@@ -267,12 +273,16 @@ Reglas:
 
 ### UI-04 · En móvil, las pestañas de Alertas se enciman 🟠
 
+> ✅ **Resuelto en `093db83`.** Sin comprobar en pantalla.
+
 - **Dónde:** *Centro de alertas*, Coordinación y Jefatura, a 390 px de ancho.
 - **Qué pasa:** «Software (0)», «Capacidad (0)» y «Accesibilidad (0)» se superponen y la última queda cortada.
 - **Solución:** desplazamiento horizontal o dos filas, sin reducir el área de toque.
 - **Listo cuando:** las cuatro pestañas se leen completas a 360 px.
 
 ### UI-06 · En móvil, la cabecera corta el nombre del rol 🟡
+
+> ✅ **Resuelto en `093db83`.** Sin comprobar en pantalla.
 
 - **Dónde:** cabecera del panel a 390 px.
 - **Qué pasa:** se lee «Coordinación Aca» y «Jefatura de Labo», y «Cerrar sesión» ocupa dos líneas.
@@ -333,6 +343,8 @@ Reglas:
 
 ### F-14 · Mensajes de validación en inglés 🟡
 
+> ✅ **Resuelto en `5511812`.**
+
 - **Dónde:** esquemas Zod de incidencias, alta de docentes y cambio de clave.
 - **Qué pasa:** cerrar una incidencia sin comentario, dar de alta un docente sin `codigoDocente` o cambiar la clave sin `claveActual` responden «Invalid input: expected string, received undefined».
 - **Por qué importa:** el mensaje llega tal cual a la pantalla y no dice qué falta.
@@ -340,6 +352,8 @@ Reglas:
 - **Listo cuando:** ninguna respuesta 400 de la API está en inglés.
 
 ### F-17 · Sin periodo vigente, el panel no lo dice 🟡
+
+> ✅ **Resuelto en `7080e02`.** Las incidencias pendientes siguen visibles sin periodo activo.
 
 - **Dónde:** Inicio de Coordinación y de Jefatura, después de F-01.
 - **Qué pasa:** sin ningún periodo vigente, el Inicio de Jefatura se ve normal y sigue mostrando la alerta del periodo cerrado. Pasa lo mismo si el periodo vigente está vacío: el 28 nov., tras activar 2027-1, el Inicio de Coordinación mostraba 7 alertas pendientes del periodo cerrado.
@@ -353,6 +367,8 @@ Reglas:
 - **Relacionado:** F-01, UI-01.
 
 ### F-18 · «Acceso no autorizado» le dice a Coordinación que hable con Coordinación 🟡
+
+> ✅ **Resuelto en `5511812`.**
 
 - **Dónde:** `components/auth/AccesoDenegado.tsx:22`.
 - **Qué pasa:** Coordinación, en `/admin/incidencias`, lee «Si crees que es un error, comunícate con Coordinación Académica».
