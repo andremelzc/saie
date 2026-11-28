@@ -219,12 +219,23 @@ export async function obtenerVistaPreviaImportacion(
   return data.data;
 }
 
-/** GET /v1/admin/espacios[?tipo=] (Issue 4.15). */
+/** Tamaño de página de GET /v1/admin/espacios: el máximo que admite el backend. */
+const ESPACIOS_POR_PAGINA = 200;
+
+/**
+ * GET /v1/admin/espacios[?tipo=] (Issue 4.15). El endpoint pagina, así que se recorren las
+ * páginas hasta la última: las pantallas necesitan el inventario completo para listar,
+ * contar y resolver nombres.
+ */
 export async function obtenerEspacios(tipo?: TipoEspacio): Promise<EspacioAdminDTO[]> {
-  const { data } = await api.get<Respuesta<EspacioAdminDTO[]>>('/v1/admin/espacios', {
-    params: tipo ? { tipo } : undefined,
-  });
-  return data.data;
+  const espacios: EspacioAdminDTO[] = [];
+  for (let pagina = 1; ; pagina += 1) {
+    const { data } = await api.get<Respuesta<EspacioAdminDTO[]>>('/v1/admin/espacios', {
+      params: { ...(tipo && { tipo }), pagina, limite: ESPACIOS_POR_PAGINA },
+    });
+    espacios.push(...data.data);
+    if (data.data.length < ESPACIOS_POR_PAGINA) return espacios;
+  }
 }
 
 /** GET /v1/admin/espacios/:id (Issue 4.15). */
