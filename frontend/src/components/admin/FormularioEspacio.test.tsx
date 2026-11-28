@@ -79,7 +79,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
     });
 
     expect(screen.queryByLabelText(/Código del espacio/)).toBeNull();
-    expect(screen.queryByLabelText(/Pabellón/)).toBeNull();
+    expect(screen.queryByLabelText(/^Pabellón/)).toBeNull();
     expect(screen.queryByLabelText(/^Piso/)).toBeNull();
     expect(screen.queryByLabelText(/Capacidad \(aforo nominal\)/)).toBeNull();
     expect(screen.getByLabelText(/PCs malogradas/)).toBeInTheDocument();
@@ -306,7 +306,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
       fireEvent.change(screen.getByLabelText(/Código del espacio/), {
         target: { value: 'LAB-401' },
       });
-      fireEvent.change(screen.getByLabelText(/Pabellón/), { target: { value: 'B' } });
+      fireEvent.change(screen.getByLabelText(/^Pabellón/), { target: { value: 'B' } });
       fireEvent.change(screen.getByLabelText(/^Piso/), { target: { value: '4' } });
       fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
         target: { value: '25' },
@@ -337,7 +337,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
       fireEvent.change(screen.getByLabelText(/Código del espacio/), {
         target: { value: 'AULA-9' },
       });
-      fireEvent.change(screen.getByLabelText(/Pabellón/), { target: { value: 'A' } });
+      fireEvent.change(screen.getByLabelText(/^Pabellón/), { target: { value: 'A' } });
       fireEvent.change(screen.getByLabelText(/^Piso/), { target: { value: '1' } });
       fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
         target: { value: '20' },

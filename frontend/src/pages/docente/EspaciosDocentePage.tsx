@@ -21,14 +21,11 @@ import {
 import type { DiaSemana, TipoEspacio } from '../../types/consulta';
 import type { EspacioExploradorDTO, EstadoLaboratorioDocenteDTO } from '../../types/docente';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
-import {
-  describirCambioLaboratorio,
-  laboratoriosDelDocente,
-  ubicacionEspacio,
-} from '../../utils/docente';
+import { describirCambioLaboratorio, laboratoriosDelDocente } from '../../utils/docente';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { DIAS_LECTIVOS, ETIQUETA_DIA, formatearRango } from '../../utils/horario';
 import { plural } from '../../utils/texto';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 type SeccionPantalla = 'explorar' | 'laboratorio';
 
@@ -43,9 +40,9 @@ const PISOS = [1, 2, 3];
 const FilaEspacio: React.FC<{ e: EspacioExploradorDTO }> = ({ e }) => (
   <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-saie-divider bg-white p-4">
     <div className="min-w-0">
-      <h3 className="m-0 text-base font-bold">{e.identificador}</h3>
+      <h3 className="m-0 text-base font-bold">{formatearEspacio(e)}</h3>
       <p className="m-0 text-sm text-saie-muted">
-        {etiquetaTipoEspacio(e.tipo)} · {ubicacionEspacio(e)}
+        {etiquetaTipoEspacio(e.tipo)} · Piso {e.piso}
       </p>
     </div>
     <div className="flex flex-wrap items-center gap-3">
@@ -374,7 +371,7 @@ const MiLaboratorio: React.FC = () => {
           >
             {laboratorios.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.identificador} · {ubicacionEspacio(l)}
+                {formatearEspacio(l, 'largo')}
               </option>
             ))}
           </select>
@@ -382,8 +379,7 @@ const MiLaboratorio: React.FC = () => {
       ) : (
         actual && (
           <p className="m-0 text-base">
-            <strong className="font-semibold">Laboratorio {actual.identificador}</strong>
-            <span className="text-saie-muted"> · {ubicacionEspacio(actual)}</span>
+            <strong className="font-semibold">{formatearEspacio(actual, 'largo')}</strong>
           </p>
         )
       )}

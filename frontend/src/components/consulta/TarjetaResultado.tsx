@@ -5,6 +5,7 @@ import { ETIQUETA_DIA, estadoAMostrar } from '../../utils/horario';
 import { ICONOS } from '../ui/iconos';
 import { BadgeEstado } from '../ui/BadgeEstado';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 export interface TarjetaResultadoProps {
   asignacion?: ItemConsultaAsignacion | null;
@@ -276,14 +277,9 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
                   >
                     <div className="flex items-center gap-2 flex-wrap">
                       <BadgeTipoEspacio tipo={esp.tipo} />
-                      <span className="font-bold text-saie-text font-mono text-sm">
-                        {esp.identificador}
+                      <span className="font-bold text-saie-text text-sm">
+                        {formatearEspacio(esp, 'largo')}
                       </span>
-                    </div>
-                    <div className="text-sm text-saie-muted flex flex-wrap items-center gap-x-2">
-                      <span>{esp.pabellon}</span>
-                      <span>•</span>
-                      <span>Piso {esp.piso}</span>
                     </div>
                   </li>
                 ))}
@@ -293,14 +289,9 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <BadgeTipoEspacio tipo={espacioPrincipal.tipo} />
-                  <span className="text-base font-bold text-saie-text font-mono">
-                    {espacioPrincipal.identificador}
+                  <span className="text-base font-bold text-saie-text">
+                    {formatearEspacio(espacioPrincipal, 'largo')}
                   </span>
-                </div>
-                <div className="text-sm font-medium text-saie-muted flex flex-wrap items-center gap-x-2">
-                  <span>{espacioPrincipal.pabellon}</span>
-                  <span>•</span>
-                  <span>Piso {espacioPrincipal.piso}</span>
                 </div>
               </div>
             )}

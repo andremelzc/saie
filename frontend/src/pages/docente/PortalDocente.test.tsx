@@ -124,8 +124,8 @@ describe('Aviso de cambio de aula (Issue 7.18)', () => {
 
     const aviso = await screen.findByRole('region', { name: 'Cambio de aula' });
     expect(within(aviso).getByText(/IS101 · Grupo 1 · Laboratorio/)).toBeInTheDocument();
-    expect(within(aviso).getByText(/Laboratorio L-204 \(L, piso 2\)/)).toBeInTheDocument();
-    expect(within(aviso).getByText(/Laboratorio L-301 \(L, piso 3\)/)).toBeInTheDocument();
+    expect(within(aviso).getByText(/L-204 · Pabellón L, piso 2/)).toBeInTheDocument();
+    expect(within(aviso).getByText(/L-301 · Pabellón L, piso 3/)).toBeInTheDocument();
 
     fireEvent.click(within(aviso).getByRole('button', { name: /Entendido/ }));
     expect(screen.queryByRole('region', { name: 'Cambio de aula' })).toBeNull();
@@ -374,8 +374,7 @@ describe('Reportar incidencia (Issue 7.10)', () => {
     });
     expect(within(confirmacion).getByText('INC-1A2B3C4D')).toBeInTheDocument();
     expect(within(confirmacion).getByText('Prioridad alta')).toBeInTheDocument();
-    expect(within(confirmacion).getByText('Laboratorio L-204')).toBeInTheDocument();
-    expect(within(confirmacion).getByText('Nuevo, piso 2')).toBeInTheDocument();
+    expect(within(confirmacion).getByText(/^L-204 · .+, piso 2$/)).toBeInTheDocument();
   });
 
   it('al cambiar de clase ofrece el espacio de esa clase', async () => {

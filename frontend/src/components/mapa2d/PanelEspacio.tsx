@@ -65,8 +65,6 @@ export const PanelEspacio: React.FC<PanelEspacioProps> = ({
             <BadgeEstado tono={TONO[espacio.estado]}>{ESTADO_TEXTO[espacio.estado]}</BadgeEstado>
           </div>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-saie-muted">Código</dt>
-            <dd className="font-medium text-saie-text">{espacio.id}</dd>
             <dt className="text-saie-muted">Tipo</dt>
             <dd className="font-medium text-saie-text">{TIPO_TEXTO[espacio.tipo]}</dd>
             {pabellon && (

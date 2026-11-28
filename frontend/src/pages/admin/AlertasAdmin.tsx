@@ -11,7 +11,7 @@ import { useAccion } from '../../hooks/useAccion';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { obtenerAlertas, resolverAlerta, reubicarSeccionesAlerta } from '../../services/admin';
 import type { AlertaDTO, ResultadoReubicacionDTO, TipoAlerta } from '../../types/admin';
-import { ETIQUETA_TIPO_ALERTA } from '../../utils/etiquetas';
+import { ETIQUETA_TIPO_ALERTA, formatearEspacio } from '../../utils/etiquetas';
 import { resumirReubicacion } from '../../utils/admin';
 
 type Filtro = 'TODAS' | TipoAlerta;
@@ -123,7 +123,8 @@ export const AlertasAdmin: React.FC = () => {
     if (enCurso) return;
     setEnCurso(id);
     setErrorAccion(null);
-    const espacio = datos?.find((a) => a.id === id)?.espacio.identificador;
+    const alerta = datos?.find((a) => a.id === id);
+    const espacio = alerta && formatearEspacio(alerta.espacio);
     const resultado = await ejecutar(() => resolverAlerta(id), {
       exito: () =>
         espacio ? `Alerta de ${espacio} marcada como resuelta.` : 'Alerta marcada como resuelta.',

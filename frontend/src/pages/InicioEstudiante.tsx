@@ -35,6 +35,7 @@ import {
   saludoSegunHora,
   sesionesDeDia,
   todasLasSesiones,
+  rotuloClase,
 } from '../utils/horario';
 
 const UN_MINUTO_MS = 60_000;
@@ -130,7 +131,9 @@ const TarjetaProxima: React.FC<{
             {cuentaRegresiva(sesion, ahora)}
           </span>
         </li>
-        <li className="flex items-center gap-2">{resumenUbicacion(sesion.espacios)}</li>
+        <li>
+          {rotuloClase(sesion)} — {resumenUbicacion(sesion.espacios, 'largo')}
+        </li>
       </ul>
       {enCurso && <BarraProgresoClase valor={progresoClase(sesion, ahora)} />}
     </div>

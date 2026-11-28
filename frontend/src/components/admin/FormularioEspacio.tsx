@@ -15,6 +15,7 @@ import type {
   ResultadoEdicionEspacioDTO,
   TipoEspacio,
 } from '../../types/admin';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 /**
  * Issue 4.15 — alta y edición de un espacio con los campos acotados por el rol.
@@ -673,7 +674,7 @@ const GrupoContiguos: React.FC<{
                 marcada={form.contiguos.includes(e.id)}
                 onCambio={(marcado) => alternarContiguo(e.id, marcado)}
               >
-                {e.identificador}
+                {formatearEspacio(e)}
                 <span className="text-saie-muted">
                   {' '}
                   · {e.pabellon}, piso {e.piso}
@@ -817,7 +818,11 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
 
   return (
     <section
-      aria-label={modo === 'crear' ? 'Nuevo espacio' : `Editar ${espacio?.identificador}`}
+      aria-label={
+        modo === 'crear'
+          ? 'Nuevo espacio'
+          : `Editar ${espacio ? formatearEspacio(espacio) : 'espacio'}`
+      }
       className="flex flex-col gap-6"
     >
       {modo === 'crear' && (

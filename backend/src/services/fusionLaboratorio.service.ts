@@ -19,6 +19,7 @@ import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { obtenerDocenteDeCuenta } from './docente.service';
 import { calcularAsignacionSeccion } from './motor.service';
 import { asegurarPeriodoEscribible } from './periodo.service';
+import { formatearEspacios } from '../lib/formatoEspacio';
 
 /**
  * Issue 7.17 (riesgo R22): «dictar todo en laboratorio».
@@ -274,15 +275,20 @@ export function motivoLegible(motivo: string | null | undefined): string {
   return limpio || 'no se encontró un laboratorio libre';
 }
 
-/** «Lab 3 · Nuevo Pabellón, piso 2, Lab 4 · Nuevo Pabellón, piso 2»: cada espacio con su pabellón. */
+/** «Lab 03 y Lab 04 · Nuevo Pabellón, piso 2»: los espacios siempre con su pabellón. */
 async function nombrarEspacios(espacioIds: string[], prisma: PrismaClient) {
   const espacios = await prisma.espacio.findMany({
     where: { id: { in: espacioIds } },
     select: { id: true, identificador: true, pabellon: true, piso: true },
   });
   return {
-    espacios: espacios.map((e) => ({ id: e.id, identificador: e.identificador })),
-    texto: espacios.map((e) => `${e.identificador} · ${e.pabellon}, piso ${e.piso}`).join(', '),
+    espacios: espacios.map(({ id, identificador, pabellon, piso }) => ({
+      id,
+      identificador,
+      pabellon,
+      piso,
+    })),
+    texto: formatearEspacios(espacios, 'largo'),
   };
 }
 

@@ -20,6 +20,7 @@ import {
 } from '../../services/admin';
 import type { EspacioAdminDTO } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 /**
  * Issue 4.19 — cambio de laboratorio (Jefatura). Software y PCs se editan en dos pestañas,
@@ -368,7 +369,7 @@ export const CambioLaboratorio: React.FC = () => {
           <option value="">{labs.cargando ? 'Cargando…' : 'Selecciona un laboratorio'}</option>
           {labs.datos?.map((l) => (
             <option key={l.id} value={l.id}>
-              {l.identificador} — {l.pabellon}, piso {l.piso}
+              {formatearEspacio(l, 'largo')}
             </option>
           ))}
         </select>

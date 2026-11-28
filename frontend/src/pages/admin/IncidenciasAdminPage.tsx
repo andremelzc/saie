@@ -29,10 +29,10 @@ import {
   describirPrioridadIncidencia,
   etiquetaTipoIncidencia,
 } from '../../utils/diccionarios';
-import { ubicacionEspacio } from '../../utils/docente';
 import ImagenProtegida from '../../components/ui/ImagenProtegida';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 const MIN_COMENTARIO = 3;
 const MAX_COMENTARIO = 1000;
@@ -66,7 +66,7 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="m-0 text-base font-bold">
-            {etiquetaTipoIncidencia(inc.tipo)} · {inc.espacio.identificador}
+            {etiquetaTipoIncidencia(inc.tipo)} · {formatearEspacio(inc.espacio)}
           </h3>
           <p className="m-0 text-sm text-saie-muted">
             <span className="font-mono">{inc.identificadorSeguimiento}</span> · reportada el{' '}
@@ -364,7 +364,7 @@ export const IncidenciasAdminPage: React.FC = () => {
         titulo={seleccionada ? etiquetaTipoIncidencia(seleccionada.tipo) : 'Incidencia'}
         subtitulo={
           seleccionada
-            ? `${seleccionada.identificadorSeguimiento} · ${seleccionada.espacio.identificador}, ${ubicacionEspacio(seleccionada.espacio)}`
+            ? `${seleccionada.identificadorSeguimiento} · ${formatearEspacio(seleccionada.espacio, 'largo')}`
             : undefined
         }
         insignia={

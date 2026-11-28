@@ -15,9 +15,7 @@ import { CLAVE_HORARIO_DOCENTE, obtenerHorarioDocente } from '../../services/doc
 import type { DiaSemana } from '../../types/consulta';
 import type { AsignacionActivaDocenteDTO } from '../../types/docente';
 import type { VistaHorario } from '../../types/horario';
-import { formatearBloqueHorario } from '../../utils/etiquetas';
-import { etiquetaTipoEspacio } from '../../utils/diccionarios';
-import { ubicacionEspacio } from '../../utils/docente';
+import { formatearBloqueHorario, formatearEspacio } from '../../utils/etiquetas';
 import {
   asignarColoresCursos,
   diaDeFecha,
@@ -90,10 +88,7 @@ const TarjetaAsignacion: React.FC<{ a: AsignacionActivaDocenteDTO }> = ({ a }) =
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
               {a.espacios.map((e) => (
                 <li key={e.id}>
-                  <strong className="font-semibold">
-                    {etiquetaTipoEspacio(e.tipo)} {e.identificador}
-                  </strong>
-                  <span className="text-saie-muted"> · {ubicacionEspacio(e)}</span>
+                  <strong className="font-semibold">{formatearEspacio(e, 'largo')}</strong>
                 </li>
               ))}
             </ul>

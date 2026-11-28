@@ -78,7 +78,7 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
           )}
         </li>
         <li>
-          {rotuloClase(sesion)} · {resumenUbicacion(sesion.espacios)}
+          {rotuloClase(sesion)} — {resumenUbicacion(sesion.espacios, 'largo')}
         </li>
       </ul>
     </div>

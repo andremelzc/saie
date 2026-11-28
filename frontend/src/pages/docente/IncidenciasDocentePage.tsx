@@ -31,13 +31,12 @@ import type { EspacioAsignadoDTO } from '../../types/consulta';
 import {
   describirEstadoIncidencia,
   describirPrioridadIncidencia,
-  etiquetaTipoEspacio,
   etiquetaTipoIncidencia,
   TIPO_INCIDENCIA,
 } from '../../utils/diccionarios';
-import { ubicacionEspacio } from '../../utils/docente';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { TIPOS_IMAGEN_EVIDENCIA, validarArchivoImagen } from '../../utils/imagenEvidencia';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 const MIN_DESCRIPCION = 5;
 const MAX_DESCRIPCION = 1000;
@@ -111,10 +110,7 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
         <div>
           <dt className="text-xs font-semibold text-saie-muted">Ubicación</dt>
           <dd className="m-0">
-            <strong className="font-semibold">
-              {etiquetaTipoEspacio(c.espacio.tipo)} {c.espacio.identificador}
-            </strong>
-            <span className="block text-sm text-saie-muted">{ubicacionEspacio(c.espacio)}</span>
+            <strong className="font-semibold">{formatearEspacio(c.espacio, 'largo')}</strong>
           </dd>
         </div>
       </dl>
@@ -146,9 +142,7 @@ const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
         </div>
         <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
       </div>
-      <p className="m-0 text-sm text-saie-text">
-        {i.espacio.identificador} · {ubicacionEspacio(i.espacio)}
-      </p>
+      <p className="m-0 text-sm text-saie-text">{formatearEspacio(i.espacio, 'largo')}</p>
       <p className="m-0 text-sm text-saie-muted">
         Clase: {i.asignacion.codigoCurso} · Sección {i.asignacion.codigoSeccion} —{' '}
         {i.asignacion.nombreCurso}
@@ -352,7 +346,7 @@ export const IncidenciasDocentePage: React.FC = () => {
             >
               {(asignacion?.espacios ?? []).map((e) => (
                 <option key={e.id} value={e.id}>
-                  {etiquetaTipoEspacio(e.tipo)} {e.identificador} · {ubicacionEspacio(e)}
+                  {formatearEspacio(e, 'largo')}
                 </option>
               ))}
             </select>

@@ -120,7 +120,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     montar();
     expect((await screen.findAllByText('IS101 · 1')).length).toBeGreaterThan(0);
     expect(enLista().getByText('Algoritmos')).toBeInTheDocument();
-    expect(enLista().getByText('Lab 03')).toBeInTheDocument();
+    expect(enLista().getByText('Lab 03 · Pabellón A')).toBeInTheDocument();
     expect(enLista().getByText('Aula confirmada')).toBeInTheDocument();
     expect(enLista().getByText('En revisión')).toBeInTheDocument();
   });
@@ -406,7 +406,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     montar();
     const articulo = await screen.findByRole('article', { name: /IS101/ });
     expect(within(articulo).getByText('IS101 · 1')).toBeInTheDocument();
-    expect(within(articulo).getByText('Lab 03')).toBeInTheDocument();
+    expect(within(articulo).getByText('Lab 03 · Pabellón A')).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 

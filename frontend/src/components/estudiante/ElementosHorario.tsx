@@ -1,10 +1,11 @@
 import React from 'react';
 import type { EspacioAsignadoDTO } from '../../types/consulta';
 import type { EstadoAsignacionDTO } from '../../types/horario';
-import { estadoAMostrar, etiquetaTipoEspacio } from '../../utils/horario';
+import { estadoAMostrar } from '../../utils/horario';
 import type { EstadoClase } from '../../utils/horario';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
 import { Icono } from '../ui/Icono';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 // Se reexportan para no romper las importaciones del portal del alumno y del docente.
 export { Icono } from '../ui/Icono';
@@ -50,12 +51,7 @@ export const UbicacionEspacios: React.FC<UbicacionEspaciosProps> = ({
         <p key={espacio.id} className="m-0 flex items-start gap-1.5 text-sm text-saie-text">
           <Icono trazo={TRAZO_PIN} className="mt-0.5 h-4 w-4 shrink-0 text-saie-primary" />
           <span>
-            <strong className="font-semibold">
-              {`${etiquetaTipoEspacio(espacio.tipo)} ${espacio.identificador}`}
-            </strong>
-            <span className="text-saie-muted">
-              {` · ${espacio.pabellon}, piso ${espacio.piso}`}
-            </span>
+            <strong className="font-semibold">{formatearEspacio(espacio, 'largo')}</strong>
           </span>
         </p>
       ))}

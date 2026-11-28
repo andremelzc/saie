@@ -40,7 +40,7 @@ describe('TarjetaAlerta', () => {
     render(<TarjetaAlerta alerta={alerta} onResolver={onResolver} />);
 
     expect(screen.getByText('Exceso de aforo detectado')).toBeInTheDocument();
-    expect(screen.getByText('Lab 1')).toBeInTheDocument();
+    expect(screen.getByText('Lab 1 · Pabellón A')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Marcar como resuelta' }));
     expect(onResolver).not.toHaveBeenCalled();

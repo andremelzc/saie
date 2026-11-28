@@ -1,8 +1,9 @@
 import { logger } from '../lib/logger';
 import { DiaSemana, PrismaClient } from '@prisma/client';
-import { AsignacionCambiadaEvento } from '../events/tipos';
+import { AsignacionCambiadaEvento, EspacioEventoDTO } from '../events/tipos';
 import { ClienteTelegram, ErrorTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
+import { formatearEspacios } from '../lib/formatoEspacio';
 
 const NOMBRE_DIA: Record<DiaSemana, string> = {
   LUNES: 'Lunes',
@@ -37,8 +38,7 @@ export interface ResumenEnvio {
  * de movilidad reducida (RNF-11), aunque la corrida haya usado esa regla para elegir el aula.
  */
 export function formatearAvisoCambioAula(evento: AsignacionCambiadaEvento): string {
-  const aulas = (lista: { identificador: string }[]) =>
-    lista.map((e) => e.identificador).join(', ') || 'sin aula';
+  const aulas = (lista: EspacioEventoDTO[]) => formatearEspacios(lista, 'largo') || 'sin aula';
   const horario = evento.horarios
     .map((h) => `${NOMBRE_DIA[h.diaSemana]} ${h.horaInicio}-${h.horaFin}`)
     .join('; ');

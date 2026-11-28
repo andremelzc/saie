@@ -200,7 +200,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('LAB-301');
 
-    fireEvent.click(enLista().getByRole('button', { name: 'Ver detalle de LAB-301' }));
+    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de LAB-301/ }));
     const dialogo = screen.getByRole('dialog', { name: /LAB-301/ });
     expect(within(dialogo).getByText('Datos del espacio')).toBeVisible();
     expect(within(dialogo).getByText('3 PCs')).toBeInTheDocument();
@@ -232,7 +232,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('AULA-101');
 
-    fireEvent.click(enLista().getByRole('button', { name: 'Ver detalle de AULA-101' }));
+    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de AULA-101/ }));
     const dialogo = screen.getByRole('dialog', { name: /AULA-101/ });
     expect(within(dialogo).getByText(/Puedes editar: el código, la capacidad/)).toBeInTheDocument();
 
@@ -252,7 +252,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('AULA-101');
 
-    fireEvent.click(enLista().getByRole('button', { name: 'Ver detalle de AULA-101' }));
+    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de AULA-101/ }));
     const dialogo = screen.getByRole('dialog', { name: /AULA-101/ });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Editar espacio' }));
 
@@ -268,7 +268,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar cambios' }));
 
     await waitFor(() => expect(editar).toHaveBeenCalledWith('e1', { aforoNominal: 45 }));
-    expect(await screen.findByText(/Espacio AULA-101 actualizado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Espacio AULA-101 .*actualizado/)).toBeInTheDocument();
     // La lista se recarga: los contiguos son bidireccionales y pueden haber cambiado.
     await waitFor(() => expect(obtener).toHaveBeenCalledTimes(2));
   });
@@ -282,7 +282,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('AULA-101');
 
-    fireEvent.click(enLista().getByRole('button', { name: 'Ver detalle de AULA-101' }));
+    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de AULA-101/ }));
     const dialogo = screen.getByRole('dialog', { name: /AULA-101/ });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Editar espacio' }));
 
@@ -319,7 +319,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     fireEvent.change(within(dialogo).getByLabelText(/Código del espacio/), {
       target: { value: 'AULA-202' },
     });
-    fireEvent.change(within(dialogo).getByLabelText(/Pabellón/), { target: { value: 'A' } });
+    fireEvent.change(within(dialogo).getByLabelText(/^Pabellón/), { target: { value: 'A' } });
     fireEvent.change(within(dialogo).getByLabelText(/^Piso/), { target: { value: '2' } });
     fireEvent.change(within(dialogo).getByLabelText(/Capacidad \(aforo nominal\)/), {
       target: { value: '30' },
@@ -338,6 +338,6 @@ describe('Gestión de espacios (Issue 4.15)', () => {
         aforoNominal: 30,
       }),
     );
-    expect(await screen.findByText(/Espacio AULA-202 creado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Espacio AULA-202 .*creado/)).toBeInTheDocument();
   });
 });

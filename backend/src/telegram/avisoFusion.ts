@@ -4,6 +4,7 @@ import { logger } from '../lib/logger';
 import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
+import { formatearEspacios } from '../lib/formatoEspacio';
 
 const NOMBRE_DIA: Record<DiaSemana, string> = {
   LUNES: 'Lunes',
@@ -37,9 +38,7 @@ export function formatearAvisoFusion(evento: SeccionFusionadaEvento): string {
     .map((h) => `${NOMBRE_DIA[h.diaSemana]} ${h.horaInicio}-${h.horaFin}`)
     .join('; ');
   const lugar =
-    evento.espacios.length > 0
-      ? evento.espacios.map((e) => e.identificador).join(', ')
-      : 'por confirmar';
+    evento.espacios.length > 0 ? formatearEspacios(evento.espacios, 'largo') : 'por confirmar';
   return [
     'Cambio en tu curso',
     '',

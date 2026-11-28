@@ -8,6 +8,7 @@ import type { CursoMatriculadoDTO } from '../../types/horario';
 import { CLASE_CAMPO_MAPA } from '../mapa2d/controles';
 import { etiquetaDeProxima } from './clases';
 import type { GrupoOrigen } from './origenes';
+import { formatearEspacios } from '../../utils/etiquetas';
 
 /** Valor de «dónde estás» que significa la entrada principal. */
 export const ORIGEN_POR_DEFECTO = 'entrada';
@@ -118,7 +119,7 @@ export const SelectorOrigen: React.FC<SelectorOrigenProps> = ({
   );
 };
 
-const etiquetaLugar = (c: CursoMatriculadoDTO) => c.espacios.map((e) => e.identificador).join(', ');
+const etiquetaLugar = (c: CursoMatriculadoDTO) => formatearEspacios(c.espacios);
 
 interface SelectorClaseProps {
   /** Las clases con aula, ya ordenadas por cuándo toca la siguiente sesión. */

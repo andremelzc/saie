@@ -17,6 +17,7 @@ import type {
 } from '../../types/accesibilidad';
 import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
+import { formatearEspacios } from '../../utils/etiquetas';
 
 type Vista = 'pendientes' | 'aprobadas';
 
@@ -46,9 +47,7 @@ const ListaSecciones: React.FC<{ secciones: SeccionAccesibilidadDTO[] }> = ({ se
             <BadgeEstado tono="advertencia">Sin aula asignada</BadgeEstado>
           ) : (
             <span className="flex flex-wrap items-center gap-2">
-              <span className="tabular-nums">
-                {s.espacios.map((e) => `${e.identificador} (piso ${e.piso})`).join(', ')}
-              </span>
+              <span className="tabular-nums">{formatearEspacios(s.espacios, 'largo')}</span>
               <BadgeEstado tono={s.fueraDePiso1 ? 'peligro' : 'exito'}>
                 {s.fueraDePiso1 ? 'Fuera del piso 1' : 'Piso 1'}
               </BadgeEstado>

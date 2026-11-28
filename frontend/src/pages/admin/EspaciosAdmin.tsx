@@ -23,6 +23,7 @@ import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
 import { obtenerEspacios } from '../../services/admin';
 import type { EspacioAdminDTO, ResultadoEdicionEspacioDTO, TipoEspacio } from '../../types/admin';
 import { etiquetaCampoEspacio, etiquetaTipoEspacio } from '../../utils/diccionarios';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 type Filtro = 'TODOS' | TipoEspacio;
 
@@ -102,7 +103,7 @@ function tituloDrawer(
   if (creando) return 'Nuevo espacio';
   if (!seleccionado) return 'Espacio';
   // AC-02: el pabellón va en el título; hay aulas con el mismo nombre en los dos.
-  const nombre = `${seleccionado.identificador} · ${seleccionado.pabellon}`;
+  const nombre = formatearEspacio(seleccionado);
   return editando ? `Editar ${nombre}` : nombre;
 }
 
@@ -168,7 +169,7 @@ const ListadoEspacios: React.FC<{
             </dl>
             <div className="flex justify-end">
               <Boton variante="fantasma" tamano="sm" onClick={() => onVer(e)}>
-                Ver detalle <span className="sr-only">de {`${e.identificador}`}</span>
+                Ver detalle <span className="sr-only">de {formatearEspacio(e)}</span>
               </Boton>
             </div>
           </article>
@@ -204,7 +205,7 @@ const ListadoEspacios: React.FC<{
               <td className="px-4 py-3">{celdaEstado(e)}</td>
               <td className="px-4 py-3">
                 <Boton variante="fantasma" tamano="sm" onClick={() => onVer(e)}>
-                  Ver detalle <span className="sr-only">de {`${e.identificador}`}</span>
+                  Ver detalle <span className="sr-only">de {formatearEspacio(e)}</span>
                 </Boton>
               </td>
             </tr>
@@ -228,7 +229,10 @@ const DetalleEspacio: React.FC<{
   espacios: EspacioAdminDTO[];
   onEditar: () => void;
 }> = ({ espacio, espacios, onEditar }) => {
-  const codigoDe = (id: string) => espacios.find((e) => e.id === id)?.identificador ?? id;
+  const codigoDe = (id: string) => {
+    const espacio = espacios.find((e) => e.id === id);
+    return espacio ? formatearEspacio(espacio) : id;
+  };
   const campos = espacio.camposEditables;
 
   return (
@@ -455,8 +459,8 @@ export const EspaciosAdmin: React.FC = () => {
     mostrar(
       'exito',
       esNuevo
-        ? `Espacio ${resultado.espacio.identificador} creado.`
-        : `Espacio ${resultado.espacio.identificador} actualizado.`,
+        ? `Espacio ${formatearEspacio(resultado.espacio)} creado.`
+        : `Espacio ${formatearEspacio(resultado.espacio)} actualizado.`,
     );
   }
 

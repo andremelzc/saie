@@ -213,7 +213,7 @@ describe('Accesibilidad del panel con axe (Issue 3.23)', () => {
     montar(<EspaciosAdmin />);
     await screen.findAllByText('AULA-101');
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Ver detalle de AULA-101' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Ver detalle de AULA-101/ })[0]);
     const drawer = await screen.findByRole('dialog');
     await esperarSinViolacionesGraves(drawer, { nombre: 'FormularioEspacio (detalle)' });
 

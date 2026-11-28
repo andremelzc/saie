@@ -40,7 +40,7 @@ import {
   separarDatosIncompletos,
   softwareFaltanteDeMotivo,
 } from '../../utils/admin';
-import { formatearBloqueHorario } from '../../utils/etiquetas';
+import { formatearBloqueHorario, formatearEspacio } from '../../utils/etiquetas';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
@@ -490,7 +490,9 @@ const InicioJefatura: React.FC = () => {
                     <BadgeEstado tono="advertencia">
                       {destacada.tipo === 'SOFTWARE' ? 'Software' : 'Capacidad'}
                     </BadgeEstado>
-                    <span className="text-sm font-semibold">{destacada.espacio.identificador}</span>
+                    <span className="text-sm font-semibold">
+                      {formatearEspacio(destacada.espacio)}
+                    </span>
                     <span className="text-sm text-saie-muted">
                       {formatearFechaCorta(destacada.fechaDeteccion)}
                     </span>

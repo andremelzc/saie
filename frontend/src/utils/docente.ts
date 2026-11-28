@@ -59,11 +59,6 @@ export function laboratoriosDelDocente(
   );
 }
 
-/** «Pabellón A, piso 2»: ubicación legible de un espacio. */
-export function ubicacionEspacio(e: { pabellon: string; piso: number }): string {
-  return `${e.pabellon}, piso ${e.piso}`;
-}
-
 /** Lista de nombres de software guardada como JSON; `null` si no se puede interpretar. */
 function leerListaSoftware(valor: string | null): string[] | null {
   if (valor === null) return [];

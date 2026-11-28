@@ -4,6 +4,9 @@ import { HorarioSlot } from '../services/disponibilidad.service';
 export interface EspacioEventoDTO {
   id: string;
   identificador: string;
+  /** Con el pabellón, los avisos nombran el espacio sin ambigüedad (T-03). */
+  pabellon?: string;
+  piso?: number;
 }
 
 /**

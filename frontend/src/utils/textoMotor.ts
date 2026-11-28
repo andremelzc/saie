@@ -4,6 +4,7 @@ import { describirMotivoEscalamiento } from './admin';
 import { etiquetaReglaVerificacion } from './diccionarios';
 import { formatearFechaCorta } from './fechas';
 import { plural } from './texto';
+import { formatearEspacio, formatearEspacios } from './etiquetas';
 
 /**
  * Issue 4.49 — frases legibles a partir del texto que deja el motor de asignación.
@@ -35,30 +36,17 @@ export function indexarEspacios(espacios: readonly EspacioNombrable[] | null | u
   return new Map((espacios ?? []).map((e) => [e.id, e])) as EspaciosPorId;
 }
 
-/** «Pabellón C» sin repetir la palabra si ya viene en el nombre («Pabellón Nuevo»). */
-function nombrePabellon(nombre: string): string {
-  return /pabell/i.test(nombre) ? nombre : `Pabellón ${nombre}`;
-}
-
-/** «Aula 102 (Pabellón C, piso 3)»; si el espacio no está en el listado, «un espacio». */
+/** «Aula 102 · Pabellón C, piso 3»; si el espacio no está en el listado, «un espacio». */
 export function nombrarEspacio(id: string, espacios: EspaciosPorId): string {
   const e = espacios.get(id);
-  return e ? `${e.identificador} (${nombrePabellon(e.pabellon)}, piso ${e.piso})` : 'un espacio';
+  return e ? formatearEspacio(e, 'largo') : 'un espacio';
 }
 
-/** «Aula 102 y Aula 103 (Pabellón C, piso 3)»: agrupa la ubicación si todas comparten piso. */
+/** «Aula 102 y Aula 103 · Pabellón C, piso 3»: la ubicación una vez si todos la comparten. */
 export function nombrarEspacios(ids: readonly string[], espacios: EspaciosPorId): string {
   if (ids.length === 0) return 'ningún espacio';
-  const conocidos = ids.map((id) => espacios.get(id));
-  const todos = conocidos.every((e) => e !== undefined);
-  if (todos && ids.length > 1) {
-    const lugares = new Set(conocidos.map((e) => `${e!.pabellon}|${e!.piso}`));
-    if (lugares.size === 1) {
-      const nombres = conocidos.map((e) => e!.identificador);
-      const ultimo = nombres.pop();
-      return `${nombres.join(', ')} y ${ultimo} (${nombrePabellon(conocidos[0]!.pabellon)}, piso ${conocidos[0]!.piso})`;
-    }
-  }
+  const conocidos = ids.flatMap((id) => espacios.get(id) ?? []);
+  if (conocidos.length === ids.length) return formatearEspacios(conocidos, 'largo');
   const nombres = ids.map((id) => nombrarEspacio(id, espacios));
   if (nombres.length === 1) return nombres[0];
   const ultimo = nombres.pop();

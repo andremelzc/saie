@@ -15,6 +15,7 @@ import SelectorPeriodo from '../../components/admin/SelectorPeriodo';
 import { obtenerReporteAsignaciones } from '../../services/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 /**
  * Issue 4.33 — informe de salones.
@@ -192,7 +193,7 @@ export const ReporteSalones: React.FC = () => {
                       <span className="block text-sm text-saie-muted">Aula</span>
                       {s.aula ? (
                         <span>
-                          <span className="font-semibold">{s.aula.identificador}</span>
+                          <span className="font-semibold">{formatearEspacio(s.aula)}</span>
                           <span className="block text-sm text-saie-muted">
                             {s.aula.pabellon} · piso {s.aula.piso}
                           </span>
@@ -253,7 +254,7 @@ export const ReporteSalones: React.FC = () => {
                         <td className="px-3 py-2">
                           {s.aula ? (
                             <span>
-                              <span className="font-semibold">{s.aula.identificador}</span>
+                              <span className="font-semibold">{formatearEspacio(s.aula)}</span>
                               <span className="block text-sm text-saie-muted">
                                 {s.aula.pabellon} · piso {s.aula.piso}
                               </span>

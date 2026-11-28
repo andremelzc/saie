@@ -39,6 +39,7 @@ import { DetalleTecnico } from '../../components/ui/DetalleTecnico';
 import { Drawer } from '../../components/ui/Drawer';
 import { fraseDeRegistro, indexarEspacios, tieneDetalleTecnico } from '../../utils/textoMotor';
 import type { EspaciosPorId } from '../../utils/textoMotor';
+import { formatearEspacios } from '../../utils/etiquetas';
 
 /** Vuelve a pedir los datos cuando cambia `version` (botón «Actualizar»), sin tocar los filtros. */
 function useRecargarAl(version: number, recargar: () => void): void {
@@ -141,7 +142,7 @@ const DatosSeccion: React.FC<{ a: HistorialAsignacionDTO; onAbrir: () => void }>
 const DatosAula: React.FC<{ a: HistorialAsignacionDTO }> = ({ a }) =>
   a.espacios.length > 0 ? (
     <>
-      <span className="block">{a.espacios.map((e) => e.identificador).join(', ')}</span>
+      <span className="block">{formatearEspacios(a.espacios)}</span>
       <span className="block text-sm text-saie-muted">{ubicacionDeEspacios(a.espacios)}</span>
     </>
   ) : (

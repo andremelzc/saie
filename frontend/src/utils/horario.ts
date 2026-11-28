@@ -5,6 +5,7 @@ import type {
   TipoEspacio,
 } from '../types/consulta';
 import type { EstadoAsignacionDTO, HorarioSemanalDTO, SesionDTO } from '../types/horario';
+import { formatearEspacios, type FormaEspacio } from './etiquetas';
 
 /** Días con clases (Lunes a Sábado, Guía de diseño 2.3). */
 export const DIAS_LECTIVOS: DiaSemana[] = [
@@ -158,14 +159,13 @@ export function etiquetaTipoEspacio(tipo: TipoEspacio): string {
   return tipo === 'LABORATORIO' ? 'Laboratorio' : 'Aula teórica';
 }
 
-export function etiquetaTipoCorta(tipo: TipoEspacio): string {
-  return tipo === 'LABORATORIO' ? 'Lab.' : 'Teoría';
-}
-
-/** Ubicación compacta para los bloques de la grilla, p. ej. "Lab. L-204". */
-export function resumenUbicacion(espacios: EspacioAsignadoDTO[]): string {
+/** Dónde es una clase: forma corta en celdas angostas, larga en las tarjetas (T-03). */
+export function resumenUbicacion(
+  espacios: EspacioAsignadoDTO[],
+  forma: FormaEspacio = 'corto',
+): string {
   if (espacios.length === 0) return 'Por asignar';
-  return espacios.map((e) => `${etiquetaTipoCorta(e.tipo)} ${e.identificador}`).join(', ');
+  return formatearEspacios(espacios, forma);
 }
 
 /**

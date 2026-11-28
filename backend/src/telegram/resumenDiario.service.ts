@@ -6,6 +6,7 @@ import { obtenerPeriodoVigente } from '../services/periodo.service';
 import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
+import { formatearEspacio } from '../lib/formatoEspacio';
 
 const ZONA_HORARIA = 'America/Lima';
 
@@ -136,7 +137,13 @@ export async function enviarResumenesDiarios(
                     orderBy: { fechaAsignacion: 'desc' },
                     take: 1,
                     select: {
-                      espacios: { select: { espacio: { select: { identificador: true } } } },
+                      espacios: {
+                        select: {
+                          espacio: {
+                            select: { identificador: true, pabellon: true, piso: true },
+                          },
+                        },
+                      },
                     },
                   },
                 },
@@ -159,7 +166,7 @@ export async function enviarResumenesDiarios(
         nombreCurso: seccion.curso.nombre,
         codigoSeccion: seccion.codigoSeccion,
         tipoEspacioRequerido: seccion.tipoEspacioRequerido,
-        espacios: (seccion.asignaciones[0]?.espacios ?? []).map((e) => e.espacio.identificador),
+        espacios: (seccion.asignaciones[0]?.espacios ?? []).map((e) => formatearEspacio(e.espacio)),
       })),
     );
 

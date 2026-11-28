@@ -7,7 +7,6 @@ import {
   ETIQUETA_DIA,
   PALETA_CURSOS,
   etiquetaTipoClase,
-  etiquetaTipoEspacio,
   formatearRango,
   horasDeRango,
   posicionBloque,
@@ -19,6 +18,7 @@ import {
 import type { ColorCurso } from '../../utils/horario';
 import { Drawer } from '../ui/Drawer';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
+import { formatearEspacio } from '../../utils/etiquetas';
 
 export interface GridHorarioSemanalProps {
   horario: HorarioSemanalDTO;
@@ -35,10 +35,6 @@ const ALTO_MINIMO_BLOQUE_PX = 48;
 
 function etiquetaHora(hora: number): string {
   return `${String(hora).padStart(2, '0')}:00`;
-}
-
-function nombrePabellon(nombre: string): string {
-  return /pabell/i.test(nombre) ? nombre : `Pabellón ${nombre}`;
 }
 
 /** Todos los datos de una clase, en el drawer que abre su bloque. */
@@ -70,12 +66,7 @@ const DetalleSesion: React.FC<{ sesion: SesionDTO }> = ({ sesion }) => (
         {sesion.espacios.length === 0 ? (
           <span>Por asignar</span>
         ) : (
-          sesion.espacios.map((e) => (
-            <span key={e.id}>
-              {etiquetaTipoEspacio(e.tipo)} {e.identificador} · {nombrePabellon(e.pabellon)}, piso{' '}
-              {e.piso}
-            </span>
-          ))
+          sesion.espacios.map((e) => <span key={e.id}>{formatearEspacio(e, 'largo')}</span>)
         )}
         <span>
           <EstadoAsignacion

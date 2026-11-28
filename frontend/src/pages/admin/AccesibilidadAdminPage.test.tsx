@@ -73,7 +73,7 @@ describe('AccesibilidadAdminPage (Issue 3.60)', () => {
 
     const tarjeta = (await screen.findByText('Ana Quispe')).closest('li')!;
     expect(within(tarjeta).getByText('Pendiente')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('AULA-301 (piso 3)')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('AULA-301 · Pabellón A, piso 3')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Fuera del piso 1')).toBeInTheDocument();
     expect(screen.getByText(/periodo 2026-2/)).toBeInTheDocument();
   });

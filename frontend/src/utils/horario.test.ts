@@ -180,7 +180,7 @@ describe('utilidades del horario del alumno (Issue #145 / 3.16)', () => {
 
   it('resume la ubicación y decide qué estado de asignación destacar', () => {
     expect(resumenUbicacion([])).toBe('Por asignar');
-    expect(resumenUbicacion([LABORATORIO])).toBe('Lab. L-204');
+    expect(resumenUbicacion([LABORATORIO])).toBe('L-204 · Pabellón L');
 
     expect(estadoAMostrar('VIGENTE', 2)).toBeNull();
     expect(estadoAMostrar('VIGENTE', 0)).toBe('PENDIENTE');

@@ -4,6 +4,7 @@ import { buscarMejorAula } from '../../services/admin';
 import type { ComparacionAsignacionDTO, EspacioComparadoDTO } from '../../types/admin';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
+import { formatearEspacios } from '../../utils/etiquetas';
 
 /**
  * F-21: «Buscar una mejor aula». Corre el motor para la sección sin conservar su asignación y
@@ -13,22 +14,8 @@ import { Boton } from '../ui/Boton';
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/** «Aula 203 y Aula 204 · Antiguo, piso 2»: el pabellón y el piso una vez si se comparten. */
-function nombrarEspacios(espacios: EspacioComparadoDTO[]): string {
-  if (espacios.length === 0) return 'Sin aula';
-  const mismoLugar = espacios.every(
-    (e) => e.pabellon === espacios[0].pabellon && e.piso === espacios[0].piso,
-  );
-  if (mismoLugar) {
-    const nombres = espacios.map((e) => e.identificador);
-    const lista =
-      nombres.length === 1
-        ? nombres[0]
-        : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
-    return `${lista} · ${espacios[0].pabellon}, piso ${espacios[0].piso}`;
-  }
-  return espacios.map((e) => `${e.identificador} · ${e.pabellon}, piso ${e.piso}`).join(', ');
-}
+const nombrarEspacios = (espacios: EspacioComparadoDTO[]): string =>
+  espacios.length === 0 ? 'Sin aula' : formatearEspacios(espacios, 'largo');
 
 function detalle(espacios: EspacioComparadoDTO[], alumnos: number): string {
   const lugares = espacios.reduce((suma, e) => suma + e.capacidad, 0);

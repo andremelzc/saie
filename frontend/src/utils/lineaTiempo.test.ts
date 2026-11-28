@@ -36,9 +36,9 @@ describe('lineaTiempoDeSeccion (Issue 4.46)', () => {
     ]);
 
     expect(pasos.map((p) => p.titulo)).toEqual([
-      'Asignada a Lab 03',
+      'Asignada a Lab 03 · Pabellón A',
       'Pasó a revisión',
-      'Reasignada a Lab 05',
+      'Reasignada a Lab 05 · Pabellón A',
     ]);
     expect(pasos[0].detalle).toBe('Pabellón A · piso 2');
     expect(pasos[1].detalle).toMatch(/No tiene horario$/);

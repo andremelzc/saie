@@ -1,6 +1,7 @@
 import { TipoEspacio } from '@prisma/client';
 import { GrafoContiguedad, obtenerEspaciosContiguos } from './contiguedad.service';
 import { RutaReferenciaDTO, TramoRutaDTO } from '../types/ruta';
+import { formatearEspacio } from '../lib/formatoEspacio';
 
 /**
  * Constantes de configuración de tiempos estimados de caminata (en segundos).
@@ -211,7 +212,9 @@ export function calcularRutaReferencia(input: CalcularRutaInput): RutaReferencia
 
     const esMultiple = espaciosOrdenados.length > 1;
     const tipoTexto = esp.tipo === TipoEspacio.LABORATORIO ? 'Laboratorio' : 'Aula';
-    const nombreEspacio = esp.identificador || `Espacio ${esp.id}`;
+    const nombreEspacio = esp.identificador
+      ? formatearEspacio({ identificador: esp.identificador, pabellon })
+      : `Espacio ${esp.id}`;
 
     const descripcion = esMultiple
       ? i === 0

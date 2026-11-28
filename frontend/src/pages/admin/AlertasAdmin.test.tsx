@@ -25,7 +25,7 @@ const base: AlertaDTO = {
 describe('Tarjeta de alerta (Issue 4.9)', () => {
   it('muestra laboratorio, tipo, motivo, cursos afectados, fecha y estado', () => {
     render(<TarjetaAlerta alerta={base} onResolver={() => {}} />);
-    expect(screen.getByText('LAB-301')).toBeInTheDocument();
+    expect(screen.getByText('LAB-301 · Pabellón A')).toBeInTheDocument();
     expect(screen.getByText('Software')).toBeInTheDocument();
     expect(screen.getByText('Falta MATLAB R2024a')).toBeInTheDocument();
     expect(screen.getByText(/IS101 · 01/)).toBeInTheDocument();
@@ -108,7 +108,9 @@ describe('Lista de alertas (Issue 4.10)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sí, marcar como resuelta' }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/admin/alertas/a1/resolver'));
-    expect(await screen.findByText('Alerta de LAB-301 marcada como resuelta.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Alerta de LAB-301 · Pabellón A marcada como resuelta.'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
   });
 
@@ -174,7 +176,9 @@ describe('Lista de alertas (Issue 4.10)', () => {
     fireEvent.click(within(aviso).getByRole('button', { name: 'Reintentar' }));
 
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('Alerta de LAB-301 marcada como resuelta.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Alerta de LAB-301 · Pabellón A marcada como resuelta.'),
+    ).toBeInTheDocument();
   });
 
   describe('reubicar secciones (Issue 2.22)', () => {

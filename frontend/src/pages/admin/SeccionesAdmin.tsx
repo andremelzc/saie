@@ -44,7 +44,7 @@ import type {
   TipoEspacio,
 } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { formatearBloqueHorario } from '../../utils/etiquetas';
+import { formatearBloqueHorario, formatearEspacios } from '../../utils/etiquetas';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
 import {
   aFranjas,
@@ -111,7 +111,7 @@ const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminD
     <td className="px-4 py-3">
       {seccion.asignacion?.espacios.length ? (
         <span className="font-medium text-saie-text">
-          {seccion.asignacion.espacios.map((e) => e.identificador).join(', ')}
+          {formatearEspacios(seccion.asignacion.espacios)}
         </span>
       ) : (
         <span className="text-saie-muted">—</span>
@@ -156,7 +156,7 @@ const TarjetaSeccion: React.FC<{
         <dt className="text-sm text-saie-muted">Aula</dt>
         <dd className="m-0 font-medium text-saie-text">
           {seccion.asignacion?.espacios.length
-            ? seccion.asignacion.espacios.map((e) => e.identificador).join(', ')
+            ? formatearEspacios(seccion.asignacion.espacios)
             : '—'}
         </dd>
       </div>
@@ -779,9 +779,7 @@ export const SeccionesAdmin: React.FC = () => {
                 <dt className="text-sm font-semibold text-saie-muted">Aula asignada</dt>
                 <dd className="m-0 text-saie-text">
                   {seleccionada.asignacion?.espacios.length
-                    ? seleccionada.asignacion.espacios
-                        .map((e) => `${e.identificador} (${e.pabellon}, piso ${e.piso})`)
-                        .join(', ')
+                    ? formatearEspacios(seleccionada.asignacion.espacios, 'largo')
                     : 'Sin aula: esta sección espera revisión.'}
                 </dd>
               </div>
