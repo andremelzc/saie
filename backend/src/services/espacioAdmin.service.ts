@@ -283,8 +283,16 @@ export async function obtenerEspacioAdmin(
   prisma: Pick<PrismaClient, 'espacio' | 'espacioContiguo' | 'espacioResponsable'>,
 ): Promise<EspacioAdminDTO> {
   const espacio = await obtenerEspacio(espacioId, prisma);
-  await verificarAccesoEspacio(auth, espacio.id, prisma);
-  return aEspacioDTO(espacio, auth.rol, prisma);
+  const dto = await aEspacioDTO(espacio, auth.rol, prisma);
+  // F-02: Jefatura atiende las incidencias de todos los espacios y necesita ver su detalle técnico;
+  // de los que no tiene a su cargo solo lo consulta, sin campos editables.
+  try {
+    await verificarAccesoEspacio(auth, espacio.id, prisma);
+    return dto;
+  } catch (error) {
+    if (auth.rol !== RolCuenta.JEFATURA_LABORATORIOS) throw error;
+    return { ...dto, camposEditables: [] };
+  }
 }
 
 /** Issue 4.15: alta de un espacio (solo Coordinación). Sin asignaciones no hay alertas que evaluar. */

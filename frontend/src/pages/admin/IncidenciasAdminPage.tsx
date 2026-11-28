@@ -340,7 +340,7 @@ export const IncidenciasAdminPage: React.FC = () => {
             icono={ICONOS.checkCirculo}
             descripcion={
               estado === 'PENDIENTE'
-                ? 'Cuando un docente reporte un problema en tus laboratorios, aparecerá aquí.'
+                ? 'Cuando un docente reporte un problema en un aula o laboratorio, aparecerá aquí.'
                 : 'Aún no hay incidencias en este estado.'
             }
           />

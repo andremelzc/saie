@@ -500,7 +500,7 @@ async function simularFusion(
   }
   return {
     cabe: false,
-    resultado: `no hay un laboratorio libre para los ${alumnos} alumnos del grupo en todas sus franjas (${motivoLegible(resultado.motivoEscalamiento)})`,
+    resultado: `no hay un laboratorio libre para los ${alumnos} alumnos del grupo en todas sus franjas (${motivoLegible(resultado.motivoEscalamiento).replace(/\.$/, '')})`,
   };
 }
 
