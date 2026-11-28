@@ -1,3 +1,4 @@
+import { generarCodigoVinculacion } from '../telegram/vinculacion.service';
 import { DiaSemana, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { HttpError } from '../lib/http';
@@ -416,6 +417,32 @@ export async function obtenerEstadoTelegramAlumno(
 ): Promise<EstadoTelegramDTO> {
   const alumno = await obtenerAlumnoDeCuenta(cuentaId, prisma);
   return armarEstadoTelegram(await obtenerVinculacionDeAlumno(alumno.id, prisma));
+}
+
+/** ES-05: código de un solo uso para vincular Telegram, con el enlace directo al bot. */
+export interface CodigoTelegramDTO {
+  codigo: string;
+  venceEn: string;
+  /** `https://t.me/<bot>?start=<código>`, o `null` si no está configurado el usuario del bot. */
+  enlace: string | null;
+}
+
+/**
+ * ES-05: genera el código de vinculación del propio alumno (el alumno sale del token). Reemplaza
+ * el que tuviera; vence a los 10 minutos y sirve una sola vez.
+ */
+export async function generarCodigoTelegramAlumno(
+  cuentaId: string,
+  prisma: PrismaClient,
+): Promise<CodigoTelegramDTO> {
+  const alumno = await obtenerAlumnoDeCuenta(cuentaId, prisma);
+  const { codigo, venceEn } = await generarCodigoVinculacion(alumno.id, prisma);
+  const bot = process.env.TELEGRAM_BOT_USERNAME;
+  return {
+    codigo,
+    venceEn: venceEn.toISOString(),
+    enlace: bot ? `https://t.me/${bot}?start=${codigo}` : null,
+  };
 }
 
 /**

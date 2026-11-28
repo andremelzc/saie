@@ -287,6 +287,7 @@ model Alumno {
   matriculas  Matricula[]
   solicitudesAccesibilidad SolicitudAccesibilidad[]
   vinculacionTelegram VinculacionTelegram?
+  codigoTelegram           CodigoVinculacionTelegram?
 
   @@map("alumnos")
 }
@@ -550,6 +551,20 @@ model VinculacionTelegram {
   alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
 
   @@map("vinculaciones_telegram")
+}
+
+// ES-05 (auditoría): código de un solo uso para vincular Telegram sin enviar la clave por chat.
+// Se guarda solo su hash; vence a los 10 minutos y se borra al usarse. Uno por alumno a la vez.
+model CodigoVinculacionTelegram {
+  id         String   @id @default(uuid())
+  alumnoId   String   @unique @map("alumno_id")
+  codigoHash String   @unique @map("codigo_hash")
+  venceEn    DateTime @map("vence_en")
+  creadoEn   DateTime @default(now()) @map("creado_en")
+
+  alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+
+  @@map("codigos_vinculacion_telegram")
 }
 
 // ==========================================

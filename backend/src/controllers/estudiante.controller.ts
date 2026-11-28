@@ -9,6 +9,7 @@ import {
   ActualizarPerfilSchema,
   actualizarPerfilAlumno,
   darDeBajaTelegramAlumno,
+  generarCodigoTelegramAlumno,
   listarCursosAlumno,
   obtenerEstadoTelegramAlumno,
   obtenerHorarioAlumno,
@@ -113,6 +114,17 @@ export async function obtenerTelegram(req: Request, res: Response): Promise<void
   try {
     const data = await obtenerEstadoTelegramAlumno(req.auth!.sub, prisma);
     res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** ES-05 — POST /api/v1/estudiante/telegram/codigo: código de un solo uso para vincular. */
+export async function generarCodigoTelegram(req: Request, res: Response): Promise<void> {
+  try {
+    const data = await generarCodigoTelegramAlumno(req.auth!.sub, prisma);
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
   }

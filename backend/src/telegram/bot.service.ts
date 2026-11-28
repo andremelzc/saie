@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { ClienteTelegram } from './cliente';
 import { LimitadorIntentos } from './limitador';
-import { desvincularChat, vincularChat } from './vinculacion.service';
+import { desvincularChat, esCodigoVinculacion, vincularChat } from './vinculacion.service';
 import { ActualizacionesVistas } from './actualizacionesVistas';
 import {
   consultarClaseActual,
@@ -30,14 +30,13 @@ export interface DependenciasBot {
 export const MENSAJES = {
   bienvenida:
     'Hola, soy el bot de avisos de SAIE.\n\n' +
-    'Para vincular tu cuenta, envíame en un solo mensaje tu código de alumno y tu clave de SAIE, separados por un espacio. Por ejemplo:\n\n' +
-    '22200101 miClave\n\n' +
+    'Para vincular tu cuenta, entra a SAIE, abre Telegram en tu perfil y pulsa «Generar código». ' +
+    'Toca el enlace que aparece o escríbeme aquí el código de 6 dígitos. Nunca te pediré tu clave.\n\n' +
     'Una vez vinculado, podrás consultar:\n' +
     '• /hoy — Tus clases de hoy\n' +
     '• /ahora — Tu clase actual o la siguiente\n' +
     '• /horario — Tu horario semanal completo\n' +
-    '• /baja — Dejar de recibir avisos\n\n' +
-    'Borraré el mensaje con tu clave apenas lo reciba.',
+    '• /baja — Dejar de recibir avisos',
   vinculado: (nombre: string) =>
     `Listo, ${nombre}. Tu Telegram quedó vinculado con éxito.\n\n` +
     'Puedes consultar:\n' +
@@ -45,14 +44,18 @@ export const MENSAJES = {
     '• /ahora — Tu clase en este momento\n' +
     '• /horario — Tu horario semanal\n' +
     '• /baja — Desvincular tu cuenta',
-  // Mismo texto para cualquier fallo: no revela si el código existe ni cuál dato falló.
-  credencialesInvalidas:
-    'No pudimos verificar tus datos. Revisa tu código y tu clave e inténtalo de nuevo.',
+  // Mismo texto para un código vencido, usado o inexistente.
+  codigoInvalido:
+    'Ese código no es válido o ya venció. Genera uno nuevo en SAIE (Perfil → Telegram) e inténtalo de nuevo.',
+  // ES-05: si alguien envía su código y su clave, no se verifica nada y se borra el mensaje.
+  noEnviesClave:
+    'Borré tu mensaje: no envíes tu clave por chat. Para vincular tu cuenta, entra a SAIE, ' +
+    'abre Telegram en tu perfil y pulsa «Generar código».',
   bloqueado: (segundos: number) =>
     `Demasiados intentos. Vuelve a intentarlo en ${Math.ceil(segundos / 60)} minuto(s).`,
   chatEnUso:
     'Este Telegram ya está vinculado a una cuenta. Envía /baja para desvincularla y luego ' +
-    'vuelve a enviar tu código y tu clave.',
+    'vuelve a enviar el código de vinculación.',
   baja: 'Listo, ya no recibirás avisos. Puedes volver a vincularte cuando quieras.',
   sinVinculacion: 'No tenías una vinculación activa en este chat.',
   noEntendido:
@@ -62,7 +65,7 @@ export const MENSAJES = {
     '• /ahora — Clase en curso o siguiente\n' +
     '• /horario — Horario de la semana\n' +
     '• /baja — Desvincularte\n\n' +
-    'Si aún no te has vinculado, envía tu código y tu clave separados por un espacio.',
+    'Si aún no te has vinculado, genera un código en SAIE (Perfil → Telegram) y envíamelo.',
 };
 
 /** `/baja@mi_bot argumentos` -> `/baja` */
@@ -71,12 +74,15 @@ function comandoDe(texto: string): string | null {
   return texto.split(/\s/)[0].split('@')[0].toLowerCase();
 }
 
-/** Un mensaje de credenciales son exactamente dos palabras: código y clave. */
-function credencialesDe(texto: string): { codigo: string; clave: string } | null {
-  const partes = texto.trim().split(/\s+/);
-  return partes.length === 2 && !texto.startsWith('/')
-    ? { codigo: partes[0], clave: partes[1] }
-    : null;
+/** ES-05: un mensaje de dos palabras que no es comando parece «código clave»; nunca se verifica. */
+function pareceCredenciales(texto: string): boolean {
+  return !texto.startsWith('/') && texto.trim().split(/\s+/).length === 2;
+}
+
+/** `/start 123456` (enlace t.me) o un mensaje con solo el código: el código de vinculación. */
+function codigoDe(texto: string, comando: string | null): string | null {
+  const candidato = comando === '/start' ? texto.trim().split(/\s+/)[1] : texto.trim();
+  return candidato && esCodigoVinculacion(candidato) ? candidato : null;
 }
 
 /** Un fallo al borrar o responder no debe tumbar el procesamiento: se ignora. */
@@ -89,12 +95,14 @@ async function ignorandoErrores(tarea: Promise<void>): Promise<void> {
 }
 
 /**
- * Issue 3.25: procesa una actualización del webhook de Telegram. Atiende `/start`, `/ayuda`,
- * `/baja`, `/hoy`, `/ahora`, `/horario` y el mensaje de credenciales ("código clave"). Solo conversaciones privadas.
+ * Issue 3.25 / ES-05: procesa una actualización del webhook de Telegram. Atiende `/start` (con el
+ * código de vinculación, si llega por el enlace), `/ayuda`, `/baja`, `/hoy`, `/ahora`, `/horario`
+ * y un mensaje con solo el código de 6 dígitos. Solo conversaciones privadas.
  *
- * - El mensaje con la clave se borra del chat apenas se recibe, haya o no éxito.
- * - Credenciales inválidas: respuesta genérica y se cuenta el fallo; tras varios, el chat se
- *   bloquea un tiempo (el bloqueo se informa sin verificar nada más).
+ * - El bot nunca pide ni verifica la clave. Si alguien la envía («código clave»), se borra el
+ *   mensaje y se le explica cómo vincular con el código.
+ * - Código inválido: respuesta genérica y se cuenta el fallo; tras varios, el chat se bloquea un
+ *   tiempo (el bloqueo se informa sin verificar nada más).
  */
 export async function procesarActualizacion(
   actualizacion: ActualizacionTelegram,
@@ -109,6 +117,25 @@ export async function procesarActualizacion(
   const responder = (texto: string) => ignorandoErrores(cliente.enviarMensaje(chatId, texto));
 
   const comando = comandoDe(mensaje.text);
+  const codigo = codigoDe(mensaje.text, comando);
+  if (codigo) {
+    const espera = limitador.segundosDeBloqueo(chatId);
+    if (espera !== null) {
+      await responder(MENSAJES.bloqueado(espera));
+      return;
+    }
+    const vinculacion = await vincularChat(chatId, codigo, prisma);
+    if (vinculacion.resultado === 'VINCULADO') {
+      limitador.limpiar(chatId);
+      await responder(MENSAJES.vinculado(vinculacion.nombre));
+    } else if (vinculacion.resultado === 'CHAT_EN_USO') {
+      await responder(MENSAJES.chatEnUso);
+    } else {
+      limitador.registrarFallo(chatId);
+      await responder(MENSAJES.codigoInvalido);
+    }
+    return;
+  }
   if (comando === '/start' || comando === '/ayuda' || comando === '/help') {
     await responder(MENSAJES.bienvenida);
     return;
@@ -134,30 +161,12 @@ export async function procesarActualizacion(
     return;
   }
 
-  const credenciales = credencialesDe(mensaje.text);
-  if (!credenciales) {
-    await responder(MENSAJES.noEntendido);
+  if (pareceCredenciales(mensaje.text)) {
+    // Puede llevar una clave: se borra del chat y no se verifica nada.
+    await ignorandoErrores(cliente.borrarMensaje(chatId, mensaje.message_id));
+    await responder(MENSAJES.noEnviesClave);
     return;
   }
 
-  // La clave no debe quedar en el chat: se borra antes de cualquier otra cosa.
-  await ignorandoErrores(cliente.borrarMensaje(chatId, mensaje.message_id));
-
-  const espera = limitador.segundosDeBloqueo(chatId);
-  if (espera !== null) {
-    await responder(MENSAJES.bloqueado(espera));
-    return;
-  }
-
-  const vinculacion = await vincularChat(chatId, credenciales.codigo, credenciales.clave, prisma);
-
-  if (vinculacion.resultado === 'VINCULADO') {
-    limitador.limpiar(chatId);
-    await responder(MENSAJES.vinculado(vinculacion.nombre));
-  } else if (vinculacion.resultado === 'CHAT_EN_USO') {
-    await responder(MENSAJES.chatEnUso);
-  } else {
-    limitador.registrarFallo(chatId);
-    await responder(MENSAJES.credencialesInvalidas);
-  }
+  await responder(MENSAJES.noEntendido);
 }

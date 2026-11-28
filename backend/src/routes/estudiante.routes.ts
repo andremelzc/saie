@@ -4,6 +4,7 @@ import {
   actualizarPerfil,
   consultarMapaOcupacion,
   desvincularTelegram,
+  generarCodigoTelegram,
   listarCursos,
   obtenerHorario,
   obtenerPerfil,
@@ -25,5 +26,6 @@ router.get('/mapa-ocupacion', consultarMapaOcupacion); // Issue 3.13
 router.get('/ruta/:asignacionId', obtenerRuta); // Issue 3.14 / 3.15
 router.get('/telegram', obtenerTelegram); // Issue 3.28
 router.delete('/telegram', desvincularTelegram); // Issue 3.28
+router.post('/telegram/codigo', generarCodigoTelegram); // ES-05
 
 export default router;

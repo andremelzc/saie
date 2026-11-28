@@ -57,3 +57,12 @@ export interface CambiosPerfil {
   datosPersonales?: Pick<DatosAlumnoDTO, 'dni' | 'fechaNacimiento' | 'telefono' | 'direccion'>;
   fichaMedica?: FichaMedicaDTO;
 }
+
+/** ES-05: código de un solo uso para vincular Telegram. */
+export interface CodigoTelegramDTO {
+  codigo: string;
+  /** ISO; el código vence a los 10 minutos. */
+  venceEn: string;
+  /** Enlace `t.me` que abre el bot con el código, o `null` si no está configurado. */
+  enlace: string | null;
+}
