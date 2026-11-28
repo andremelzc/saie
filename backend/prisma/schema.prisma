@@ -523,6 +523,8 @@ model Importacion {
   filasAceptadas   Int                    @map("filas_aceptadas")
   filasRechazadas  Int                    @map("filas_rechazadas")
   resultado        ResultadoImportacion
+  // F-04: cuentas creadas; sus credenciales iniciales se entregaron una sola vez al importar.
+  cuentasCreadas  Int                    @default(0) @map("cuentas_creadas")
 
   @@index([tipo, fecha])
   @@map("importaciones")

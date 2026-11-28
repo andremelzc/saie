@@ -51,6 +51,7 @@ describe('AltaAlumnoPage (Issue 4.17)', () => {
       codigo: '20200001',
       nombre: 'Ana Pérez',
       rol: 'ALUMNO',
+      claveInicial: 'Kq7mPz4rTn',
       debeCambiarClave: true,
     });
     montar(<AltaAlumnoPage />);
@@ -130,6 +131,7 @@ describe('AltaDocentePage (Issue 4.18)', () => {
       codigo: 'D001',
       nombre: 'Luis Rojas',
       rol: 'DOCENTE',
+      claveInicial: 'Kq7mPz4rTn',
       debeCambiarClave: true,
     });
     montar(<AltaDocentePage />);

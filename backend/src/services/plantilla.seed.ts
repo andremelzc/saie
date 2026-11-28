@@ -1,3 +1,4 @@
+import type { CredencialInicialDTO } from '../importers/docentes.importer';
 import ExcelJS from 'exceljs';
 import { z } from 'zod';
 import { DiaSemana, PrismaClient, TipoEspacio } from '@prisma/client';
@@ -534,6 +535,11 @@ export interface ResumenCarga {
   alumnosAnonimos: number;
   matriculasAnonimas: number;
   erroresImportadores: string[];
+  /**
+   * F-04: claves iniciales de las cuentas creadas en esta carga (las que ya existían no se
+   * tocan). El seed las escribe en `backend/credenciales-demo.csv`.
+   */
+  credenciales: CredencialInicialDTO[];
 }
 
 function trozos<T>(arr: T[], n: number): T[][] {
@@ -755,5 +761,6 @@ export async function cargarPlantilla(
     alumnosAnonimos: anonimos.length,
     matriculasAnonimas: filasMatricula.length,
     erroresImportadores,
+    credenciales: [...(resDocentes.clavesIniciales ?? []), ...(resMatriculas.clavesIniciales ?? [])],
   };
 }

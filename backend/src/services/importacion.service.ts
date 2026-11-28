@@ -1,3 +1,4 @@
+import type { CredencialInicialDTO } from '../importers/docentes.importer';
 import { logger } from '../lib/logger';
 import { PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
@@ -21,13 +22,7 @@ import { obtenerPeriodoVigente } from './periodo.service';
 interface ResultadoImportador {
   procesados: Record<string, number>;
   errores: string[];
-  clavesIniciales?: {
-    codigo: string;
-    nombre: string;
-    correo: string;
-    rol: string;
-    claveInicial: string;
-  }[];
+  clavesIniciales?: CredencialInicialDTO[];
 }
 
 async function correrImportador(

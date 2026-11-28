@@ -115,7 +115,12 @@ export function iniciarTrabajoImportacion(
   return { trabajo: aDTO(trabajo), terminado };
 }
 
-/** Estado de un trabajo; 404 si no existe o lo inició otra cuenta. */
+/**
+ * Estado de un trabajo; 404 si no existe o lo inició otra cuenta.
+ *
+ * F-04: las credenciales iniciales se entregan una sola vez. La primera consulta que ve el trabajo
+ * terminado las recibe y se borran de la memoria; las siguientes ya no las traen.
+ */
 export function obtenerTrabajoImportacion(
   id: string,
   cuentaId: string | null,
@@ -124,5 +129,10 @@ export function obtenerTrabajoImportacion(
   if (!trabajo || trabajo.cuentaId !== cuentaId) {
     throw new HttpError(404, 'La importación no existe o ya expiró');
   }
-  return aDTO(trabajo);
+  const dto = aDTO(trabajo);
+  if (trabajo.resultado?.clavesIniciales) {
+    const { clavesIniciales: _entregadas, ...sinClaves } = trabajo.resultado;
+    trabajo.resultado = sinClaves;
+  }
+  return dto;
 }

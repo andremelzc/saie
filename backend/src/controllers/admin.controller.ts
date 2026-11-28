@@ -303,6 +303,8 @@ export async function altaAlumno(req: Request, res: Response): Promise<void> {
   try {
     const entrada = AltaAlumnoSchema.parse(req.body);
     const data = await crearAlumno(entrada, prisma);
+    // F-04: la clave inicial se muestra una sola vez.
+    res.set('Cache-Control', 'no-store');
     res.status(201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -314,6 +316,7 @@ export async function altaDocente(req: Request, res: Response): Promise<void> {
   try {
     const entrada = AltaDocenteSchema.parse(req.body);
     const data = await crearDocente(entrada, prisma);
+    res.set('Cache-Control', 'no-store');
     res.status(201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

@@ -26,10 +26,13 @@ export async function importarDatos(req: Request, res: Response): Promise<void> 
     const filas = extraerFilas(tipo, req.body);
     // Issue 1.19: misma regla que la ruta en segundo plano (una importación por tipo a la vez).
     const { terminado } = iniciarTrabajoImportacion(tipo, filas, prisma, req.auth?.sub ?? null);
-    const trabajo = await terminado;
+    const { id } = await terminado;
+    // F-04: leerlo por `obtenerTrabajoImportacion` entrega las credenciales y las borra de memoria.
+    const trabajo = obtenerTrabajoImportacion(id, req.auth?.sub ?? null);
     if (trabajo.estado === 'FALLIDO' || !trabajo.resultado) {
       throw new HttpError(500, trabajo.error ?? 'La importación falló');
     }
+    if (trabajo.resultado.clavesIniciales) res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, data: trabajo.resultado });
   } catch (error: unknown) {
     responderError(res, error);
@@ -81,6 +84,8 @@ export async function previsualizarImportacion(req: Request, res: Response): Pro
 export async function consultarTrabajoImportacion(req: Request, res: Response): Promise<void> {
   try {
     const data = obtenerTrabajoImportacion(String(req.params.id), req.auth?.sub ?? null);
+    // F-04: la respuesta que trae las credenciales no se guarda en ninguna caché.
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

@@ -1,3 +1,4 @@
+import CredencialesIniciales from '../../components/admin/CredencialesIniciales';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { RUTAS } from '../../config/rutas';
@@ -427,6 +428,9 @@ const ResumenResultado: React.FC<{
       </p>
       {resultado.asignacion && (
         <p className="m-0 text-sm text-saie-text">{textoAsignacion(resultado.asignacion)}</p>
+      )}
+      {resultado.clavesIniciales && resultado.clavesIniciales.length > 0 && (
+        <CredencialesIniciales credenciales={resultado.clavesIniciales} />
       )}
       <div className="flex flex-wrap gap-2">
         <Boton variante="secundario" tamano="sm" onClick={onAbrir}>

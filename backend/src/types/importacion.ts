@@ -1,3 +1,4 @@
+import type { CredencialInicialDTO } from '../importers/docentes.importer';
 import { CuentaConNombreDTO } from '../lib/nombresCuenta';
 import { ResumenAsignacionDTO } from './asignacionDemanda';
 
@@ -42,14 +43,11 @@ export interface ResultadoImportacionDTO {
   advertencias?: string[];
   /** `null` si la importación no encadena asignación (docentes) o tuvo filas rechazadas. */
   asignacion: AsignacionEncadenadaDTO | null;
-  /** Claves iniciales generadas para cuentas nuevas creadas en esta importación (se muestra una sola vez). */
-  clavesIniciales?: {
-    codigo: string;
-    nombre: string;
-    correo: string;
-    rol: string;
-    claveInicial: string;
-  }[];
+  /**
+   * F-04: claves iniciales de las cuentas nuevas de esta importación. Se entregan una sola vez
+   * (ver `obtenerTrabajoImportacion`); los alumnos traen su sección para la hoja por sección.
+   */
+  clavesIniciales?: CredencialInicialDTO[];
 }
 
 /**

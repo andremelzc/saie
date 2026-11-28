@@ -7,7 +7,9 @@
  *
  * - Valida TODO el archivo antes de tocar la base; si hay errores los lista (hoja y fila) y sale.
  * - Es idempotente (upsert): correrlo dos veces no duplica registros.
- * - Las cuentas de alumnos y docentes usan el código como usuario y como clave inicial.
+ * - Las cuentas de alumnos y docentes usan el código como usuario y una clave inicial aleatoria,
+ *   igual que la importación (F-04). Las cuentas nuevas se escriben en `credenciales-demo.csv`
+ *   (ignorado por git); las que ya existían conservan su clave.
  *
  * Uso:
  *   npm run prisma:seed
@@ -17,6 +19,7 @@
  *   SEED_SOLO_VALIDAR=1                 → lee y valida el Excel sin conectarse a la base
  */
 
+import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcrypt';
 import { PrismaClient, RolCuenta } from '@prisma/client';
@@ -33,6 +36,18 @@ const RUTA_EXCEL = process.env.SEED_ARCHIVO
   ? path.resolve(process.env.SEED_ARCHIVO)
   : path.resolve(__dirname, 'data', 'seed-plantilla.xlsx');
 const SOLO_VALIDAR = process.env.SEED_SOLO_VALIDAR === '1';
+const RUTA_CREDENCIALES = path.resolve(__dirname, '..', 'credenciales-demo.csv');
+
+/** F-04: CSV con las claves iniciales de las cuentas nuevas (mismo mecanismo que producción). */
+function escribirCredenciales(
+  credenciales: { codigo: string; nombre: string; rol: string; claveInicial: string }[],
+): void {
+  const campo = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const filas = credenciales.map((c) =>
+    [c.rol, c.codigo, c.nombre, c.claveInicial].map(campo).join(','),
+  );
+  fs.writeFileSync(RUTA_CREDENCIALES, ['rol,usuario,nombre,clave_inicial', ...filas].join('\n') + '\n');
+}
 
 // ============================================================
 // CUENTAS DE SISTEMA
@@ -120,7 +135,17 @@ async function main() {
   console.log('');
   console.log('  🔑 Credenciales (usuario / clave):');
   console.log('     coordinacion / saie-coord-2026   (administrador)');
-  console.log('     Docentes y alumnos reales: código / código');
+  if (resumen.credenciales.length > 0) {
+    escribirCredenciales(resumen.credenciales);
+    console.log(
+      `     Docentes y alumnos: ${resumen.credenciales.length} cuenta(s) nueva(s) con clave aleatoria en ${RUTA_CREDENCIALES}`,
+    );
+    console.log('     (ignorado por git; el primer ingreso obliga a cambiar la clave)');
+  } else {
+    console.log('     Docentes y alumnos: no se creó ninguna cuenta nueva; conservan su clave.');
+    console.log(`     Sus claves iniciales están en ${RUTA_CREDENCIALES} de la primera carga,`);
+    console.log('     o restablécelas en Claves y contraseñas.');
+  }
   console.log('');
   console.log('  ▶ Siguiente paso: POST /api/v1/asignaciones/batch { "periodo": "2026-2" }');
   console.log('=========================================');

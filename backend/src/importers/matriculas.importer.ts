@@ -65,6 +65,8 @@ export async function importarMatriculas(
     try {
       // 1. Crear o actualizar cuenta si aplica (Issue 1.7)
       let cuentaId: string | undefined = undefined;
+      // F-04: la credencial nueva recibe su sección más abajo, para la hoja por sección.
+      let credencialNueva: CredencialInicialDTO | undefined;
 
       if (crearCuentaAcceso) {
         const usuarioLogin = codigoAlumno;
@@ -100,13 +102,14 @@ export async function importarMatriculas(
           }
           cuentaId = cuenta.id;
           cuentasCreadas++;
-          clavesIniciales.push({
+          credencialNueva = {
             codigo: codigoAlumno,
             nombre,
             correo,
             rol: RolCuenta.ALUMNO,
             claveInicial,
-          });
+          };
+          clavesIniciales.push(credencialNueva);
         } else {
           cuentaId = cuentaExistente.id;
         }
@@ -159,6 +162,14 @@ export async function importarMatriculas(
           `Fila ${i + 1}: No existe la sección ${codigoSeccion} para el curso ${codigoCurso} en ${periodo}`,
         );
         continue;
+      }
+      if (credencialNueva) {
+        credencialNueva.seccion = {
+          codigoCurso: curso.codigo,
+          nombreCurso: curso.nombre,
+          codigoSeccion: seccion.codigoSeccion,
+          tipoEspacioRequerido: seccion.tipoEspacioRequerido,
+        };
       }
 
       // 4. Inserción o actualización idempotente de Matrícula (Issue 1.5)

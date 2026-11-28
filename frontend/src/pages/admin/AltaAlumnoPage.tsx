@@ -20,8 +20,9 @@ import {
 
 /**
  * Alta individual de alumnos (Issue 4.17, solo Coordinación): para las altas tardías que no
- * vienen en la matrícula masiva. El servidor crea la cuenta con el código como usuario y clave
- * inicial, y con `debeCambiarClave = true`; rechaza con 409 un código que ya existe.
+ * vienen en la matrícula masiva. El servidor crea la cuenta con el código como usuario y una
+ * clave inicial aleatoria (F-04), con `debeCambiarClave = true`; rechaza con 409 un código que ya
+ * existe.
  */
 export const AltaAlumnoPage: React.FC = () => {
   const accion = useAccion();
@@ -73,8 +74,9 @@ export const AltaAlumnoPage: React.FC = () => {
             aria-busy={accion.cargando || undefined}
           >
             <p className="m-0 text-sm text-saie-muted">
-              Registra a un alumno que no venga en la carga masiva de matrículas. Su cuenta se crea
-              con el código como usuario y clave inicial, y deberá cambiarla en su primer ingreso.
+              Registra a un alumno que no venga en la carga masiva de matrículas. Su usuario es el
+              código; la clave inicial se genera al guardar, se muestra una sola vez y deberá
+              cambiarla en su primer ingreso.
             </p>
 
             {accion.error && <Aviso tono="error">{accion.error}</Aviso>}

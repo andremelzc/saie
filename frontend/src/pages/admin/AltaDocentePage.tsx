@@ -19,8 +19,8 @@ import {
 
 /**
  * Alta individual de docentes (Issue 4.18, solo Coordinación). El servidor crea la cuenta con el
- * código como usuario y clave inicial, y con `debeCambiarClave = true`; rechaza con 409 un código
- * que ya existe.
+ * código como usuario y una clave inicial aleatoria (F-04), con `debeCambiarClave = true`;
+ * rechaza con 409 un código que ya existe.
  */
 export const AltaDocentePage: React.FC = () => {
   const accion = useAccion();
@@ -72,8 +72,9 @@ export const AltaDocentePage: React.FC = () => {
             aria-busy={accion.cargando || undefined}
           >
             <p className="m-0 text-sm text-saie-muted">
-              Registra a un docente que no venga en la carga masiva. Su cuenta se crea con el código
-              como usuario y clave inicial, y deberá cambiarla en su primer ingreso.
+              Registra a un docente que no venga en la carga masiva. Su usuario es el código; la
+              clave inicial se genera al guardar, se muestra una sola vez y deberá cambiarla en su
+              primer ingreso.
             </p>
 
             {accion.error && <Aviso tono="error">{accion.error}</Aviso>}

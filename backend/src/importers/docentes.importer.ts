@@ -1,4 +1,4 @@
-import { PrismaClient, RolCuenta } from '@prisma/client';
+import { PrismaClient, RolCuenta, TipoEspacio } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { generarClaveInicial } from '../lib/claves';
@@ -12,12 +12,22 @@ export const DocenteSchema = z.object({
 
 export type DocenteInput = z.infer<typeof DocenteSchema>;
 
+/** F-04: la sección con la que se agrupa la hoja de credenciales para imprimir. */
+export interface SeccionDeCredencialDTO {
+  codigoCurso: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  tipoEspacioRequerido: TipoEspacio;
+}
+
 export interface CredencialInicialDTO {
   codigo: string;
   nombre: string;
   correo: string;
   rol: RolCuenta;
   claveInicial: string;
+  /** Solo alumnos: la primera sección en la que se matriculó en este archivo. */
+  seccion?: SeccionDeCredencialDTO;
 }
 
 export interface ResultadoImportacionDocentes {

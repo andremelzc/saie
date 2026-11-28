@@ -37,6 +37,8 @@ export interface DatosImportacion {
   filasRecibidas: number;
   /** Una entrada por fila rechazada. */
   errores: string[];
+  /** F-04: cuentas creadas, cuyas credenciales iniciales se entregaron una sola vez. */
+  cuentasCreadas?: number;
 }
 
 /** Guarda el resultado de una importación. Cada entrada de `errores` es una fila rechazada. */
@@ -52,6 +54,7 @@ export async function registrarImportacion(
       filasRecibidas: datos.filasRecibidas,
       filasAceptadas: datos.filasRecibidas - rechazadas,
       filasRechazadas: rechazadas,
+      cuentasCreadas: datos.cuentasCreadas ?? 0,
       resultado:
         datos.errores.length === 0
           ? ResultadoImportacion.EXITOSA

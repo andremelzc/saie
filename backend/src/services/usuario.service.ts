@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { Prisma, PrismaClient, RolCuenta } from '@prisma/client';
 import { z } from 'zod';
 import { HttpError } from '../lib/http';
+import { generarClaveInicial } from '../lib/claves';
 
 const RONDAS_BCRYPT = 10;
 
@@ -42,7 +43,11 @@ export interface UsuarioCreadoDTO {
   codigo: string;
   nombre: string;
   rol: RolCuenta;
-  /** La clave inicial es el propio código y la cuenta debe cambiarla en su primer ingreso. */
+  /**
+   * F-04: clave aleatoria, la misma regla que la importación. Se muestra una sola vez (la
+   * respuesta va con `Cache-Control: no-store`) y la cuenta debe cambiarla en su primer ingreso.
+   */
+  claveInicial: string;
   debeCambiarClave: true;
 }
 
@@ -51,8 +56,8 @@ function esCodigoDuplicado(error: unknown): boolean {
 }
 
 /**
- * Issue 4.17: Coordinación da de alta un alumno suelto, con su cuenta de acceso (usuario y
- * clave inicial = código, igual que la carga masiva del Issue 1.7). 409 si el código ya existe.
+ * Issue 4.17 / F-04: Coordinación da de alta un alumno suelto, con su cuenta de acceso (usuario =
+ * código y clave inicial aleatoria, igual que la carga masiva). 409 si el código ya existe.
  */
 export async function crearAlumno(
   entrada: AltaAlumnoInput,
@@ -68,6 +73,7 @@ export async function crearAlumno(
     throw new HttpError(409, mensajeDuplicado);
   }
 
+  const claveInicial = generarClaveInicial();
   try {
     const alumno = await prisma.alumno.create({
       data: {
@@ -82,7 +88,7 @@ export async function crearAlumno(
           create: {
             rol: RolCuenta.ALUMNO,
             usuarioLogin: entrada.codigo,
-            claveHash: await bcrypt.hash(entrada.codigo, RONDAS_BCRYPT),
+            claveHash: await bcrypt.hash(claveInicial, RONDAS_BCRYPT),
             debeCambiarClave: true,
           },
         },
@@ -93,6 +99,7 @@ export async function crearAlumno(
       codigo: alumno.codigo,
       nombre: alumno.nombre,
       rol: RolCuenta.ALUMNO,
+      claveInicial,
       debeCambiarClave: true,
     };
   } catch (error: unknown) {
@@ -118,6 +125,7 @@ export async function crearDocente(
     throw new HttpError(409, mensajeDuplicado);
   }
 
+  const claveInicial = generarClaveInicial();
   try {
     const docente = await prisma.docente.create({
       data: {
@@ -129,7 +137,7 @@ export async function crearDocente(
           create: {
             rol: RolCuenta.DOCENTE,
             usuarioLogin: entrada.codigoDocente,
-            claveHash: await bcrypt.hash(entrada.codigoDocente, RONDAS_BCRYPT),
+            claveHash: await bcrypt.hash(claveInicial, RONDAS_BCRYPT),
             debeCambiarClave: true,
           },
         },
@@ -140,6 +148,7 @@ export async function crearDocente(
       codigo: docente.codigoDocente,
       nombre: docente.nombre,
       rol: RolCuenta.DOCENTE,
+      claveInicial,
       debeCambiarClave: true,
     };
   } catch (error: unknown) {

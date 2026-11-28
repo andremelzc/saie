@@ -280,6 +280,23 @@ export interface ResultadoImportacionDTO {
     motivo: string | null;
     resumen: ResumenAsignacionDTO | null;
   } | null;
+  /** F-04: credenciales de las cuentas nuevas. El servidor las entrega una sola vez. */
+  clavesIniciales?: CredencialInicialDTO[];
+}
+
+/** F-04: credencial inicial de una cuenta creada al importar; los alumnos traen su sección. */
+export interface CredencialInicialDTO {
+  codigo: string;
+  nombre: string;
+  correo: string;
+  rol: RolCuenta;
+  claveInicial: string;
+  seccion?: {
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+    tipoEspacioRequerido: TipoEspacio;
+  };
 }
 
 /**
@@ -523,12 +540,13 @@ export interface NuevoDocenteDTO {
   departamento: string;
 }
 
-/** Cuenta creada por un alta individual: la clave inicial es el propio código. */
+/** Cuenta creada por un alta individual (F-04): clave inicial aleatoria, se muestra una vez. */
 export interface UsuarioCreadoDTO {
   id: string;
   codigo: string;
   nombre: string;
   rol: RolCuenta;
+  claveInicial: string;
   debeCambiarClave: true;
 }
 
