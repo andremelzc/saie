@@ -1,5 +1,5 @@
 import type { DiaSemana, TipoEspacio } from './consulta';
-import type { TipoAlerta } from './admin';
+import type { AsignacionAlertaDTO, TipoAlerta } from './admin';
 
 /**
  * Contrato de GET /admin/mapa-ocupacion (Issues 4.11 y 4.12, backend/src/types/ocupacion.ts).
@@ -30,6 +30,7 @@ export interface AlertaOcupacionDTO {
   id: string;
   tipo: TipoAlerta;
   motivo: string;
+  asignacionesAfectadas?: AsignacionAlertaDTO[];
 }
 
 export interface EspacioOcupacionDTO {

@@ -7,7 +7,8 @@ import { Boton } from '../ui/Boton';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 import { ICONOS } from '../ui/iconos';
 import { DetalleTecnico } from '../ui/DetalleTecnico';
-import { fraseDeMotivoAlerta, tieneDetalleTecnico } from '../../utils/textoMotor';
+import { fraseDeAlerta, nombreAfectada } from '../../utils/alertas';
+import { tieneDetalleTecnico } from '../../utils/textoMotor';
 import { formatearEspacio } from '../../utils/etiquetas';
 
 /** Issue 4.9 — fila/tarjeta de alerta. Cada tipo tiene color, ícono y etiqueta propios. */
@@ -42,6 +43,12 @@ const ESTILO_TIPO: Record<TipoAlerta, { etiqueta: string; chip: string; trazo: s
     // Edificio con pisos
     trazo: ICONOS.edificio,
   },
+  // F-16: el espacio se deshabilitó con secciones dentro.
+  ESPACIO_DESHABILITADO: {
+    etiqueta: 'Espacio deshabilitado',
+    chip: 'bg-saie-canvas text-saie-text',
+    trazo: ICONOS.alerta,
+  },
 };
 
 export interface TarjetaAlertaProps {
@@ -70,7 +77,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const ocupada = resolviendo || reubicando;
 
-  const motivo = fraseDeMotivoAlerta(alerta.motivo);
+  const frase = fraseDeAlerta(alerta.tipo, alerta.espacio, alerta.asignacionesAfectadas);
   const cursos = alerta.asignacionesAfectadas;
   const visibles = mostrarTodos ? cursos : cursos.slice(0, MAX_CURSOS_VISIBLES);
   const ocultos = cursos.length - visibles.length;
@@ -119,8 +126,8 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
       </header>
 
       <div className="flex flex-col gap-1">
-        <p className="m-0 text-sm text-saie-text">{motivo}</p>
-        {tieneDetalleTecnico(motivo, alerta.motivo) && <DetalleTecnico texto={alerta.motivo} />}
+        <p className="m-0 text-sm text-saie-text">{frase}</p>
+        {tieneDetalleTecnico(frase, alerta.motivo) && <DetalleTecnico texto={alerta.motivo} />}
       </div>
 
       <div>
@@ -137,7 +144,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
                   key={a.asignacionId}
                   className="rounded-md bg-saie-canvas px-2 py-1 text-sm text-saie-text"
                 >
-                  {a.codigoCurso} · {a.codigoSeccion} — {a.nombreCurso}
+                  {nombreAfectada(a)} <span className="text-saie-muted">{a.codigoCurso}</span>
                 </li>
               ))}
             </ul>

@@ -49,6 +49,8 @@ enum TipoAlerta {
   CAPACIDAD
   // Issue 3.59 (riesgo R10): una sección con movilidad reducida quedó fuera del piso 1.
   ACCESIBILIDAD
+  // F-16: el espacio se deshabilitó con secciones asignadas.
+  ESPACIO_DESHABILITADO
 }
 
 enum EstadoAlerta {

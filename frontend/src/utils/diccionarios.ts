@@ -84,6 +84,7 @@ export const TIPO_ALERTA: Record<string, string> = {
   SOFTWARE: 'Software',
   CAPACIDAD: 'Capacidad',
   ACCESIBILIDAD: 'Accesibilidad',
+  ESPACIO_DESHABILITADO: 'Espacio deshabilitado',
 };
 
 export function etiquetaTipoAlerta(tipo: string | null | undefined): string {

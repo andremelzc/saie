@@ -687,7 +687,16 @@ describe('Inicio del panel administrativo', () => {
       alertas.mockResolvedValue([
         alerta({
           id: '1',
-          motivo: 'Falta Docker',
+          motivo: 'm',
+          asignacionesAfectadas: [
+            {
+              asignacionId: 's1',
+              codigoCurso: 'IS101',
+              nombreCurso: 'Algoritmos',
+              codigoSeccion: '01',
+              faltantes: [{ nombre: 'Docker', version: '24' }],
+            },
+          ],
           espacio: { id: 'l1', identificador: 'Lab 04', pabellon: 'N', piso: 2 },
         }),
         alerta({ id: '2', tipo: 'CAPACIDAD', motivo: 'Antigua' }),
@@ -695,7 +704,7 @@ describe('Inicio del panel administrativo', () => {
       ]);
       montar();
       const seccion = await screen.findByRole('region', { name: 'Alerta más reciente' });
-      expect(within(seccion).getByText('Falta Docker')).toBeInTheDocument();
+      expect(within(seccion).getByText(/^Falta Docker 24 en Lab 04/)).toBeInTheDocument();
       expect(valorMetrica('Alertas pendientes')).toHaveTextContent('2');
     });
 

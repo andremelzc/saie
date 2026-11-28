@@ -178,8 +178,13 @@ export function fraseDeRegistro(r: RegistroAuditoriaDTO, espacios: EspaciosPorId
   const alertaResuelta = texto.match(/^Alerta (\w+) resuelta/i);
   if (alertaResuelta) {
     const tipo = alertaResuelta[1].toUpperCase();
-    const etiqueta =
-      tipo === 'SOFTWARE' ? 'de software' : tipo === 'CAPACIDAD' ? 'de capacidad' : '';
+    const etiquetas: Record<string, string> = {
+      SOFTWARE: 'de software',
+      CAPACIDAD: 'de capacidad',
+      ACCESIBILIDAD: 'de accesibilidad',
+      ESPACIO_DESHABILITADO: 'de espacio deshabilitado',
+    };
+    const etiqueta = etiquetas[tipo] ?? '';
     return {
       frase: `Se marcó como resuelta una alerta ${etiqueta}`.trim(),
       contexto: null,
@@ -217,25 +222,6 @@ export function fraseDeViolacion(detalle: string, espacios: EspaciosPorId): stri
       .replace(/\bLABORATORIO\b/g, 'laboratorio'),
     espacios,
   );
-}
-
-/** Motivo de una alerta en lenguaje llano (el texto del motor queda en «Detalle técnico»). */
-export function fraseDeMotivoAlerta(motivo: string): string {
-  const texto = motivo.trim();
-  const capacidad = texto.match(
-    /^Capacidad real del bloque (\d+)\s*<\s*(\d+) alumnos matriculados/i,
-  );
-  if (capacidad) {
-    return `Caben ${capacidad[1]} personas y hay ${capacidad[2]} alumnos matriculados.`;
-  }
-  const software = texto.match(/^(.+?) no tiene instalado:\s*(.+)$/i);
-  if (software) {
-    return `Falta instalar en ${software[1]}: ${software[2]}.`;
-  }
-  return texto
-    .replace(UUID, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
 }
 
 /** Si la frase legible es distinta del texto crudo, vale la pena ofrecer el «Detalle técnico». */

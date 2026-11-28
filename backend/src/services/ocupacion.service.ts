@@ -9,6 +9,7 @@ import {
   MapaOcupacionLecturaDTO,
 } from '../types/ocupacion';
 import { haySolapamientoHorario } from './disponibilidad.service';
+import { afectadasDeAlerta, INCLUIR_ALERTA } from './detalleAlerta';
 
 export interface FiltrosOcupacion {
   pabellon: string;
@@ -76,7 +77,15 @@ export async function obtenerOcupacionPorPiso(
             },
           }),
           prisma.alerta.findMany({
-            where: { estado: EstadoAlerta.PENDIENTE, espacioId: { in: ids } },
+            where: {
+              estado: EstadoAlerta.PENDIENTE,
+              espacioId: { in: ids },
+              // F-17: las alertas de otro periodo no marcan el espacio.
+              asignacionesAfectadas: {
+                some: { asignacion: { seccion: { periodo: periodoVigente } } },
+              },
+            },
+            include: INCLUIR_ALERTA,
             orderBy: { fechaDeteccion: 'desc' },
           }),
         ]);
@@ -103,7 +112,12 @@ export async function obtenerOcupacionPorPiso(
 
     const alertasEspacio = alertas
       .filter((al) => al.espacioId === espacio.id)
-      .map((al) => ({ id: al.id, tipo: al.tipo, motivo: al.motivo }));
+      .map((al) => ({
+        id: al.id,
+        tipo: al.tipo,
+        motivo: al.motivo,
+        ...(al.asignacionesAfectadas && { asignacionesAfectadas: afectadasDeAlerta(al) }),
+      }));
 
     return {
       id: espacio.id,

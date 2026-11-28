@@ -4,6 +4,7 @@ import {
   Prisma,
   PrismaClient,
   TipoEventoAuditoria,
+  EstadoAlerta,
 } from '@prisma/client';
 import { z } from 'zod';
 import { HttpError } from '../lib/http';
@@ -204,6 +205,17 @@ async function archivarAsignaciones(tx: Prisma.TransactionClient, codigo: string
   return count;
 }
 
+/** F-17: las alertas pendientes de un periodo se cierran con él. */
+async function cerrarAlertas(tx: Prisma.TransactionClient, codigo: string): Promise<void> {
+  await tx.alerta.updateMany({
+    where: {
+      estado: EstadoAlerta.PENDIENTE,
+      asignacionesAfectadas: { some: { asignacion: { seccion: { periodo: codigo } } } },
+    },
+    data: { estado: EstadoAlerta.RESUELTA },
+  });
+}
+
 async function buscarPeriodo(prisma: DbLectura, codigo: string) {
   const periodo = await prisma.periodo.findUnique({ where: { codigo } });
   if (!periodo) throw new HttpError(404, `El periodo ${codigo} no está registrado`);
@@ -290,6 +302,7 @@ export async function cerrarPeriodo(
       data: { estado: EstadoPeriodo.CERRADO },
     });
     await archivarAsignaciones(tx, codigo);
+    await cerrarAlertas(tx, codigo);
     await auditar(tx, auth, `Periodo ${codigo} cerrado`, objetivo.estado, EstadoPeriodo.CERRADO);
     return aDTO(cerrado);
   });

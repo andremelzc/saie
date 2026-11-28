@@ -10,6 +10,7 @@ import { BotonEnlace } from '../ui/BotonEnlace';
 import BarraPestanas from './BarraPestanas';
 import { EnlaceSaltar, ID_CONTENIDO } from '../ui/EnlaceSaltar';
 import { EstadoError } from '../ui/EstadoError';
+import { AvisoSinPeriodo } from './AvisoSinPeriodo';
 
 /**
  * Marco común del panel administrativo.
@@ -37,6 +38,8 @@ export interface LayoutAdminProps {
    * al menos 800 px de alto; por debajo, la página se desplaza con normalidad (Issue 4.36).
    */
   dashboard?: boolean;
+  /** F-17: solo la pantalla de Periodos lo fija; las demás dejan que el aviso lo consulte. */
+  sinPeriodoVigente?: boolean;
   children: React.ReactNode;
 }
 
@@ -46,6 +49,7 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
   acciones,
   volverA,
   dashboard = false,
+  sinPeriodoVigente,
   children,
 }) => {
   const { sesion } = useAuth();
@@ -104,6 +108,9 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
             {subtitulo && <p className="m-0 mt-1 text-sm text-saie-muted">{subtitulo}</p>}
           </div>
           {acciones}
+        </div>
+        <div className="saie-no-imprimir empty:hidden">
+          <AvisoSinPeriodo sinVigente={sinPeriodoVigente} />
         </div>
         {children}
       </Contenedor>

@@ -18,7 +18,13 @@ const base: AlertaDTO = {
   fechaDeteccion: '2026-10-10T10:00:00.000Z',
   espacio: { id: 'e1', identificador: 'LAB-301', pabellon: 'A', piso: 3 },
   asignacionesAfectadas: [
-    { asignacionId: 's1', codigoCurso: 'IS101', nombreCurso: 'Algoritmos', codigoSeccion: '01' },
+    {
+      asignacionId: 's1',
+      codigoCurso: 'IS101',
+      nombreCurso: 'Algoritmos',
+      codigoSeccion: '01',
+      faltantes: [{ nombre: 'MATLAB', version: 'R2024a' }],
+    },
   ],
 };
 
@@ -27,8 +33,8 @@ describe('Tarjeta de alerta (Issue 4.9)', () => {
     render(<TarjetaAlerta alerta={base} onResolver={() => {}} />);
     expect(screen.getByText('LAB-301 · Pabellón A')).toBeInTheDocument();
     expect(screen.getByText('Software')).toBeInTheDocument();
-    expect(screen.getByText('Falta MATLAB R2024a')).toBeInTheDocument();
-    expect(screen.getByText(/IS101 · 01/)).toBeInTheDocument();
+    expect(screen.getByText(/^Falta MATLAB R2024a en LAB-301/)).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Algoritmos · 01');
     expect(screen.getByText(/Detectada el/)).toBeInTheDocument();
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
   });

@@ -366,7 +366,7 @@ async function alertarEspacioDeshabilitado(
 ): Promise<AlertaRegistradaDTO | null> {
   const vigentes = await cargarAsignacionesVigentesDeEspacio(espacioId, tx);
   return registrarAlertaDesdeDeteccion(
-    TipoAlerta.CAPACIDAD,
+    TipoAlerta.ESPACIO_DESHABILITADO,
     espacioId,
     identificador,
     vigentes.map((a) => ({

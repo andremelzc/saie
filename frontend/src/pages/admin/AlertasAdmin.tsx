@@ -21,6 +21,14 @@ const ETIQUETAS_FILTRO: Record<Filtro, string> = {
   ...ETIQUETA_TIPO_ALERTA,
 };
 
+const FILTROS: Filtro[] = [
+  'TODAS',
+  'SOFTWARE',
+  'CAPACIDAD',
+  'ESPACIO_DESHABILITADO',
+  'ACCESIBILIDAD',
+];
+
 /**
  * Issue 4.10 — lista real de alertas. El backend ya restringe a Jefatura a sus laboratorios.
  * Al resolver una alerta se quita de la lista local y se confirma con un aviso; no se inventa
@@ -115,6 +123,7 @@ export const AlertasAdmin: React.FC = () => {
     SOFTWARE: base.filter((a) => a.tipo === 'SOFTWARE').length,
     ACCESIBILIDAD: base.filter((a) => a.tipo === 'ACCESIBILIDAD').length,
     CAPACIDAD: base.filter((a) => a.tipo === 'CAPACIDAD').length,
+    ESPACIO_DESHABILITADO: base.filter((a) => a.tipo === 'ESPACIO_DESHABILITADO').length,
   };
   const pendientes = base.filter((a) => a.estado === 'PENDIENTE').length;
   const total = base.length;
@@ -187,12 +196,10 @@ export const AlertasAdmin: React.FC = () => {
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SelectorSegmentado<Filtro>
-            opciones={(['TODAS', 'SOFTWARE', 'CAPACIDAD', 'ACCESIBILIDAD'] as Filtro[]).map(
-              (f) => ({
-                valor: f,
-                etiqueta: `${ETIQUETAS_FILTRO[f]} (${conteos[f]})`,
-              }),
-            )}
+            opciones={FILTROS.map((f) => ({
+              valor: f,
+              etiqueta: `${ETIQUETAS_FILTRO[f]} (${conteos[f]})`,
+            }))}
             valor={filtro}
             onCambiar={setFiltro}
             etiquetaGrupo="Filtrar por tipo"

@@ -24,6 +24,7 @@ const TIPO_ALERTA: Record<TipoAlerta, string> = {
   SOFTWARE: 'software',
   CAPACIDAD: 'capacidad',
   ACCESIBILIDAD: 'accesibilidad',
+  ESPACIO_DESHABILITADO: 'espacio deshabilitado',
 };
 
 /** La descripción de una incidencia puede ser larga: en el aviso basta el comienzo. */

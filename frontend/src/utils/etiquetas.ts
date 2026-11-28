@@ -47,6 +47,7 @@ export const ETIQUETA_TIPO_ALERTA: Record<TipoAlerta, string> = {
   SOFTWARE: 'Software',
   CAPACIDAD: 'Capacidad',
   ACCESIBILIDAD: 'Accesibilidad',
+  ESPACIO_DESHABILITADO: 'Espacio deshabilitado',
 };
 
 export const ESTADO_ALERTA: Record<EstadoAlerta, EstadoVisual> = {

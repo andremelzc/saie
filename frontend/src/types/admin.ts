@@ -5,7 +5,7 @@ import { type CategoriaSoftware } from './solicitudesSoftware';
 /** Contratos del panel administrativo (espejo de backend/src/types/*). */
 
 /** Issue 3.59: ACCESIBILIDAD = una sección con movilidad reducida quedó fuera del piso 1. */
-export type TipoAlerta = 'SOFTWARE' | 'CAPACIDAD' | 'ACCESIBILIDAD';
+export type TipoAlerta = 'SOFTWARE' | 'CAPACIDAD' | 'ACCESIBILIDAD' | 'ESPACIO_DESHABILITADO';
 export type EstadoAlerta = 'PENDIENTE' | 'RESUELTA';
 export type TipoEspacio = 'AULA_TEORICA' | 'LABORATORIO';
 
@@ -14,6 +14,11 @@ export interface AsignacionAlertaDTO {
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
+  tipoEspacioRequerido?: TipoEspacio;
+  /** Alerta de software: lo que la sección pide y el espacio no tiene. */
+  faltantes?: { nombre: string; version: string }[];
+  /** Alerta de capacidad: personas que admite su bloque y alumnos matriculados. */
+  capacidad?: { admite: number; alumnos: number };
 }
 
 /** GET /v1/admin/alertas (Issue 4.6). */

@@ -39,10 +39,15 @@ import {
   separarDatosIncompletos,
   softwareFaltanteDeMotivo,
 } from '../../utils/admin';
-import { formatearBloqueHorario, formatearEspacio, formatearEspacios } from '../../utils/etiquetas';
+import {
+  formatearBloqueHorario,
+  formatearEspacio,
+  formatearEspacios,
+  ETIQUETA_TIPO_ALERTA,
+} from '../../utils/etiquetas';
 import { formatearFechaCorta, formatearDiaMes } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
-import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
+import { fraseDeAlerta } from '../../utils/alertas';
 import { ICONOS } from '../../components/ui/iconos';
 import { TEXTOS_ASIGNACION } from '../../config/textos';
 import { Metrica, TiraMetricas } from '../../components/admin/Metrica';
@@ -497,7 +502,7 @@ const InicioJefatura: React.FC = () => {
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <BadgeEstado tono="advertencia">
-                      {destacada.tipo === 'SOFTWARE' ? 'Software' : 'Capacidad'}
+                      {ETIQUETA_TIPO_ALERTA[destacada.tipo]}
                     </BadgeEstado>
                     <span className="text-sm font-semibold">
                       {formatearEspacio(destacada.espacio)}
@@ -506,7 +511,13 @@ const InicioJefatura: React.FC = () => {
                       {formatearFechaCorta(destacada.fechaDeteccion)}
                     </span>
                   </div>
-                  <p className="m-0 text-sm">{fraseDeMotivoAlerta(destacada.motivo)}</p>
+                  <p className="m-0 text-sm">
+                    {fraseDeAlerta(
+                      destacada.tipo,
+                      destacada.espacio,
+                      destacada.asignacionesAfectadas,
+                    )}
+                  </p>
                   <BotonEnlace
                     to={RUTAS.alertasAdmin}
                     variante="fantasma"

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RegistroAuditoriaDTO } from '../types/admin';
 import {
-  fraseDeMotivoAlerta,
   fraseDeRegistro,
   fraseDeViolacion,
   indexarEspacios,
@@ -103,7 +102,7 @@ describe('frases del motor (Issue 4.49)', () => {
     expect(sinIdentificadores(`x [${A1}]`, espacios)).toBe('x Aula 102 · Pabellón C, piso 3');
   });
 
-  it('reescribe las violaciones y los motivos de alerta', () => {
+  it('reescribe las violaciones', () => {
     expect(
       fraseDeViolacion(
         `Comparte el espacio [${A1}] con la sección 2 en horarios solapados.`,
@@ -112,12 +111,6 @@ describe('frases del motor (Issue 4.49)', () => {
     ).toBe('Comparte Aula 102 · Pabellón C, piso 3 con la sección 2 a la misma hora.');
     expect(fraseDeViolacion('Capacidad real 30 < 35 matriculados.', espacios)).toBe(
       'El espacio admite 30 personas y hay 35 matriculados.',
-    );
-    expect(fraseDeMotivoAlerta('Capacidad real del bloque 30 < 35 alumnos matriculados')).toBe(
-      'Caben 30 personas y hay 35 alumnos matriculados.',
-    );
-    expect(fraseDeMotivoAlerta('Lab 04 no tiene instalado: Docker 24')).toBe(
-      'Falta instalar en Lab 04: Docker 24.',
     );
   });
 });
