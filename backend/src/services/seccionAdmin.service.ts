@@ -418,27 +418,46 @@ async function reemplazarHorario(
   return cambiado;
 }
 
-const AVISO_CORRIDA_EN_CURSO =
-  'El horario se guardó, pero no se pudo reasignar la sección porque hay una corrida de ' +
-  'asignación en curso. Vuelve a asignarla cuando termine.';
+/** Issue 4.62 / F-06: qué se guardó, para el aviso cuando no se pudo reasignar. */
+function avisoCorridaEnCurso(
+  cambio: 'El horario' | 'El tipo de espacio' | 'El horario y el tipo de espacio',
+): string {
+  return (
+    `${cambio} se guardó, pero no se pudo reasignar la sección porque hay una corrida de ` +
+    'asignación en curso. Vuelve a asignarla cuando termine.'
+  );
+}
 
 /**
- * Issue 4.62: reasigna la sección con su horario nuevo. Si hay una corrida en curso no se
- * pierde el cambio de horario: se avisa para que Coordinación la reasigne después.
+ * Issue 4.62 / F-06: reasigna la sección cuando cambia su horario o el tipo de espacio que pide
+ * (el aula puede ya no servir). Si hay una corrida en curso no se pierde el cambio: se avisa para
+ * que Coordinación la reasigne después.
  */
-async function reasignarTrasCambioDeHorario(
+async function reasignarTrasCambio(
   seccionId: string,
   prisma: PrismaClient,
   advertencias: string[],
+  cambio: Parameters<typeof avisoCorridaEnCurso>[0],
 ): Promise<ReasignacionSeccionDTO | null> {
   try {
     const resumen = await ejecutarAsignacionADemanda(seccionId, prisma);
     const r = resumen.resultados[0];
     if (!r) return null;
-    return { estado: r.estado, motivoEscalamiento: r.motivoEscalamiento, conservada: r.conservada };
+    const espacios = await prisma.espacio.findMany({
+      where: { id: { in: r.espacioIds } },
+      select: { identificador: true, pabellon: true },
+      orderBy: { identificador: 'asc' },
+    });
+    return {
+      estado: r.estado,
+      motivoEscalamiento: r.motivoEscalamiento,
+      conservada: r.conservada,
+      cambio,
+      espacios: espacios.map((e) => `${e.identificador} · ${e.pabellon}`),
+    };
   } catch (error: unknown) {
     if (error instanceof HttpError && error.status === 409) {
-      advertencias.push(AVISO_CORRIDA_EN_CURSO);
+      advertencias.push(avisoCorridaEnCurso(cambio));
       return null;
     }
     throw error;
@@ -469,6 +488,9 @@ export async function actualizarSeccion(
   const alertas: { id: string; tipo: string; motivo: string }[] = [];
   const advertencias: string[] = [];
   let horarioCambiado = false;
+  // F-06: como el horario, un cambio de tipo de espacio puede dejar a la sección en un aula que ya
+  // no cumple su requisito.
+  let tipoCambiado = false;
 
   await prisma.$transaction(async (tx) => {
     // Issue 4.58: lo que cambia se acumula aquí y se registra al final, junto con el cambio.
@@ -487,7 +509,11 @@ export async function actualizarSeccion(
       campos.docente = { anterior: actual.docente?.nombre ?? null, nuevo: nombreNuevo };
     }
 
-    if (entrada.tipoEspacioRequerido !== undefined) {
+    if (
+      entrada.tipoEspacioRequerido !== undefined &&
+      entrada.tipoEspacioRequerido !== actual.tipoEspacioRequerido
+    ) {
+      tipoCambiado = true;
       await tx.seccion.update({
         where: { id: actual.id },
         data: { tipoEspacioRequerido: entrada.tipoEspacioRequerido },
@@ -540,10 +566,17 @@ export async function actualizarSeccion(
     });
   });
 
-  // Issue 4.62: con el horario nuevo, la sección se reasigna (el aula puede ya no servir).
-  const reasignacion = horarioCambiado
-    ? await reasignarTrasCambioDeHorario(actual.id, prisma, advertencias)
-    : null;
+  // Issue 4.62 / F-06: con el horario o el tipo nuevo, la sección se reasigna en el momento.
+  let reasignacion: ReasignacionSeccionDTO | null = null;
+  if (horarioCambiado || tipoCambiado) {
+    const cambio =
+      horarioCambiado && tipoCambiado
+        ? 'El horario y el tipo de espacio'
+        : horarioCambiado
+          ? 'El horario'
+          : 'El tipo de espacio';
+    reasignacion = await reasignarTrasCambio(actual.id, prisma, advertencias, cambio);
+  }
 
   // El laboratorio ya asignado puede no tener el software nuevo: se comprueba y se avisa.
   const actualizada = await prisma.seccion.findUnique({

@@ -429,6 +429,10 @@ export interface ReasignacionSeccionDTO {
   estado: EstadoAsignacion;
   motivoEscalamiento: string | null;
   conservada: boolean;
+  /** F-06: «El horario», «El tipo de espacio» o «El horario y el tipo de espacio». */
+  cambio?: string;
+  /** F-06: espacios en que quedó la sección («Lab 05 · Nuevo Pabellón»). */
+  espacios?: string[];
 }
 
 export interface ResultadoEdicionSeccionDTO {
