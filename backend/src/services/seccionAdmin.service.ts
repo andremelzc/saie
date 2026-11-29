@@ -21,6 +21,8 @@ import {
   CampoSeccion,
   CAMPOS_SECCION,
   ESTADOS_SECCION,
+  PENDIENTES_SECCION,
+  PendienteSeccion,
   EstadoSeccion,
   FiltrosSecciones,
   FranjaSeccionInput,
@@ -144,6 +146,8 @@ export const FiltrosSeccionesSchema = z
     tipo: z.enum(TipoEspacio, { error: 'El tipo de espacio no es válido' }).optional(),
     // B-04: el estado de la sección (con aula, en revisión, sin horario, sin asignar o inactiva).
     estado: z.enum(ESTADOS_SECCION, { error: 'El estado no es válido' }).optional(),
+    // A-03: lo que le falta, para llegar desde el estado del periodo a la lista ya filtrada.
+    pendiente: z.enum(PENDIENTES_SECCION, { error: 'El filtro no es válido' }).optional(),
     pagina: z.coerce.number().int().min(1).default(1),
     limite: z.coerce.number().int().min(1).max(200).default(50),
   })
@@ -267,10 +271,30 @@ function dondeDeEstado(estado: EstadoSeccion): Prisma.SeccionWhereInput {
   }
 }
 
+/** A-03: las mismas condiciones con que el estado del periodo cuenta cada aviso. */
+function dondeDePendiente(pendiente: PendienteSeccion): Prisma.SeccionWhereInput {
+  switch (pendiente) {
+    case 'SIN_DOCENTE':
+      return { activa: true, docenteId: null };
+    case 'SIN_MATRICULAS':
+      return { activa: true, matriculas: { none: {} } };
+    case 'LABORATORIO_SIN_SOFTWARE':
+      return {
+        activa: true,
+        tipoEspacioRequerido: TipoEspacio.LABORATORIO,
+        softwareRequerido: { none: {} },
+      };
+  }
+}
+
 function dondeDeFiltros(filtros: FiltrosSecciones): Prisma.SeccionWhereInput {
   const q = filtros.q?.trim();
+  const condiciones = [
+    ...(filtros.estado ? [dondeDeEstado(filtros.estado)] : []),
+    ...(filtros.pendiente ? [dondeDePendiente(filtros.pendiente)] : []),
+  ];
   return {
-    ...(filtros.estado && { AND: [dondeDeEstado(filtros.estado)] }),
+    ...(condiciones.length > 0 && { AND: condiciones }),
     ...(filtros.periodo && { periodo: filtros.periodo }),
     ...(filtros.tipo && { tipoEspacioRequerido: filtros.tipo }),
     ...(q && {

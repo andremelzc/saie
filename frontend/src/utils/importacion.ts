@@ -1,4 +1,4 @@
-import { PARAMS_SECCIONES, RUTAS } from '../config/rutas';
+import { PARAMS_SECCIONES, RUTAS, rutaDatosAcademicos } from '../config/rutas';
 import type {
   AvisoEstadoPeriodoDTO,
   LoteImportacionDTO,
@@ -73,15 +73,19 @@ export function resumirLote(lote: LoteImportacionDTO): string {
   return lote.modo === null ? plural(lote.filasAceptadas, 'fila', 'filas') : 'Sin cambios';
 }
 
-/**
- * A-03: adónde lleva cada aviso del estado del periodo. Solo el filtro «Sin horario» existe hoy en
- * Secciones; los demás abren la lista sin filtrar hasta que esta los admita. Los avisos de
- * docentes aún no tienen lista (`null`).
- */
+/** A-03: filtros de Secciones que no son un estado sino lo que le falta a la sección. */
+const PENDIENTES_SECCION = new Set(['SIN_DOCENTE', 'SIN_MATRICULAS', 'LABORATORIO_SIN_SOFTWARE']);
+
+/** A-03 / A-05: adónde lleva cada aviso del estado del periodo: a su lista ya filtrada. */
 export function enlaceDeAviso(aviso: AvisoEstadoPeriodoDTO): string | null {
-  if (aviso.filtro.pestana !== 'secciones') return null;
-  if (aviso.filtro.valor === 'SIN_HORARIO') {
+  const { pestana, valor } = aviso.filtro;
+  if (pestana === 'docentes' || pestana === 'alumnos') {
+    return rutaDatosAcademicos(pestana, valor && valor !== 'TODOS' ? { cuenta: valor } : {});
+  }
+  if (valor === 'SIN_HORARIO')
     return `${RUTAS.seccionesAdmin}?${PARAMS_SECCIONES.estado}=SIN_HORARIO`;
+  if (PENDIENTES_SECCION.has(valor)) {
+    return `${RUTAS.seccionesAdmin}?${PARAMS_SECCIONES.pendiente}=${valor}`;
   }
   return RUTAS.seccionesAdmin;
 }

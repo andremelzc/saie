@@ -25,6 +25,7 @@ import type {
   CandidatosSeccionDTO,
   DetalleLaboratorioDTO,
   EstadoSeccion,
+  PendienteSeccion,
   ResultadoCambioLaboratorioDTO,
   SimulacionCambioLaboratorioDTO,
   UltimaCorridaDTO,
@@ -467,6 +468,8 @@ export interface FiltrosSecciones {
   tipo?: TipoEspacio;
   /** B-04. */
   estado?: EstadoSeccion;
+  /** A-03. */
+  pendiente?: PendienteSeccion;
   pagina?: number;
   limite?: number;
 }

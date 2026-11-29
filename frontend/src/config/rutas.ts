@@ -58,6 +58,8 @@ export const PARAMS_SECCIONES = {
   editar: 'editar',
   /** B-04: estado de la sección (`EN_REVISION`…), para que otras pantallas enlacen al filtro. */
   estado: 'estado',
+  /** A-03: lo que le falta a la sección (`SIN_DOCENTE`…), desde el estado del periodo. */
+  pendiente: 'pendiente',
 } as const;
 
 export const VALOR_EDITAR_HORARIO = 'horario';
@@ -67,6 +69,8 @@ export const PARAMS_DATOS = {
   pestana: 'pestana',
   persona: 'persona',
   nuevo: 'nuevo',
+  /** A-03: estado de la cuenta (`SIN_CUENTA`…), para enlazar a la lista ya filtrada. */
+  cuenta: 'cuenta',
 } as const;
 
 export type PestanaDatos = 'docentes' | 'alumnos';
@@ -74,9 +78,10 @@ export type PestanaDatos = 'docentes' | 'alumnos';
 /** Enlace a la lista de docentes o alumnos, con la persona abierta o el alta en curso. */
 export function rutaDatosAcademicos(
   pestana: PestanaDatos,
-  opciones: { persona?: string; nuevo?: boolean } = {},
+  opciones: { persona?: string; nuevo?: boolean; cuenta?: string } = {},
 ): string {
   const params = new URLSearchParams({ [PARAMS_DATOS.pestana]: pestana });
+  if (opciones.cuenta) params.set(PARAMS_DATOS.cuenta, opciones.cuenta);
   if (opciones.persona) params.set(PARAMS_DATOS.persona, opciones.persona);
   if (opciones.nuevo) params.set(PARAMS_DATOS.nuevo, '1');
   return `${RUTAS.datosAcademicosAdmin}?${params.toString()}`;

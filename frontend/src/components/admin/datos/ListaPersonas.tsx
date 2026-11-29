@@ -34,6 +34,9 @@ export interface ListaPersonasProps {
   onAbrir: (id: string) => void;
   /** Cambia cuando algo se guardó fuera de la lista (alta, edición, baja): se vuelve a pedir. */
   version: number;
+  /** A-03: el filtro de la cuenta, si lo controla la página (vive en la URL). */
+  estadoCuenta?: FiltroEstado;
+  onCambiarEstadoCuenta?: (estado: FiltroEstado) => void;
 }
 
 const TEXTO: Record<TipoLista, { singular: string; plural: string; ejemplo: string }> = {
@@ -41,7 +44,7 @@ const TEXTO: Record<TipoLista, { singular: string; plural: string; ejemplo: stri
   alumnos: { singular: 'alumno', plural: 'alumnos', ejemplo: 'Ej. 20200001 o Pérez' },
 };
 
-type FiltroEstado = 'TODOS' | EstadoCuenta;
+export type FiltroEstado = 'TODOS' | EstadoCuenta;
 
 const esDocente = (f: Fila): f is DocenteDirectorioDTO => 'departamento' in f;
 
@@ -49,9 +52,17 @@ const esDocente = (f: Fila): f is DocenteDirectorioDTO => 'departamento' in f;
  * E-01: lista de docentes o de alumnos con búsqueda por código, nombre o correo, el estado de la
  * cuenta en cada fila y un filtro por ese estado con sus cifras. Pulsar una persona abre su detalle.
  */
-export const ListaPersonas: React.FC<ListaPersonasProps> = ({ tipo, onAbrir, version }) => {
+export const ListaPersonas: React.FC<ListaPersonasProps> = ({
+  tipo,
+  onAbrir,
+  version,
+  estadoCuenta,
+  onCambiarEstadoCuenta,
+}) => {
   const [texto, setTexto] = useState('');
-  const [estado, setEstado] = useState<FiltroEstado>('TODOS');
+  const [estadoLocal, setEstadoLocal] = useState<FiltroEstado>('TODOS');
+  const estado = estadoCuenta ?? estadoLocal;
+  const setEstado = onCambiarEstadoCuenta ?? setEstadoLocal;
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState(50);
   const q = useValorDiferido(texto).trim();

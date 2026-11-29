@@ -70,7 +70,7 @@ import { HistorialRecienteSeccion } from '../../components/admin/HistorialRecien
 import { CandidatosSeccion } from '../../components/admin/CandidatosSeccion';
 import { fraseMotivoEscalamiento } from '../../utils/admin';
 import { reintentarSeccion } from '../../services/admin';
-import type { EstadoSeccion } from '../../types/admin';
+import type { EstadoSeccion, PendienteSeccion } from '../../types/admin';
 
 /** B-04: los estados del filtro, en el orden en que importan a Coordinación. */
 const ESTADOS: { valor: EstadoSeccion; etiqueta: string }[] = [
@@ -81,6 +81,15 @@ const ESTADOS: { valor: EstadoSeccion; etiqueta: string }[] = [
   { valor: 'INACTIVA', etiqueta: 'Inactivas' },
 ];
 const esEstado = (v: string | null): v is EstadoSeccion => ESTADOS.some((e) => e.valor === v);
+
+/** A-03: lo que le falta a una sección, con el mismo texto que los avisos del estado del periodo. */
+const PENDIENTES: { valor: PendienteSeccion; etiqueta: string }[] = [
+  { valor: 'SIN_DOCENTE', etiqueta: 'Sin docente' },
+  { valor: 'SIN_MATRICULAS', etiqueta: 'Sin alumnos' },
+  { valor: 'LABORATORIO_SIN_SOFTWARE', etiqueta: 'Laboratorio sin software' },
+];
+const esPendiente = (v: string | null): v is PendienteSeccion =>
+  PENDIENTES.some((p) => p.valor === v);
 
 const COMPARACIONES: { valor: ComparacionVersion; etiqueta: string }[] = [
   { valor: 'CUALQUIERA', etiqueta: 'Cualquier versión' },
@@ -557,6 +566,11 @@ export const SeccionesAdmin: React.FC = () => {
   // B-04: el estado vive en la URL (`?estado=EN_REVISION`), así otras pantallas enlazan al filtro.
   const valorEstado = params.get(PARAMS_SECCIONES.estado);
   const estado: 'TODOS' | EstadoSeccion = esEstado(valorEstado) ? valorEstado : 'TODOS';
+  // A-03: lo que le falta también vive en la URL (`?pendiente=SIN_DOCENTE`).
+  const valorPendiente = params.get(PARAMS_SECCIONES.pendiente);
+  const pendiente: 'TODOS' | PendienteSeccion = esPendiente(valorPendiente)
+    ? valorPendiente
+    : 'TODOS';
   const filtroPeriodo = usePeriodoFiltro();
   const periodo = filtroPeriodo.periodo;
   const [pagina, setPagina] = useState(1);
@@ -583,11 +597,12 @@ export const SeccionesAdmin: React.FC = () => {
       q: textoDiferido.trim() || undefined,
       tipo: tipo === 'TODOS' ? undefined : tipo,
       estado: estado === 'TODOS' ? undefined : estado,
+      pendiente: pendiente === 'TODOS' ? undefined : pendiente,
       periodo: periodo || undefined,
       pagina,
       limite: tamanoPagina,
     });
-  }, [textoDiferido, tipo, estado, periodo, pagina, tamanoPagina]);
+  }, [textoDiferido, tipo, estado, pendiente, periodo, pagina, tamanoPagina]);
 
   const {
     datos,
@@ -596,7 +611,7 @@ export const SeccionesAdmin: React.FC = () => {
     recargar,
     deOtraConsulta,
   } = useCarga(cargar, {
-    clave: `secciones:${textoDiferido.trim()}|${tipo}|${estado}|${periodo}|${pagina}|${tamanoPagina}`,
+    clave: `secciones:${textoDiferido.trim()}|${tipo}|${estado}|${pendiente}|${periodo}|${pagina}|${tamanoPagina}`,
     // Se espera a saber cuál es el vigente para no pedir el listado dos veces.
     habilitado: filtroPeriodo.listo,
   });
@@ -635,6 +650,18 @@ export const SeccionesAdmin: React.FC = () => {
     );
     setPagina(1);
   };
+  const cambiarPendiente = (valor: 'TODOS' | PendienteSeccion) => {
+    setParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        if (valor === 'TODOS') siguiente.delete(PARAMS_SECCIONES.pendiente);
+        else siguiente.set(PARAMS_SECCIONES.pendiente, valor);
+        return siguiente;
+      },
+      { replace: true },
+    );
+    setPagina(1);
+  };
   const conteos = datos?.conteos;
   const restablecerPeriodo = () => {
     filtroPeriodo.restablecer();
@@ -643,7 +670,15 @@ export const SeccionesAdmin: React.FC = () => {
   const limpiarFiltros = () => {
     setTexto('');
     setTipo('TODOS');
-    cambiarEstado('TODOS');
+    setParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        siguiente.delete(PARAMS_SECCIONES.estado);
+        siguiente.delete(PARAMS_SECCIONES.pendiente);
+        return siguiente;
+      },
+      { replace: true },
+    );
     filtroPeriodo.restablecer();
     setPagina(1);
   };
@@ -668,6 +703,16 @@ export const SeccionesAdmin: React.FC = () => {
             etiqueta: 'Estado',
             valor: ESTADOS.find((e) => e.valor === estado)?.etiqueta ?? estado,
             onQuitar: () => cambiarEstado('TODOS'),
+          },
+        ]
+      : []),
+    ...(pendiente !== 'TODOS'
+      ? [
+          {
+            id: 'pendiente',
+            etiqueta: 'Le falta',
+            valor: PENDIENTES.find((p) => p.valor === pendiente)?.etiqueta ?? pendiente,
+            onQuitar: () => cambiarPendiente('TODOS'),
           },
         ]
       : []),
@@ -825,6 +870,20 @@ export const SeccionesAdmin: React.FC = () => {
                 <option key={e.valor} value={e.valor}>
                   {e.etiqueta}
                   {conteos ? ` (${conteos[e.valor]})` : ''}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Le falta">
+            <select
+              value={pendiente}
+              onChange={(e) => cambiarPendiente(e.target.value as 'TODOS' | PendienteSeccion)}
+              className={CLASE_CAMPO_FILTRO}
+            >
+              <option value="TODOS">Nada en particular</option>
+              {PENDIENTES.map((p) => (
+                <option key={p.valor} value={p.valor}>
+                  {p.etiqueta}
                 </option>
               ))}
             </select>

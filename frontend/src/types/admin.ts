@@ -776,6 +776,9 @@ export interface SeccionAdminDTO {
 /** B-04: estados de una sección para filtrar la lista. */
 export type EstadoSeccion = 'CON_AULA' | 'EN_REVISION' | 'SIN_HORARIO' | 'SIN_ASIGNAR' | 'INACTIVA';
 
+/** A-03: lo que le falta a una sección activa (filtro de Secciones). */
+export type PendienteSeccion = 'SIN_DOCENTE' | 'SIN_MATRICULAS' | 'LABORATORIO_SIN_SOFTWARE';
+
 export interface ListadoSeccionesDTO {
   items: SeccionAdminDTO[];
   total: number;

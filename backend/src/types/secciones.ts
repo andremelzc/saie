@@ -72,12 +72,25 @@ export const ESTADOS_SECCION = [
 ] as const;
 export type EstadoSeccion = (typeof ESTADOS_SECCION)[number];
 
+/**
+ * A-03 / A-05: lo que le falta a una sección activa, según los avisos del estado del periodo. No
+ * son estados excluyentes: se combinan con el estado y los demás filtros.
+ */
+export const PENDIENTES_SECCION = [
+  'SIN_DOCENTE',
+  'SIN_MATRICULAS',
+  'LABORATORIO_SIN_SOFTWARE',
+] as const;
+export type PendienteSeccion = (typeof PENDIENTES_SECCION)[number];
+
 export interface FiltrosSecciones {
   periodo?: string;
   /** Búsqueda libre por código de curso, nombre de curso o código de sección. */
   q?: string;
   tipo?: TipoEspacio;
   estado?: EstadoSeccion;
+  /** A-03: lo que le falta (sin docente, sin alumnos o laboratorio sin software). */
+  pendiente?: PendienteSeccion;
   pagina: number;
   limite: number;
 }

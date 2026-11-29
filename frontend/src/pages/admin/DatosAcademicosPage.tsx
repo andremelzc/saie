@@ -4,7 +4,8 @@ import LayoutAdmin from '../../components/admin/LayoutAdmin';
 import DetallePersona from '../../components/admin/datos/DetallePersona';
 import FormularioAltaAlumno from '../../components/admin/datos/FormularioAltaAlumno';
 import FormularioAltaDocente from '../../components/admin/datos/FormularioAltaDocente';
-import ListaPersonas from '../../components/admin/datos/ListaPersonas';
+import ListaPersonas, { type FiltroEstado } from '../../components/admin/datos/ListaPersonas';
+import { ORDEN_ESTADOS_CUENTA } from '../../components/admin/datos/estadoCuenta';
 import { Boton } from '../../components/ui/Boton';
 import { Drawer } from '../../components/ui/Drawer';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
@@ -32,6 +33,22 @@ export const DatosAcademicosPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const valor = params.get(PARAMS_DATOS.pestana);
   const pestana: PestanaDatos = esPestana(valor) ? valor : 'docentes';
+  // A-03: el filtro de la cuenta vive en la URL (`?cuenta=SIN_CUENTA`): el estado del periodo
+  // enlaza a la lista ya filtrada.
+  const valorCuenta = params.get(PARAMS_DATOS.cuenta);
+  const cuenta: FiltroEstado = ORDEN_ESTADOS_CUENTA.some((e) => e === valorCuenta)
+    ? (valorCuenta as FiltroEstado)
+    : 'TODOS';
+  const cambiarCuenta = (siguiente: FiltroEstado) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        if (siguiente === 'TODOS') p.delete(PARAMS_DATOS.cuenta);
+        else p.set(PARAMS_DATOS.cuenta, siguiente);
+        return p;
+      },
+      { replace: true },
+    );
   const persona = useDetalleEnUrl(PARAMS_DATOS.persona);
   const alta = useDetalleEnUrl(PARAMS_DATOS.nuevo);
   /** Sube al guardar algo fuera de la lista (alta, edición, baja): la lista se vuelve a pedir. */
@@ -45,6 +62,7 @@ export const DatosAcademicosPage: React.FC = () => {
         p.set(PARAMS_DATOS.pestana, siguiente);
         p.delete(PARAMS_DATOS.persona);
         p.delete(PARAMS_DATOS.nuevo);
+        p.delete(PARAMS_DATOS.cuenta);
         return p;
       },
       { replace: true },
@@ -78,7 +96,14 @@ export const DatosAcademicosPage: React.FC = () => {
         id={idPanelPestana(ID_PESTANAS, pestana)}
         aria-labelledby={idPestana(ID_PESTANAS, pestana)}
       >
-        <ListaPersonas key={pestana} tipo={pestana} onAbrir={persona.abrir} version={version} />
+        <ListaPersonas
+          key={pestana}
+          tipo={pestana}
+          onAbrir={persona.abrir}
+          version={version}
+          estadoCuenta={cuenta}
+          onCambiarEstadoCuenta={cambiarCuenta}
+        />
       </div>
 
       <DetallePersona
