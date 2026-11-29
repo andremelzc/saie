@@ -12,6 +12,7 @@ import { plural } from '../../utils/texto';
 import { fechaIsoEnLima } from '../../utils/clasesEnFecha';
 import type { LaboratorioCandidatoDTO, SeccionEscaladaDTO } from '../../types/admin';
 import { rotuloSeccion } from '../../utils/admin';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 /** Los que tienen lugar para todos primero; después, los que menos programas necesitan. */
 function ordenar(a: LaboratorioCandidatoDTO, b: LaboratorioCandidatoDTO): number {
@@ -30,7 +31,11 @@ export interface PedirInstalacionProps {
  * los laboratorios libres a su hora. El pedido queda registrado y Jefatura lo ve en «Pendientes».
  * Se monta al abrirlo, así cada pedido empieza vacío.
  */
-export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({ seccion, onCerrar, onPedido }) => {
+export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
+  seccion,
+  onCerrar,
+  onPedido,
+}) => {
   const seccionId = seccion.seccion.id;
   const cargar = useCallback(() => obtenerCandidatosSeccion(seccionId), [seccionId]);
   const candidatos = useCarga(cargar, { clave: `candidatos:${seccionId}` });
@@ -39,7 +44,9 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({ seccion, onC
   const [fechaLimite, setFechaLimite] = useState('');
   const [nota, setNota] = useState('');
 
-  const opciones = (candidatos.datos?.libres ?? []).filter((l) => l.faltan.length > 0).sort(ordenar);
+  const opciones = (candidatos.datos?.libres ?? [])
+    .filter((l) => l.faltan.length > 0)
+    .sort(ordenar);
   const elegido = opciones.find((l) => l.id === labId) ?? null;
   const hoy = fechaIsoEnLima(new Date());
 
@@ -81,8 +88,8 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({ seccion, onC
           <Aviso tono="error">{candidatos.error}</Aviso>
         ) : opciones.length === 0 ? (
           <Aviso tono="info">
-            Ningún laboratorio está libre en todas las franjas de la sección: primero hay que liberar
-            uno o cambiar el horario.
+            Ningún laboratorio está libre en todas las franjas de la sección: primero hay que
+            liberar uno o cambiar el horario.
           </Aviso>
         ) : (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
@@ -144,7 +151,11 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({ seccion, onC
 
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
-        <div className={`${CLASE_PIE_DRAWER} flex flex-wrap gap-3`}>
+        {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
+        <GrupoAcciones className={CLASE_PIE_DRAWER}>
+          <Boton type="button" variante="cancelar" onClick={onCerrar}>
+            Cancelar
+          </Boton>
           <Boton
             type="submit"
             disabled={!elegido}
@@ -153,10 +164,7 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({ seccion, onC
           >
             Pedir a Jefatura
           </Boton>
-          <Boton type="button" variante="secundario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
-        </div>
+        </GrupoAcciones>
       </form>
     </Drawer>
   );

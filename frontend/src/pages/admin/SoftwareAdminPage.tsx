@@ -11,6 +11,8 @@ import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
 import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { Drawer } from '../../components/ui/Drawer';
+import { BotonFila, FilaClicable } from '../../components/ui/FilaClicable';
+import { MenuAcciones } from '../../components/ui/MenuAcciones';
 import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
 import type { FiltroActivo } from '../../components/ui/FiltrosActivos';
 import { ICONOS } from '../../components/ui/iconos';
@@ -64,17 +66,37 @@ const EnUso: React.FC<{ s: SoftwareCatalogoDTO; onVer: (s: SoftwareCatalogoDTO) 
     </button>
   );
 
-/**
- * Acción de una fila: solo Jefatura edita (J-27: el catálogo es suyo). Dar de baja o reactivar vive dentro
- * del panel de edición, para no repetir dos botones en cada fila.
- */
-const Acciones: React.FC<{
-  s: SoftwareCatalogoDTO;
+/** Lo que se puede hacer con una fila del catálogo, además de abrirla. */
+interface AccionesFila {
+  /** Solo Jefatura edita (J-27: el catálogo es suyo). */
+  puedeEditar: boolean;
   onEditar: (s: SoftwareCatalogoDTO) => void;
-}> = ({ s, onEditar }) => (
-  <Boton variante="secundario" tamano="sm" onClick={() => onEditar(s)}>
-    Editar <span className="sr-only">{nombreSoftware(s)}</span>
-  </Boton>
+  onVerUso: (s: SoftwareCatalogoDTO) => void;
+  onCambiarEstado: (s: SoftwareCatalogoDTO) => void;
+}
+
+const seUsa = (s: SoftwareCatalogoDTO) => s.uso.laboratorios > 0 || s.uso.secciones > 0;
+
+/** T-08: abrir la fila edita (Jefatura) o muestra dónde se usa (consulta). */
+function abrirFila(s: SoftwareCatalogoDTO, a: AccionesFila): (() => void) | null {
+  if (a.puedeEditar) return () => a.onEditar(s);
+  return seUsa(s) ? () => a.onVerUso(s) : null;
+}
+
+/**
+ * T-08 / T-14: las acciones extra de una fila van en «⋯»; dar de baja es la destructiva: va al
+ * final, en rojo, y pide confirmación.
+ */
+const MenuFila: React.FC<{ s: SoftwareCatalogoDTO; a: AccionesFila }> = ({ s, a }) => (
+  <MenuAcciones
+    etiqueta={`Más acciones de ${nombreSoftware(s)}`}
+    acciones={[
+      ...(seUsa(s) ? [{ etiqueta: 'Ver dónde se usa', onSeleccionar: () => a.onVerUso(s) }] : []),
+      s.activo
+        ? { etiqueta: 'Dar de baja', onSeleccionar: () => a.onCambiarEstado(s), peligro: true }
+        : { etiqueta: 'Reactivar', onSeleccionar: () => a.onCambiarEstado(s) },
+    ]}
+  />
 );
 
 /** Chips de los filtros que no están en su valor por defecto (Issue 4.40). */
@@ -181,12 +203,10 @@ function textosCambioEstado(s: SoftwareCatalogoDTO) {
 }
 
 /** Tabla (desde `lg`) y tarjetas (por debajo) del catálogo. */
-const ListaCatalogo: React.FC<{
-  items: SoftwareCatalogoDTO[];
-  puedeEditar: boolean;
-  onEditar: (s: SoftwareCatalogoDTO) => void;
-  onVerUso: (s: SoftwareCatalogoDTO) => void;
-}> = ({ items, puedeEditar, onEditar, onVerUso }) => (
+const ListaCatalogo: React.FC<{ items: SoftwareCatalogoDTO[]; acciones: AccionesFila }> = ({
+  items,
+  acciones,
+}) => (
   <>
     <div className="hidden lg:block">
       <TablaDatos etiqueta="Software del catálogo">
@@ -197,57 +217,92 @@ const ListaCatalogo: React.FC<{
             'Licencia',
             'En uso',
             'Estado',
-            ...(puedeEditar ? ['Acciones'] : []),
+            ...(acciones.puedeEditar ? ['Acciones'] : []),
           ]}
         />
         <tbody>
-          {items.map((s) => (
-            <tr key={s.id} className="border-t border-saie-divider align-top">
-              <td className="px-4 py-3">
-                <span className="block font-semibold">{nombreSoftware(s)}</span>
-                {s.fabricante && (
-                  <span className="block text-sm text-saie-muted">{s.fabricante}</span>
-                )}
-              </td>
-              <td className="px-4 py-3 text-sm">{etiquetaCategoria(s.categoria)}</td>
-              <td className="px-4 py-3 text-sm">{etiquetaLicencia(s.tipoLicencia)}</td>
-              <td className="px-4 py-3 text-sm">
-                <EnUso s={s} onVer={onVerUso} />
-              </td>
-              <td className="px-4 py-3">
-                <InsigniaEstado activo={s.activo} />
-              </td>
-              {puedeEditar && (
+          {items.map((s) => {
+            const abrir = abrirFila(s, acciones);
+            const celdas = (
+              <>
                 <td className="px-4 py-3">
-                  <Acciones s={s} onEditar={onEditar} />
+                  {abrir ? (
+                    <BotonFila
+                      onAbrir={abrir}
+                      textoOculto={acciones.puedeEditar ? ', editar' : ', ver dónde se usa'}
+                    >
+                      {nombreSoftware(s)}
+                    </BotonFila>
+                  ) : (
+                    <span className="block font-semibold">{nombreSoftware(s)}</span>
+                  )}
+                  {s.fabricante && (
+                    <span className="block text-sm text-saie-muted">{s.fabricante}</span>
+                  )}
                 </td>
-              )}
-            </tr>
-          ))}
+                <td className="px-4 py-3 text-sm">{etiquetaCategoria(s.categoria)}</td>
+                <td className="px-4 py-3 text-sm">{etiquetaLicencia(s.tipoLicencia)}</td>
+                <td className="px-4 py-3 text-sm">
+                  <EnUso s={s} onVer={acciones.onVerUso} />
+                </td>
+                <td className="px-4 py-3">
+                  <InsigniaEstado activo={s.activo} />
+                </td>
+                {acciones.puedeEditar && (
+                  <td className="px-4 py-3 text-right">
+                    <MenuFila s={s} a={acciones} />
+                  </td>
+                )}
+              </>
+            );
+            return abrir ? (
+              <FilaClicable key={s.id} onAbrir={abrir}>
+                {celdas}
+              </FilaClicable>
+            ) : (
+              <tr key={s.id} className="border-t border-saie-divider align-top">
+                {celdas}
+              </tr>
+            );
+          })}
         </tbody>
       </TablaDatos>
     </div>
     <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:hidden">
-      {items.map((s) => (
-        <li
-          key={s.id}
-          className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="m-0 font-semibold">{nombreSoftware(s)}</p>
-              <p className="m-0 text-sm text-saie-muted">
-                {etiquetaCategoria(s.categoria)} · {etiquetaLicencia(s.tipoLicencia)}
-              </p>
+      {items.map((s) => {
+        const abrir = abrirFila(s, acciones);
+        return (
+          <li
+            key={s.id}
+            className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                {abrir ? (
+                  <BotonFila
+                    onAbrir={abrir}
+                    textoOculto={acciones.puedeEditar ? ', editar' : ', ver dónde se usa'}
+                  >
+                    {nombreSoftware(s)}
+                  </BotonFila>
+                ) : (
+                  <p className="m-0 font-semibold">{nombreSoftware(s)}</p>
+                )}
+                <p className="m-0 text-sm text-saie-muted">
+                  {etiquetaCategoria(s.categoria)} · {etiquetaLicencia(s.tipoLicencia)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <InsigniaEstado activo={s.activo} />
+                {acciones.puedeEditar && <MenuFila s={s} a={acciones} />}
+              </div>
             </div>
-            <InsigniaEstado activo={s.activo} />
-          </div>
-          <p className="m-0 text-sm">
-            En uso: <EnUso s={s} onVer={onVerUso} />
-          </p>
-          {puedeEditar && <Acciones s={s} onEditar={onEditar} />}
-        </li>
-      ))}
+            <p className="m-0 text-sm">
+              En uso: <EnUso s={s} onVer={acciones.onVerUso} />
+            </p>
+          </li>
+        );
+      })}
     </ul>
   </>
 );
@@ -338,9 +393,12 @@ export const SoftwareAdminPage: React.FC = () => {
       <div className="flex flex-col gap-3">
         <ListaCatalogo
           items={items}
-          puedeEditar={puedeEditar}
-          onEditar={setEditando}
-          onVerUso={setViendoUso}
+          acciones={{
+            puedeEditar,
+            onEditar: setEditando,
+            onVerUso: setViendoUso,
+            onCambiarEstado: setCambiandoEstado,
+          }}
         />
         <Paginador
           pagina={pagina}
@@ -464,41 +522,6 @@ export const SoftwareAdminPage: React.FC = () => {
                 refrescar();
               }}
             />
-            {softwareEditado && (
-              <section
-                aria-labelledby="titulo-estado-software"
-                className="flex flex-col gap-2 border-t border-saie-divider pt-4"
-              >
-                <h3 id="titulo-estado-software" className="m-0 text-base font-bold text-saie-text">
-                  {softwareEditado.activo ? 'Dar de baja' : 'Reactivar'}
-                </h3>
-                <p className="m-0 text-sm text-saie-muted">
-                  {softwareEditado.activo
-                    ? 'Seguirá registrado donde ya está, pero no se podrá elegir en laboratorios ni secciones nuevos.'
-                    : 'Se podrá volver a elegir en laboratorios y secciones.'}
-                </p>
-                <div>
-                  <Boton
-                    variante={softwareEditado.activo ? 'cancelar' : 'secundario'}
-                    tamano="sm"
-                    disabled={hayCambios}
-                    motivoDeshabilitado={
-                      hayCambios ? 'Guarda o descarta los cambios antes de continuar.' : undefined
-                    }
-                    onClick={() => {
-                      const elegido = softwareEditado;
-                      setEditando(null);
-                      setHayCambios(false);
-                      setCambiandoEstado(elegido);
-                    }}
-                  >
-                    {softwareEditado.activo
-                      ? 'Dar de baja este software'
-                      : 'Reactivar este software'}
-                  </Boton>
-                </div>
-              </section>
-            )}
           </div>
         )}
       </Drawer>

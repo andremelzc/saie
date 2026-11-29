@@ -17,6 +17,7 @@ import { Boton } from '../ui/Boton';
 import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
 import { CLASE_PIE_DRAWER } from '../ui/Drawer';
 import { ResumenErrores } from '../ui/ResumenErrores';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 type Clave = 'nombre' | 'version' | 'categoria' | 'tipoLicencia' | 'fabricante' | 'descripcion';
 type Valores = Record<Clave, string>;
@@ -267,14 +268,15 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
       )}
       {errorServidor && <Aviso tono="error">{errorServidor}</Aviso>}
 
-      <div className={`${CLASE_PIE_DRAWER} flex flex-wrap items-center gap-3`}>
-        <Boton type="submit" tamano="sm" cargando={cargando} textoCargando="Guardando…">
-          {software ? 'Guardar cambios' : 'Agregar al catálogo'}
-        </Boton>
+      {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
+      <GrupoAcciones className={CLASE_PIE_DRAWER}>
         <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={cargando}>
           Cancelar
         </Boton>
-      </div>
+        <Boton type="submit" tamano="sm" cargando={cargando} textoCargando="Guardando…">
+          {software ? 'Guardar cambios' : 'Agregar al catálogo'}
+        </Boton>
+      </GrupoAcciones>
     </form>
   );
 };

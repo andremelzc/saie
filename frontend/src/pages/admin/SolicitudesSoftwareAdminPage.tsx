@@ -27,6 +27,7 @@ import type { ComparacionVersionSolicitud } from '../../services/solicitudesSoft
 import { formatearFechaCorta } from '../../utils/fechas';
 import { ESTADO_SOLICITUD, etiquetaCategoria, nombreConVersion } from '../../utils/solicitudes';
 import { formatearNombre, formatearSeccion } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 
 const MAX_MOTIVO = 500;
 
@@ -104,14 +105,14 @@ const TarjetaSolicitud: React.FC<{
       )}
 
       {s.estado === 'PENDIENTE' && (
-        <div className="flex flex-wrap gap-2">
-          <Boton tamano="sm" onClick={() => onAprobar(s)}>
-            Aprobar
-          </Boton>
+        <GrupoAcciones>
           <Boton variante="cancelar" tamano="sm" onClick={() => onRechazar(s)}>
             Rechazar
           </Boton>
-        </div>
+          <Boton tamano="sm" onClick={() => onAprobar(s)}>
+            Aprobar
+          </Boton>
+        </GrupoAcciones>
       )}
     </li>
   );

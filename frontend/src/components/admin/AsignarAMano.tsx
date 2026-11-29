@@ -16,6 +16,7 @@ import { formatearEspacio } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import { rotuloSeccion } from '../../utils/admin';
 import type { SeccionEscaladaDTO } from '../../types/admin';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 const MIN_MOTIVO = 10;
 /** Cuántas opciones se muestran antes de «Ver todas». */
@@ -33,7 +34,9 @@ function avisosDe(
   const faltan = [...new Set(elegidos.flatMap((e) => e.faltan))];
   if (faltan.length > 0) avisos.push(`le falta ${faltan.join(', ')}`);
   if (elegidos.some((e) => e.tipo !== tipo)) {
-    avisos.push(tipo === 'LABORATORIO' ? 'la sección pide laboratorio' : 'la sección pide aula teórica');
+    avisos.push(
+      tipo === 'LABORATORIO' ? 'la sección pide laboratorio' : 'la sección pide aula teórica',
+    );
   }
   return avisos;
 }
@@ -80,7 +83,9 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
     e.preventDefault();
     if (seleccion.length === 0) return;
     if (motivo.trim().length < MIN_MOTIVO) {
-      setErrorMotivo(`Escribe el motivo (al menos ${MIN_MOTIVO} caracteres): queda en el Historial.`);
+      setErrorMotivo(
+        `Escribe el motivo (al menos ${MIN_MOTIVO} caracteres): queda en el Historial.`,
+      );
       return;
     }
     const r = await accion.ejecutar(
@@ -121,7 +126,9 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
           </Aviso>
         ) : (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className={`${CLASE_ETIQUETA} mb-1`}>Espacios libres en todas sus franjas</legend>
+            <legend className={`${CLASE_ETIQUETA} mb-1`}>
+              Espacios libres en todas sus franjas
+            </legend>
             <p className={CLASE_AYUDA}>
               {plural(datos.alumnosMatriculados, 'alumno', 'alumnos')}. Puedes juntar hasta 4
               espacios.
@@ -132,7 +139,9 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
                 <label
                   key={o.id}
                   className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${
-                    elegidos.has(o.id) ? 'border-saie-primary bg-saie-primary/5' : 'border-saie-divider'
+                    elegidos.has(o.id)
+                      ? 'border-saie-primary bg-saie-primary/5'
+                      : 'border-saie-divider'
                   }`}
                 >
                   <input
@@ -153,14 +162,21 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
                         (o.tipo === 'LABORATORIO' ? ' · es laboratorio' : ' · es aula teórica')}
                     </span>
                     {o.faltan.length > 0 && (
-                      <span className="text-saie-danger-strong">Le falta: {o.faltan.join(', ')}</span>
+                      <span className="text-saie-danger-strong">
+                        Le falta: {o.faltan.join(', ')}
+                      </span>
                     )}
                   </span>
                 </label>
               );
             })}
             {!verTodas && lista.length > VISIBLES && (
-              <Boton type="button" variante="fantasma" tamano="sm" onClick={() => setVerTodas(true)}>
+              <Boton
+                type="button"
+                variante="fantasma"
+                tamano="sm"
+                onClick={() => setVerTodas(true)}
+              >
                 Ver los {lista.length} espacios libres
               </Boton>
             )}
@@ -204,7 +220,11 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
 
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
-        <div className={`${CLASE_PIE_DRAWER} flex flex-wrap gap-3`}>
+        {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
+        <GrupoAcciones className={CLASE_PIE_DRAWER}>
+          <Boton type="button" variante="cancelar" onClick={onCerrar}>
+            Cancelar
+          </Boton>
           <Boton
             type="submit"
             disabled={seleccion.length === 0 || (avisos.length > 0 && !confirmado)}
@@ -213,10 +233,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
           >
             Asignar a mano
           </Boton>
-          <Boton type="button" variante="secundario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
-        </div>
+        </GrupoAcciones>
       </form>
     </Drawer>
   );

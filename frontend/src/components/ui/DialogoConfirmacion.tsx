@@ -1,7 +1,8 @@
-import React, { useId, useRef } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAtraparFoco } from '../../hooks/useAtraparFoco';
 import { Boton } from './Boton';
+import { CLASE_CAMPO, CLASE_ETIQUETA } from './campos';
 
 export interface DialogoConfirmacionProps {
   abierto: boolean;
@@ -16,6 +17,11 @@ export interface DialogoConfirmacionProps {
   textoCargando?: string;
   /** Deshabilita «Confirmar» (por ejemplo, hasta escribir el código pedido). La descripción dice por qué. */
   confirmarDeshabilitado?: boolean;
+  /**
+   * T-14: para lo que no se puede deshacer, «Confirmar» se habilita solo al escribir este nombre
+   * (el de lo que se borra o anula). Sin mayúsculas ni espacios de más.
+   */
+  nombreAEscribir?: string;
   onConfirmar: () => void;
   onCancelar: () => void;
 }
@@ -35,10 +41,21 @@ export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
   cargando = false,
   textoCargando,
   confirmarDeshabilitado = false,
+  nombreAEscribir,
   onConfirmar,
   onCancelar,
 }) => {
   const idTitulo = useId();
+  const idEscrito = useId();
+  const [escrito, setEscrito] = useState('');
+  // Cada vez que se abre, el nombre se escribe de nuevo.
+  const [abiertoPrevio, setAbiertoPrevio] = useState(abierto);
+  if (abierto !== abiertoPrevio) {
+    setAbiertoPrevio(abierto);
+    if (abierto) setEscrito('');
+  }
+  const normalizar = (t: string) => t.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+  const nombreEscrito = !nombreAEscribir || normalizar(escrito) === normalizar(nombreAEscribir);
   const idDescripcion = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const cancelarRef = useRef<HTMLButtonElement>(null);
@@ -72,6 +89,21 @@ export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
         <div id={idDescripcion} className="text-sm text-saie-text">
           {descripcion}
         </div>
+        {nombreAEscribir && (
+          <label htmlFor={idEscrito} className="flex flex-col gap-1">
+            <span className={CLASE_ETIQUETA}>
+              Escribe «{nombreAEscribir}» para confirmar. No se puede deshacer.
+            </span>
+            <input
+              id={idEscrito}
+              type="text"
+              autoComplete="off"
+              value={escrito}
+              onChange={(e) => setEscrito(e.target.value)}
+              className={CLASE_CAMPO}
+            />
+          </label>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           <Boton
             ref={cancelarRef}
@@ -87,7 +119,7 @@ export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
             variante={variante}
             tamano="sm"
             onClick={onConfirmar}
-            disabled={confirmarDeshabilitado}
+            disabled={confirmarDeshabilitado || !nombreEscrito}
             cargando={cargando}
             textoCargando={textoCargando}
           >

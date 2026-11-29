@@ -24,6 +24,7 @@ import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { formatearEspacios, formatearNombre } from '../../utils/etiquetas';
 import { formatearSeccion } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 
 const CLAVE = 'accesibilidad';
 
@@ -71,7 +72,9 @@ const TarjetaDeclaracion: React.FC<{
     <li className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="m-0 text-base font-bold text-saie-text">{formatearNombre(s.alumno.nombre)}</h3>
+          <h3 className="m-0 text-base font-bold text-saie-text">
+            {formatearNombre(s.alumno.nombre)}
+          </h3>
           <p className="m-0 text-sm text-saie-muted">
             {s.tipo === 'DOCENTE' ? 'Docente · ' : ''}Código {s.alumno.codigo} · la envió el{' '}
             {formatearFechaCorta(s.fechaSolicitud)}
@@ -93,24 +96,21 @@ const TarjetaDeclaracion: React.FC<{
           quita la prioridad y sus clases se reasignan.
         </p>
       )}
-      <MotivoSolicitante
-        quien={s.tipo === 'DOCENTE' ? 'docente' : 'alumno'}
-        texto={s.comentario}
-      />
+      <MotivoSolicitante quien={s.tipo === 'DOCENTE' ? 'docente' : 'alumno'} texto={s.comentario} />
       {s.estado !== 'PENDIENTE' && (
         <LineaResolucion estado={s.estado} fecha={s.fechaResolucion} motivo={s.motivoRechazo} />
       )}
       {s.resultado && <p className="m-0 text-sm text-saie-text">Resultado: {s.resultado}.</p>}
       <ListaSecciones secciones={s.secciones} />
       {s.estado === 'PENDIENTE' && onAprobar && onRechazar && (
-        <div className="flex flex-wrap gap-2">
-          <Boton tamano="sm" onClick={() => onAprobar(s)}>
-            Aprobar
-          </Boton>
+        <GrupoAcciones>
           <Boton variante="cancelar" tamano="sm" onClick={() => onRechazar(s)}>
             Rechazar
           </Boton>
-        </div>
+          <Boton tamano="sm" onClick={() => onAprobar(s)}>
+            Aprobar
+          </Boton>
+        </GrupoAcciones>
       )}
     </li>
   );
