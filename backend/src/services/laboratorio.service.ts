@@ -13,7 +13,7 @@ import { TokenPayload } from '../types/auth';
 import { SoftwareInstaladoInput, SoftwareResumenDTO } from '../types/software';
 import { verificarAccesoEspacio } from './acceso.service';
 import { calcularCambios, registrarAccionDePersona } from './auditoriaAcciones.service';
-import { registrarAlertaDesdeDeteccion } from './alerta.service';
+import { reevaluarAlertasDeEspacio, registrarAlertaDesdeDeteccion } from './alerta.service';
 import {
   evaluarCapacidadInsuficiente,
   evaluarIncompatibilidadSoftware,
@@ -145,6 +145,19 @@ export async function registrarCambioSoftware(
       version: s.version,
     }));
 
+    // F-05: con el software ya guardado, las alertas del laboratorio se cierran o se rehacen.
+    const antes = new Set(actuales.map((a) => formatearSoftware(a.software)));
+    const despues = new Set(software.map(formatearSoftware));
+    const instalados = [...despues].filter((n) => !antes.has(n));
+    const quitados = [...antes].filter((n) => !despues.has(n));
+    const cambio = [
+      instalados.length > 0 ? `se instaló ${instalados.join(', ')}` : '',
+      quitados.length > 0 ? `se quitó ${quitados.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
+    await reevaluarAlertasDeEspacio(lab.id, `${cambio} en ${lab.identificador}`, auth.sub, tx);
+
     const afectadas = await evaluarIncompatibilidadSoftware(lab.id, nuevoSoftware, tx);
     const alerta = await registrarAlertaDesdeDeteccion(
       TipoAlerta.SOFTWARE,
@@ -233,6 +246,14 @@ export async function registrarCambioPcsMalogradas(
         pcsMalogradas: { anterior: lab.pcsMalogradas, nuevo: pcsMalogradas },
       }),
     });
+
+    // F-05: con el conteo ya guardado, las alertas del laboratorio se cierran o se rehacen.
+    await reevaluarAlertasDeEspacio(
+      lab.id,
+      `PCs malogradas de ${lab.identificador}: ${lab.pcsMalogradas ?? 0} → ${pcsMalogradas}`,
+      auth.sub,
+      tx,
+    );
 
     const afectadas = await evaluarCapacidadInsuficiente(lab.id, { pcsMalogradas }, tx);
     const alerta = await registrarAlertaDesdeDeteccion(

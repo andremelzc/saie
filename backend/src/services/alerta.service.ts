@@ -60,11 +60,25 @@ export async function registrarAlerta(
       asignacionIds,
     ),
   );
+  // F-05: salvo las de accesibilidad (una por sección), un espacio tiene a lo más una alerta
+  // pendiente por tipo. Si cambian las secciones afectadas, se rehace la existente en vez de abrir
+  // otra con la misma causa.
+  const existente =
+    identica ?? (entrada.tipo !== TipoAlerta.ACCESIBILIDAD ? pendientes[0] : undefined);
 
-  if (identica) {
+  if (existente) {
     const actualizada = await db.alerta.update({
-      where: { id: identica.id },
-      data: { motivo: entrada.motivo, fechaDeteccion: new Date() },
+      where: { id: existente.id },
+      data: {
+        motivo: entrada.motivo,
+        fechaDeteccion: new Date(),
+        ...(!identica && {
+          asignacionesAfectadas: {
+            deleteMany: {},
+            create: asignacionIds.map((asignacionId) => ({ asignacionId })),
+          },
+        }),
+      },
     });
     return {
       id: actualizada.id,
@@ -235,6 +249,89 @@ export function mensajeCausaPersiste(tipo: TipoAlerta, afectadas: AsignacionAfec
   };
   const causa = causas[tipo] ?? `La capacidad sigue sin alcanzar para ${secciones}`;
   return `La causa sigue presente. ${causa} (${detalle}). Corrígela antes de marcar la alerta como resuelta.`;
+}
+
+/** F-05: las alertas cuya causa se puede volver a comprobar con el estado del espacio. */
+export const TIPOS_CON_CAUSA: TipoAlerta[] = [
+  TipoAlerta.SOFTWARE,
+  TipoAlerta.CAPACIDAD,
+  TipoAlerta.ESPACIO_DESHABILITADO,
+];
+
+/**
+ * F-05: después de un cambio en un espacio (software, PCs, aforo, habilitación o el software que
+ * exige una sección), vuelve a evaluar sus alertas pendientes de software, de capacidad y de
+ * espacio deshabilitado (F-16) con el estado ya guardado:
+ * - si ninguna asignación sigue afectada, la alerta se cierra sola y el Historial lo registra con
+ *   la causa del cambio («Resuelta automáticamente: se instaló MATLAB 2024a»);
+ * - si sigue habiendo afectadas, el motivo y la lista se rehacen con el estado actual, sin
+ *   acumular causas que ya no aplican. Si había varias pendientes del mismo tipo, queda la más
+ *   reciente.
+ * Se llama antes de registrar la alerta del cambio, que así actualiza la existente en vez de
+ * crear otra. Devuelve las alertas que cerró.
+ */
+export async function reevaluarAlertasDeEspacio(
+  espacioId: string,
+  cambio: string,
+  cuentaId: string | null,
+  db: Db,
+): Promise<{ id: string; tipo: TipoAlerta }[]> {
+  const pendientes = await db.alerta.findMany({
+    where: {
+      espacioId,
+      estado: EstadoAlerta.PENDIENTE,
+      tipo: { in: TIPOS_CON_CAUSA },
+    },
+    include: { espacio: { select: { identificador: true } } },
+    orderBy: { fechaDeteccion: 'desc' },
+  });
+  const cerradas: { id: string; tipo: TipoAlerta }[] = [];
+
+  for (const tipo of TIPOS_CON_CAUSA) {
+    const delTipo = pendientes.filter((a) => a.tipo === tipo);
+    if (delTipo.length === 0) continue;
+    const afectadas = await afectadasPorCausaActual(espacioId, tipo, db);
+    // Con la causa presente sigue la más reciente; sin causa, se cierran todas.
+    const vigente = afectadas.length > 0 ? delTipo[0] : null;
+    const anteriores = vigente ? delTipo.slice(1) : delTipo;
+
+    for (const alerta of anteriores) {
+      await db.alerta.update({ where: { id: alerta.id }, data: { estado: EstadoAlerta.RESUELTA } });
+      await db.registroAuditoria.create({
+        data: {
+          tipoEvento: TipoEventoAuditoria.ALERTA,
+          alertaId: alerta.id,
+          cuentaId,
+          espaciosIds: [espacioId],
+          detalle: vigente
+            ? `Alerta ${tipo} unificada con la más reciente del mismo espacio tras: ${cambio}`
+            : `Alerta ${tipo} resuelta automáticamente: ${cambio}`,
+        },
+      });
+      cerradas.push({ id: alerta.id, tipo });
+    }
+
+    if (vigente) {
+      const etiqueta = ETIQUETA_MOTIVO[tipo];
+      const detalle = afectadas
+        .map((a) => `${a.codigoCurso} sec. ${a.codigoSeccion} (${a.detalle})`)
+        .join('; ');
+      await db.alertaAsignacionAfectada.deleteMany({ where: { alertaId: vigente.id } });
+      await db.alerta.update({
+        where: { id: vigente.id },
+        data: {
+          motivo: `${etiqueta} en ${vigente.espacio.identificador}: ${detalle}`,
+          asignacionesAfectadas: {
+            create: [...new Set(afectadas.map((a) => a.asignacionId))].map((asignacionId) => ({
+              asignacionId,
+            })),
+          },
+        },
+      });
+    }
+  }
+
+  return cerradas;
 }
 
 /**

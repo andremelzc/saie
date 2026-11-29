@@ -1,4 +1,10 @@
-import { EstadoAsignacion, PrismaClient, TipoAlerta, TipoEventoAuditoria } from '@prisma/client';
+import {
+  EstadoAlerta,
+  EstadoAsignacion,
+  PrismaClient,
+  TipoAlerta,
+  TipoEventoAuditoria,
+} from '@prisma/client';
 import { emitirAlertasCreadas } from '../events/emisores';
 import { logger } from '../lib/logger';
 import {
@@ -8,7 +14,11 @@ import {
   verificarCorrida,
 } from '../rules/verificadorCorrida';
 import { AlertaRegistradaDTO } from '../types/alertas';
-import { registrarAlertaDesdeDeteccion } from './alerta.service';
+import {
+  reevaluarAlertasDeEspacio,
+  registrarAlertaDesdeDeteccion,
+  TIPOS_CON_CAUSA,
+} from './alerta.service';
 import { afectadasPorCausaActual } from './deteccionAlertas.service';
 import { cargarContextoEspacios } from './motor.service';
 import { mapearSoftwareRequerido } from './software.service';
@@ -70,6 +80,7 @@ export async function verificarCorridaPeriodo(
 
   await registrarVerificacionEnAuditoria(verificacion, prisma, corridaId);
   await reabrirAlertasPorVerificacion(verificacion, asignacionesDb, prisma);
+  await cerrarAlertasSinCausa(prisma);
 
   return verificacion;
 }
@@ -128,6 +139,34 @@ async function reabrirAlertasPorVerificacion(
     logger.warn(
       { causa: error instanceof Error ? error.name : 'desconocido' },
       'No se pudieron reabrir las alertas de la verificación',
+    );
+  }
+}
+
+/**
+ * F-05: tras una corrida, las secciones pueden haber dejado el espacio de una alerta pendiente.
+ * Se reevalúan las alertas de software, de capacidad y de espacio deshabilitado que siguen abiertas: las que ya no tienen
+ * asignaciones afectadas se cierran solas. Un fallo aquí no tumba la verificación.
+ */
+async function cerrarAlertasSinCausa(prisma: PrismaClient): Promise<void> {
+  try {
+    const espacios = await prisma.alerta.findMany({
+      where: {
+        estado: EstadoAlerta.PENDIENTE,
+        tipo: { in: TIPOS_CON_CAUSA },
+      },
+      select: { espacioId: true },
+      distinct: ['espacioId'],
+    });
+    for (const { espacioId } of espacios) {
+      await prisma.$transaction((tx) =>
+        reevaluarAlertasDeEspacio(espacioId, 'las secciones del espacio se reasignaron', null, tx),
+      );
+    }
+  } catch (error: unknown) {
+    logger.warn(
+      { causa: error instanceof Error ? error.name : 'desconocido' },
+      'No se pudieron reevaluar las alertas tras la verificación',
     );
   }
 }

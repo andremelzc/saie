@@ -25,7 +25,7 @@ import {
   SeccionAdminDTO,
   SoftwareRequeridoInputSeccion,
 } from '../types/secciones';
-import { registrarAlertaDesdeDeteccion } from './alerta.service';
+import { reevaluarAlertasDeEspacio, registrarAlertaDesdeDeteccion } from './alerta.service';
 import {
   CamposAuditados,
   calcularCambios,
@@ -563,6 +563,14 @@ export async function actualizarSeccion(
           include: { softwareInstaladoCatalogo: { include: { software: true } } },
         });
         if (!espacio) continue;
+
+        // F-05: si el cambio quita un requisito, la alerta de ese espacio puede cerrarse sola.
+        await reevaluarAlertasDeEspacio(
+          espacio.id,
+          `cambió el software que exige ${actualizada.curso.codigo} sec. ${actualizada.codigoSeccion}`,
+          auth.sub,
+          prisma,
+        );
 
         const afectadas = await evaluarIncompatibilidadSoftware(
           espacio.id,

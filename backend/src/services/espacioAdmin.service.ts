@@ -19,7 +19,7 @@ import {
   ResultadoEdicionEspacioDTO,
 } from '../types/espacios';
 import { verificarAccesoEspacio } from './acceso.service';
-import { registrarAlertaDesdeDeteccion } from './alerta.service';
+import { reevaluarAlertasDeEspacio, registrarAlertaDesdeDeteccion } from './alerta.service';
 import {
   CamposAuditados,
   calcularCambios,
@@ -492,6 +492,20 @@ export async function actualizarEspacio(
           descripcion: `Espacio ${actualizado.identificador} editado`,
           cambios: calcularCambios(campos),
         });
+
+        // F-05: con el aforo o la habilitación ya guardados, las alertas del espacio se cierran o
+        // se rehacen antes de registrar la del cambio.
+        const cambiosQueAfectan = [
+          actualizado.aforoNominal !== actual.aforoNominal
+            ? `aforo de ${actualizado.identificador}: ${actual.aforoNominal} → ${actualizado.aforoNominal}`
+            : '',
+          actualizado.habilitado !== actual.habilitado
+            ? `${actualizado.identificador} se ${actualizado.habilitado ? 'volvió a habilitar' : 'deshabilitó'}`
+            : '',
+        ].filter(Boolean);
+        if (cambiosQueAfectan.length > 0) {
+          await reevaluarAlertasDeEspacio(actual.id, cambiosQueAfectan.join('; '), auth.sub, tx);
+        }
 
         if (entrada.aforoNominal !== undefined && entrada.aforoNominal !== actual.aforoNominal) {
           const afectadas = await evaluarCapacidadInsuficiente(
