@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import PaginaDocente from '../../components/docente/PaginaDocente';
 import AvisosCambioAula from '../../components/docente/AvisosCambioAula';
 import { BadgeEstadoClase, EstadoVacio } from '../../components/estudiante/ElementosHorario';
+import MarcaCambio from '../../components/clases/MarcaCambio';
+import { textoDeCambio } from '../../utils/clasesEnFecha';
 import AccesibilidadDocente from '../../components/docente/AccesibilidadDocente';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { RUTAS } from '../../config/rutas';
@@ -81,6 +83,11 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
         <li>
           {rotuloClase(sesion)} — {resumenUbicacion(sesion.espacios, 'largo')}
         </li>
+        {sesion.cambioEnFecha && (
+          <li className="rounded-lg bg-white/15 px-2.5 py-1 font-medium">
+            {textoDeCambio(sesion.cambioEnFecha)}
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -265,6 +272,7 @@ export const InicioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
                         <span className="text-sm text-saie-muted tabular-nums">
                           {formatearRango(s.horaInicio, s.horaFin)} · {resumenUbicacion(s.espacios)}
                         </span>
+                        <MarcaCambio cambio={s.cambioEnFecha} />
                       </li>
                     ))}
                   </ul>

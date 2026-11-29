@@ -32,7 +32,7 @@ const ENLACES_DOCENTE: EnlaceDocente[] = [
 ];
 
 const claseLink = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-14 flex-1 flex-col items-center gap-0.5 border-t-2 px-1 py-2 text-xs transition-colors lg:min-h-0 lg:flex-none lg:flex-row lg:gap-2 lg:rounded-lg lg:border-t-0 lg:px-4 lg:text-sm ${
+  `flex min-h-14 flex-1 flex-col items-center gap-0.5 border-t-2 px-0.5 py-2 text-[0.6875rem] transition-colors lg:min-h-0 lg:flex-none lg:flex-row lg:gap-2 lg:rounded-lg lg:border-t-0 lg:px-4 lg:text-sm ${
     isActive
       ? 'border-saie-primary bg-saie-primary/10 font-bold text-saie-primary lg:bg-saie-primary lg:font-medium lg:text-white'
       : 'border-transparent font-medium text-saie-muted hover:text-saie-primary'
@@ -51,7 +51,7 @@ export const NavegacionDocente: React.FC = () => (
   >
     <Contenedor como="ul" ancho="normal" className="m-0 flex list-none gap-1 py-0 lg:py-2">
       {ENLACES_DOCENTE.map((enlace) => (
-        <li key={enlace.to} className="flex flex-1 lg:flex-none">
+        <li key={enlace.to} className="flex flex-auto lg:flex-none">
           <NavLink to={enlace.to} end className={claseLink}>
             <svg
               aria-hidden="true"

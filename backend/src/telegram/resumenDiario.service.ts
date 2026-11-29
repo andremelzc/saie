@@ -7,6 +7,13 @@ import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
 import { formatearEspacio } from '../lib/formatoEspacio';
+import { isoDeFechaDb, sumarDias } from '../lib/fechaClase';
+import {
+  cargarClasesEnFecha,
+  ClaseConDetalle,
+  espaciosDeClase,
+  franjaDeClase,
+} from '../services/aulaEnFecha.service';
 
 const ZONA_HORARIA = 'America/Lima';
 
@@ -66,6 +73,7 @@ export function formatearResumenDiario(
   dia: DiaSemana,
   fecha: string,
   clases: ClaseDelDia[],
+  manana: string[] = [],
 ): string {
   const [, mes, diaDelMes] = fecha.split('-');
   const lineas = agruparClases(clases).flatMap((grupo) => [
@@ -77,7 +85,23 @@ export function formatearResumenDiario(
         (c.espacios.length > 0 ? c.espacios.join(', ') : 'aula por confirmar'),
     ),
   ]);
-  return [`Tus clases de hoy, ${NOMBRE_DIA[dia]} ${diaDelMes}/${mes}`, ...lineas].join('\n');
+  const hoy =
+    clases.length > 0
+      ? [`Tus clases de hoy, ${NOMBRE_DIA[dia]} ${diaDelMes}/${mes}`, ...lineas]
+      : [`Hoy, ${NOMBRE_DIA[dia]} ${diaDelMes}/${mes}, no tienes clases.`];
+  // DO-12: el aviso del día anterior.
+  const aviso = manana.length > 0 ? ['', 'Mañana, atención:', ...manana] : [];
+  return [...hoy, ...aviso].join('\n');
+}
+
+const nombresDe = (c: ClaseConDetalle): string[] =>
+  espaciosDeClase(c).map((e) => formatearEspacio(e));
+
+/** DO-12: «• Redes, 18:00: cambia de aula a Lab 04 · Nuevo». */
+function lineaDeManana(c: ClaseConDetalle): string {
+  const lugar = nombresDe(c).join(', ') || 'aula por confirmar';
+  const que = c.horarioId ? 'cambia de aula a' : 'recuperación en';
+  return `• ${c.seccion.curso.nombre}, ${franjaDeClase(c).horaInicio}: ${que} ${lugar}`;
 }
 
 /**
@@ -107,12 +131,23 @@ export async function enviarResumenesDiarios(
   const fecha = fechaEnLima(ahora);
   const hoy = new Date(`${fecha}T00:00:00.000Z`);
   const conClasesHoy = { periodo, activa: true, horarios: { some: { diaSemana: dia } } };
+  // DO-12: las clases de un solo día aprobadas para hoy y mañana.
+  const fechaManana = sumarDias(fecha, 1);
+  const especiales = await cargarClasesEnFecha(prisma, { desde: fecha, hasta: fechaManana });
+  const idsEspeciales = [...new Set(especiales.map((c) => c.seccionId))];
 
   const vinculaciones = await prisma.vinculacionTelegram.findMany({
     where: {
       activo: true,
       OR: [{ fechaUltimoResumen: null }, { fechaUltimoResumen: { lt: hoy } }],
-      alumno: { matriculas: { some: { seccion: conClasesHoy } } },
+      alumno: {
+        matriculas: {
+          some:
+            idsEspeciales.length > 0
+              ? { OR: [{ seccion: conClasesHoy }, { seccionId: { in: idsEspeciales } }] }
+              : { seccion: conClasesHoy },
+        },
+      },
     },
     select: {
       id: true,
@@ -121,8 +156,12 @@ export async function enviarResumenesDiarios(
       alumno: {
         select: {
           matriculas: {
-            where: { seccion: conClasesHoy },
+            where:
+              idsEspeciales.length > 0
+                ? { OR: [{ seccion: conClasesHoy }, { seccionId: { in: idsEspeciales } }] }
+                : { seccion: conClasesHoy },
             select: {
+              seccionId: true,
               seccion: {
                 select: {
                   codigoSeccion: true,
@@ -130,7 +169,7 @@ export async function enviarResumenesDiarios(
                   curso: { select: { codigo: true, nombre: true } },
                   horarios: {
                     where: { diaSemana: dia },
-                    select: { horaInicio: true, horaFin: true },
+                    select: { id: true, horaInicio: true, horaFin: true },
                   },
                   asignaciones: {
                     where: { estado: EstadoAsignacion.VIGENTE },
@@ -158,19 +197,40 @@ export async function enviarResumenesDiarios(
   resumen.destinatarios = vinculaciones.length;
 
   for (const vinculacion of vinculaciones) {
-    const clases: ClaseDelDia[] = vinculacion.alumno.matriculas.flatMap(({ seccion }) =>
-      seccion.horarios.map((h) => ({
-        horaInicio: h.horaInicio,
-        horaFin: h.horaFin,
-        codigoCurso: seccion.curso.codigo,
-        nombreCurso: seccion.curso.nombre,
-        codigoSeccion: seccion.codigoSeccion,
-        tipoEspacioRequerido: seccion.tipoEspacioRequerido,
-        espacios: (seccion.asignaciones[0]?.espacios ?? []).map((e) => formatearEspacio(e.espacio)),
-      })),
+    const matriculas = vinculacion.alumno.matriculas;
+    const suyas = especiales.filter((c) => matriculas.some((m) => m.seccionId === c.seccionId));
+    const deHoy = suyas.filter((c) => isoDeFechaDb(c.fecha) === fecha);
+    const clases: ClaseDelDia[] = matriculas.flatMap(({ seccion }) =>
+      seccion.horarios.map((h) => {
+        // DO-12: si hoy esa franja se movió, vale el aula de hoy.
+        const cambio = deHoy.find((c) => c.horarioId === h.id);
+        return {
+          horaInicio: h.horaInicio,
+          horaFin: h.horaFin,
+          codigoCurso: seccion.curso.codigo,
+          nombreCurso: seccion.curso.nombre,
+          codigoSeccion: seccion.codigoSeccion,
+          tipoEspacioRequerido: seccion.tipoEspacioRequerido,
+          espacios: cambio
+            ? nombresDe(cambio)
+            : (seccion.asignaciones[0]?.espacios ?? []).map((e) => formatearEspacio(e.espacio)),
+        };
+      }),
     );
+    for (const c of deHoy.filter((x) => !x.horarioId)) {
+      clases.push({
+        ...franjaDeClase(c),
+        codigoCurso: c.seccion.curso.codigo,
+        nombreCurso: c.seccion.curso.nombre,
+        codigoSeccion: c.seccion.codigoSeccion,
+        tipoEspacioRequerido: c.seccion.tipoEspacioRequerido,
+        espacios: nombresDe(c),
+      });
+    }
+    clases.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+    const manana = suyas.filter((c) => isoDeFechaDb(c.fecha) === fechaManana).map(lineaDeManana);
 
-    if (clases.length === 0) {
+    if (clases.length === 0 && manana.length === 0) {
       resumen.sinClases++;
       continue;
     }
@@ -188,7 +248,7 @@ export async function enviarResumenesDiarios(
     const resultado = await enviarConReintentos(
       cliente,
       vinculacion.chatId,
-      formatearResumenDiario(dia, fecha, clases),
+      formatearResumenDiario(dia, fecha, clases, manana),
       cola,
       esperar,
     );

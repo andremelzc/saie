@@ -1,6 +1,7 @@
 import React from 'react';
 import PaginaDocente from '../../components/docente/PaginaDocente';
 import CambiarTipoAula from '../../components/docente/CambiarTipoAula';
+import ClasesDeUnDia from '../../components/docente/ClasesDeUnDia';
 import { EsqueletoCarga } from '../../components/estudiante/ElementosHorario';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { useCarga } from '../../hooks/useCarga';
@@ -30,6 +31,7 @@ export const SolicitudesDocentePage: React.FC = () => {
       titulo="Mis solicitudes"
       descripcion="Pide cambios sobre las aulas de tus clases"
     >
+      <ClasesDeUnDia />
       {renderCuerpo()}
     </PaginaDocente>
   );

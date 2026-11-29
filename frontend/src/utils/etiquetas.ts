@@ -107,6 +107,7 @@ export const ETIQUETA_REGLA_VERIFICACION: Record<ReglaVerificacion, string> = {
   SOFTWARE_COMPLETO: 'Software completo',
   ESCALADA_CON_MOTIVO: 'Secciones en revisión con motivo',
   UNA_VIGENTE_POR_SECCION: 'Una asignación vigente por sección',
+  SIN_CHOQUES_POR_FECHA: 'Sin choques en las clases de un solo día',
 };
 
 const DIA_CORTO: Record<DiaSemana, string> = {

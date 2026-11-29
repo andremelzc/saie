@@ -1,3 +1,4 @@
+import { cuandoDeClase, lugarDe } from '../../utils/clasesEnFecha';
 import React from 'react';
 import type { ItemConsultaAsignacion, TipoEspacio } from '../../types/consulta';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
@@ -135,6 +136,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
     horarios = [],
     espacios = [],
     estadoAsignacion,
+    cambios = [],
   } = asignacion;
 
   const tieneEspacios = espacios.length > 0;
@@ -297,6 +299,17 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
             )}
           </div>
         )}
+
+        {/* DO-12: lo que cambia en una fecha concreta, antes del horario semanal. */}
+        {cambios.map((c) => (
+          <p
+            key={`${c.fecha}-${c.horaInicio}`}
+            className="m-0 rounded-lg bg-saie-primary/10 p-3 text-sm font-medium text-saie-primary"
+          >
+            {c.tipo === 'RECUPERACION' ? 'Recuperación' : 'Cambio de aula solo'} ·{' '}
+            {cuandoDeClase(c)}: {c.sinAula ? 'sin aula por ahora' : lugarDe(c.espacios)}
+          </p>
+        ))}
 
         {/* Campo 5: Horario */}
         <div className="p-3 rounded-lg border border-saie-divider bg-white flex items-start gap-3">

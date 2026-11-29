@@ -10,6 +10,7 @@ import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { useAccion } from '../../hooks/useAccion';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import DialogoRechazoSolicitud from '../../components/admin/DialogoRechazoSolicitud';
+import BandejaClasesEnFecha from '../../components/admin/BandejaClasesEnFecha';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
@@ -134,7 +135,8 @@ const TarjetaSolicitud: React.FC<{
 };
 
 /**
- * «Solicitudes de aula» (Issue 7.17 y DO-11). Los docentes piden juntar la teoría y el laboratorio
+ * «Solicitudes de aula» (Issue 7.17, DO-11 y DO-12): las clases de un solo día y los cambios de
+ * tipo de aula. Los docentes piden juntar la teoría y el laboratorio
  * de un grupo en un solo tipo de aula. Al aprobarlo, las franjas de una sección pasan a la otra, la
  * primera se retira y libera su espacio, y la otra se reasigna con un mismo espacio en todas sus
  * franjas. Se avisa a los alumnos por Telegram.
@@ -256,6 +258,9 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
         </Boton>
       }
     >
+      <BandejaClasesEnFecha />
+
+      <h2 className="m-0 text-lg font-bold">Cambios de tipo de aula</h2>
       <SelectorSegmentado
         etiquetaGrupo="Estado de las solicitudes"
         className="self-start"

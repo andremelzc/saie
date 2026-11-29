@@ -553,6 +553,9 @@ export const EspaciosAdmin: React.FC = () => {
               Nuevo espacio
             </Boton>
           )}
+          <BotonEnlace to={RUTAS.moverClasesAdmin} variante="secundario">
+            Mover clases de este día
+          </BotonEnlace>
           <Boton
             variante="secundario"
             onClick={recargar}

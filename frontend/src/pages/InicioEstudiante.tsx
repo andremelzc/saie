@@ -9,6 +9,9 @@ import {
 } from '../components/estudiante/ElementosHorario';
 import LayoutEstudiante from '../components/estudiante/LayoutEstudiante';
 import AvisosAulaAlumno from '../components/estudiante/AvisosAulaAlumno';
+import AvisoCambiosDeHoy from '../components/clases/AvisoCambiosDeHoy';
+import MarcaCambio from '../components/clases/MarcaCambio';
+import { textoDeCambio } from '../utils/clasesEnFecha';
 import { BotonEnlace } from '../components/ui/BotonEnlace';
 import { EstadoError } from '../components/ui/EstadoError';
 import { RUTAS } from '../config/rutas';
@@ -139,6 +142,11 @@ const TarjetaProxima: React.FC<{
             ? `. ${fraseBloque(sesion.espacios)}`
             : ` — ${resumenUbicacion(sesion.espacios, 'largo')}`}
         </li>
+        {sesion.cambioEnFecha && (
+          <li className="rounded-lg bg-white/15 px-2.5 py-1 font-medium">
+            {textoDeCambio(sesion.cambioEnFecha)}
+          </li>
+        )}
       </ul>
       {enCurso && <BarraProgresoClase valor={progresoClase(sesion, ahora)} />}
     </div>
@@ -283,6 +291,7 @@ const ListaDeClases: React.FC<{
                 <span className="text-sm text-saie-muted">
                   {s.espacios.length > 1 ? fraseBloque(s.espacios) : resumenUbicacion(s.espacios)}
                 </span>
+                <MarcaCambio cambio={s.cambioEnFecha} />
               </span>
               {estado && (
                 <span className="col-start-2 row-start-1 flex flex-col items-end gap-1.5 sm:col-start-3">
@@ -412,6 +421,7 @@ export const InicioEstudiante: React.FC = () => {
         <div
           className={`flex min-h-0 min-w-0 flex-col gap-6 ${mostrarSemana ? 'lg:col-span-8' : ''}`}
         >
+          <AvisoCambiosDeHoy sesiones={sesionesHoy} ahora={ahora} />
           <AvisosAulaAlumno />
 
           <section

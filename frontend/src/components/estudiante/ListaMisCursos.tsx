@@ -63,6 +63,7 @@ const FichaSeccion: React.FC<{ seccion: CursoMatriculadoDTO }> = ({ seccion }) =
           <dd className="m-0">
             <UbicacionEspacios
               espacios={proxima?.espacios ?? seccion.espacios}
+              cambio={proxima?.cambioEnFecha}
               estado={seccion.estadoAsignacion}
               explicarBloque
             />

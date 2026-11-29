@@ -178,6 +178,7 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
                           )}
                           <UbicacionEspacios
                             espacios={sesion.espacios}
+                            cambio={sesion.cambioEnFecha}
                             estado={sesion.estadoAsignacion}
                             explicarBloque={explicarBloque}
                           />

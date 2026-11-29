@@ -16,6 +16,7 @@ import { obtenerReporteAsignaciones } from '../../services/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
 import { formatearEspacio } from '../../utils/etiquetas';
+import CambiosDelInforme from '../../components/clases/CambiosDelInforme';
 
 /**
  * Issue 4.33 — informe de salones.
@@ -276,6 +277,8 @@ export const ReporteSalones: React.FC = () => {
                   </tbody>
                 </TablaDatos>
               </div>
+
+              <CambiosDelInforme cambios={datos.cambiosPorFecha} />
 
               <footer className="border-t border-saie-divider pt-3 text-sm text-saie-muted">
                 <p className="m-0">

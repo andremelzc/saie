@@ -127,6 +127,7 @@ export const REGLA_VERIFICACION: Record<string, string> = {
   SOFTWARE_COMPLETO: 'Software completo',
   ESCALADA_CON_MOTIVO: 'Secciones en revisión con motivo',
   UNA_VIGENTE_POR_SECCION: 'Una asignación vigente por sección',
+  SIN_CHOQUES_POR_FECHA: 'Sin choques en las clases de un solo día',
 };
 
 export function etiquetaReglaVerificacion(regla: string | null | undefined): string {

@@ -6,6 +6,8 @@ import type { EstadoClase } from '../../utils/horario';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
 import { Icono } from '../ui/Icono';
 import { formatearEspacio, fraseBloque } from '../../utils/etiquetas';
+import MarcaCambio from '../clases/MarcaCambio';
+import type { CambioEnFechaDTO } from '../../types/clasesEnFecha';
 
 // Se reexportan para no romper las importaciones del portal del alumno y del docente.
 export { Icono } from '../ui/Icono';
@@ -36,6 +38,8 @@ export interface UbicacionEspaciosProps {
   estado: EstadoAsignacionDTO;
   /** ES-02: en el portal del alumno, un bloque se explica en una frase («siéntate en cualquiera»). */
   explicarBloque?: boolean;
+  /** DO-12: esa vez la clase es distinta. */
+  cambio?: CambioEnFechaDTO;
   className?: string;
 }
 
@@ -44,6 +48,7 @@ export const UbicacionEspacios: React.FC<UbicacionEspaciosProps> = ({
   espacios,
   estado,
   explicarBloque = false,
+  cambio,
   className = '',
 }) => {
   const estadoBadge = estadoAMostrar(estado, espacios.length);
@@ -65,6 +70,7 @@ export const UbicacionEspacios: React.FC<UbicacionEspaciosProps> = ({
           </p>
         ))
       )}
+      <MarcaCambio cambio={cambio} />
       {estadoBadge && <EstadoAsignacion estado={estadoBadge} />}
     </div>
   );

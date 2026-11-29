@@ -7,6 +7,7 @@ import {
   ETIQUETA_DIA,
   PALETA_CURSOS,
   etiquetaTipoClase,
+  fechaActual,
   formatearRango,
   horasDeRango,
   posicionBloque,
@@ -19,6 +20,8 @@ import type { ColorCurso } from '../../utils/horario';
 import { Drawer } from '../ui/Drawer';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
 import { formatearEspacio, fraseBloque } from '../../utils/etiquetas';
+import MarcaCambio from '../clases/MarcaCambio';
+import { fechasDeLaSemana, textoDeFecha } from '../../utils/clasesEnFecha';
 
 export interface GridHorarioSemanalProps {
   horario: HorarioSemanalDTO;
@@ -75,6 +78,7 @@ const DetalleSesion: React.FC<{ sesion: SesionDTO; explicarBloque: boolean }> = 
         ) : (
           sesion.espacios.map((e) => <span key={e.id}>{formatearEspacio(e, 'largo')}</span>)
         )}
+        <MarcaCambio cambio={sesion.cambioEnFecha} />
         <span>
           <EstadoAsignacion
             estado={sesion.estadoAsignacion}
@@ -103,6 +107,8 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
   const rango = rangoDeHorario(horario);
   const horas = horasDeRango(rango);
   const altoTotal = horas.length * ALTO_HORA_PX;
+  // DO-12: cada columna es la próxima vez que llega ese día, contando desde hoy.
+  const fechas = fechasDeLaSemana(fechaActual());
 
   return (
     <>
@@ -127,6 +133,9 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                   }`}
                 >
                   <span>{ETIQUETA_DIA[dia]}</span>
+                  <span className="block text-xs font-normal text-saie-muted">
+                    {textoDeFecha(fechas[dia]).replace(/^\S+ /, '')}
+                  </span>
                   {esHoy && <span className="block text-sm font-medium">Hoy</span>}
                 </div>
               );
@@ -200,6 +209,13 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                           <span className="block truncate text-xs leading-4 text-saie-muted">
                             {resumenUbicacion(sesion.espacios)}
                           </span>
+                          {sesion.cambioEnFecha && (
+                            <span className="block truncate text-xs font-bold leading-4 text-saie-primary">
+                              {sesion.cambioEnFecha.tipo === 'RECUPERACION'
+                                ? 'Recuperación'
+                                : 'Solo este día'}
+                            </span>
+                          )}
                           <span className="sr-only">
                             {`: ${sesion.nombreCurso}, ${rotuloClase(sesion)}. Ver detalle de la clase`}
                           </span>
