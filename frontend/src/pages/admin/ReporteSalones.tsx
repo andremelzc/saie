@@ -115,7 +115,7 @@ export const ReporteSalones: React.FC = () => {
               }
               accion={
                 <BotonEnlace to={RUTAS.cargaAdmin} variante="secundario" tamano="sm">
-                  Ir a Carga de datos
+                  Ir a Datos académicos
                 </BotonEnlace>
               }
             />

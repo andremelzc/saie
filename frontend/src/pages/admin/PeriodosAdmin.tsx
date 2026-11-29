@@ -93,7 +93,7 @@ function DescripcionActivar({
       ) : (
         <Aviso tono="advertencia">
           <strong>No se puede activar todavía.</strong> {codigo} necesita secciones, horarios y
-          matrículas. Cárgalos en Carga de datos.
+          matrículas. Cárgalos en Datos académicos.
         </Aviso>
       )}
     </div>

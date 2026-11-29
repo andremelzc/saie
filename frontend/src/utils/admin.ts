@@ -167,7 +167,13 @@ export function gruposDeRol(rol?: RolCuenta, pendientes?: number): GrupoNavegaci
       id: 'periodo',
       titulo: 'Periodo',
       entradas: [
-        { to: RUTAS.cargaAdmin, etiqueta: 'Carga de datos', trazo: T_CARGA, secundaria: true },
+        // §8.3: «Datos académicos» reemplaza a «Carga de datos» (estado del periodo e importaciones).
+        {
+          to: RUTAS.cargaAdmin,
+          etiqueta: 'Datos académicos',
+          trazo: T_CARGA,
+          secundaria: true,
+        },
         { to: RUTAS.seccionesAdmin, etiqueta: 'Secciones', trazo: T_SECCIONES },
         {
           to: RUTAS.auditoriaAdmin,

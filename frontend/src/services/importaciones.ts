@@ -1,0 +1,138 @@
+import api from './api';
+import { INTERVALO_AVANCE_MS } from './admin';
+import type {
+  DetalleLoteImportacionDTO,
+  EnvioImportacion,
+  EstadoPeriodoDTO,
+  HistorialImportacionesDTO,
+  ResultadoDeshacerDTO,
+  ResultadoImportacionDTO,
+  TablaImportacionDTO,
+  TipoImportacion,
+  TrabajoImportacionDTO,
+  VistaPreviaImportacionDTO,
+} from '../types/admin';
+
+/**
+ * Cliente de «Datos académicos» (DA-01, DA-05, A-02 y §8 de Coordinación): el asistente de
+ * importación (tabla, vista previa por filas y modo), el historial con «Deshacer» y el estado del
+ * periodo calculado sobre los datos.
+ */
+
+interface Respuesta<T> {
+  success: boolean;
+  data: T;
+}
+
+const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** `true` si el archivo es un Excel (.xlsx); si no, se trata como CSV. */
+export function esArchivoExcel(archivo: File): boolean {
+  return archivo.name.toLowerCase().endsWith('.xlsx') || archivo.type === TIPO_XLSX;
+}
+
+/**
+ * POST /v1/import/:tipo/tabla (§8.5 y §8.6 B): el archivo como tabla, sin guardar nada, con la
+ * correspondencia de columnas propuesta. Un Excel va tal cual; un CSV o una tabla pegada, como
+ * texto ya decodificado (`leerArchivoCsv`).
+ */
+export async function leerTablaImportacion(
+  tipo: TipoImportacion,
+  contenido: File | string,
+  hoja?: string,
+): Promise<TablaImportacionDTO> {
+  const esTexto = typeof contenido === 'string';
+  const { data } = await api.post<Respuesta<TablaImportacionDTO>>(
+    `/v1/import/${tipo}/tabla`,
+    contenido,
+    {
+      headers: { 'Content-Type': esTexto ? 'text/plain' : TIPO_XLSX },
+      timeout: 60000,
+      ...(hoja ? { params: { hoja } } : {}),
+    },
+  );
+  return data.data;
+}
+
+/** POST /v1/import/:tipo/vista-previa con la tabla del asistente y el modo elegido (DA-01). */
+export async function obtenerVistaPreviaTabla(
+  tipo: TipoImportacion,
+  envio: EnvioImportacion,
+): Promise<VistaPreviaImportacionDTO> {
+  const { data } = await api.post<Respuesta<VistaPreviaImportacionDTO>>(
+    `/v1/import/${tipo}/vista-previa`,
+    envio,
+    { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/** Importa la tabla del asistente en segundo plano y espera el resultado (Issue 1.19, DA-01). */
+export async function importarTabla(
+  tipo: TipoImportacion,
+  envio: EnvioImportacion,
+  onProgreso?: (procesadas: number, total: number) => void,
+  /** IM-04: `false` para cargar sin asignar el periodo todavía. */
+  asignar = true,
+): Promise<ResultadoImportacionDTO> {
+  const { data } = await api.post<Respuesta<TrabajoImportacionDTO>>(
+    `/v1/import/${tipo}/trabajos`,
+    envio,
+    { timeout: 60000, ...(asignar ? {} : { params: { asignar: 'false' } }) },
+  );
+  let trabajo = data.data;
+  onProgreso?.(trabajo.procesadas, trabajo.total);
+  while (trabajo.estado === 'EN_CURSO') {
+    await new Promise((resolver) => setTimeout(resolver, INTERVALO_AVANCE_MS));
+    const consulta = await api.get<Respuesta<TrabajoImportacionDTO>>(
+      `/v1/import/trabajos/${encodeURIComponent(trabajo.id)}`,
+    );
+    trabajo = consulta.data.data;
+    onProgreso?.(trabajo.procesadas, trabajo.total);
+  }
+  if (trabajo.estado === 'FALLIDO' || !trabajo.resultado) {
+    throw new Error(
+      trabajo.error ?? 'La importación falló. Revisa el archivo e inténtalo de nuevo.',
+    );
+  }
+  return trabajo.resultado;
+}
+
+/** GET /v1/admin/importaciones (DA-05): el historial, del más reciente al más antiguo. */
+export async function obtenerHistorialImportaciones(filtro: {
+  tipo?: TipoImportacion;
+  periodo?: string;
+  pagina?: number;
+  porPagina?: number;
+}): Promise<HistorialImportacionesDTO> {
+  const { data } = await api.get<Respuesta<HistorialImportacionesDTO>>('/v1/admin/importaciones', {
+    params: filtro,
+  });
+  return data.data;
+}
+
+/** GET /v1/admin/importaciones/:id (DA-05): el lote con sus errores. */
+export async function obtenerImportacion(id: string): Promise<DetalleLoteImportacionDTO> {
+  const { data } = await api.get<Respuesta<DetalleLoteImportacionDTO>>(
+    `/v1/admin/importaciones/${encodeURIComponent(id)}`,
+  );
+  return data.data;
+}
+
+/** POST /v1/admin/importaciones/:id/deshacer (DA-05). */
+export async function deshacerImportacion(id: string): Promise<ResultadoDeshacerDTO> {
+  const { data } = await api.post<Respuesta<ResultadoDeshacerDTO>>(
+    `/v1/admin/importaciones/${encodeURIComponent(id)}/deshacer`,
+    {},
+    { timeout: 120000 },
+  );
+  return data.data;
+}
+
+/** GET /v1/admin/periodo/estado (A-02): el estado del periodo calculado sobre los datos. */
+export async function obtenerEstadoPeriodo(periodo?: string): Promise<EstadoPeriodoDTO> {
+  const { data } = await api.get<Respuesta<EstadoPeriodoDTO>>('/v1/admin/periodo/estado', {
+    params: periodo ? { periodo } : {},
+  });
+  return data.data;
+}
