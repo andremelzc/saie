@@ -47,6 +47,8 @@ export interface MetricaProps {
   to?: string;
   /** Texto del enlace, con objeto: «Ver alertas», «Ver historial». */
   textoEnlace?: string;
+  /** M-01: el desglose bajo la cifra: «1 en revisión · 3 sin horario». */
+  detalle?: string;
   /** Indicador principal del tablero: ocupa más y destaca. */
   principal?: boolean;
   className?: string;
@@ -67,12 +69,14 @@ export const Metrica: React.FC<MetricaProps> = ({
   sinDato,
   to,
   textoEnlace = 'Ver lista',
+  detalle,
   principal = false,
   className = '',
 }) => {
   const estilo = TONOS[tono];
   const enlace = to && (
-    <span className="mt-auto block pt-1 text-sm font-semibold text-saie-primary">
+    // M-01: el enlace mide al menos 44 px de alto (además, toda la tarjeta es el enlace).
+    <span className="mt-auto flex min-h-11 items-center pt-1 text-sm font-semibold text-saie-primary">
       {textoEnlace}
       <span aria-hidden="true">{' →'}</span>
     </span>
@@ -130,6 +134,7 @@ export const Metrica: React.FC<MetricaProps> = ({
           </span>
         )}
       </dd>
+      {detalle && !cargando && <dd className="m-0 text-sm text-saie-muted">{detalle}</dd>}
       {to && (
         <dd className="m-0 mt-auto">
           {to.startsWith('#') ? (
