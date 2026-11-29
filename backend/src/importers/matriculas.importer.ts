@@ -1,4 +1,4 @@
-import { PrismaClient, RolCuenta } from '@prisma/client';
+import { ModoImportacion, PrismaClient, RolCuenta } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { generarClaveInicial } from '../lib/claves';
@@ -7,6 +7,7 @@ import { CredencialInicialDTO } from './docentes.importer';
 import { periodoSchema } from '../lib/periodo';
 import type { ProgresoImportacion } from '../types/importacion';
 import { filaDeHoja } from '../lib/filaDeHoja';
+import { anotar, modoDe, OpcionesImportador } from '../lib/registroCambios';
 
 export const MatriculaSchema = z.object({
   // AC-08: mismos formatos que el alta manual.
@@ -32,10 +33,17 @@ export interface ResultadoImportacionMatriculas {
   clavesIniciales?: CredencialInicialDTO[];
 }
 
+/**
+ * DA-01: en modo `AGREGAR` (por defecto) cada matrícula del archivo se crea o se actualiza y las
+ * demás se conservan: un archivo con un alumno ya no deja a la sección con ese único alumno. En
+ * modo `SINCRONIZAR` las matrículas de cada sección del archivo quedan exactamente como el archivo
+ * (Issue 1.17).
+ */
 export async function importarMatriculas(
   datos: unknown[],
   prisma: PrismaClient,
   onProgreso?: ProgresoImportacion,
+  opciones?: OpcionesImportador,
 ): Promise<ResultadoImportacionMatriculas> {
   // IM-05: un alumno ocupa una fila por sección; se cuenta una sola vez.
   const alumnos = new Set<string>();
@@ -45,6 +53,8 @@ export async function importarMatriculas(
   const enArchivo = new Map<string, Set<string>>();
   const errores: string[] = [];
   const clavesIniciales: CredencialInicialDTO[] = [];
+  // DA-05: un alumno se anota una sola vez aunque ocupe varias filas.
+  const alumnosAnotados = new Set<string>();
 
   for (let i = 0; i < datos.length; i++) {
     onProgreso?.(i, datos.length);
@@ -122,6 +132,9 @@ export async function importarMatriculas(
       }
 
       // 2. Crear o actualizar Alumno
+      const alumnoAntes = opciones?.registro
+        ? await prisma.alumno.findUnique({ where: { codigo: codigoAlumno } })
+        : null;
       const alumno = await prisma.alumno.upsert({
         where: { codigo: codigoAlumno },
         update: {
@@ -137,6 +150,37 @@ export async function importarMatriculas(
         },
       });
       alumnos.add(codigoAlumno);
+      if (opciones?.registro && !alumnosAnotados.has(codigoAlumno)) {
+        alumnosAnotados.add(codigoAlumno);
+        const cuentaCreadaId = credencialNueva ? (cuentaId ?? null) : null;
+        if (!alumnoAntes) {
+          anotar(opciones, {
+            e: 'alumno',
+            a: 'crear',
+            id: alumno.id,
+            codigo: codigoAlumno,
+            cuentaCreadaId,
+          });
+        } else if (
+          alumnoAntes.nombre !== alumno.nombre ||
+          alumnoAntes.correo !== alumno.correo ||
+          alumnoAntes.cuentaId !== alumno.cuentaId
+        ) {
+          anotar(opciones, {
+            e: 'alumno',
+            a: 'actualizar',
+            id: alumno.id,
+            codigo: codigoAlumno,
+            antes: {
+              nombre: alumnoAntes.nombre,
+              correo: alumnoAntes.correo,
+              cuentaId: alumnoAntes.cuentaId,
+            },
+            despues: { nombre: alumno.nombre, correo: alumno.correo, cuentaId: alumno.cuentaId },
+            cuentaCreadaId,
+          });
+        }
+      }
 
       // Issue 3.59 (riesgo R11 de la auditoría): la importación nunca borra la movilidad reducida
       // aprobada del alumno. La matrícula la lleva si lo indica el CSV o su condición.
@@ -178,13 +222,14 @@ export async function importarMatriculas(
       }
 
       // 4. Inserción o actualización idempotente de Matrícula (Issue 1.5)
+      const claveMatricula = {
+        alumnoId_seccionId: { alumnoId: alumno.id, seccionId: seccion.id },
+      };
+      const matriculaAntes = opciones?.registro
+        ? await prisma.matricula.findUnique({ where: claveMatricula })
+        : null;
       await prisma.matricula.upsert({
-        where: {
-          alumnoId_seccionId: {
-            alumnoId: alumno.id,
-            seccionId: seccion.id,
-          },
-        },
+        where: claveMatricula,
         update: { movilidadReducida: movilidadFinal },
         create: {
           alumnoId: alumno.id,
@@ -192,6 +237,25 @@ export async function importarMatriculas(
           movilidadReducida: movilidadFinal,
         },
       });
+      if (opciones?.registro) {
+        if (!matriculaAntes) {
+          anotar(opciones, {
+            e: 'matricula',
+            a: 'crear',
+            alumnoId: alumno.id,
+            seccionId: seccion.id,
+          });
+        } else if (matriculaAntes.movilidadReducida !== movilidadFinal) {
+          anotar(opciones, {
+            e: 'matricula',
+            a: 'actualizar',
+            alumnoId: alumno.id,
+            seccionId: seccion.id,
+            antes: matriculaAntes.movilidadReducida,
+            despues: movilidadFinal,
+          });
+        }
+      }
       matriculasProcesadas++;
       const alumnosDeSeccion = enArchivo.get(seccion.id) ?? new Set<string>();
       alumnosDeSeccion.add(alumno.id);
@@ -207,12 +271,22 @@ export async function importarMatriculas(
   // Issue 1.17: las matrículas de cada sección del archivo quedan exactamente como el archivo. Las
   // secciones que no aparecen no se tocan (se puede cargar por partes). Si alguna fila falló no se
   // retira a nadie: el archivo no se pudo leer completo.
+  // DA-01: solo en modo SINCRONIZAR.
   let matriculasRetiradas = 0;
-  if (errores.length === 0) {
+  if (errores.length === 0 && modoDe(opciones) === ModoImportacion.SINCRONIZAR) {
     for (const [seccionId, alumnoIds] of enArchivo) {
-      const { count } = await prisma.matricula.deleteMany({
-        where: { seccionId, alumnoId: { notIn: [...alumnoIds] } },
-      });
+      const where = { seccionId, alumnoId: { notIn: [...alumnoIds] } };
+      const retiradas = opciones?.registro ? await prisma.matricula.findMany({ where }) : [];
+      const { count } = await prisma.matricula.deleteMany({ where });
+      for (const m of retiradas) {
+        anotar(opciones, {
+          e: 'matricula',
+          a: 'retirar',
+          alumnoId: m.alumnoId,
+          seccionId,
+          movilidadReducida: m.movilidadReducida,
+        });
+      }
       matriculasRetiradas += count;
     }
   }

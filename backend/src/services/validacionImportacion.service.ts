@@ -6,7 +6,7 @@ import { HorarioSchema } from '../importers/horarios.importer';
 import { MatriculaSchema } from '../importers/matriculas.importer';
 import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { resolverSoftwarePorNombre } from './software.service';
-import { TipoImportacion } from '../types/importacion';
+import { ModoImportacionDTO, TipoImportacion } from '../types/importacion';
 import { formatearBloqueHorario, nombreDia } from '../lib/horario';
 import { filaDeHoja } from '../lib/filaDeHoja';
 
@@ -139,7 +139,12 @@ function errorSeccionInexistente(
   return `Fila ${fila}: No existe la sección ${d.codigoSeccion} para el curso ${d.codigoCurso} en el periodo ${d.periodo}`;
 }
 
-async function validarHorarios(filas: unknown[], db: Db, r: ValidacionImportacion): Promise<void> {
+async function validarHorarios(
+  filas: unknown[],
+  db: Db,
+  r: ValidacionImportacion,
+  modo: ModoImportacionDTO,
+): Promise<void> {
   const validas = validarEsquema(filas, HorarioSchema, r.errores).filter((v) => {
     // Misma regla y mensaje que el importador: el inicio debe ser anterior al fin.
     if (v.datos.horaInicio < v.datos.horaFin) return true;
@@ -167,7 +172,45 @@ async function validarHorarios(filas: unknown[], db: Db, r: ValidacionImportacio
     if (!secciones.has(k)) r.errores.push(errorSeccionInexistente(v.fila, v.datos));
   }
 
-  avisarChoquesDeDocentes(validas, secciones, r);
+  const conservadas = modo === 'agregar' ? avisarFranjasConservadas(validas, secciones, r) : null;
+  avisarChoquesDeDocentes(validas, secciones, r, conservadas);
+}
+
+/**
+ * DA-01: en modo «Agregar y actualizar» las franjas de una sección que no vienen en el archivo se
+ * conservan. Si el archivo trae una franja nueva para esa sección, se avisa: puede ser un cambio
+ * de horario que en este modo se sumaría al anterior. Devuelve las franjas que se conservan.
+ */
+function avisarFranjasConservadas(
+  validas: FilaValida<z.output<typeof HorarioSchema>>[],
+  secciones: Map<string, SeccionReferida>,
+  r: ValidacionImportacion,
+): Map<string, HorarioSlot[]> {
+  const enArchivo = new Map<string, z.output<typeof HorarioSchema>[]>();
+  for (const v of validas) {
+    const k = claveSeccion(v.datos.codigoCurso, v.datos.codigoSeccion, v.datos.periodo);
+    enArchivo.set(k, [...(enArchivo.get(k) ?? []), v.datos]);
+  }
+  const conservadas = new Map<string, HorarioSlot[]>();
+  for (const [k, franjas] of enArchivo) {
+    const s = secciones.get(k);
+    if (!s) continue;
+    const claves = new Set(franjas.map((f) => `${f.diaSemana}|${f.horaInicio}`));
+    const quedan = s.horarios.filter((h) => !claves.has(`${h.diaSemana}|${h.horaInicio}`));
+    if (quedan.length === 0) continue;
+    conservadas.set(k, quedan);
+    const actuales = new Set(s.horarios.map((h) => `${h.diaSemana}|${h.horaInicio}`));
+    const nuevas = franjas.filter((f) => !actuales.has(`${f.diaSemana}|${f.horaInicio}`));
+    if (nuevas.length === 0) continue;
+    const seccion = `${s.curso.codigo}-${s.codigoSeccion}`;
+    const cruces = nuevas.some((n) => quedan.some((q) => haySolapamientoHorario(n, q)));
+    r.advertencias.push(
+      `${seccion} conserva ${quedan.map(formatearBloqueHorario).join(', ')} además de las franjas del archivo${
+        cruces ? ', y se cruzan' : ''
+      }. Si cambió de horario, elige «Sincronizar con el archivo» para reemplazarlo`,
+    );
+  }
+  return conservadas;
 }
 
 /** Riesgo R36: avisa si un docente quedaría con dos clases a la vez. */
@@ -175,6 +218,8 @@ function avisarChoquesDeDocentes(
   validas: FilaValida<z.output<typeof HorarioSchema>>[],
   secciones: Map<string, SeccionReferida>,
   r: ValidacionImportacion,
+  /** DA-01: en modo «Agregar», franjas que la sección conserva aunque no vengan en el archivo. */
+  conservadas: Map<string, HorarioSlot[]> | null = null,
 ): void {
   // Se cruzan las franjas del
   // archivo con las que ya están en la base para las secciones que el archivo no incluye.
@@ -187,6 +232,15 @@ function avisarChoquesDeDocentes(
     enArchivo.add(k);
     const lista = franjasPorDocente.get(s.docenteId) ?? [];
     lista.push({ seccion: `${v.datos.codigoCurso}-${v.datos.codigoSeccion}`, horario: v.datos });
+    franjasPorDocente.set(s.docenteId, lista);
+  }
+  for (const [k, franjas] of conservadas ?? []) {
+    const s = secciones.get(k);
+    if (!s?.docenteId) continue;
+    const lista = franjasPorDocente.get(s.docenteId) ?? [];
+    for (const h of franjas) {
+      lista.push({ seccion: `${s.curso.codigo}-${s.codigoSeccion}`, horario: h });
+    }
     franjasPorDocente.set(s.docenteId, lista);
   }
   for (const [k, s] of secciones) {
@@ -379,6 +433,8 @@ export async function validarImportacion(
   tipo: TipoImportacion,
   filas: unknown[],
   db: Db,
+  /** DA-01: modo de la importación; cambia qué franjas se cruzan en horarios. */
+  modo: ModoImportacionDTO = 'agregar',
 ): Promise<ValidacionImportacion> {
   const r: ValidacionImportacion = { errores: [], advertencias: [] };
   marcarCaracteresDanados(filas, r.errores);
@@ -387,7 +443,7 @@ export async function validarImportacion(
       await validarCursosSecciones(filas, db, r);
       break;
     case 'horarios':
-      await validarHorarios(filas, db, r);
+      await validarHorarios(filas, db, r, modo);
       break;
     case 'matriculas':
       await validarMatriculas(filas, db, r);

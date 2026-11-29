@@ -2,8 +2,12 @@ import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { logger } from '../lib/logger';
-import { ResultadoImportacionDTO, TipoImportacion } from '../types/importacion';
-import { ejecutarImportacion } from './importacion.service';
+import {
+  ContextoImportacion,
+  ResultadoImportacionDTO,
+  TipoImportacion,
+} from '../types/importacion';
+import { CONTEXTO_POR_DEFECTO, ejecutarImportacion } from './importacion.service';
 
 /**
  * Issue 1.19 (riesgo R39 de la auditoría): una importación grande (miles de matrículas) tarda más
@@ -71,6 +75,8 @@ export function iniciarTrabajoImportacion(
   cuentaId: string | null,
   /** IM-04: asignar el periodo al terminar (por defecto, sí). */
   asignar = true,
+  /** DA-01 / DA-05: modo, origen y nombre del archivo. */
+  contexto: ContextoImportacion = CONTEXTO_POR_DEFECTO,
 ): { trabajo: TrabajoImportacionDTO; terminado: Promise<TrabajoImportacionDTO> } {
   const ahora = Date.now();
   limpiarAntiguos(ahora);
@@ -102,6 +108,7 @@ export function iniciarTrabajoImportacion(
       trabajo.total = total;
     },
     asignar,
+    contexto,
   )
     .then((resultado) => {
       trabajo.estado = 'TERMINADO';

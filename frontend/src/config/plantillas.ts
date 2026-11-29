@@ -75,11 +75,13 @@ export const PLANTILLAS: PlantillaCSV[] = [
         'Python 3.12|VS Code',
         false,
       ),
+      columna('ciclo', 'Ciclo del plan de estudios (1 a 14). Vacío: no cambia.', '1', false),
+      columna('creditos', 'Créditos del curso. Vacío: no cambia.', '4', false),
     ],
     contenido: [
-      'codigoCurso,nombreCurso,codigoSeccion,periodo,tipoEspacioRequerido,stackSoftwareRequerido',
-      '202SW0104,CÁLCULO I,1,2026-2,AULA_TEORICA,',
-      '202SW0104,CÁLCULO I,1-LAB,2026-2,LABORATORIO,Python 3.12|VS Code',
+      'codigoCurso,nombreCurso,codigoSeccion,periodo,tipoEspacioRequerido,stackSoftwareRequerido,ciclo,creditos',
+      '202SW0104,CÁLCULO I,1,2026-2,AULA_TEORICA,,1,4',
+      '202SW0104,CÁLCULO I,1-LAB,2026-2,LABORATORIO,Python 3.12|VS Code,1,4',
     ].join('\n'),
   },
   {

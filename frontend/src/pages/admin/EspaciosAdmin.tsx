@@ -504,7 +504,7 @@ export const EspaciosAdmin: React.FC = () => {
           descripcion="Cuando se carguen los espacios, aparecerán aquí."
           accion={
             <BotonEnlace to={RUTAS.cargaAdmin} variante="secundario" tamano="sm">
-              Ir a Carga de datos
+              Ir a Datos académicos
             </BotonEnlace>
           }
         />

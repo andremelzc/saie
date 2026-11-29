@@ -207,6 +207,9 @@ model Curso {
   id        String    @id @default(uuid())
   codigo    String    @unique // Código oficial del curso (ej. "2020101")
   nombre    String
+  // §8.7 (auditoría): ciclo del plan de estudios y créditos; `null` si aún no se cargaron.
+  ciclo     Int?
+  creditos  Int?
   secciones Seccion[]
 
   @@map("cursos")
@@ -548,9 +551,64 @@ model Importacion {
   resultado        ResultadoImportacion
   // F-04: cuentas creadas; sus credenciales iniciales se entregaron una sola vez al importar.
   cuentasCreadas  Int                    @default(0) @map("cuentas_creadas")
+  // DA-05: detalle del lote (modo, origen, errores y cambios para deshacer).
+  lote            LoteImportacion?
 
   @@index([tipo, fecha])
   @@map("importaciones")
+}
+
+// DA-01 / DA-05 (auditoría): cómo se aplicó un archivo.
+enum ModoImportacion {
+  // Lo que viene se crea o actualiza; lo que no viene se deja como está.
+  AGREGAR
+  // Además, lo que no viene en el archivo se retira (como antes de DA-01).
+  SINCRONIZAR
+}
+
+enum OrigenImportacion {
+  CSV
+  XLSX
+  // Una lista pegada («Pegar lista») o una tabla copiada de otra aplicación.
+  TEXTO
+  JSON
+}
+
+// DA-05 (auditoría): detalle de cada importación, para el historial y «Deshacer». Extiende el
+// registro de `Importacion` (quién, cuándo, tipo y resultado) con el modo, el archivo, los errores
+// de cada intento y los cambios aplicados con su valor anterior.
+model LoteImportacion {
+  id            String            @id @default(uuid())
+  importacionId String            @unique @map("importacion_id")
+  modo          ModoImportacion   @default(AGREGAR)
+  origen        OrigenImportacion @default(CSV)
+  nombreArchivo String?           @map("nombre_archivo")
+  // Periodo de las filas (el primero si el archivo trae varios); `null` para docentes.
+  periodo       String?
+  // Cifras del resultado, como `{ "seccionesNuevas": 3, "matriculasRetiradas": 0 }`.
+  resumen       Json              @default("{}")
+  // Una entrada por fila rechazada, para «Ver errores» después de recargar (DA-05).
+  errores       Json              @default("[]")
+  // Cambios aplicados con su valor anterior; «Deshacer» los revierte en orden inverso.
+  cambios       Json              @default("[]")
+  deshechoEn    DateTime?         @map("deshecho_en")
+  deshechoPor   String?           @map("deshecho_por")
+  // Lo que no se pudo revertir porque cambió después de importar.
+  deshacerOmitidos Json?          @map("deshacer_omitidos")
+
+  importacion Importacion @relation(fields: [importacionId], references: [id], onDelete: Cascade)
+
+  @@map("lotes_importacion")
+}
+
+// §8.6 B (auditoría): qué columna del Excel corresponde a cada campo, recordada por tipo.
+model MapeoColumnasImportacion {
+  tipo           TipoArchivoImportacion @id
+  columnas       Json
+  actualizadoEn  DateTime               @updatedAt @map("actualizado_en")
+  actualizadoPor String?                @map("actualizado_por")
+
+  @@map("mapeos_columnas_importacion")
 }
 
 // ==========================================

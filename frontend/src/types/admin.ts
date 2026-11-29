@@ -508,6 +508,10 @@ export interface ResultadoImportacionDTO {
   } | null;
   /** F-04: credenciales de las cuentas nuevas. El servidor las entrega una sola vez. */
   clavesIniciales?: CredencialInicialDTO[];
+  /** DA-01: modo con que se aplicó el archivo. */
+  modo?: ModoImportacion;
+  /** DA-05: id de la importación en el historial, para deshacerla. */
+  loteId?: string | null;
 }
 
 /** F-04: credencial inicial de una cuenta creada al importar; los alumnos traen su sección. */
@@ -540,6 +544,140 @@ export interface VistaPreviaImportacionDTO {
   frases: string[];
   /** Qué se quita o se reemplaza, una línea por elemento. */
   retiros: string[];
+  /** DA-01: modo con que se calculó. */
+  modo?: ModoImportacion;
+  /** §8.5: cada fila clasificada, con el antes → después de lo que cambia. */
+  filas?: FilaVistaPreviaDTO[];
+  /** §8.5: en modo `sincronizar`, lo que se retiraría (hay que confirmarlo). */
+  seRetiran?: { clave: string; descripcion: string }[];
+  conteos?: {
+    nuevas: number;
+    conCambios: number;
+    sinCambios: number;
+    conErrores: number;
+    seRetiran: number;
+  };
+}
+
+// ==========================================
+// DATOS ACADÉMICOS: IMPORTACIÓN (DA-01, DA-05, §8 de Coordinación)
+// ==========================================
+
+/** DA-01: «agregar» no retira nada; «sincronizar» retira lo que no viene en el archivo. */
+export type ModoImportacion = 'agregar' | 'sincronizar';
+export type OrigenImportacion = 'csv' | 'xlsx' | 'texto' | 'json';
+export type EstadoFilaVistaPrevia = 'nueva' | 'con-cambios' | 'sin-cambios' | 'con-errores';
+
+export interface FilaVistaPreviaDTO {
+  /** Línea de la hoja enviada (la 1 es la cabecera). */
+  fila: number;
+  clave: string;
+  estado: EstadoFilaVistaPrevia;
+  cambios: { campo: string; antes: string | null; despues: string | null }[];
+  errores?: string[];
+  necesitaReasignacion?: boolean;
+}
+
+/** POST /v1/import/:tipo/tabla: el archivo como tabla, con la correspondencia propuesta. */
+export interface TablaImportacionDTO {
+  hojas: string[];
+  hoja: string;
+  encabezados: string[];
+  filas: string[][];
+  campos: { campo: string; etiqueta: string; requerido: boolean }[];
+  /** `campo → encabezado`. */
+  columnasSugeridas: Record<string, string>;
+  columnasRecordadas: boolean;
+}
+
+/** Lo que se envía a la vista previa y a la importación desde el asistente. */
+export interface EnvioImportacion {
+  tabla: { encabezados: string[]; filas: string[][] };
+  columnas: Record<string, string>;
+  valoresFijos?: Record<string, string>;
+  modo: ModoImportacion;
+  origen: OrigenImportacion;
+  nombreArchivo: string | null;
+}
+
+/** Un lote del historial de importaciones (DA-05). */
+export interface LoteImportacionDTO {
+  id: string;
+  tipo: TipoImportacion;
+  fecha: string;
+  cuenta: { id: string; nombre: string } | null;
+  resultado: 'EXITOSA' | 'CON_ERRORES' | 'RECHAZADA';
+  filasRecibidas: number;
+  filasAceptadas: number;
+  filasRechazadas: number;
+  cuentasCreadas: number;
+  modo: ModoImportacion | null;
+  origen: OrigenImportacion | null;
+  nombreArchivo: string | null;
+  periodo: string | null;
+  /** Cifras por `entidad.accion`, como `{ "seccion.crear": 12 }`. */
+  resumen: Record<string, number>;
+  cantidadErrores: number;
+  sePuedeDeshacer: boolean;
+  motivoNoDeshacer: string | null;
+  deshecho: { fecha: string; cuenta: { id: string; nombre: string } | null } | null;
+}
+
+export interface DetalleLoteImportacionDTO extends LoteImportacionDTO {
+  errores: string[];
+  deshacerOmitidos: string[];
+}
+
+export interface HistorialImportacionesDTO {
+  lotes: LoteImportacionDTO[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+}
+
+export interface ResultadoDeshacerDTO {
+  lote: LoteImportacionDTO;
+  revertidos: Record<string, number>;
+  omitidos: string[];
+  requiereAsignacion: boolean;
+}
+
+export interface AvisoEstadoPeriodoDTO {
+  clave:
+    | 'sin-secciones'
+    | 'sin-horario'
+    | 'sin-docente'
+    | 'sin-matriculas'
+    | 'laboratorio-sin-software'
+    | 'docentes-sin-cuenta';
+  mensaje: string;
+  cantidad: number;
+  bloquea: boolean;
+  filtro: { pestana: 'secciones' | 'docentes' | 'alumnos'; valor: string };
+}
+
+/** GET /v1/admin/periodo/estado (A-02): calculado sobre los datos, venga de donde venga. */
+export interface EstadoPeriodoDTO {
+  periodo: string | null;
+  estadoPeriodo: string | null;
+  conteos: {
+    cursos: number;
+    secciones: number;
+    seccionesInactivas: number;
+    seccionesSinHorario: number;
+    seccionesSinDocente: number;
+    seccionesSinMatriculas: number;
+    laboratoriosSinSoftware: number;
+    horarios: number;
+    docentes: number;
+    docentesSinCuenta: number;
+    alumnos: number;
+    matriculas: number;
+  };
+  datos: Record<TipoImportacion, { cargado: boolean; cantidad: number }>;
+  avisos: AvisoEstadoPeriodoDTO[];
+  ultimaImportacion: LoteImportacionDTO | null;
+  listoParaAsignar: boolean;
 }
 
 // ==========================================

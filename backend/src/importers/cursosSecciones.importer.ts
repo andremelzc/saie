@@ -1,9 +1,22 @@
-import { ComparacionVersion, EstadoAsignacion, PrismaClient, TipoEspacio } from '@prisma/client';
+import {
+  ComparacionVersion,
+  EstadoAsignacion,
+  ModoImportacion,
+  PrismaClient,
+  TipoEspacio,
+} from '@prisma/client';
 import { z } from 'zod';
 import { parsearNombreVersion } from '../lib/software';
 import { resolverSoftwarePorNombre } from '../services/software.service';
 import { periodoSchema } from '../lib/periodo';
 import { filaDeHoja } from '../lib/filaDeHoja';
+import {
+  anotar,
+  DatosSeccion,
+  mismoSoftware,
+  modoDe,
+  OpcionesImportador,
+} from '../lib/registroCambios';
 
 /** Una hora como `08:00`: un nombre de curso no lleva horarios. */
 const HORA = /\b\d{1,2}:\d{2}\b/;
@@ -25,6 +38,22 @@ export function nombreCursoMezclado(nombre: string, codigoCurso: string): boolea
   );
 }
 
+/**
+ * §8.7: un número entero opcional. Una celda vacía equivale a no traer el dato (el curso conserva
+ * el que tenía); el CSV y el Excel lo traen como texto.
+ */
+function enteroOpcional(campo: string, minimo: number, maximo: number) {
+  return z.preprocess(
+    (v) => (v === '' || v === null ? undefined : typeof v === 'string' ? Number(v.trim()) : v),
+    z
+      .number({ error: `${campo} debe ser un número` })
+      .int(`${campo} debe ser un número entero`)
+      .min(minimo, `${campo} debe estar entre ${minimo} y ${maximo}`)
+      .max(maximo, `${campo} debe estar entre ${minimo} y ${maximo}`)
+      .optional(),
+  );
+}
+
 export const CursoSeccionSchema = z
   .object({
     codigoCurso: z.string().min(1, 'El código del curso es requerido'),
@@ -34,6 +63,9 @@ export const CursoSeccionSchema = z
     tipoEspacioRequerido: z.enum([TipoEspacio.AULA_TEORICA, TipoEspacio.LABORATORIO]),
     /** Nombres con versión opcional (`"Python 3.12"`): se resuelven contra el catálogo. */
     stackSoftwareRequerido: z.array(z.string()).optional().default([]),
+    /** §8.7: ciclo del plan de estudios (1 a 14) y créditos del curso; opcionales. */
+    ciclo: enteroOpcional('El ciclo', 1, 14),
+    creditos: enteroOpcional('Los créditos', 0, 30),
   })
   .superRefine((fila, ctx) => {
     if (nombreCursoMezclado(fila.nombreCurso, fila.codigoCurso)) {
@@ -69,13 +101,14 @@ export function claveCursoPeriodo(cursoId: string, periodo: string): string {
 async function inactivarSeccionesAusentes(
   enArchivo: Map<string, Set<string>>,
   prisma: PrismaClient,
+  opciones?: OpcionesImportador,
 ): Promise<number> {
   let inactivadas = 0;
   for (const [clave, seccionIds] of enArchivo) {
     const [cursoId, periodo] = clave.split('|');
     const ausentes = await prisma.seccion.findMany({
       where: { cursoId, periodo, activa: true, id: { notIn: [...seccionIds] } },
-      select: { id: true },
+      select: { id: true, codigoSeccion: true, curso: { select: { codigo: true } } },
     });
     if (ausentes.length === 0) continue;
     const ids = ausentes.map((s) => s.id);
@@ -89,6 +122,14 @@ async function inactivarSeccionesAusentes(
         data: { estado: EstadoAsignacion.HISTORICA },
       }),
     ]);
+    for (const s of ausentes) {
+      anotar(opciones, {
+        e: 'seccion',
+        a: 'inactivar',
+        id: s.id,
+        clave: `${s.curso?.codigo ?? ''} sec. ${s.codigoSeccion} (${periodo})`,
+      });
+    }
     inactivadas += ids.length;
   }
   return inactivadas;
@@ -133,9 +174,15 @@ async function resolverRequerimientos(
   return { requerimientos, noRegistrados };
 }
 
+/**
+ * DA-01: en modo `AGREGAR` (por defecto) lo que viene se crea o actualiza y lo que no viene se deja
+ * como está. En modo `SINCRONIZAR` además se inactivan las secciones de cada curso y periodo del
+ * archivo que no figuran en él (el comportamiento de la Issue 1.17).
+ */
 export async function importarCursosYSecciones(
   datos: unknown[],
   prisma: PrismaClient,
+  opciones?: OpcionesImportador,
 ): Promise<ResultadoImportacionCursos> {
   // IM-05: un curso ocupa una fila por sección; se cuenta una sola vez.
   const cursos = new Set<string>();
@@ -143,6 +190,8 @@ export async function importarCursosYSecciones(
   const errores: string[] = [];
   // Issue 1.17: secciones que el archivo indica para cada curso y periodo.
   const enArchivo = new Map<string, Set<string>>();
+  // DA-05: un curso se anota una sola vez aunque ocupe varias filas.
+  const cursosAnotados = new Set<string>();
 
   for (let i = 0; i < datos.length; i++) {
     const validacion = CursoSeccionSchema.safeParse(datos[i]);
@@ -175,12 +224,48 @@ export async function importarCursosYSecciones(
     }
 
     try {
-      // 1. Inserción o actualización idempotente de Curso
+      // 1. Inserción o actualización idempotente de Curso. Ciclo y créditos solo se cambian si el
+      // archivo los trae (§8.7).
+      const cursoAntes = opciones?.registro
+        ? await prisma.curso.findUnique({ where: { codigo: codigoCurso } })
+        : null;
+      const datosCurso = {
+        nombre: nombreCurso,
+        ...(validacion.data.ciclo !== undefined ? { ciclo: validacion.data.ciclo } : {}),
+        ...(validacion.data.creditos !== undefined ? { creditos: validacion.data.creditos } : {}),
+      };
       const curso = await prisma.curso.upsert({
         where: { codigo: codigoCurso },
-        update: { nombre: nombreCurso },
-        create: { codigo: codigoCurso, nombre: nombreCurso },
+        update: datosCurso,
+        create: { codigo: codigoCurso, ...datosCurso },
       });
+      if (opciones?.registro && !cursosAnotados.has(codigoCurso)) {
+        cursosAnotados.add(codigoCurso);
+        if (!cursoAntes) {
+          anotar(opciones, { e: 'curso', a: 'crear', id: curso.id, codigo: codigoCurso });
+        } else if (
+          cursoAntes.nombre !== curso.nombre ||
+          (cursoAntes.ciclo ?? null) !== (curso.ciclo ?? null) ||
+          (cursoAntes.creditos ?? null) !== (curso.creditos ?? null)
+        ) {
+          anotar(opciones, {
+            e: 'curso',
+            a: 'actualizar',
+            id: curso.id,
+            codigo: codigoCurso,
+            antes: {
+              nombre: cursoAntes.nombre,
+              ciclo: cursoAntes.ciclo ?? null,
+              creditos: cursoAntes.creditos ?? null,
+            },
+            despues: {
+              nombre: curso.nombre,
+              ciclo: curso.ciclo ?? null,
+              creditos: curso.creditos ?? null,
+            },
+          });
+        }
+      }
       cursos.add(codigoCurso);
 
       const relaciones = requerimientos.map((r) => ({
@@ -188,16 +273,20 @@ export async function importarCursosYSecciones(
         comparacionVersion: r.comparacionVersion,
       }));
 
+      const claveUnica = {
+        cursoId_codigoSeccion_periodo: { cursoId: curso.id, codigoSeccion, periodo },
+      };
+      const seccionAntes = opciones?.registro
+        ? await prisma.seccion.findUnique({
+            where: claveUnica,
+            include: { softwareRequerido: true },
+          })
+        : null;
+
       // 2. Inserción o actualización idempotente de Sección, reemplazando sus requerimientos.
       // Si estaba inactiva y vuelve a figurar en el archivo, se reactiva (Issue 1.17).
       const seccion = await prisma.seccion.upsert({
-        where: {
-          cursoId_codigoSeccion_periodo: {
-            cursoId: curso.id,
-            codigoSeccion,
-            periodo,
-          },
-        },
+        where: claveUnica,
         update: {
           tipoEspacioRequerido,
           activa: true,
@@ -214,6 +303,36 @@ export async function importarCursosYSecciones(
           softwareRequerido: { create: relaciones },
         },
       });
+      const claveLegible = `${codigoCurso} sec. ${codigoSeccion} (${periodo})`;
+      if (!opciones?.registro) {
+        // Sin registro no hay nada que anotar.
+      } else if (!seccionAntes) {
+        anotar(opciones, { e: 'seccion', a: 'crear', id: seccion.id, clave: claveLegible });
+      } else {
+        const antes: DatosSeccion = {
+          tipoEspacioRequerido: seccionAntes.tipoEspacioRequerido,
+          activa: seccionAntes.activa,
+          software: (seccionAntes.softwareRequerido ?? []).map((r) => ({
+            softwareId: r.softwareId,
+            comparacionVersion: r.comparacionVersion,
+          })),
+        };
+        const despues: DatosSeccion = { tipoEspacioRequerido, activa: true, software: relaciones };
+        if (
+          antes.tipoEspacioRequerido !== despues.tipoEspacioRequerido ||
+          antes.activa !== despues.activa ||
+          !mismoSoftware(antes.software, despues.software)
+        ) {
+          anotar(opciones, {
+            e: 'seccion',
+            a: 'actualizar',
+            id: seccion.id,
+            clave: claveLegible,
+            antes,
+            despues,
+          });
+        }
+      }
       seccionesProcesadas++;
       const clave = claveCursoPeriodo(curso.id, periodo);
       const delCurso = enArchivo.get(clave) ?? new Set<string>();
@@ -225,9 +344,12 @@ export async function importarCursosYSecciones(
     }
   }
 
-  // Igual que matrículas y horarios: si alguna fila falló no se inactiva nada.
+  // DA-01: solo en modo SINCRONIZAR. Como en matrículas y horarios, si alguna fila falló no se
+  // inactiva nada.
   const seccionesInactivadas =
-    errores.length === 0 ? await inactivarSeccionesAusentes(enArchivo, prisma) : 0;
+    errores.length === 0 && modoDe(opciones) === ModoImportacion.SINCRONIZAR
+      ? await inactivarSeccionesAusentes(enArchivo, prisma, opciones)
+      : 0;
 
   return {
     cursosProcesados: cursos.size,
