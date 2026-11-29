@@ -34,6 +34,11 @@ export interface CorridaBatchInput {
    * las escaladas pueden ocupar aulas que tenían otras secciones (que se reubican después).
    */
   priorizarEscaladas?: boolean;
+  /**
+   * B-02: espacios ya tomados por asignaciones fijadas a mano. Sus secciones no entran a la
+   * corrida (no se mueven) y nadie más puede ocupar esos espacios en sus franjas.
+   */
+  ocupacionesFijas?: AsignacionOcupacionInput[];
 }
 
 /**
@@ -61,6 +66,7 @@ export function ejecutarCorridaBatch(input: CorridaBatchInput): ResultadoCorrida
     corridaId = crypto.randomUUID(),
     maxEspaciosPorBloque = 4,
     priorizarEscaladas = false,
+    ocupacionesFijas = [],
   } = input;
 
   const mapaEspaciosPorId = new Map<string, EspacioConexo>();
@@ -106,7 +112,7 @@ export function ejecutarCorridaBatch(input: CorridaBatchInput): ResultadoCorrida
   });
 
   // Ocupaciones dinámicas acumuladas durante la corrida
-  const ocupacionesVigentes: AsignacionOcupacionInput[] = [];
+  const ocupacionesVigentes: AsignacionOcupacionInput[] = [...ocupacionesFijas];
 
   // Mapa de ubicaciones de secciones paralelas por cursoId
   const mapaParalelasPorCurso = new Map<string, AsignacionParalelaUbicacion[]>();

@@ -216,6 +216,45 @@ export async function reintentarSeccion(seccionId: string): Promise<ResumenAsign
   return data.data;
 }
 
+/** B-02: un espacio libre en todas las franjas de la sección, para fijarlo a mano. */
+export interface OpcionManualDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  tipo: 'AULA_TEORICA' | 'LABORATORIO';
+  aforoReal: number;
+  faltan: string[];
+  actual: boolean;
+}
+
+export interface OpcionesManualDTO {
+  seccionId: string;
+  alumnosMatriculados: number;
+  tipoEspacioRequerido: 'AULA_TEORICA' | 'LABORATORIO';
+  opciones: OpcionManualDTO[];
+}
+
+/** B-02 — GET /v1/asignaciones/seccion/:id/manual/opciones */
+export async function obtenerOpcionesManual(seccionId: string): Promise<OpcionesManualDTO> {
+  const { data } = await api.get<Respuesta<OpcionesManualDTO>>(
+    `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}/manual/opciones`,
+  );
+  return data.data;
+}
+
+/** B-02 — POST /v1/asignaciones/seccion/:id/manual: fija los espacios con un motivo. */
+export async function asignarSeccionAMano(
+  seccionId: string,
+  cuerpo: { espacioIds: string[]; motivo: string; confirmar?: boolean },
+): Promise<{ asignacionId: string; avisos: string[] }> {
+  const { data } = await api.post<Respuesta<{ asignacionId: string; avisos: string[] }>>(
+    `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}/manual`,
+    cuerpo,
+  );
+  return data.data;
+}
+
 /**
  * POST /v1/asignaciones/seccion/:id con `conservar: false` (F-21, «Buscar una mejor aula»). Con
  * `simular` devuelve la propuesta sin guardar; sin él, la aplica.

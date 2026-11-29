@@ -367,6 +367,11 @@ model Cuenta {
 // MOTOR DE ASIGNACIÓN, ALERTAS E INCIDENCIAS
 // ==========================================
 
+enum OrigenAsignacion {
+  MOTOR
+  MANUAL
+}
+
 model Asignacion {
   id                 String           @id @default(uuid())
   seccionId          String           @map("seccion_id")
@@ -375,6 +380,10 @@ model Asignacion {
   motivoEscalamiento String?          @map("motivo_escalamiento")
   corridaId          String?          @map("corrida_id")
   huellaEntrada      String?          @map("huella_entrada")
+  // B-02 (auditoría): Coordinación fija el aula a mano, con un motivo. Las corridas no la mueven
+  // mientras sus espacios sigan habilitados.
+  origen             OrigenAsignacion @default(MOTOR)
+  motivoManual       String?          @map("motivo_manual")
 
   // Relaciones
   seccion             Seccion                   @relation(fields: [seccionId], references: [id], onDelete: Cascade)

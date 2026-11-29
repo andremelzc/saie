@@ -59,6 +59,11 @@ export interface AsignacionVerificable {
   /** Stack exigido por la sección, ya resuelto contra el catálogo (Issue 4.28). */
   softwareRequerido?: SoftwareRequeridoInput[] | null;
   horarios: HorarioSlot[];
+  /**
+   * B-02: asignación fijada a mano por Coordinación, que confirmó la capacidad, el tipo y el
+   * software. Se le revisa la doble reserva y que sea la única vigente, no lo que decidió.
+   */
+  manual?: boolean;
 }
 
 export interface ViolacionVerificacion {
@@ -258,6 +263,7 @@ export function verificarCorrida(input: VerificarCorridaInput): ResultadoVerific
 
   // 2) Capacidad real del bloque >= alumnos matriculados.
   for (const asignacion of vigentes) {
+    if (asignacion.manual) continue;
     capacidad.revisadas.add(asignacion.id);
     const capacidadReal = asignacion.espacioIds.reduce((total, espacioId) => {
       const espacio = mapaEspacios.get(espacioId);
@@ -274,6 +280,7 @@ export function verificarCorrida(input: VerificarCorridaInput): ResultadoVerific
 
   // 3) Tipo de espacio homogéneo y coincidente con el requerido.
   for (const asignacion of vigentes) {
+    if (asignacion.manual) continue;
     tipo.revisadas.add(asignacion.id);
     if (asignacion.espacioIds.length === 0) {
       registrarViolacion(tipo, asignacion, 'La asignación vigente no tiene espacios.');
@@ -302,6 +309,7 @@ export function verificarCorrida(input: VerificarCorridaInput): ResultadoVerific
 
   // 4) Bloque contiguo.
   for (const asignacion of vigentes) {
+    if (asignacion.manual) continue;
     contiguo.revisadas.add(asignacion.id);
     if (!bloqueEsContiguo(asignacion.espacioIds, mapaEspacios, obtenerVecinosContiguos)) {
       registrarViolacion(contiguo, asignacion, 'El bloque asignado no es contiguo.');
@@ -310,6 +318,7 @@ export function verificarCorrida(input: VerificarCorridaInput): ResultadoVerific
 
   // 5) Stack de software completo en los laboratorios (las aulas teóricas no lo requieren).
   for (const asignacion of vigentes) {
+    if (asignacion.manual) continue;
     if (asignacion.tipoEspacioRequerido !== TipoEspacio.LABORATORIO) {
       continue;
     }

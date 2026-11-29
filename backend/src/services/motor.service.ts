@@ -1,5 +1,11 @@
 import { randomUUID } from 'crypto';
-import { DiaSemana, EstadoAsignacion, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
+import {
+  DiaSemana,
+  EstadoAsignacion,
+  OrigenAsignacion,
+  PrismaClient,
+  TipoEventoAuditoria,
+} from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { EspacioConexo } from '../rules/buscarBloqueContiguo';
 import {
@@ -395,10 +401,44 @@ export interface OpcionesCorrida {
 export async function cargarEntradaCorridaPeriodo(periodo: string, prisma: PrismaClient) {
   const { todosLosEspacios, obtenerVecinos } = await cargarContextoEspacios(prisma);
 
+  // B-02: las asignaciones fijadas a mano no se mueven mientras todos sus espacios sigan
+  // habilitados; sus secciones quedan fuera de la corrida y sus espacios, ocupados.
+  const habilitados = new Set(todosLosEspacios.map((e) => e.id));
+  const manualesDb = await prisma.asignacion.findMany({
+    where: {
+      seccion: { periodo, activa: true },
+      estado: EstadoAsignacion.VIGENTE,
+      origen: OrigenAsignacion.MANUAL,
+    },
+    include: { espacios: true, seccion: { include: { horarios: true } } },
+  });
+  const manuales = manualesDb.filter(
+    (a) =>
+      a.origen === OrigenAsignacion.MANUAL &&
+      a.espacios.length > 0 &&
+      a.espacios.every((e) => habilitados.has(e.espacioId)),
+  );
+  const seccionesFijas = new Set(manuales.map((a) => a.seccionId));
+  const ocupacionesFijas = manuales.map((a) => ({
+    id: a.id,
+    estado: a.estado,
+    espacioIds: a.espacios.map((e) => e.espacioId),
+    horarios: a.seccion.horarios.map((h) => ({
+      diaSemana: h.diaSemana,
+      horaInicio: h.horaInicio,
+      horaFin: h.horaFin,
+    })),
+  }));
+
   // Obtener todas las secciones activas del periodo con sus datos (Issue 1.17: las inactivas ya
   // no figuran en el CSV de su curso y no se asignan).
   const seccionesDb = await prisma.seccion.findMany({
-    where: { periodo, activa: true },
+    where: {
+      periodo,
+      activa: true,
+      // B-02: las asignadas a mano no las toca el motor.
+      ...(seccionesFijas.size > 0 && { id: { notIn: [...seccionesFijas] } }),
+    },
     include: {
       curso: true,
       horarios: true,
@@ -430,6 +470,7 @@ export async function cargarEntradaCorridaPeriodo(periodo: string, prisma: Prism
   const asignacionesExistentesDb = await prisma.asignacion.findMany({
     where: {
       seccion: { periodo },
+      seccionId: { notIn: [...seccionesFijas] },
       estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] },
     },
     include: {
@@ -452,7 +493,13 @@ export async function cargarEntradaCorridaPeriodo(periodo: string, prisma: Prism
     motivoEscalamiento: a.motivoEscalamiento,
   }));
 
-  return { seccionesInput, asignacionesPrevias, todosLosEspacios, obtenerVecinos };
+  return {
+    seccionesInput,
+    asignacionesPrevias,
+    ocupacionesFijas,
+    todosLosEspacios,
+    obtenerVecinos,
+  };
 }
 
 /**
@@ -519,14 +566,20 @@ export async function simularReorganizacion(
   periodo: string,
   prisma: PrismaClient,
 ): Promise<SimulacionReorganizacion> {
-  const { seccionesInput, asignacionesPrevias, todosLosEspacios, obtenerVecinos } =
-    await cargarEntradaCorridaPeriodo(periodo, prisma);
+  const {
+    seccionesInput,
+    asignacionesPrevias,
+    ocupacionesFijas,
+    todosLosEspacios,
+    obtenerVecinos,
+  } = await cargarEntradaCorridaPeriodo(periodo, prisma);
   const resultado = ejecutarCorridaBatch({
     periodo,
     secciones: seccionesInput,
     todosLosEspacios,
     obtenerVecinosContiguos: obtenerVecinos,
     asignacionesPrevias,
+    ocupacionesFijas,
     priorizarEscaladas: true,
   });
   return compararReorganizacion(asignacionesPrevias, resultado.resultados);
@@ -542,8 +595,13 @@ export async function procesarCorridaBatchPeriodo(
   origen: OrigenCorrida = 'DEMANDA',
   opciones: OpcionesCorrida = {},
 ): Promise<ResultadoCorridaBatch> {
-  const { seccionesInput, asignacionesPrevias, todosLosEspacios, obtenerVecinos } =
-    await cargarEntradaCorridaPeriodo(periodo, prisma);
+  const {
+    seccionesInput,
+    asignacionesPrevias,
+    ocupacionesFijas,
+    todosLosEspacios,
+    obtenerVecinos,
+  } = await cargarEntradaCorridaPeriodo(periodo, prisma);
 
   // Ejecutar motor de corrida batch puro
   const resultadoBatch = ejecutarCorridaBatch({
@@ -552,6 +610,7 @@ export async function procesarCorridaBatchPeriodo(
     todosLosEspacios,
     obtenerVecinosContiguos: obtenerVecinos,
     asignacionesPrevias,
+    ocupacionesFijas,
     priorizarEscaladas: opciones.priorizarEscaladas,
   });
 

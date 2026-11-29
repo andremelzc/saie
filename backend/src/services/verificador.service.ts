@@ -1,6 +1,7 @@
 import {
   EstadoAlerta,
   EstadoAsignacion,
+  OrigenAsignacion,
   PrismaClient,
   TipoAlerta,
   TipoEventoAuditoria,
@@ -71,6 +72,7 @@ export async function verificarCorridaPeriodo(
     estado: asignacion.estado,
     espacioIds: asignacion.espacios.map((e) => e.espacioId),
     motivoEscalamiento: asignacion.motivoEscalamiento,
+    manual: asignacion.origen === OrigenAsignacion.MANUAL,
     alumnosMatriculados: asignacion.seccion.matriculas.length,
     tipoEspacioRequerido: asignacion.seccion.tipoEspacioRequerido,
     softwareRequerido: mapearSoftwareRequerido(asignacion.seccion.softwareRequerido),

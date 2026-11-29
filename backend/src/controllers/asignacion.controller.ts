@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import {
+  AsignacionManualSchema,
+  asignarAMano,
+  obtenerOpcionesManual,
+} from '../services/asignacionManual.service';
 import { responderError } from '../lib/http';
 import { vencerCondicionesAccesibles } from '../services/accesibilidadDocente.service';
 import { ejecutarAsignacionADemanda } from '../services/asignacionDemanda.service';
@@ -59,6 +64,29 @@ export async function ejecutarSeccion(req: Request, res: Response): Promise<void
     const opciones = OpcionesSeccionSchema.parse(req.body ?? {});
     const data = await ejecutarAsignacionADemanda(id, prisma, 'DEMANDA', opciones);
     res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** B-02 — GET /api/v1/asignaciones/seccion/:id/manual/opciones */
+export async function opcionesManual(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SeccionParamSchema.parse(req.params);
+    const data = await obtenerOpcionesManual(id, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** B-02 — POST /api/v1/asignaciones/seccion/:id/manual */
+export async function asignarManual(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SeccionParamSchema.parse(req.params);
+    const entrada = AsignacionManualSchema.parse(req.body ?? {});
+    const data = await asignarAMano(id, entrada, req.auth!, prisma);
+    res.status(201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
   }

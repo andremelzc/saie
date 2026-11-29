@@ -36,13 +36,18 @@ export function lineaTiempoDeSeccion(items: readonly HistorialAsignacionDTO[]): 
         actual: false,
       };
     }
-    const titulo = `${yaTuvoAula ? 'Reasignada a' : 'Asignada a'} ${aulas}`;
+    // B-02: la asignación a mano se nombra como tal y lleva su motivo.
+    const titulo = a.manual
+      ? `Asignada a mano a ${aulas}`
+      : `${yaTuvoAula ? 'Reasignada a' : 'Asignada a'} ${aulas}`;
     yaTuvoAula = true;
     return {
       id: a.id,
       fecha: a.fechaAsignacion,
       titulo,
-      detalle: ubicacionDeEspacios(a.espacios) || null,
+      detalle: a.manual
+        ? `Motivo: ${a.motivoManual ?? 'sin motivo registrado'}`
+        : ubicacionDeEspacios(a.espacios) || null,
       estado: a.estado,
       actual: false,
     };

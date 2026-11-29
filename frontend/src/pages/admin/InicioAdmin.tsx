@@ -67,6 +67,7 @@ import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { CandidatosSeccion } from '../../components/admin/CandidatosSeccion';
 import { obtenerSolicitudes } from '../../services/solicitudesSoftware';
 import { PedirInstalacion } from '../../components/admin/PedirInstalacion';
+import { AsignarAMano } from '../../components/admin/AsignarAMano';
 import { textoDeFecha } from '../../utils/clasesEnFecha';
 import { DetalleLaboratorio } from '../../components/admin/DetalleLaboratorio';
 import { TODOS_LOS_ESTADOS, type FiltroMapa } from '../../components/mapa2d/filtros';
@@ -185,6 +186,8 @@ const FilaEscalada: React.FC<{
   const pedido = seccion.pedidoInstalacion ?? null;
   const puedePedir = faltaSoftware && pedido?.estado !== 'PENDIENTE';
   const [pidiendo, setPidiendo] = useState(false);
+  // B-02: Coordinación puede fijar el aula a mano, con un motivo.
+  const [aMano, setAMano] = useState(false);
 
   return (
     <li className="flex flex-col gap-3 border-b border-saie-divider py-2.5 last:border-b-0">
@@ -257,7 +260,18 @@ const FilaEscalada: React.FC<{
             Pedir instalación
           </Boton>
         )}
+        <Boton
+          variante="secundario"
+          tamano="sm"
+          onClick={() => setAMano(true)}
+          disabled={deshabilitado}
+        >
+          Asignar a mano
+        </Boton>
       </GrupoAcciones>
+      {aMano && (
+        <AsignarAMano seccion={seccion} onCerrar={() => setAMano(false)} onAsignada={onPedido} />
+      )}
       {pidiendo && (
         <PedirInstalacion
           seccion={seccion}

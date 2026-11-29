@@ -85,6 +85,8 @@ const EVENTOS_FILTRO: TipoEventoAuditoria[] = [
 
 /** Motivo de una escalada en lenguaje llano; null si la asignación no está en revisión. */
 function motivoLlano(a: HistorialAsignacionDTO): { etiqueta: string; descripcion: string } | null {
+  // B-02: la asignación a mano muestra su motivo.
+  if (a.manual) return { etiqueta: 'Asignada a mano', descripcion: a.motivoManual ?? '' };
   if (a.estado !== 'ESCALADA') return null;
   const motivo = describirMotivoEscalamiento(a.motivoEscalamiento);
   return { etiqueta: motivo.etiqueta, descripcion: motivo.descripcion };

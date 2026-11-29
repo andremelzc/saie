@@ -91,6 +91,9 @@ export interface HistorialAsignacionDTO {
   origen: string | null;
   puntaje: number | null;
   motivoEscalamiento: string | null;
+  /** B-02: Coordinación la fijó a mano, con este motivo; las corridas no la mueven. */
+  manual: boolean;
+  motivoManual: string | null;
   espacios: { id: string; identificador: string; pabellon: string; piso: number }[];
 }
 

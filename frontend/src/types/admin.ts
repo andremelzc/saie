@@ -672,6 +672,9 @@ export interface HistorialAsignacionDTO {
   fechaAsignacion: string;
   corridaId: string | null;
   motivoEscalamiento: string | null;
+  /** B-02: asignada a mano por Coordinación, con su motivo. */
+  manual?: boolean;
+  motivoManual?: string | null;
   espacios: { id: string; identificador: string; pabellon: string; piso: number }[];
 }
 

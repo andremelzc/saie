@@ -1,5 +1,6 @@
 import {
   EstadoAsignacion,
+  OrigenAsignacion,
   Prisma,
   PrismaClient,
   TipoEventoAuditoria,
@@ -202,6 +203,8 @@ export async function listarHistorialAsignaciones(
     origen: a.auditorias[0]?.origen ?? null,
     puntaje: a.auditorias[0]?.puntaje ?? null,
     motivoEscalamiento: a.motivoEscalamiento,
+    manual: a.origen === OrigenAsignacion.MANUAL,
+    motivoManual: a.motivoManual,
     espacios: a.espacios.map((ae) => ({
       id: ae.espacio.id,
       identificador: ae.espacio.identificador,
