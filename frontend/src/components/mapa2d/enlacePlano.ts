@@ -86,7 +86,12 @@ export interface EspacioOcupacionEntrada {
   aforoNominal?: number;
   descripcionUso?: string | null;
   /** Solo en la vista del panel: qué sección ocupa el espacio. El alumno no la recibe. */
-  asignacion?: { nombreCurso: string; codigoSeccion: string; docenteNombre: string | null } | null;
+  asignacion?: {
+    nombreCurso: string;
+    codigoSeccion: string;
+    docenteNombre: string | null;
+    horaFin?: string;
+  } | null;
   /** Solo en la vista del panel. */
   alertas?: { motivo: string }[];
 }
@@ -129,7 +134,8 @@ export function espaciosDesdeOcupacion(
       continue;
     }
     if (e.estado === 'DESHABILITADO') {
-      salida.deshabilitados.push(id);
+      // C-05: con su pabellón («Aula 206 · Nuevo»), no con el id del plano.
+      salida.deshabilitados.push(formatearEspacio({ ...e, pabellon: dto.pabellon }));
       continue;
     }
     salida.espacios.push({
@@ -140,6 +146,7 @@ export function espaciosDesdeOcupacion(
       piso: dto.piso,
       aforo: e.aforoNominal,
       detalle: detalleDe(e),
+      ocupadoHasta: e.asignacion?.horaFin,
     });
   }
   return salida;

@@ -1,3 +1,4 @@
+import { rotuloDeFigura } from '../mapa2d/etiquetas';
 import { useEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
@@ -258,9 +259,9 @@ function cajaDe(shapes: Shape[]): Caja2D {
 // ---------------------------------------------------------------------------
 
 function textoDeEtiqueta(figura: FiguraPlano): string[] {
+  // C-13: el mismo rótulo que el plano 2D («Lab 08» o el número del aula).
   if (CLASES_RESERVABLES.has(figura.clase)) {
-    const codigo = figura.id.split('-').slice(1).join('-');
-    return figura.clase === 'laboratorio' ? [codigo, 'LAB'] : [codigo];
+    return rotuloDeFigura(figura.id, figura.clase, figura.nombre ?? '');
   }
   if (figura.clase === 'escalera' || figura.clase === 'ascensor' || figura.clase === 'patio') {
     return [];

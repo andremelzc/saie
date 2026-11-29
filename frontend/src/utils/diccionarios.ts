@@ -150,6 +150,31 @@ export function etiquetaTipoIncidencia(tipo: string | null | undefined): string 
   return buscarEnDiccionario('tipo de incidencia', TIPO_INCIDENCIA, tipo, TEXTO_NO_DISPONIBLE);
 }
 
+/**
+ * C-06: el estado de un espacio tiene dos dimensiones, con las mismas palabras en Espacios,
+ * Laboratorios y el Mapa: si está en servicio (operativo) y si está libre u ocupado ahora.
+ */
+export function estadoOperativoEspacio(habilitado: boolean): EntradaEstado {
+  return habilitado
+    ? { etiqueta: 'En servicio', tono: 'exito' }
+    : { etiqueta: 'Fuera de servicio', tono: 'peligro' };
+}
+
+export const OCUPACION_ESPACIO = {
+  DISPONIBLE: 'Libre',
+  OCUPADO: 'Ocupado',
+  ALERTA_ACTIVA: 'Con alerta',
+  DESHABILITADO: 'Fuera de servicio',
+} as const;
+
+/** «Ocupado hasta 12:00», o solo «Ocupado» si no se sabe hasta cuándo. */
+export function textoOcupacion(
+  estado: keyof typeof OCUPACION_ESPACIO,
+  hasta?: string | null,
+): string {
+  return estado === 'OCUPADO' && hasta ? `Ocupado hasta ${hasta}` : OCUPACION_ESPACIO[estado];
+}
+
 /** Prioridad de una incidencia. */
 export const PRIORIDAD_INCIDENCIA: Record<string, EntradaEstado> = {
   ALTA: { etiqueta: 'Prioridad alta', tono: 'peligro' },

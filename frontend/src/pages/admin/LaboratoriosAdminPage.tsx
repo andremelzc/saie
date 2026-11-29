@@ -1,3 +1,4 @@
+import { OCUPACION_ESPACIO } from '../../utils/diccionarios';
 import React, { useState } from 'react';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
@@ -35,15 +36,11 @@ const OPCIONES_ESTADO: { valor: FiltroEstado; etiqueta: string }[] = [
   { valor: 'ALERTA_ACTIVA', etiqueta: 'Con alerta' },
   { valor: 'DISPONIBLE', etiqueta: 'Libres ahora' },
   { valor: 'OCUPADO', etiqueta: 'Ocupados ahora' },
-  { valor: 'DESHABILITADO', etiqueta: 'No asignables' },
+  { valor: 'DESHABILITADO', etiqueta: 'Fuera de servicio' },
 ];
 
-const ETIQUETA_ESTADO: Record<EstadoOcupacionEspacio, string> = {
-  DISPONIBLE: 'Disponible',
-  OCUPADO: 'Ocupado',
-  ALERTA_ACTIVA: 'Con alerta',
-  DESHABILITADO: 'No asignable',
-};
+// C-06: las palabras de `diccionarios.ts`, las mismas de Espacios y el Mapa.
+const ETIQUETA_ESTADO: Record<EstadoOcupacionEspacio, string> = OCUPACION_ESPACIO;
 
 /** minúsculas y sin tildes ni separadores, para buscar «lab 04» o «Lab-04» por igual. */
 const normalizar = (texto: string) =>

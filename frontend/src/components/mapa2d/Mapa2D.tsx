@@ -15,7 +15,14 @@ import {
 import type { EstadoOcupacion } from '../mapa3d/tipos';
 import type { TrazoPiso } from './capaRuta';
 import { ETIQUETA_PUERTA, IDS_ENTRADAS, NORTE_GRADOS } from './entradas';
-import { ESTADO_TEXTO, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
+import {
+  ESTADO_TEXTO,
+  estadoDeEspacio,
+  PABELLON_TEXTO,
+  rotuloDeFigura,
+  TIPO_TEXTO,
+  type EspacioMapa2D,
+} from './etiquetas';
 import { pasaFiltro, type FiltroMapa } from './filtros';
 import {
   centroDe,
@@ -109,11 +116,8 @@ const DIRECCION_TECLA: Record<string, Direccion> = {
 
 /** Líneas de texto que se dibujan dentro de una figura. */
 function lineasDeEtiqueta(f: FiguraPlano2D): string[] {
-  if (CLASES_RESERVABLES.has(f.clase)) {
-    const lineas = [f.id.split('-').slice(1).join('-')];
-    if (f.clase === 'laboratorio') lineas.push('LAB');
-    return lineas;
-  }
+  // C-13: «Lab 08» o el número del aula, para reconocer cada espacio sin pulsarlo.
+  if (CLASES_RESERVABLES.has(f.clase)) return rotuloDeFigura(f.id, f.clase, f.nombre);
   if (ABREVIATURAS[f.clase]) return [ABREVIATURAS[f.clase]];
   if (f.clase === 'patio' || f.clase === 'puerta' || !f.nombre) return [];
   return [f.nombre === 'Administrativo' ? 'Adm.' : f.nombre];
@@ -1012,7 +1016,7 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
             }`}
           >
             <strong className="block text-sm">{espacioTip.nombre ?? espacioTip.id}</strong>
-            {ESTADO_TEXTO[espacioTip.estado]} · {TIPO_TEXTO[espacioTip.tipo]}
+            {estadoDeEspacio(espacioTip)} · {TIPO_TEXTO[espacioTip.tipo]}
             {espacioTip.aforo !== undefined && ` · ${espacioTip.aforo} personas`}
           </div>
         )}

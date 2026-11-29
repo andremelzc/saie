@@ -22,7 +22,11 @@ import { useCarga } from '../../hooks/useCarga';
 import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
 import { obtenerEspacios } from '../../services/admin';
 import type { EspacioAdminDTO, ResultadoEdicionEspacioDTO, TipoEspacio } from '../../types/admin';
-import { etiquetaCampoEspacio, etiquetaTipoEspacio } from '../../utils/diccionarios';
+import {
+  estadoOperativoEspacio,
+  etiquetaCampoEspacio,
+  etiquetaTipoEspacio,
+} from '../../utils/diccionarios';
 import { compararEspacios, formatearEspacio } from '../../utils/etiquetas';
 
 type Filtro = 'TODOS' | TipoEspacio;
@@ -43,10 +47,15 @@ function celdaCapacidad(espacio: EspacioAdminDTO): React.ReactNode {
   return <span className="text-saie-muted">—</span>;
 }
 
-/** PCs malogradas: no aplica en un aula teórica, sin registrar o el número. */
+/** PCs malogradas: un guion en un aula teórica (C-09), sin registrar o el número. */
 function celdaPcs(espacio: EspacioAdminDTO): React.ReactNode {
   if (espacio.tipo === 'AULA_TEORICA') {
-    return <span className="text-saie-muted">No aplica</span>;
+    return (
+      <span className="text-saie-muted">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">No aplica</span>
+      </span>
+    );
   }
   if (espacio.pcsMalogradas == null) {
     return <BadgeEstado tono="neutro">Sin registrar</BadgeEstado>;
@@ -56,12 +65,11 @@ function celdaPcs(espacio: EspacioAdminDTO): React.ReactNode {
 
 /** Estado del espacio: en servicio o fuera de ella. */
 function celdaEstado(espacio: EspacioAdminDTO): React.ReactNode {
-  return (
-    <BadgeEstado tono={espacio.habilitado ? 'exito' : 'peligro'}>
-      {espacio.habilitado ? 'En servicio' : 'Fuera de servicio'}
-    </BadgeEstado>
-  );
+  const estado = estadoOperativoEspacio(espacio.habilitado);
+  return <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>;
 }
+
+const TRAZO_CHEVRON = 'M9 5l7 7-7 7';
 
 /** PCs del laboratorio en el detalle: no aplica, sin registrar o el número. */
 function detallePcs(espacio: EspacioAdminDTO): React.ReactNode {
@@ -147,10 +155,20 @@ const ListadoEspacios: React.FC<{
     >
       {espacios.map((e) => (
         <li key={e.id}>
-          <article className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4">
+          <article className="relative flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 hover:border-saie-primary">
             <header className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="m-0 text-base font-bold text-saie-text">{e.identificador}</h3>
+                <h3 className="m-0 text-base font-bold text-saie-text">
+                  {/* C-09: toda la tarjeta abre el detalle (el botón la cubre). */}
+                  <button
+                    type="button"
+                    onClick={() => onVer(e)}
+                    className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-saie-primary"
+                  >
+                    {e.identificador}
+                    <span className="sr-only">, ver detalle</span>
+                  </button>
+                </h3>
                 <p className="m-0 text-sm text-saie-muted">
                   {etiquetaTipoEspacio(e.tipo)} · {e.pabellon} · Piso {e.piso}
                 </p>
@@ -167,11 +185,6 @@ const ListadoEspacios: React.FC<{
                 <dd className="m-0 font-medium text-saie-text">{celdaPcs(e)}</dd>
               </div>
             </dl>
-            <div className="flex justify-end">
-              <Boton variante="fantasma" tamano="sm" onClick={() => onVer(e)}>
-                Ver detalle <span className="sr-only">de {formatearEspacio(e)}</span>
-              </Boton>
-            </div>
           </article>
         </li>
       ))}
@@ -182,20 +195,29 @@ const ListadoEspacios: React.FC<{
     <div className="hidden lg:block">
       <TablaDatos etiqueta="Listado de espacios">
         <CabeceraTabla
-          columnas={[
-            'Espacio',
-            'Tipo',
-            'Ubicación',
-            'Capacidad',
-            'PCs malogradas',
-            'Estado',
-            'Detalle',
-          ]}
+          columnas={['Espacio', 'Tipo', 'Ubicación', 'Capacidad', 'PCs malogradas', 'Estado', '']}
         />
         <tbody>
           {espacios.map((e) => (
-            <tr key={e.id} className="border-t border-saie-divider">
-              <td className="px-4 py-3 font-semibold">{e.identificador}</td>
+            // C-09: la fila entera abre el detalle; el botón del nombre la hace accesible.
+            <tr
+              key={e.id}
+              onClick={() => onVer(e)}
+              className="cursor-pointer border-t border-saie-divider hover:bg-saie-canvas"
+            >
+              <td className="px-4 py-3 font-semibold">
+                <button
+                  type="button"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onVer(e);
+                  }}
+                  className="text-left hover:underline"
+                >
+                  {e.identificador}
+                  <span className="sr-only">, ver detalle</span>
+                </button>
+              </td>
               <td className="px-4 py-3">{etiquetaTipoEspacio(e.tipo)}</td>
               <td className="px-4 py-3">
                 {e.pabellon} · Piso {e.piso}
@@ -203,10 +225,17 @@ const ListadoEspacios: React.FC<{
               <td className="px-4 py-3 tabular-nums">{celdaCapacidad(e)}</td>
               <td className="px-4 py-3">{celdaPcs(e)}</td>
               <td className="px-4 py-3">{celdaEstado(e)}</td>
-              <td className="px-4 py-3">
-                <Boton variante="fantasma" tamano="sm" onClick={() => onVer(e)}>
-                  Ver detalle <span className="sr-only">de {formatearEspacio(e)}</span>
-                </Boton>
+              <td className="px-4 py-3 text-saie-muted">
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d={TRAZO_CHEVRON} />
+                </svg>
               </td>
             </tr>
           ))}
@@ -254,11 +283,7 @@ const DetalleEspacio: React.FC<{
             )}
           </Dato>
           <Dato etiqueta="PCs malogradas">{detallePcs(espacio)}</Dato>
-          <Dato etiqueta="Estado">
-            <BadgeEstado tono={espacio.habilitado ? 'exito' : 'peligro'}>
-              {espacio.habilitado ? 'En servicio' : 'Fuera de servicio'}
-            </BadgeEstado>
-          </Dato>
+          <Dato etiqueta="Estado">{celdaEstado(espacio)}</Dato>
           <Dato etiqueta="Uso previsto">
             {espacio.descripcionUso ?? 'Sin descripción registrada.'}
           </Dato>
@@ -545,7 +570,7 @@ export const EspaciosAdmin: React.FC = () => {
   return (
     <LayoutAdmin
       titulo="Espacios"
-      subtitulo="Aulas teóricas y laboratorios del pabellón."
+      subtitulo="Aulas teóricas y laboratorios de los dos pabellones."
       acciones={
         <div className="flex flex-wrap gap-2">
           {esCoordinacion && (

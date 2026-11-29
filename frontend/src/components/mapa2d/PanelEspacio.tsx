@@ -2,7 +2,7 @@ import { clasesBoton } from '../ui/clasesBoton';
 import React from 'react';
 import { BadgeEstado, type TonoBadge } from '../ui/BadgeEstado';
 import type { EstadoOcupacion } from '../mapa3d/tipos';
-import { ESTADO_TEXTO, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
+import { estadoDeEspacio, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
 import { pabellonDe } from './plano';
 
 const TONO: Record<EstadoOcupacion, TonoBadge> = {
@@ -62,7 +62,7 @@ export const PanelEspacio: React.FC<PanelEspacioProps> = ({
             )}
           </div>
           <div className="mt-2">
-            <BadgeEstado tono={TONO[espacio.estado]}>{ESTADO_TEXTO[espacio.estado]}</BadgeEstado>
+            <BadgeEstado tono={TONO[espacio.estado]}>{estadoDeEspacio(espacio)}</BadgeEstado>
           </div>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-saie-muted">Tipo</dt>

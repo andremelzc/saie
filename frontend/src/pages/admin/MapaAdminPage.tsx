@@ -45,10 +45,13 @@ export const MapaAdminPage: React.FC = () => {
             )}
             {datos.deshabilitados.length > 0 && (
               <Aviso tono="info">
-                Fuera de servicio (se ven sin datos): {datos.deshabilitados.join(', ')}.
+                Fuera de servicio (en el plano se ven sin color): {datos.deshabilitados.join(', ')}.
               </Aviso>
             )}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            {/* C-13: el mapa ocupa todo el ancho; el detalle se abre a un lado al elegir un espacio. */}
+            <div
+              className={`grid gap-4 ${url.espacio ? 'lg:grid-cols-[minmax(0,1fr)_22.5rem]' : ''}`}
+            >
               <VistaMapa
                 espacios={espacios}
                 seleccionado={url.espacio}

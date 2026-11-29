@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ESTADO_TEXTO, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
+import { estadoDeEspacio, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
 import { pabellonDe } from './plano';
 
 export interface ListaEspaciosProps {
@@ -83,7 +83,7 @@ export const ListaEspacios: React.FC<ListaEspaciosProps> = ({
                           )}
                         </span>
                         <span className="text-saie-muted">
-                          {TIPO_TEXTO[e.tipo]} · {ESTADO_TEXTO[e.estado]}
+                          {TIPO_TEXTO[e.tipo]} · {estadoDeEspacio(e)}
                         </span>
                       </button>
                     </li>
