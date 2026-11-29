@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
 import { PanelEstadoPeriodo } from '../../components/admin/importacion/PanelEstadoPeriodo';
@@ -102,7 +102,12 @@ export const CargaDatos: React.FC = () => {
   const [tamano, setTamano] = useState(20);
 
   const estado = useCarga(obtenerEstadoPeriodo, { clave: 'datos-academicos:estado' });
-  const historial = useCarga(() => obtenerHistorialImportaciones({ pagina, porPagina: tamano }), {
+  // `useCarga` vuelve a pedir cuando cambia la función: se memoriza por página y tamaño.
+  const cargarHistorial = useCallback(
+    () => obtenerHistorialImportaciones({ pagina, porPagina: tamano }),
+    [pagina, tamano],
+  );
+  const historial = useCarga(cargarHistorial, {
     clave: `datos-academicos:historial|${pagina}|${tamano}`,
   });
 
