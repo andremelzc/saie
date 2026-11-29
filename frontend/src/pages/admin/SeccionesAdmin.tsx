@@ -57,6 +57,20 @@ import {
 } from '../../utils/franjasSeccion';
 import type { FranjaEditable } from '../../utils/franjasSeccion';
 import { HistorialRecienteSeccion } from '../../components/admin/HistorialRecienteSeccion';
+import { CandidatosSeccion } from '../../components/admin/CandidatosSeccion';
+import { fraseMotivoEscalamiento } from '../../utils/admin';
+import { reintentarSeccion } from '../../services/admin';
+import type { EstadoSeccion } from '../../types/admin';
+
+/** B-04: los estados del filtro, en el orden en que importan a Coordinación. */
+const ESTADOS: { valor: EstadoSeccion; etiqueta: string }[] = [
+  { valor: 'EN_REVISION', etiqueta: 'En revisión' },
+  { valor: 'SIN_HORARIO', etiqueta: 'Sin horario' },
+  { valor: 'SIN_ASIGNAR', etiqueta: 'Sin asignar' },
+  { valor: 'CON_AULA', etiqueta: 'Con aula' },
+  { valor: 'INACTIVA', etiqueta: 'Inactivas' },
+];
+const esEstado = (v: string | null): v is EstadoSeccion => ESTADOS.some((e) => e.valor === v);
 
 const COMPARACIONES: { valor: ComparacionVersion; etiqueta: string }[] = [
   { valor: 'CUALQUIERA', etiqueta: 'Cualquier versión' },
@@ -473,12 +487,69 @@ const FormularioSeccion: React.FC<{
  * Hasta ahora las secciones solo se manageban por carga masiva. Aquí se ven una por una con su
  * aula, su docente y el software que exigen, y se pueden editar sin reimportar el CSV.
  */
+/**
+ * B-05: el bloque de una sección en revisión: el motivo redactado, desde cuándo, dónde podría ir
+ * (laboratorios) y «Reintentar».
+ */
+const EnRevision: React.FC<{
+  seccion: SeccionAdminDTO;
+  puedeReintentar: boolean;
+  onReintentado: (texto: string, tono: 'exito' | 'info') => void;
+}> = ({ seccion, puedeReintentar, onReintentado }) => {
+  const { ejecutar, cargando } = useAccion();
+  const asignacion = seccion.asignacion!;
+  const reintentar = async () => {
+    const resultado = await ejecutar(() => reintentarSeccion(seccion.id), { avisarError: true });
+    if (resultado?.ok) {
+      const r = resultado.valor.resultados[0];
+      if (r?.estado === 'VIGENTE') onReintentado('La sección quedó asignada.', 'exito');
+      else if (r?.motivoEscalamiento === asignacion.motivoEscalamiento) {
+        onReintentado('Sigue en revisión: nada cambió desde el último intento.', 'info');
+      } else onReintentado('Sigue en revisión, ahora por otro motivo.', 'info');
+    }
+  };
+  return (
+    <section
+      aria-label="Por qué está en revisión"
+      className="flex flex-col gap-2 rounded-xl border border-saie-warning-strong/30 bg-saie-warning-soft p-4 text-sm"
+    >
+      <p className="m-0 font-semibold text-saie-text">
+        En revisión desde el {formatearFechaCorta(asignacion.fechaAsignacion)}
+      </p>
+      <p className="m-0 text-saie-text">
+        {fraseMotivoEscalamiento({
+          motivoEscalamiento: asignacion.motivoEscalamiento,
+          seccion: {
+            alumnosMatriculados: seccion.alumnosMatriculados,
+            tipoEspacioRequerido: seccion.tipoEspacioRequerido,
+            softwareRequerido: seccion.softwareRequerido,
+            horarios: seccion.horarios,
+          },
+        })}
+      </p>
+      {seccion.tipoEspacioRequerido === 'LABORATORIO' && (
+        <CandidatosSeccion seccionId={seccion.id} conInstalar={false} />
+      )}
+      {puedeReintentar && (
+        <div>
+          <Boton tamano="sm" onClick={reintentar} cargando={cargando} textoCargando="Reintentando…">
+            Reintentar
+          </Boton>
+        </div>
+      )}
+    </section>
+  );
+};
+
 export const SeccionesAdmin: React.FC = () => {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   // Un enlace puede traer la búsqueda ya puesta (`?buscar=DEMO001`), p. ej. desde «Datos
   // incompletos» del Inicio: así la sección enlazada queda en la primera página.
   const [texto, setTexto] = useState(() => params.get(PARAMS_SECCIONES.buscar) ?? '');
   const [tipo, setTipo] = useState<'TODOS' | TipoEspacio>('TODOS');
+  // B-04: el estado vive en la URL (`?estado=EN_REVISION`), así otras pantallas enlazan al filtro.
+  const valorEstado = params.get(PARAMS_SECCIONES.estado);
+  const estado: 'TODOS' | EstadoSeccion = esEstado(valorEstado) ? valorEstado : 'TODOS';
   const filtroPeriodo = usePeriodoFiltro();
   const periodo = filtroPeriodo.periodo;
   const [pagina, setPagina] = useState(1);
@@ -504,11 +575,12 @@ export const SeccionesAdmin: React.FC = () => {
     return obtenerSecciones({
       q: textoDiferido.trim() || undefined,
       tipo: tipo === 'TODOS' ? undefined : tipo,
+      estado: estado === 'TODOS' ? undefined : estado,
       periodo: periodo || undefined,
       pagina,
       limite: tamanoPagina,
     });
-  }, [textoDiferido, tipo, periodo, pagina, tamanoPagina]);
+  }, [textoDiferido, tipo, estado, periodo, pagina, tamanoPagina]);
 
   const {
     datos,
@@ -517,7 +589,7 @@ export const SeccionesAdmin: React.FC = () => {
     recargar,
     deOtraConsulta,
   } = useCarga(cargar, {
-    clave: `secciones:${textoDiferido.trim()}|${tipo}|${periodo}|${pagina}|${tamanoPagina}`,
+    clave: `secciones:${textoDiferido.trim()}|${tipo}|${estado}|${periodo}|${pagina}|${tamanoPagina}`,
     // Se espera a saber cuál es el vigente para no pedir el listado dos veces.
     habilitado: filtroPeriodo.listo,
   });
@@ -544,6 +616,19 @@ export const SeccionesAdmin: React.FC = () => {
     setTipo(valor);
     setPagina(1);
   };
+  const cambiarEstado = (valor: 'TODOS' | EstadoSeccion) => {
+    setParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        if (valor === 'TODOS') siguiente.delete(PARAMS_SECCIONES.estado);
+        else siguiente.set(PARAMS_SECCIONES.estado, valor);
+        return siguiente;
+      },
+      { replace: true },
+    );
+    setPagina(1);
+  };
+  const conteos = datos?.conteos;
   const restablecerPeriodo = () => {
     filtroPeriodo.restablecer();
     setPagina(1);
@@ -551,6 +636,7 @@ export const SeccionesAdmin: React.FC = () => {
   const limpiarFiltros = () => {
     setTexto('');
     setTipo('TODOS');
+    cambiarEstado('TODOS');
     filtroPeriodo.restablecer();
     setPagina(1);
   };
@@ -565,6 +651,16 @@ export const SeccionesAdmin: React.FC = () => {
             etiqueta: 'Tipo de espacio',
             valor: etiquetaTipoEspacio(tipo),
             onQuitar: () => cambiarTipo('TODOS'),
+          },
+        ]
+      : []),
+    ...(estado !== 'TODOS'
+      ? [
+          {
+            id: 'estado',
+            etiqueta: 'Estado',
+            valor: ESTADOS.find((e) => e.valor === estado)?.etiqueta ?? estado,
+            onQuitar: () => cambiarEstado('TODOS'),
           },
         ]
       : []),
@@ -609,7 +705,8 @@ export const SeccionesAdmin: React.FC = () => {
 
   // Un enlace con una sección que no existe (o ya no está en el periodo) se explica, no rompe la pantalla.
   // Con filtros activos no se avisa: la sección puede existir y solo estar fuera de la búsqueda.
-  const sinFiltros = texto === '' && tipo === 'TODOS' && !filtroPeriodo.cambiado;
+  const sinFiltros =
+    texto === '' && tipo === 'TODOS' && estado === 'TODOS' && !filtroPeriodo.cambiado;
   // Solo se afirma que no existe si el listado completo cabe en la página cargada: si hay más
   // páginas, la sección puede estar en otra.
   const detalleNoEncontrado =
@@ -684,7 +781,7 @@ export const SeccionesAdmin: React.FC = () => {
       }
     >
       <section aria-label="Filtros de secciones" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Campo etiqueta="Buscar sección">
             <input
               type="search"
@@ -705,6 +802,21 @@ export const SeccionesAdmin: React.FC = () => {
               <option value="LABORATORIO">Laboratorios</option>
             </select>
           </Campo>
+          <Campo etiqueta="Estado">
+            <select
+              value={estado}
+              onChange={(e) => cambiarEstado(e.target.value as 'TODOS' | EstadoSeccion)}
+              className={CLASE_CAMPO}
+            >
+              <option value="TODOS">Todos</option>
+              {ESTADOS.map((e) => (
+                <option key={e.valor} value={e.valor}>
+                  {e.etiqueta}
+                  {conteos ? ` (${conteos[e.valor]})` : ''}
+                </option>
+              ))}
+            </select>
+          </Campo>
           <SelectorPeriodo
             filtro={{
               ...filtroPeriodo,
@@ -718,6 +830,12 @@ export const SeccionesAdmin: React.FC = () => {
         <FiltrosActivos filtros={filtrosActivos} onLimpiar={limpiarFiltros} />
         <p className="m-0 text-sm text-saie-muted" aria-live="polite">
           {total} {total === 1 ? 'sección' : 'secciones'}
+          {/* B-04: cuántas hay en cada estado; las que esperan algo, primero. */}
+          {conteos &&
+            estado === 'TODOS' &&
+            ESTADOS.filter((e) => conteos[e.valor] > 0)
+              .map((e) => ` · ${conteos[e.valor]} ${e.etiqueta.toLowerCase()}`)
+              .join('')}
         </p>
       </section>
 
@@ -826,10 +944,23 @@ export const SeccionesAdmin: React.FC = () => {
               </div>
             </dl>
 
-            {seleccionada.asignacion && (
+            {seleccionada.asignacion && seleccionada.asignacion.estado !== 'ESCALADA' && (
               <p className="m-0 text-sm text-saie-muted">
                 Asignada el {formatearFechaCorta(seleccionada.asignacion.fechaAsignacion)}
               </p>
+            )}
+
+            {/* B-05: por qué está en revisión y qué hacer, sin volver al Inicio. */}
+            {!editando && seleccionada.asignacion?.estado === 'ESCALADA' && (
+              <EnRevision
+                key={seleccionada.id}
+                seccion={seleccionada}
+                puedeReintentar={seleccionada.camposEditables.length > 0}
+                onReintentado={(texto, tono) => {
+                  recargar();
+                  mostrar(tono, texto);
+                }}
+              />
             )}
 
             {!editando && (

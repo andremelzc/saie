@@ -536,9 +536,14 @@ export interface SeccionAdminDTO {
   camposEditables: CampoSeccion[];
 }
 
+/** B-04: estados de una sección para filtrar la lista. */
+export type EstadoSeccion = 'CON_AULA' | 'EN_REVISION' | 'SIN_HORARIO' | 'SIN_ASIGNAR' | 'INACTIVA';
+
 export interface ListadoSeccionesDTO {
   items: SeccionAdminDTO[];
   total: number;
+  /** B-04: cuántas hay en cada estado, con los demás filtros aplicados. */
+  conteos?: Record<EstadoSeccion, number>;
   pagina: number;
   limite: number;
 }

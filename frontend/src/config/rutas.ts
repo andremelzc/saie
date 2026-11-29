@@ -48,6 +48,8 @@ export const PARAMS_SECCIONES = {
   buscar: 'buscar',
   seccion: 'seccion',
   editar: 'editar',
+  /** B-04: estado de la sección (`EN_REVISION`…), para que otras pantallas enlacen al filtro. */
+  estado: 'estado',
 } as const;
 
 export const VALOR_EDITAR_HORARIO = 'horario';

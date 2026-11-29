@@ -21,6 +21,7 @@ import type {
   ResultadoReubicacionDTO,
   SimulacionReubicacionDTO,
   CandidatosSeccionDTO,
+  EstadoSeccion,
   ResultadoCambioLaboratorioDTO,
   SimulacionCambioLaboratorioDTO,
   UltimaCorridaDTO,
@@ -381,6 +382,8 @@ export interface FiltrosSecciones {
   periodo?: string;
   q?: string;
   tipo?: TipoEspacio;
+  /** B-04. */
+  estado?: EstadoSeccion;
   pagina?: number;
   limite?: number;
 }

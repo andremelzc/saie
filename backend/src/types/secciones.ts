@@ -60,11 +60,22 @@ export interface SeccionAdminDTO {
   camposEditables: CampoSeccion[];
 }
 
+/** B-04: estados de una sección para filtrar la lista. */
+export const ESTADOS_SECCION = [
+  'CON_AULA',
+  'EN_REVISION',
+  'SIN_HORARIO',
+  'SIN_ASIGNAR',
+  'INACTIVA',
+] as const;
+export type EstadoSeccion = (typeof ESTADOS_SECCION)[number];
+
 export interface FiltrosSecciones {
   periodo?: string;
   /** Búsqueda libre por código de curso, nombre de curso o código de sección. */
   q?: string;
   tipo?: TipoEspacio;
+  estado?: EstadoSeccion;
   pagina: number;
   limite: number;
 }
@@ -72,6 +83,8 @@ export interface FiltrosSecciones {
 export interface ListadoSeccionesDTO {
   items: SeccionAdminDTO[];
   total: number;
+  /** B-04: cuántas hay en cada estado, con los demás filtros aplicados. */
+  conteos: Record<EstadoSeccion, number>;
   pagina: number;
   limite: number;
 }

@@ -17,6 +17,8 @@ import {
   AsignacionDeSeccionDTO,
   CampoSeccion,
   CAMPOS_SECCION,
+  ESTADOS_SECCION,
+  EstadoSeccion,
   FiltrosSecciones,
   FranjaSeccionInput,
   ListadoSeccionesDTO,
@@ -136,6 +138,8 @@ export const FiltrosSeccionesSchema = z
       .optional(),
     q: z.string().trim().min(1).max(80).optional(),
     tipo: z.enum(TipoEspacio, { error: 'El tipo de espacio no es válido' }).optional(),
+    // B-04: el estado de la sección (con aula, en revisión, sin horario, sin asignar o inactiva).
+    estado: z.enum(ESTADOS_SECCION, { error: 'El estado no es válido' }).optional(),
     pagina: z.coerce.number().int().min(1).default(1),
     limite: z.coerce.number().int().min(1).max(200).default(50),
   })
@@ -225,9 +229,44 @@ export type ActualizarSeccionInput = z.infer<typeof ActualizarSeccionSchema>;
 // CONSULTAS
 // ==========================================
 
+/** B-04: qué secciones cuenta cada estado; son excluyentes y juntos cubren todas. */
+function dondeDeEstado(estado: EstadoSeccion): Prisma.SeccionWhereInput {
+  const conHorario = { horarios: { some: {} } };
+  switch (estado) {
+    case 'INACTIVA':
+      return { activa: false };
+    case 'SIN_HORARIO':
+      return { activa: true, horarios: { none: {} } };
+    case 'EN_REVISION':
+      return {
+        activa: true,
+        ...conHorario,
+        asignaciones: { some: { estado: EstadoAsignacion.ESCALADA } },
+      };
+    case 'CON_AULA':
+      return {
+        activa: true,
+        ...conHorario,
+        asignaciones: {
+          some: { estado: EstadoAsignacion.VIGENTE },
+          none: { estado: EstadoAsignacion.ESCALADA },
+        },
+      };
+    case 'SIN_ASIGNAR':
+      return {
+        activa: true,
+        ...conHorario,
+        asignaciones: {
+          none: { estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] } },
+        },
+      };
+  }
+}
+
 function dondeDeFiltros(filtros: FiltrosSecciones): Prisma.SeccionWhereInput {
   const q = filtros.q?.trim();
   return {
+    ...(filtros.estado && { AND: [dondeDeEstado(filtros.estado)] }),
     ...(filtros.periodo && { periodo: filtros.periodo }),
     ...(filtros.tipo && { tipoEspacioRequerido: filtros.tipo }),
     ...(q && {
@@ -249,6 +288,22 @@ export async function listarSecciones(
   const periodo = filtros.periodo ?? (await obtenerPeriodoVigente(prisma));
   const where = dondeDeFiltros({ ...filtros, ...(periodo && !filtros.periodo ? { periodo } : {}) });
 
+  // B-04: cuántas hay en cada estado con los demás filtros, para las cifras del encabezado.
+  const sinEstado = dondeDeFiltros({
+    ...filtros,
+    estado: undefined,
+    ...(periodo && !filtros.periodo ? { periodo } : {}),
+  });
+  const cifras = await Promise.all(
+    ESTADOS_SECCION.map((e) =>
+      prisma.seccion.count({ where: { AND: [sinEstado, dondeDeEstado(e)] } }),
+    ),
+  );
+  const conteos = Object.fromEntries(ESTADOS_SECCION.map((e, i) => [e, cifras[i]])) as Record<
+    EstadoSeccion,
+    number
+  >;
+
   const [total, filas] = await Promise.all([
     prisma.seccion.count({ where }),
     prisma.seccion.findMany({
@@ -263,6 +318,7 @@ export async function listarSecciones(
   return {
     items: filas.map((s) => aSeccionDTO(s, auth.rol)),
     total,
+    conteos,
     pagina: filtros.pagina,
     limite: filtros.limite,
   };
