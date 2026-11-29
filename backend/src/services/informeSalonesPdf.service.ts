@@ -194,8 +194,18 @@ function celdasSeccion(s: ReporteSeccionDTO): Celda[] {
   ];
 }
 
-/** Por ciclo; los cursos sin ciclo al final. Sin ningún ciclo cargado, por tipo de espacio. */
-function agruparSecciones(secciones: ReporteSeccionDTO[]): GrupoTabla[] {
+/** Un grupo del Informe (un ciclo o un tipo de espacio) con sus secciones ya ordenadas. */
+export interface GrupoInforme {
+  titulo: string;
+  detalle: string;
+  secciones: ReporteSeccionDTO[];
+}
+
+/**
+ * Por ciclo; los cursos sin ciclo al final. Sin ningún ciclo cargado, por tipo de espacio. Lo usan
+ * el PDF y el Excel (P-01), así los dos agrupan y ordenan igual.
+ */
+export function agruparInforme(secciones: ReporteSeccionDTO[]): GrupoInforme[] {
   const porCiclo = secciones.some((s) => s.ciclo != null);
   const grupos = new Map<
     string,
@@ -229,12 +239,20 @@ function agruparSecciones(secciones: ReporteSeccionDTO[]): GrupoTabla[] {
           plural(g.secciones.length, 'sección', 'secciones'),
           ...(sinAula > 0 ? [`${sinAula} sin aula`] : []),
         ].join(' · '),
-        filas: [...g.secciones].sort(compararSecciones).map(celdasSeccion),
+        secciones: [...g.secciones].sort(compararSecciones),
       };
     });
 }
 
-function fechaCorta(iso: string): string {
+function agruparSecciones(secciones: ReporteSeccionDTO[]): GrupoTabla[] {
+  return agruparInforme(secciones).map((g) => ({
+    titulo: g.titulo,
+    detalle: g.detalle,
+    filas: g.secciones.map(celdasSeccion),
+  }));
+}
+
+export function fechaCorta(iso: string): string {
   const [anio, mes, dia] = iso.slice(0, 10).split('-');
   return `${dia}/${mes}/${anio}`;
 }

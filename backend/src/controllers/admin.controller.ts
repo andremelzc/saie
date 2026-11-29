@@ -62,6 +62,7 @@ import {
   listarHistorialAsignaciones,
 } from '../services/auditoria.service';
 import { generarPdfInformeSalones } from '../services/informeSalonesPdf.service';
+import { generarExcelInformeSalones } from '../services/informeSalonesExcel.service';
 import {
   AltaAlumnoSchema,
   AltaDocenteSchema,
@@ -731,6 +732,30 @@ export async function descargarReportePdf(req: Request, res: Response): Promise<
     );
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(pdf);
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * P-01 — GET /api/v1/admin/reporte.xlsx[?periodo=]: el Informe de salones en Excel, con las mismas
+ * columnas y la misma agrupación por ciclo que el PDF.
+ */
+export async function descargarReporteExcel(req: Request, res: Response): Promise<void> {
+  try {
+    const { periodo } = ReportePeriodoQuerySchema.parse(req.query);
+    const reporte = await generarReporteAsignaciones(periodo, prisma);
+    const excel = await generarExcelInformeSalones(reporte, req.auth!.rol);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="informe-salones-${reporte.periodo}.xlsx"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(excel);
   } catch (error: unknown) {
     responderError(res, error);
   }

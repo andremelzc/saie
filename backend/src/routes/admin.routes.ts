@@ -9,6 +9,7 @@ import {
   consultarMapaOcupacion,
   consultarReporteAsignaciones,
   descargarReportePdf,
+  descargarReporteExcel,
   editarEspacio,
   editarSeccion,
   listarAlertas,
@@ -241,6 +242,8 @@ router.get('/asignaciones/historial', listarHistorial);
 router.get('/reporte/asignaciones', consultarReporteAsignaciones);
 // P-01: el mismo informe como PDF institucional, generado en el servidor.
 router.get('/reporte.pdf', descargarReportePdf);
+// P-01: el mismo Informe en Excel.
+router.get('/reporte.xlsx', descargarReporteExcel);
 
 // Alta individual de usuarios: solo Coordinación Académica (Issues 4.17 y 4.18)
 router.post('/alumnos', soloCoordinacion, altaAlumno);

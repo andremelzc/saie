@@ -16,7 +16,11 @@ import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { useCarga } from '../../hooks/useCarga';
 import { usePeriodoFiltro } from '../../hooks/usePeriodoFiltro';
 import SelectorPeriodo from '../../components/admin/SelectorPeriodo';
-import { descargarInformePdf, obtenerReporteAsignaciones } from '../../services/admin';
+import {
+  descargarInformeExcel,
+  descargarInformePdf,
+  obtenerReporteAsignaciones,
+} from '../../services/admin';
 import { mensajeDeError } from '../../services/errores';
 import type { ReporteSeccionDTO } from '../../types/admin';
 import type { DiaSemana, TipoEspacio } from '../../types/consulta';
@@ -184,7 +188,7 @@ export const ReporteSalones: React.FC = () => {
   const [estado, setEstado] = useState<FiltroEstado>('TODAS');
   const [ciclo, setCiclo] = useState<FiltroCiclo>('TODOS');
   const [agrupacion, setAgrupacion] = useState<Agrupacion>('NINGUNA');
-  const [descargando, setDescargando] = useState(false);
+  const [descargando, setDescargando] = useState<'pdf' | 'xlsx' | null>(null);
   const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
@@ -324,19 +328,26 @@ export const ReporteSalones: React.FC = () => {
   }
 
   /** P-01: el PDF institucional lo genera el servidor; aquí solo se descarga. */
-  async function descargarPdf() {
+  /** P-01: el PDF institucional o el Excel, los dos generados en el servidor. */
+  async function descargar(formato: 'pdf' | 'xlsx') {
     if (!datos) return;
-    setDescargando(true);
+    setDescargando(formato);
     setErrorPdf(null);
     try {
-      const pdf = await descargarInformePdf(datos.periodo);
-      guardarArchivo(pdf, `informe-salones-${datos.periodo}.pdf`);
+      const archivo =
+        formato === 'pdf'
+          ? await descargarInformePdf(datos.periodo)
+          : await descargarInformeExcel(datos.periodo);
+      guardarArchivo(archivo, `informe-salones-${datos.periodo}.${formato}`);
     } catch (e) {
-      setErrorPdf(`No se pudo descargar el PDF. ${mensajeDeError(e)}`);
+      setErrorPdf(
+        `No se pudo descargar el ${formato === 'pdf' ? 'PDF' : 'Excel'}. ${mensajeDeError(e)}`,
+      );
     } finally {
-      setDescargando(false);
+      setDescargando(null);
     }
   }
+  const [ultimoFormato, setUltimoFormato] = useState<'pdf' | 'xlsx'>('pdf');
 
   return (
     <LayoutAdmin
@@ -346,10 +357,28 @@ export const ReporteSalones: React.FC = () => {
       acciones={
         <div className="flex flex-wrap gap-2 saie-no-imprimir">
           <Boton
+            variante="secundario"
+            onClick={() => {
+              setUltimoFormato('xlsx');
+              void descargar('xlsx');
+            }}
+            cargando={descargando === 'xlsx'}
+            disabled={
+              !datos || sinSecciones || descargando !== null || (cargando && deOtraConsulta)
+            }
+          >
+            Descargar Excel
+          </Boton>
+          <Boton
             variante="primario"
-            onClick={() => void descargarPdf()}
-            cargando={descargando}
-            disabled={!datos || sinSecciones || (cargando && deOtraConsulta)}
+            onClick={() => {
+              setUltimoFormato('pdf');
+              void descargar('pdf');
+            }}
+            cargando={descargando === 'pdf'}
+            disabled={
+              !datos || sinSecciones || descargando !== null || (cargando && deOtraConsulta)
+            }
           >
             Descargar PDF
           </Boton>
@@ -359,7 +388,7 @@ export const ReporteSalones: React.FC = () => {
       <div className="flex flex-col gap-4">
         {errorPdf && (
           <div className="saie-no-imprimir">
-            <AvisoError mensaje={errorPdf} onReintentar={() => void descargarPdf()} />
+            <AvisoError mensaje={errorPdf} onReintentar={() => void descargar(ultimoFormato)} />
           </div>
         )}
         <section

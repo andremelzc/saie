@@ -617,6 +617,15 @@ export async function descargarInformePdf(periodo?: string): Promise<Blob> {
   return data;
 }
 
+/** GET /v1/admin/reporte.xlsx[?periodo=] (P-01): el mismo Informe en Excel, agrupado por ciclo. */
+export async function descargarInformeExcel(periodo?: string): Promise<Blob> {
+  const { data } = await api.get<Blob>('/v1/admin/reporte.xlsx', {
+    params: periodo ? { periodo } : undefined,
+    responseType: 'blob',
+  });
+  return data;
+}
+
 /** POST /v1/admin/alumnos (Issue 4.17, solo Coordinación). 409 si el código ya existe. */
 export async function crearAlumno(campos: NuevoAlumnoDTO): Promise<UsuarioCreadoDTO> {
   const { data } = await api.post<Respuesta<UsuarioCreadoDTO>>('/v1/admin/alumnos', campos);
