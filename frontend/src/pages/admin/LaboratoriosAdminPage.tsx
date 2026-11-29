@@ -6,7 +6,9 @@ import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import type { TonoBadge } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
+import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { ICONOS } from '../../components/ui/iconos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { useAuth } from '../../context/useAuth';
@@ -207,6 +209,9 @@ export const LaboratoriosAdminPage: React.FC = () => {
   const asignables = laboratorios.filter((l) => l.asignable !== false);
   const otros = laboratorios.filter((l) => l.asignable === false);
   const hayFiltros = texto !== '' || piso !== 'TODOS' || estado !== 'TODOS';
+  // La cifra de cada pestaña: los laboratorios en ese estado, sin contar el propio filtro de estado.
+  const conteoEstado = (valor: FiltroEstado) =>
+    todos.filter((l) => valor === 'TODOS' || l.estado === valor).length;
 
   const limpiar = () => {
     setTexto('');
@@ -225,18 +230,34 @@ export const LaboratoriosAdminPage: React.FC = () => {
       actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <section aria-label="Filtros de laboratorios" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* J-32: pestañas para el estado y una fila de filtros de 40 px, como las demás bandejas. */}
+        <SelectorSegmentado<FiltroEstado>
+          opciones={OPCIONES_ESTADO.map((o) => ({
+            valor: o.valor,
+            etiqueta: datos ? `${o.etiqueta} (${conteoEstado(o.valor)})` : o.etiqueta,
+          }))}
+          valor={estado}
+          onCambiar={setEstado}
+          etiquetaGrupo="Estado de los laboratorios"
+          ajustable
+          className="max-w-full self-start"
+        />
+        <FilaFiltros etiqueta="Filtrar laboratorios">
           <Campo etiqueta="Buscar laboratorio">
             <input
               type="search"
               placeholder="Ej. Lab 04"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             />
           </Campo>
           <Campo etiqueta="Piso">
-            <select value={piso} onChange={(e) => setPiso(e.target.value)} className={CLASE_CAMPO}>
+            <select
+              value={piso}
+              onChange={(e) => setPiso(e.target.value)}
+              className={CLASE_CAMPO_FILTRO}
+            >
               <option value="TODOS">Todos</option>
               {pisos.map((p) => (
                 <option key={p} value={String(p)}>
@@ -245,20 +266,7 @@ export const LaboratoriosAdminPage: React.FC = () => {
               ))}
             </select>
           </Campo>
-          <Campo etiqueta="Estado">
-            <select
-              value={estado}
-              onChange={(e) => setEstado(e.target.value as FiltroEstado)}
-              className={CLASE_CAMPO}
-            >
-              {OPCIONES_ESTADO.map((o) => (
-                <option key={o.valor} value={o.valor}>
-                  {o.etiqueta}
-                </option>
-              ))}
-            </select>
-          </Campo>
-        </div>
+        </FilaFiltros>
         {datos && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="m-0 text-sm text-saie-muted" aria-live="polite">

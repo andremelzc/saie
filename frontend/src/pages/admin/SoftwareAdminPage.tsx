@@ -7,7 +7,8 @@ import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { Drawer } from '../../components/ui/Drawer';
 import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
@@ -392,21 +393,21 @@ export const SoftwareAdminPage: React.FC = () => {
       }
     >
       <section aria-label="Filtros del catálogo" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <FilaFiltros etiqueta="Filtrar el catálogo">
           <Campo etiqueta="Buscar por nombre">
             <input
               type="search"
               placeholder="Ej. Python"
               value={texto}
               onChange={(e) => filtrar(setTexto)(e.target.value)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             />
           </Campo>
           <Campo etiqueta="Categoría">
             <select
               value={categoria}
               onChange={(e) => filtrar(setCategoria)(e.target.value as 'TODAS' | CategoriaSoftware)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             >
               <option value="TODAS">Todas</option>
               {CATEGORIAS_SOFTWARE.map((c) => (
@@ -420,7 +421,7 @@ export const SoftwareAdminPage: React.FC = () => {
             <select
               value={estado}
               onChange={(e) => filtrar(setEstado)(e.target.value as FiltroEstado)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             >
               {OPCIONES_ESTADO.map((o) => (
                 <option key={o.valor} value={o.valor}>
@@ -429,7 +430,7 @@ export const SoftwareAdminPage: React.FC = () => {
               ))}
             </select>
           </Campo>
-        </div>
+        </FilaFiltros>
         <FiltrosActivos filtros={chips} onLimpiar={limpiar} />
       </section>
 

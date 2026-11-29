@@ -6,7 +6,8 @@ import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO, CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { CLASE_PIE_DRAWER, Drawer } from '../../components/ui/Drawer';
 import { ICONOS } from '../../components/ui/iconos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
@@ -355,22 +356,21 @@ export const IncidenciasAdminPage: React.FC = () => {
           etiquetaGrupo="Estado de las incidencias"
           className="self-start"
         />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span aria-hidden="true" className="text-sm font-medium text-saie-text">
-            Prioridad
-          </span>
-          <SelectorSegmentado<'TODAS' | PrioridadIncidencia>
-            opciones={[
-              { valor: 'TODAS', etiqueta: 'Todas' },
-              { valor: 'ALTA', etiqueta: 'Alta' },
-              { valor: 'MEDIA', etiqueta: 'Media' },
-              { valor: 'BAJA', etiqueta: 'Baja' },
-            ]}
-            valor={prioridad}
-            onCambiar={setPrioridad}
-            etiquetaGrupo="Prioridad"
-          />
-        </div>
+        {/* J-32: la prioridad es un filtro de 40 px, como en Alertas y Laboratorios. */}
+        <FilaFiltros etiqueta="Filtrar incidencias">
+          <Campo etiqueta="Prioridad">
+            <select
+              value={prioridad}
+              onChange={(e) => setPrioridad(e.target.value as 'TODAS' | PrioridadIncidencia)}
+              className={CLASE_CAMPO_FILTRO}
+            >
+              <option value="TODAS">Todas</option>
+              <option value="ALTA">Alta</option>
+              <option value="MEDIA">Media</option>
+              <option value="BAJA">Baja</option>
+            </select>
+          </Campo>
+        </FilaFiltros>
         {datos && (
           <p className="m-0 text-sm text-saie-muted" aria-live="polite">
             {plural(incidencias.length, 'incidencia', 'incidencias')}
