@@ -145,6 +145,14 @@ const CambioLaboratorioSchema = z
   .object({
     softwareIds: CambioSoftwareSchema.shape.softwareIds.optional(),
     pcsMalogradas: CambioPcsSchema.shape.pcsMalogradas.optional(),
+    // J-08: incidencias del laboratorio que este cambio resuelve.
+    cerrarIncidencias: z
+      .object({
+        ids: z.array(z.string().uuid('La incidencia indicada no es válida')).min(1).max(20),
+        comentario: CerrarIncidenciaSchema.shape.comentario,
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

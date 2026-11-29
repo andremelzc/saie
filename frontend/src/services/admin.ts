@@ -359,6 +359,8 @@ export async function registrarPcsMalogradas(laboratorioId: string, pcsMalograda
 export interface CambioLaboratorio {
   softwareIds?: string[];
   pcsMalogradas?: number;
+  /** J-08: incidencias del laboratorio que se cierran con este cambio, en la misma transacción. */
+  cerrarIncidencias?: { ids: string[]; comentario: string };
 }
 
 /**

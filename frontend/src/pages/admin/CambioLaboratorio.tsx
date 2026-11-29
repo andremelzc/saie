@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga } from '../../components/ui/EstadosCarga';
@@ -11,10 +11,11 @@ import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../components/ui/ca
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { useAccion } from '../../hooks/useAccion';
 import { useAdvertenciaSalida } from '../../hooks/useAdvertenciaSalida';
-import { useCarga } from '../../hooks/useCarga';
+import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import {
   guardarCambioLaboratorio,
   obtenerCatalogoActivo,
+  obtenerIncidencias,
   obtenerLaboratorios,
   simularCambioLaboratorio,
   type CambioLaboratorio as CambioPropuesto,
@@ -25,6 +26,8 @@ import type {
   SimulacionCambioLaboratorioDTO,
 } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
+import { etiquetaTipoIncidencia } from '../../utils/diccionarios';
+import type { IncidenciaAdminDTO } from '../../types/docente';
 import { compararEspacios, formatearEspacio, nombrePabellon, plural } from '../../utils/etiquetas';
 import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { useAvisoSalidaInterna } from '../../hooks/useAvisoSalidaInterna';
@@ -447,12 +450,82 @@ function mensajeGuardado(partes: string[], r: ResultadoCambioLaboratorioDTO | un
   return frases.join(' ');
 }
 
+const COMENTARIO_CIERRE = 'Resuelta con el cambio del laboratorio.';
+
+/**
+ * J-08: al guardar un cambio en un laboratorio con incidencias abiertas, se ofrece cerrarlas en el
+ * mismo paso (y en la misma transacción): si no, el laboratorio queda al día y la incidencia abierta.
+ */
+const IncidenciasACerrar: React.FC<{
+  incidencias: IncidenciaAdminDTO[];
+  marcadas: Set<string>;
+  onCambiar: (ids: Set<string>) => void;
+  comentario: string;
+  onComentario: (texto: string) => void;
+}> = ({ incidencias, marcadas, onCambiar, comentario, onComentario }) => {
+  const alternar = (id: string) => {
+    const siguiente = new Set(marcadas);
+    if (siguiente.has(id)) siguiente.delete(id);
+    else siguiente.add(id);
+    onCambiar(siguiente);
+  };
+  return (
+    <section
+      aria-labelledby="titulo-incidencias-lab"
+      className="flex flex-col gap-3 border-t border-saie-divider bg-white p-5"
+    >
+      <h2 id="titulo-incidencias-lab" className="m-0 text-base font-bold text-saie-text">
+        Incidencias abiertas de este laboratorio
+      </h2>
+      <p className={`m-0 ${CLASE_AYUDA}`}>
+        Marca las que este cambio resuelve: se cierran al guardar.
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {incidencias.map((i) => (
+          <li key={i.id}>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 accent-saie-primary"
+                checked={marcadas.has(i.id)}
+                onChange={() => alternar(i.id)}
+              />
+              <span>
+                <strong>{etiquetaTipoIncidencia(i.tipo)}</strong> · {i.descripcion}{' '}
+                <span className="text-saie-muted">
+                  ({i.docente.nombre}, {i.identificadorSeguimiento})
+                </span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {marcadas.size > 0 && (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className={CLASE_ETIQUETA}>Comentario de cierre</span>
+          <input
+            value={comentario}
+            maxLength={1000}
+            onChange={(e) => onComentario(e.target.value)}
+            className={CLASE_CAMPO}
+          />
+        </label>
+      )}
+    </section>
+  );
+};
+
 export const CambioLaboratorio: React.FC = () => {
   const labs = useCarga(obtenerLaboratorios);
   const [params] = useSearchParams();
   const [urlAplicada, setUrlAplicada] = useState(false);
   const catalogo = useCarga(obtenerCatalogoActivo);
   const [labId, setLabId] = useState('');
+  // J-08: las incidencias pendientes del laboratorio que este cambio resuelve.
+  const [cerrarIds, setCerrarIds] = useState<Set<string>>(
+    () => new Set(params.get('incidencia') ? [params.get('incidencia')!] : []),
+  );
+  const [comentarioCierre, setComentarioCierre] = useState(COMENTARIO_CIERRE);
   // C-07: un espacio de aforo 0 (el Data center) no recibe clases; sigue disponible por enlace.
   const labsOrdenados = (labs.datos ?? [])
     .filter((l) => l.aforoNominal > 0 || l.id === labId)
@@ -476,6 +549,12 @@ export const CambioLaboratorio: React.FC = () => {
   const [confirmandoGuardar, setConfirmandoGuardar] = useState(false);
 
   const lab = useMemo(() => labs.datos?.find((l) => l.id === labId) ?? null, [labs.datos, labId]);
+  const cargarIncidencias = useCallback(
+    async () => (labId ? obtenerIncidencias({ estado: 'PENDIENTE', espacioId: labId }) : []),
+    [labId],
+  );
+  const incidencias = useCarga(cargarIncidencias, { clave: `incidencias:laboratorio:${labId}` });
+  const idsACerrar = (incidencias.datos ?? []).filter((i) => cerrarIds.has(i.id)).map((i) => i.id);
   const softwareOriginal = useMemo(() => lab?.softwareInstalado?.map((s) => s.id) ?? [], [lab]);
   const seleccionActual = seleccion ?? new Set(softwareOriginal);
   const pcsOriginal = lab?.pcsMalogradas != null ? String(lab.pcsMalogradas) : '';
@@ -549,6 +628,7 @@ export const CambioLaboratorio: React.FC = () => {
 
   function elegirLab(id: string) {
     setLabId(id);
+    if (id !== labId) setCerrarIds(new Set());
     setSeleccion(null);
     setBusqueda('');
     const elegido = labs.datos?.find((x) => x.id === id);
@@ -620,12 +700,28 @@ export const CambioLaboratorio: React.FC = () => {
     let respuesta: ResultadoCambioLaboratorioDTO | undefined;
     const resultado = await ejecutar(
       async () => {
-        respuesta = await guardarCambioLaboratorio(labId, propuesta);
+        respuesta = await guardarCambioLaboratorio(labId, {
+          ...propuesta,
+          ...(idsACerrar.length > 0 && {
+            cerrarIncidencias: {
+              ids: idsACerrar,
+              comentario:
+                comentarioCierre.trim().length >= 3 ? comentarioCierre.trim() : COMENTARIO_CIERRE,
+            },
+          }),
+        });
       },
       { avisarError: false },
     );
     if (resultado?.ok) {
-      setMensaje({ tipo: 'exito', texto: mensajeGuardado(partes, respuesta) });
+      const cerradas =
+        idsACerrar.length > 0
+          ? ` ${idsACerrar.length === 1 ? 'Se cerró 1 incidencia' : `Se cerraron ${idsACerrar.length} incidencias`}.`
+          : '';
+      setMensaje({ tipo: 'exito', texto: mensajeGuardado(partes, respuesta) + cerradas });
+      setCerrarIds(new Set());
+      invalidarCacheCarga('incidencias');
+      incidencias.recargar();
       setUltimaGuardado(new Date().toISOString());
       setSeleccion(null);
       setResaltados(new Set());
@@ -764,6 +860,16 @@ export const CambioLaboratorio: React.FC = () => {
             </div>
           )}
         </section>
+
+        {incidencias.datos && incidencias.datos.length > 0 && (
+          <IncidenciasACerrar
+            incidencias={incidencias.datos}
+            marcadas={cerrarIds}
+            onCambiar={setCerrarIds}
+            comentario={comentarioCierre}
+            onComentario={setComentarioCierre}
+          />
+        )}
 
         {/* Siempre a la vista mientras se recorre la lista, sobre la barra inferior (J-34). */}
         <footer className="sticky bottom-[var(--saie-barra-inferior)] z-20 flex flex-col gap-3 rounded-b-xl border-t border-saie-divider bg-white p-4 sm:flex-row sm:items-center sm:justify-between">

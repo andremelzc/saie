@@ -1,4 +1,4 @@
-import { EstadoAsignacion, PrismaClient, TipoEspacio } from '@prisma/client';
+import { EstadoAsignacion, EstadoIncidencia, PrismaClient, TipoEspacio } from '@prisma/client';
 import { emitirAlertasCreadas } from '../events/emisores';
 import { HttpError } from '../lib/http';
 import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
@@ -25,6 +25,11 @@ import {
 export interface CambioLaboratorioInput {
   softwareIds?: string[];
   pcsMalogradas?: number;
+  /**
+   * J-08: incidencias pendientes del laboratorio que este cambio resuelve; se cierran en la misma
+   * transacción, así no queda el aforo cambiado con la incidencia abierta (ni al revés).
+   */
+  cerrarIncidencias?: { ids: string[]; comentario: string };
 }
 
 /** Una sección nombrada, para los resúmenes de la pantalla. */

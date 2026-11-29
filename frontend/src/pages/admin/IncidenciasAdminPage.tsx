@@ -32,11 +32,15 @@ import {
 import ImagenProtegida from '../../components/ui/ImagenProtegida';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, formatearSeccion } from '../../utils/etiquetas';
+import { fechaIsoEnLima, textoDeFecha } from '../../utils/clasesEnFecha';
+import { BotonEnlace } from '../../components/ui/BotonEnlace';
+import { RUTAS } from '../../config/rutas';
 import { esEnlaceWeb } from '../../utils/enlace';
 
 const MIN_COMENTARIO = 3;
 const MAX_COMENTARIO = 1000;
+const COMENTARIO_PC = 'Se marcó 1 PC fuera de servicio hasta repararla.';
 const CLAVE_INCIDENCIAS = 'incidencias';
 
 const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
@@ -70,6 +74,7 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {inc.proximaClase?.urgente && <BadgeEstado tono="peligro">Urgente</BadgeEstado>}
           <BadgeEstado tono={prioridad.tono}>{prioridad.etiqueta}</BadgeEstado>
           {inc.estado !== 'PENDIENTE' && (
             <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
@@ -77,6 +82,7 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
         </div>
       </header>
       <p className="m-0 line-clamp-2 text-sm">{inc.descripcion}</p>
+      {inc.proximaClase && <ProximaClase inc={inc} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-sm text-saie-muted">
           {inc.docente.nombre} · {inc.asignacion.codigoCurso} Sección {inc.asignacion.codigoSeccion}
@@ -91,6 +97,23 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
         </Boton>
       </div>
     </article>
+  );
+};
+
+/**
+ * J-20: la próxima clase en ese espacio dice la urgencia real: «Próxima clase: Sistemas Operativos
+ * · Grupo 1 · Laboratorio, hoy 14:00».
+ */
+const ProximaClase: React.FC<{ inc: IncidenciaAdminDTO }> = ({ inc }) => {
+  const p = inc.proximaClase!;
+  const cuando =
+    p.fecha === fechaIsoEnLima(new Date())
+      ? `hoy ${p.horaInicio}`
+      : `${textoDeFecha(p.fecha)} ${p.horaInicio}`;
+  return (
+    <p className={`m-0 text-sm ${p.urgente ? 'font-semibold text-saie-danger-strong' : ''}`}>
+      Próxima clase: {formatearSeccion(p)}, {cuando}
+    </p>
   );
 };
 
@@ -166,7 +189,7 @@ const CierreIncidencia: React.FC<{
 }> = ({ inc, onCerrada }) => {
   const accion = useAccion();
   const [comentario, setComentario] = useState('');
-  const [enviando, setEnviando] = useState<'RESUELTA' | 'DESCARTADA' | null>(null);
+  const [enviando, setEnviando] = useState<'RESUELTA' | 'DESCARTADA' | 'PC' | null>(null);
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
   const texto = comentario.trim();
   const motivo =
@@ -174,16 +197,35 @@ const CierreIncidencia: React.FC<{
       ? `Escribe un comentario de cierre (al menos ${MIN_COMENTARIO} caracteres).`
       : null;
 
-  async function cerrar(estado: 'RESUELTA' | 'DESCARTADA') {
-    if (motivo) return;
-    setEnviando(estado);
+  // J-08: en un laboratorio, la incidencia se cierra junto con el cambio que la resuelve.
+  const esLab = inc.espacio.tipo === 'LABORATORIO';
+  const pcsActuales = inc.espacio.pcsMalogradas ?? 0;
+  const puedeMarcarPc =
+    esLab && inc.tipo === 'EQUIPO_NO_OPERATIVO' && pcsActuales < (inc.espacio.aforoNominal ?? 0);
+  const enlaceInstalacion =
+    esLab && inc.tipo === 'SOFTWARE_FALTANTE'
+      ? `${RUTAS.cambioLaboratorio}?lab=${encodeURIComponent(inc.espacio.id)}&incidencia=${encodeURIComponent(inc.id)}`
+      : null;
+
+  async function cerrar(estado: 'RESUELTA' | 'DESCARTADA', marcarPc = false) {
+    // «Marcar 1 PC…» propone su comentario si no se escribió uno.
+    const comentarioFinal = texto || (marcarPc ? COMENTARIO_PC : '');
+    if (comentarioFinal.length < MIN_COMENTARIO) return;
+    setEnviando(marcarPc ? 'PC' : estado);
     setErrorCierre(null);
     const resultado = await accion.ejecutar(
-      () => cerrarIncidencia(inc.id, { estado, comentario: texto }),
+      () =>
+        cerrarIncidencia(inc.id, {
+          estado,
+          comentario: comentarioFinal,
+          ...(marcarPc && { pcsMalogradas: pcsActuales + 1 }),
+        }),
       {
-        exito: `Incidencia ${inc.identificadorSeguimiento} ${
-          estado === 'RESUELTA' ? 'resuelta' : 'descartada'
-        }.`,
+        exito: marcarPc
+          ? `Incidencia ${inc.identificadorSeguimiento} resuelta: ${formatearEspacio(inc.espacio)} queda con ${pcsActuales + 1} ${pcsActuales + 1 === 1 ? 'PC' : 'PCs'} fuera de servicio.`
+          : `Incidencia ${inc.identificadorSeguimiento} ${
+              estado === 'RESUELTA' ? 'resuelta' : 'descartada'
+            }.`,
         avisarError: false,
       },
     );
@@ -210,8 +252,26 @@ const CierreIncidencia: React.FC<{
         />
       </Campo>
       {errorCierre && <Aviso tono="error">{errorCierre}</Aviso>}
+      {(puedeMarcarPc || enlaceInstalacion) && (
+        <div className="flex flex-wrap gap-3">
+          {puedeMarcarPc && (
+            <Boton
+              onClick={() => cerrar('RESUELTA', true)}
+              disabled={enviando !== null}
+              cargando={enviando === 'PC'}
+              textoCargando="Guardando…"
+            >
+              Marcar 1 PC fuera de servicio y cerrar
+            </Boton>
+          )}
+          {enlaceInstalacion && (
+            <BotonEnlace to={enlaceInstalacion}>Registrar instalación y cerrar</BotonEnlace>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-3">
         <Boton
+          variante={puedeMarcarPc || enlaceInstalacion ? 'secundario' : 'primario'}
           onClick={() => cerrar('RESUELTA')}
           disabled={motivo !== null || enviando !== null}
           motivoDeshabilitado={motivo ?? undefined}

@@ -152,9 +152,32 @@ export interface IncidenciaAdminDTO {
   fechaReporte: string;
   comentarioCierre: string | null;
   fechaCierre: string | null;
-  espacio: { id: string; identificador: string; pabellon: string; piso: number };
+  espacio: {
+    id: string;
+    identificador: string;
+    pabellon: string;
+    piso: number;
+    /** J-08: para ofrecer «Marcar 1 PC fuera de servicio» solo en laboratorios. */
+    tipo?: 'AULA_TEORICA' | 'LABORATORIO';
+    aforoNominal?: number;
+    pcsMalogradas?: number | null;
+  };
   docente: { codigo: string; nombre: string };
   asignacion: { id: string; codigoCurso: string; nombreCurso: string; codigoSeccion: string };
+  /** J-20: la próxima clase en el espacio (solo pendientes); `null` si no hay en 7 días. */
+  proximaClase?: ProximaClaseIncidenciaDTO | null;
+}
+
+/** J-20: la próxima clase en el espacio de una incidencia. */
+export interface ProximaClaseIncidenciaDTO {
+  inicio: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  tipoEspacioRequerido: 'AULA_TEORICA' | 'LABORATORIO';
+  urgente: boolean;
 }
 
 /** Incidencia vista por el docente que la reportó (GET /docente/incidencias, Issue 7.14). */
@@ -170,6 +193,8 @@ export interface FiltrosIncidencias {
 export interface CierreIncidenciaDTO {
   estado: 'RESUELTA' | 'DESCARTADA';
   comentario: string;
+  /** J-08: las PCs fuera de servicio con las que queda el laboratorio al resolver. */
+  pcsMalogradas?: number;
 }
 
 /** DO-07 — GET /v1/docente/espacios/:id/horario. */
