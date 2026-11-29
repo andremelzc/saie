@@ -11,6 +11,7 @@ import { Boton } from '../../ui/Boton';
 import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../ui/campos';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
+import { PegarLista } from './PegarLista';
 
 /** Cuánto dura el aviso con «Deshacer» tras retirar a un alumno (§8.4). */
 const SEGUNDOS_DESHACER = 10;
@@ -21,11 +22,6 @@ export interface AlumnosSeccionProps {
   activa: boolean;
   /** Se matriculó o retiró a alguien: el listado de secciones vuelve a contar los alumnos. */
   onCambio: () => void;
-  /**
-   * Acciones de carga masiva junto a «Matricular». Aquí va «Pegar lista» (§8.6 C), que construye
-   * la importación de matrículas con su vista previa, historial y deshacer.
-   */
-  accionesExtra?: React.ReactNode;
 }
 
 /**
@@ -33,17 +29,13 @@ export interface AlumnosSeccionProps {
  * durante unos segundos. Las advertencias (el aula ya no alcanza, un alumno que necesita el piso
  * 1) quedan a la vista: la sección no se reasigna sola.
  */
-export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({
-  seccionId,
-  activa,
-  onCambio,
-  accionesExtra,
-}) => {
+export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activa, onCambio }) => {
   const cargar = useCallback(() => obtenerMatriculados(seccionId), [seccionId]);
   const { datos, cargando, error, recargar } = useCarga(cargar);
   const accion = useAccion();
   const [codigo, setCodigo] = useState('');
   const [abiertoMatricular, setAbiertoMatricular] = useState(false);
+  const [abiertoPegar, setAbiertoPegar] = useState(false);
   const [advertencias, setAdvertencias] = useState<string[]>([]);
   const [retirado, setRetirado] = useState<AlumnoMatriculadoDTO | null>(null);
   const [porRetirar, setPorRetirar] = useState<AlumnoMatriculadoDTO | null>(null);
@@ -129,13 +121,28 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({
             >
               Matricular
             </Boton>
-            {accionesExtra}
+            <Boton
+              variante="secundario"
+              tamano="sm"
+              aria-expanded={abiertoPegar}
+              onClick={() => setAbiertoPegar((v) => !v)}
+            >
+              Pegar lista
+            </Boton>
           </div>
         )}
       </div>
 
       {!activa && (
         <p className={CLASE_AYUDA}>La sección está desactivada: no admite matrículas nuevas.</p>
+      )}
+
+      {activa && abiertoPegar && (
+        <PegarLista
+          seccionId={seccionId}
+          onCambio={() => trasCambio([])}
+          onCerrar={() => setAbiertoPegar(false)}
+        />
       )}
 
       {activa && abiertoMatricular && (
@@ -177,7 +184,7 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({
             className={errorCodigo ? 'm-0 text-sm text-saie-danger-strong' : CLASE_AYUDA}
           >
             {errorCodigo ??
-              'Si el alumno aún no existe, créalo primero en Datos académicos › Alumnos.'}
+              'Si el alumno aún no existe, créalo primero en Docentes y alumnos › Alumnos.'}
           </p>
         </form>
       )}

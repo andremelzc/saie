@@ -999,3 +999,25 @@ export interface DetalleLaboratorioDTO {
     quien: string;
   }[];
 }
+
+/** §8.6 C — respuesta de «Pegar lista» (POST /v1/admin/secciones/:id/matriculas/lote). */
+export interface ListaMatriculasDTO {
+  seccion: {
+    id: string;
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+    periodo: string;
+  };
+  /** Alumnos que existen y no estaban matriculados. */
+  seMatriculan: { codigo: string; nombre: string }[];
+  yaEstaban: { codigo: string; nombre: string }[];
+  /** Códigos válidos que no corresponden a ningún alumno. */
+  noExisten: string[];
+  /** Líneas que no traen un código de alumno. */
+  invalidos: string[];
+  /** `true` si se guardó; `false` en la vista previa. */
+  guardado: boolean;
+  /** Importación registrada, para deshacerla; `null` en la vista previa. */
+  loteId: string | null;
+}

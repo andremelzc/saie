@@ -153,17 +153,3 @@ export interface ResultadoMatriculaDTO {
   advertencias: string[];
 }
 
-/** «Pegar lista»: qué pasará (o qué pasó) con cada código pegado. */
-export interface ResultadoMatriculaLoteDTO {
-  seccionId: string;
-  /** `true` si se guardó; `false` si solo es la vista previa. */
-  aplicado: boolean;
-  seMatriculan: { codigo: string; nombre: string }[];
-  yaEstaban: { codigo: string; nombre: string }[];
-  /** Códigos válidos que no son de ningún alumno: se pueden crear con el alta de alumno. */
-  noExisten: string[];
-  /** Textos que no tienen el formato de un código de alumno. */
-  invalidos: string[];
-  alumnosMatriculados: number;
-  advertencias: string[];
-}

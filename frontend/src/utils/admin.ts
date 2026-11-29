@@ -178,7 +178,7 @@ export function gruposDeRol(rol?: RolCuenta, pendientes?: number): GrupoNavegaci
         // E-01 / E-03: docentes y alumnos, con sus cuentas y sus altas.
         {
           to: RUTAS.datosAcademicosAdmin,
-          etiqueta: 'Datos académicos',
+          etiqueta: 'Docentes y alumnos',
           trazo: ICONOS.graduacion,
         },
         {

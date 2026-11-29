@@ -7,7 +7,6 @@ import { TokenPayload } from '../types/auth';
 import {
   AlumnoMatriculadoDTO,
   ResultadoMatriculaDTO,
-  ResultadoMatriculaLoteDTO,
 } from '../types/directorio';
 import { registrarAccionDePersona } from './auditoriaAcciones.service';
 import { estadoDeCuenta } from './directorio.service';
@@ -17,10 +16,8 @@ import { asegurarPeriodoEscribible } from './periodo.service';
  * DA-03 — matricular y retirar a un alumno desde la sección, sin CSV.
  *
  * La importación de matrículas reemplaza todas las de cada sección incluida en el archivo (DA-01);
- * estas operaciones tocan una sola matrícula (o la lista pegada) y no cambian ninguna otra.
+ * estas operaciones tocan una sola matrícula y no cambian ninguna otra.
  */
-
-const MAX_CODIGOS_LOTE = 500;
 
 export const MatricularSchema = z
   .object({
@@ -32,22 +29,7 @@ export const MatricularSchema = z
   })
   .strict();
 
-/**
- * §8.6 C — «Pegar lista»: los códigos copiados de cualquier lado. Sin `confirmar` solo devuelve
- * la vista previa; con `confirmar: true` matricula a los que existen y aún no estaban.
- */
-export const MatricularLoteSchema = z
-  .object({
-    codigos: z
-      .array(z.string().max(40), { error: 'Pega al menos un código' })
-      .min(1, 'Pega al menos un código')
-      .max(MAX_CODIGOS_LOTE, `Pega como máximo ${MAX_CODIGOS_LOTE} códigos a la vez`),
-    confirmar: z.boolean().default(false),
-  })
-  .strict();
-
 export type MatricularInput = z.infer<typeof MatricularSchema>;
-export type MatricularLoteInput = z.infer<typeof MatricularLoteSchema>;
 
 type Db = PrismaClient;
 
@@ -222,99 +204,6 @@ export async function retirarAlumno(
     alumno: aAlumnoMatriculado(matricula.alumno),
     alumnosMatriculados: total,
     advertencias: [],
-  };
-}
-
-/** Separa lo pegado en códigos: acepta saltos de línea, comas, punto y coma y espacios. */
-function trocearCodigos(codigos: string[]): string[] {
-  const vistos = new Set<string>();
-  for (const bloque of codigos) {
-    for (const trozo of bloque.split(/[\s,;]+/)) {
-      const codigo = trozo.trim();
-      if (codigo) vistos.add(codigo);
-    }
-  }
-  return [...vistos];
-}
-
-/** §8.6 C / DA-03 — POST /api/v1/admin/secciones/:id/matriculas/lote */
-export async function matricularLote(
-  seccionId: string,
-  entrada: MatricularLoteInput,
-  auth: TokenPayload,
-  prisma: Db,
-): Promise<ResultadoMatriculaLoteDTO> {
-  const seccion = await seccionEditable(seccionId, prisma);
-  if (!seccion.activa) {
-    throw new HttpError(409, 'La sección está desactivada: no se puede matricular en ella');
-  }
-
-  const codigos = trocearCodigos(entrada.codigos);
-  if (codigos.length > MAX_CODIGOS_LOTE) {
-    throw new HttpError(400, `Pega como máximo ${MAX_CODIGOS_LOTE} códigos a la vez`);
-  }
-  const invalidos = codigos.filter((c) => !esCodigoAlumno(c));
-  const validos = codigos.filter(esCodigoAlumno);
-
-  const alumnos = await prisma.alumno.findMany({
-    where: { codigo: { in: validos } },
-    select: {
-      id: true,
-      codigo: true,
-      nombre: true,
-      condicionAccesible: true,
-      matriculas: { where: { seccionId: seccion.id }, select: { id: true } },
-    },
-  });
-  const porCodigo = new Map(alumnos.map((a) => [a.codigo, a]));
-  const noExisten = validos.filter((c) => !porCodigo.has(c));
-  const encontrados = validos.flatMap((c) => {
-    const a = porCodigo.get(c);
-    return a ? [a] : [];
-  });
-  const nuevos = encontrados.filter((a) => a.matriculas.length === 0);
-  const yaEstaban = encontrados.filter((a) => a.matriculas.length > 0);
-
-  const total = seccion._count.matriculas + nuevos.length;
-  if (entrada.confirmar && nuevos.length > 0) {
-    await prisma.$transaction(async (tx) => {
-      await tx.matricula.createMany({
-        data: nuevos.map((a) => ({
-          alumnoId: a.id,
-          seccionId: seccion.id,
-          movilidadReducida: a.condicionAccesible,
-        })),
-        skipDuplicates: true,
-      });
-      await registrarAccionDePersona(tx, {
-        tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
-        cuentaId: auth.sub,
-        seccionId: seccion.id,
-        descripcion: `${nuevos.length} alumno(s) matriculado(s) en ${nombreSeccion(seccion)} con una lista`,
-        cambios: [
-          { campo: 'alumnosMatriculados', anterior: seccion._count.matriculas, nuevo: total },
-        ],
-      });
-    });
-  }
-
-  const resumen = (a: { codigo: string; nombre: string }) => ({
-    codigo: a.codigo,
-    nombre: a.nombre,
-  });
-  return {
-    seccionId: seccion.id,
-    aplicado: entrada.confirmar,
-    seMatriculan: nuevos.map(resumen),
-    yaEstaban: yaEstaban.map(resumen),
-    noExisten,
-    invalidos,
-    alumnosMatriculados: entrada.confirmar ? total : seccion._count.matriculas,
-    advertencias: avisosDeAula(
-      seccion,
-      total,
-      nuevos.filter((a) => a.condicionAccesible),
-    ),
   };
 }
 

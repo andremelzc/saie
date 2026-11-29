@@ -5,6 +5,7 @@ import type {
   EnvioImportacion,
   EstadoPeriodoDTO,
   HistorialImportacionesDTO,
+  ListaMatriculasDTO,
   ResultadoDeshacerDTO,
   ResultadoImportacionDTO,
   TablaImportacionDTO,
@@ -134,5 +135,21 @@ export async function obtenerEstadoPeriodo(periodo?: string): Promise<EstadoPeri
   const { data } = await api.get<Respuesta<EstadoPeriodoDTO>>('/v1/admin/periodo/estado', {
     params: periodo ? { periodo } : {},
   });
+  return data.data;
+}
+
+/**
+ * §8.6 C — «Pegar lista»: POST /v1/admin/secciones/:id/matriculas/lote. Sin `confirmar` solo
+ * devuelve la vista previa; con `confirmar` matricula en modo «Agregar» y queda en el historial.
+ */
+export async function pegarListaMatriculas(
+  seccionId: string,
+  codigos: string,
+  confirmar: boolean,
+): Promise<ListaMatriculasDTO> {
+  const { data } = await api.post<Respuesta<ListaMatriculasDTO>>(
+    `/v1/admin/secciones/${seccionId}/matriculas/lote`,
+    { codigos, confirmar },
+  );
   return data.data;
 }

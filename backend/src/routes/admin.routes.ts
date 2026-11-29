@@ -80,7 +80,6 @@ import {
   directorioDocentes,
   matricular,
   matriculados,
-  matricularLista,
   modificarAlumno,
   modificarCurso,
   modificarDocente,
@@ -267,10 +266,9 @@ router.patch('/cursos/:id', soloCoordinacion, modificarCurso);
 router.post('/secciones', soloCoordinacion, altaSeccion);
 router.delete('/secciones/:id', soloCoordinacion, bajaSeccion);
 router.post('/secciones/:id/reactivar', soloCoordinacion, reactivacionSeccion);
-// DA-03: matricular y retirar a un alumno, y «Pegar lista» de códigos.
+// DA-03: matricular y retirar a un alumno («Pegar lista» está en importaciones.routes).
 router.get('/secciones/:id/matriculas', soloCoordinacion, matriculados);
 router.post('/secciones/:id/matriculas', soloCoordinacion, matricular);
-router.post('/secciones/:id/matriculas/lote', soloCoordinacion, matricularLista);
 router.delete('/secciones/:id/matriculas/:alumnoId', soloCoordinacion, retirar);
 
 export default router;

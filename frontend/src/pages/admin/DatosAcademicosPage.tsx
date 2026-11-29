@@ -55,7 +55,7 @@ export const DatosAcademicosPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      titulo="Datos académicos"
+      titulo="Docentes y alumnos"
       subtitulo="Docentes y alumnos: búsqueda, cuentas de acceso y altas."
       actualizar={{ onActualizar: refrescar, cargando: false }}
       acciones={
@@ -66,7 +66,7 @@ export const DatosAcademicosPage: React.FC = () => {
       filtros={
         <SelectorSegmentado
           idBase={ID_PESTANAS}
-          etiquetaGrupo="Datos académicos"
+          etiquetaGrupo="Docentes y alumnos"
           opciones={PESTANAS}
           valor={pestana}
           onCambiar={cambiarPestana}

@@ -19,8 +19,6 @@ import {
 import {
   listarMatriculados,
   matricularAlumno,
-  MatricularLoteSchema,
-  matricularLote,
   MatricularSchema,
   retirarAlumno,
 } from '../services/matriculaAdmin.service';
@@ -167,14 +165,6 @@ export const matricular = manejar(async (req) => {
   return {
     status: 201,
     data: await matricularAlumno(id, MatricularSchema.parse(req.body), req.auth!, prisma),
-  };
-});
-
-/** POST /api/v1/admin/secciones/:id/matriculas/lote  { codigos, confirmar? } */
-export const matricularLista = manejar(async (req) => {
-  const { id } = IdParam.parse(req.params);
-  return {
-    data: await matricularLote(id, MatricularLoteSchema.parse(req.body), req.auth!, prisma),
   };
 });
 

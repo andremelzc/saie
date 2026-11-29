@@ -979,7 +979,7 @@ export const SeccionesAdmin: React.FC = () => {
               />
             )}
 
-            {/* DA-03: matricular y retirar. «Pegar lista» (frente A) va en `accionesExtra`. */}
+            {/* DA-03 y §8.6 C: matricular, retirar y «Pegar lista». */}
             {!editando && seleccionada.camposEditables.length > 0 && (
               <AlumnosSeccion
                 key={`alumnos-${seleccionada.id}`}
