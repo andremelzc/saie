@@ -36,6 +36,8 @@ router.post('/:tipo/vista-previa', previsualizarImportacion);
 
 // §8.6 B: leer un Excel tal como llega y proponer qué columna es cada campo.
 router.post('/:tipo/xlsx', leerExcel);
+// §8.5: lo mismo para un CSV o una tabla pegada, para revisar y corregir filas antes de importar.
+router.post('/:tipo/tabla', leerExcel);
 
 // Issue 1.19: importación en segundo plano con avance.
 router.post('/:tipo/trabajos', iniciarImportacion);

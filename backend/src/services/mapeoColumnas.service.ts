@@ -124,6 +124,12 @@ export const CAMPOS_IMPORTACION: Record<
       requerido: false,
       alias: ['movilidad', 'piso 1'],
     },
+    {
+      campo: 'crearCuentaAcceso',
+      etiqueta: 'Crear cuenta de acceso',
+      requerido: false,
+      alias: ['crear cuenta', 'cuenta'],
+    },
   ],
   docentes: [
     {

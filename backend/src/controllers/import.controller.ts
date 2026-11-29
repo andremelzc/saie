@@ -115,10 +115,11 @@ export async function consultarTrabajoImportacion(req: Request, res: Response): 
 export async function leerExcel(req: Request, res: Response): Promise<void> {
   try {
     const tipo = tipoDeLaRuta(req);
-    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    const esTexto = typeof req.body === 'string' && req.body.trim() !== '';
+    if (!esTexto && (!Buffer.isBuffer(req.body) || req.body.length === 0)) {
       throw new HttpError(
         400,
-        'Envía el archivo .xlsx en el cuerpo (Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet)',
+        'Envía el archivo .xlsx (Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet) o el CSV (text/csv) en el cuerpo',
       );
     }
     const hoja =

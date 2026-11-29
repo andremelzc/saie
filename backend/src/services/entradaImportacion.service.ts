@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { parse } from 'csv-parse/sync';
 import { PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { extraerFilas } from '../lib/archivoImportacion';
@@ -97,8 +98,9 @@ export async function completarMatriculas(
     if (f === null || typeof f !== 'object') return f;
     const r = { ...(f as Record<string, unknown>) };
     const alumno = porCodigo.get(texto(r.codigoAlumno) ?? '');
-    if (!texto(r.nombre) && alumno) r.nombre = alumno.nombre;
-    if (!texto(r.correo) && alumno) r.correo = alumno.correo;
+    // Sin el alumno en la base, el campo vacío hace que el validador diga qué falta.
+    if (!texto(r.nombre)) r.nombre = alumno?.nombre ?? '';
+    if (!texto(r.correo)) r.correo = alumno?.correo ?? '';
     if (!texto(r.periodo) && vigente) r.periodo = vigente;
     return r;
   });
@@ -174,29 +176,74 @@ export async function leerXlsx(
     return { hojas, hoja: hoja.name, encabezados: [], filas: [] };
   }
 
-  // Los encabezados vacíos o repetidos reciben un nombre propio para poder elegirlos.
+  const encabezados = nombrarEncabezados(filasHoja[0]);
+  return { hojas, hoja: hoja.name, encabezados, filas: filasHoja.slice(1) };
+}
+
+/**
+ * Lee un CSV o una tabla pegada sin interpretar sus columnas: encabezados y filas como texto, igual
+ * que un Excel. Así el asistente puede excluir o corregir filas antes de importar (§8.5).
+ */
+export function leerTablaTexto(texto: string): {
+  hojas: string[];
+  hoja: string;
+  encabezados: string[];
+  filas: string[][];
+} {
+  const sinBom = texto.charCodeAt(0) === 0xfeff ? texto.slice(1) : texto;
+  const primeraLinea = sinBom.split(/\r?\n/, 1)[0] ?? '';
+  const delimiter = primeraLinea.includes('\t')
+    ? '\t'
+    : primeraLinea.includes(';') && !primeraLinea.includes(',')
+      ? ';'
+      : ',';
+  let filas: string[][];
+  try {
+    filas = parse(sinBom, {
+      skip_empty_lines: true,
+      trim: true,
+      relax_column_count: true,
+      delimiter,
+    }) as string[][];
+  } catch (error: unknown) {
+    const detalle = error instanceof Error ? error.message : 'formato desconocido';
+    throw new HttpError(400, `El archivo CSV no es válido: ${detalle}`);
+  }
+  const conDatos = filas.filter((f) => f.some((v) => v !== ''));
+  if (conDatos.length === 0) return { hojas: [], hoja: '', encabezados: [], filas: [] };
+  const ancho = Math.max(...conDatos.map((f) => f.length));
+  const encabezados = nombrarEncabezados(
+    Array.from({ length: ancho }, (_, i) => conDatos[0][i] ?? ''),
+  );
+  const cuerpo = conDatos.slice(1).map((f) => Array.from({ length: ancho }, (_, i) => f[i] ?? ''));
+  return { hojas: [], hoja: '', encabezados, filas: cuerpo };
+}
+
+/** Los encabezados vacíos o repetidos reciben un nombre propio para poder elegirlos. */
+function nombrarEncabezados(crudos: string[]): string[] {
   const vistos = new Map<string, number>();
-  const encabezados = filasHoja[0].map((e, i) => {
+  return crudos.map((e, i) => {
     const base = e || `Columna ${i + 1}`;
     const n = (vistos.get(base) ?? 0) + 1;
     vistos.set(base, n);
     return n === 1 ? base : `${base} (${n})`;
   });
-  return { hojas, hoja: hoja.name, encabezados, filas: filasHoja.slice(1) };
 }
 
 /**
- * §8.6 B — POST /api/v1/import/:tipo/xlsx: la tabla del Excel y la correspondencia de columnas
- * propuesta (la guardada si sus encabezados siguen en el archivo; si no, por nombre parecido).
+ * §8.6 B y §8.5 — POST /api/v1/import/:tipo/tabla (y su alias `/xlsx`): la tabla de un Excel
+ * (cuerpo binario) o de un CSV o texto pegado (cuerpo de texto), con la correspondencia de columnas
+ * propuesta. Para Excel, la guardada si sus encabezados siguen en el archivo; si no, por nombre.
  */
 export async function prepararTablaXlsx(
   tipo: TipoImportacion,
-  contenido: Buffer,
+  contenido: Buffer | string,
   hojaPedida: string | undefined,
   prisma: Pick<PrismaClient, 'mapeoColumnasImportacion'>,
 ): Promise<TablaImportacionDTO> {
-  const leida = await leerXlsx(contenido, hojaPedida);
-  const guardadas = await columnasGuardadas(prisma, tipo, leida.encabezados);
+  const esTexto = typeof contenido === 'string';
+  const leida = esTexto ? leerTablaTexto(contenido) : await leerXlsx(contenido, hojaPedida);
+  const guardadas = esTexto ? null : await columnasGuardadas(prisma, tipo, leida.encabezados);
   return {
     ...leida,
     campos: CAMPOS_IMPORTACION[tipo].map(({ campo, etiqueta, requerido }) => ({

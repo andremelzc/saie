@@ -244,7 +244,10 @@ export async function ultimoLoteGuardado(
   prisma: Pick<PrismaClient, 'importacion' | 'cuenta' | 'periodo'>,
 ): Promise<LoteImportacionDTO | null> {
   const fila = await prisma.importacion.findFirst({
-    where: { resultado: { not: ResultadoImportacion.RECHAZADA } },
+    where: {
+      resultado: { not: ResultadoImportacion.RECHAZADA },
+      OR: [{ lote: null }, { lote: { deshechoEn: null } }],
+    },
     include: INCLUIR_LOTE,
     orderBy: { fecha: 'desc' },
   });
