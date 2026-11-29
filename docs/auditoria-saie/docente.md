@@ -194,6 +194,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### F-11 · Se aceptan incidencias y solicitudes de software repetidas 🟠
 
+> ✅ **Resuelto en `199097d`.** Una incidencia igual dentro de 10 minutos devuelve la existente.
+
 - **Dónde:** `POST /docente/incidencias` (`docente.controller.ts:98`) y `POST /docente/solicitudes-software`.
 - **Qué pasa:**
   - enviar por la API dos veces seguidas la misma incidencia (misma clase, espacio, tipo y texto) crea dos incidencias distintas;

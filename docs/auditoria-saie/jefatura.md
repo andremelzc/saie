@@ -558,6 +558,8 @@ Probados en la copia local, con alertas e incidencias reales creadas para la pru
 
 ### F-05 · Las alertas no se cierran solas cuando su causa desaparece 🟠
 
+> ✅ **Resuelto en `de88c05`.** La nota de cierre automático va al Historial; no se cambió el esquema.
+
 - **Dónde:** Alertas y el Inicio de Jefatura y de Coordinación; `deteccionAlertas.service.ts`.
 - **Qué pasa (tres casos):**
   1. **Software:** Coordinación exige MATLAB en una sección de laboratorio asignada a Lab 01, lo que crea una alerta de software. Jefatura instala MATLAB en Lab 01. La alerta sigue **Pendiente** y sigue diciendo que falta MATLAB.

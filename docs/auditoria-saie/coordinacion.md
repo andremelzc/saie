@@ -47,6 +47,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-01 · El Inicio no recuerda la última asignación 🔴
 
+> ✅ **Resuelto en `7edc23d`.** El Inicio lee la última corrida de `GET /admin/asignaciones/ultima`.
+
 - **Dónde:** Inicio de Coordinación (`pages/admin/InicioAdmin.tsx`, tarjeta de asignación y de comprobación).
 - **Qué pasa:** después de recargar, la tarjeta dice «Asigna las aulas del periodo…» y la comprobación, «Corre la asignación para ver el veredicto», aunque el Historial tiene «Comprobación correcta: 228 asignaciones revisadas — 26 nov., 12:28».
 - **Por qué importa:** Coordinación no sabe si el periodo ya está asignado ni si la última corrida salió bien, y puede volver a asignar sin necesidad.
@@ -191,6 +193,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Listo cuando:** las cifras de antes y después coinciden.
 
 ### IM-06 · Un archivo rechazado se registra con filas aceptadas 🟡
+
+> ✅ **Resuelto en `fd715f5`.**
 
 - **Dónde:** `importacionRegistro.service.ts:47-53`, tabla `importaciones`.
 - **Qué pasa:** el archivo de 5 filas con 4 errores queda como `aceptadas 1, rechazadas 4`, aunque no se guardó ninguna.
@@ -1046,6 +1050,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 
 ### F-06 · Cambiar el tipo de espacio de una sección no la reasigna ni avisa 🟠
 
+> ✅ **Resuelto en `d82e28d`.**
+
 - **Dónde:** edición de la sección en Secciones y `actualizarSeccion` (`seccionAdmin.service.ts:442`).
 - **Qué pasa:** editar `202SW0104 · 1` (teórica, en Aula 201) y cambiar el tipo a **Laboratorio**. Se guarda con `alertas: []`, `advertencias: []` y `reasignacion: null`. La sección sigue en Aula 201, un aula teórica, aunque ahora pide laboratorio.
 - **Por qué importa:** la sección queda en un aula que no cumple su requisito hasta la próxima asignación completa, y nadie se entera.
@@ -1054,6 +1060,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 - **Listo cuando:** cambiar el tipo de una sección la reasigna en el momento, y QA lo cubre.
 
 ### F-07 · Tras reubicar, el motivo del escalamiento es falso 🟠
+
+> ✅ **Resuelto en `37ff9fb`.**
 
 - **Dónde:** «Reubicar secciones» de una alerta de capacidad (`reubicacion.service.ts:27`) frente a «Reintentar» (`asignacionDemanda.service.ts`).
 - **Qué pasa:**
@@ -1080,6 +1088,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 
 ### F-09 · Reubicar puede quitarle el aula a una sección que tenía una 🟠
 
+> ✅ **Resuelto en `13a9402`.** Sin alternativa, la sección conserva su espacio por defecto; dejarla sin aula se elige sección por sección.
+
 - **Dónde:** «Reubicar secciones» de una alerta de capacidad (`reubicacion.service.ts`).
 - **Qué pasa:** con 10 PCs malogradas en Lab 01 (11 puestos), reubicar desde la alerta. De 9 secciones, 7 reciben otro laboratorio y 2 (una de 41 alumnos que tenía un bloque de 32 puestos, y otra) quedan **sin ningún espacio**. Su docente, en *Mi horario*, ve la clase sin aula.
 - **Segunda pasada (28 nov.):** por faltar 1 y 2 puestos, reubicar dejó sin ningún laboratorio a dos secciones de 50 y 51 alumnos que tenían tres cada una.
@@ -1091,6 +1101,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 - **Relacionado:** J-17.
 
 ### F-10 · El Inicio no muestra la última asignación automática 🟠
+
+> ✅ **Resuelto en `7edc23d`.**
 
 - **Dónde:** Inicio de Coordinación.
 - **Qué pasa:** asignar el periodo por la API, o con la tarea programada de las 02:00, y abrir el Inicio. Dice «Con aula nueva: — tras asignar», «Conservan la suya: —» y «Corre la asignación para ver el veredicto», aunque hay una corrida conforme de hace minutos con 228 secciones.

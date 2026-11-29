@@ -308,6 +308,8 @@ Reglas:
 
 ### F-12 · La plantilla del seed no pasa el validador y el seed no carga el software 🟠
 
+> ✅ **Resuelto en `291516f`.** El software sale de CSV versionados sacados de la base real; la CI valida esos CSV porque el Excel no está en git.
+
 - **Dónde:** `backend/prisma/seed.ts` y `seed-plantilla.xlsx`.
 - **Qué pasa:**
   1. `npx tsx prisma/seed.ts` termina con «El Excel tiene 4 error(es). No se cargó nada»: en `Cursos_Secciones`, filas 106 y 107, el nombre de `202SW0302` trae pegado otro curso («ESTADÍSTICA Y PROBABILIDADES 4.0 1 -- 30 7 -- VIERNES…»), y eso arrastra 2 errores en `Horarios`.
