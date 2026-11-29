@@ -8,6 +8,7 @@ import PedirSoftware from '../../components/docente/PedirSoftware';
 import { EsqueletoCarga, EstadoVacio } from '../../components/estudiante/ElementosHorario';
 import { BadgeEstado, type TonoBadge } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
+import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { ICONOS } from '../../components/ui/iconos';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
@@ -124,7 +125,8 @@ const FilaSolicitud: React.FC<{ s: SolicitudDocenteDTO; onRetirar: () => void }>
         </p>
       )}
       {s.tipo === 'CLASE_DIA' && s.estado === 'PENDIENTE' && (
-        <Boton variante="secundario" claseContenedor="self-start" onClick={onRetirar}>
+        // T-14: acción destructiva, con variante de peligro y confirmación.
+        <Boton variante="peligro" tamano="sm" claseContenedor="self-start" onClick={onRetirar}>
           Retirar el pedido
         </Boton>
       )}
@@ -144,6 +146,7 @@ export const SolicitudesDocentePage: React.FC = () => {
   const [filtro, setFiltro] = useState<Filtro>('TODAS');
   const nueva = TIPOS.find((t) => t.url === params.get('nueva'))?.tipo ?? null;
   const [eligiendo, setEligiendo] = useState(false);
+  const [retirando, setRetirando] = useState<SolicitudDocenteDTO | null>(null);
 
   const abrir = (tipo: TipoSolicitudDocente | null) => {
     const siguientes = new URLSearchParams(params);
@@ -164,6 +167,7 @@ export const SolicitudesDocentePage: React.FC = () => {
     const r = await retiro.ejecutar(() => retirarClaseEnFecha(id), {
       exito: 'Pedido retirado: el espacio quedó libre.',
     });
+    setRetirando(null);
     if (r?.ok) lista.recargar();
   }
 
@@ -211,7 +215,7 @@ export const SolicitudesDocentePage: React.FC = () => {
     return (
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {visibles.map((s) => (
-          <FilaSolicitud key={`${s.tipo}-${s.id}`} s={s} onRetirar={() => retirar(s.id)} />
+          <FilaSolicitud key={`${s.tipo}-${s.id}`} s={s} onRetirar={() => setRetirando(s)} />
         ))}
       </ul>
     );
@@ -291,6 +295,23 @@ export const SolicitudesDocentePage: React.FC = () => {
         />
         {renderLista()}
       </section>
+      <DialogoConfirmacion
+        abierto={retirando !== null}
+        titulo="¿Retirar el pedido?"
+        descripcion={
+          retirando
+            ? `Se cancela «${retirando.resumen}» y el espacio reservado queda libre. Si lo necesitas otra vez, tendrás que pedirlo de nuevo.`
+            : ''
+        }
+        textoConfirmar="Retirar el pedido"
+        variante="peligro"
+        cargando={retiro.cargando}
+        textoCargando="Retirando…"
+        onConfirmar={() => {
+          if (retirando) void retirar(retirando.id);
+        }}
+        onCancelar={() => setRetirando(null)}
+      />
     </PaginaDocente>
   );
 };

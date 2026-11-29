@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
+import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 import { Campo } from '../ui/Campo';
 import { CLASE_CAMPO } from '../ui/campos';
 import { EstadoError } from '../ui/EstadoError';
@@ -130,6 +131,8 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
   const [fechaFin, setFechaFin] = useState('');
   const [comentario, setComentario] = useState('');
   const [errorFecha, setErrorFecha] = useState<string | null>(null);
+  /** T-14: retirar el pedido se confirma antes. */
+  const [confirmandoRetiro, setConfirmandoRetiro] = useState(false);
 
   const declarada = datos?.aprobada === true || datos?.solicitud?.estado === 'PENDIENTE';
   const idTitulo = `titulo-${clave.replace(/[^a-z0-9]+/gi, '-')}`;
@@ -154,6 +157,7 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
           : 'Listo: ya no pides aulas en el piso 1.',
       },
     );
+    setConfirmandoRetiro(false);
     if (resultado?.ok) {
       setFechaFin('');
       setComentario('');
@@ -239,16 +243,34 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
       )}
 
       {datos && declarada && (
-        <Boton
-          variante="secundario"
-          tamano="sm"
-          claseContenedor="self-start"
-          onClick={() => enviar(false)}
-          cargando={accion.cargando}
-          textoCargando="Guardando…"
-        >
-          {datos.aprobada ? 'Ya no lo necesito' : 'Retirar la solicitud'}
-        </Boton>
+        <>
+          {/* T-14: acción destructiva: variante de peligro y confirmación. */}
+          <Boton
+            variante="peligro"
+            tamano="sm"
+            claseContenedor="self-start"
+            onClick={() => setConfirmandoRetiro(true)}
+            disabled={accion.cargando}
+          >
+            {datos.aprobada ? 'Ya no lo necesito' : 'Retirar la solicitud'}
+          </Boton>
+          <DialogoConfirmacion
+            abierto={confirmandoRetiro}
+            titulo={datos.aprobada ? '¿Dejar de pedir el piso 1?' : '¿Retirar la solicitud?'}
+            descripcion={
+              datos.aprobada
+                ? 'Tus clases dejarán de ubicarse en el piso 1. Si lo vuelves a necesitar, tendrás que pedirlo otra vez y esperar la revisión de Coordinación.'
+                : 'Coordinación ya no revisará tu pedido. Si lo vuelves a necesitar, tendrás que enviarlo otra vez.'
+            }
+            textoConfirmar={datos.aprobada ? 'Ya no lo necesito' : 'Retirar la solicitud'}
+            textoCancelar="Mantener"
+            variante="peligro"
+            cargando={accion.cargando}
+            textoCargando="Guardando…"
+            onConfirmar={() => void enviar(false)}
+            onCancelar={() => setConfirmandoRetiro(false)}
+          />
+        </>
       )}
     </section>
   );

@@ -484,14 +484,19 @@ const FormularioSeccion: React.FC<{
       )}
       {error && <Aviso tono="error">{error}</Aviso>}
 
-      <div className={`${CLASE_PIE_DRAWER} flex flex-wrap items-center gap-3`}>
-        <Boton type="submit" tamano="sm" cargando={guardando} textoCargando="Guardando…">
-          Guardar cambios
-        </Boton>
+      {/* T-13: al pie, a la derecha: «Cancelar» y luego el envío. */}
+      <div className={`${CLASE_PIE_DRAWER} flex flex-wrap items-center justify-end gap-3`}>
+        {hayCambios && (
+          <BadgeEstado tono="advertencia" className="mr-auto">
+            Cambios sin guardar
+          </BadgeEstado>
+        )}
         <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </Boton>
-        {hayCambios && <BadgeEstado tono="advertencia">Cambios sin guardar</BadgeEstado>}
+        <Boton type="submit" tamano="sm" cargando={guardando} textoCargando="Guardando…">
+          Guardar cambios
+        </Boton>
       </div>
     </form>
   );

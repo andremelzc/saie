@@ -161,7 +161,10 @@ const ElegirCurso: React.FC<{
             obligatorio
             maxLength={150}
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Boton variante="cancelar" tamano="sm" onClick={() => setCreando(false)}>
+              Cancelar
+            </Boton>
             <Boton
               tamano="sm"
               onClick={() => void crear()}
@@ -170,9 +173,6 @@ const ElegirCurso: React.FC<{
               disabled={!codigo.trim() || !nombre.trim()}
             >
               Crear curso
-            </Boton>
-            <Boton variante="cancelar" tamano="sm" onClick={() => setCreando(false)}>
-              Cancelar
             </Boton>
           </div>
         </div>
@@ -357,12 +357,13 @@ export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada }) => {
             onCambiar={setFranjas}
             errores={intentado ? erroresFranjas : {}}
           />
-          <div className={`${CLASE_PIE_DRAWER} flex flex-wrap gap-2`}>
-            <Boton type="submit" cargando={accion.cargando} textoCargando="Creando…">
-              Crear sección
-            </Boton>
+          {/* T-13: al pie, a la derecha: «Cancelar» y luego el envío. */}
+          <div className={`${CLASE_PIE_DRAWER} flex flex-wrap justify-end gap-2`}>
             <Boton variante="cancelar" onClick={cerrar} disabled={accion.cargando}>
               Cancelar
+            </Boton>
+            <Boton type="submit" cargando={accion.cargando} textoCargando="Creando…">
+              Crear sección
             </Boton>
           </div>
         </form>
