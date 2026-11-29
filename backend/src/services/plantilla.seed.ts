@@ -29,7 +29,10 @@ export interface DatosPlantilla {
   contiguos: ParContiguoSeed[];
   docentes: z.infer<typeof DocenteSchema>[];
   secciones: Array<
-    z.infer<typeof CursoSeccionSchema> & { codigoDocente: string | null; matriculados: number }
+    Omit<z.infer<typeof CursoSeccionSchema>, 'codigoDocente'> & {
+      codigoDocente: string | null;
+      matriculados: number;
+    }
   >;
   horarios: z.infer<typeof HorarioSchema>[];
   alumnos: Array<{

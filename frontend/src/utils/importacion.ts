@@ -43,6 +43,7 @@ export const ETIQUETA_ORIGEN: Record<OrigenImportacion, string> = {
   xlsx: 'Excel',
   texto: 'Lista pegada',
   json: 'Sistema',
+  pdf: 'Reporte del SUM (PDF)',
 };
 
 /**

@@ -5,6 +5,7 @@ import type {
   EnvioImportacion,
   EstadoPeriodoDTO,
   HistorialImportacionesDTO,
+  LecturaPdfSumDTO,
   ListaMatriculasDTO,
   ResultadoDeshacerDTO,
   ResultadoImportacionDTO,
@@ -52,6 +53,18 @@ export async function leerTablaImportacion(
       ...(hoja ? { params: { hoja } } : {}),
     },
   );
+  return data.data;
+}
+
+/**
+ * DA-04 — POST /v1/import/pdf-sum: el reporte de programación del SUM leído en el servidor, como
+ * las tablas de docentes, cursos y secciones y horarios. No guarda nada.
+ */
+export async function leerPdfSum(archivo: File): Promise<LecturaPdfSumDTO> {
+  const { data } = await api.post<Respuesta<LecturaPdfSumDTO>>('/v1/import/pdf-sum', archivo, {
+    headers: { 'Content-Type': 'application/pdf' },
+    timeout: 60000,
+  });
   return data.data;
 }
 

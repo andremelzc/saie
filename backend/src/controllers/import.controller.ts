@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { leerEnvio, prepararTablaXlsx } from '../services/entradaImportacion.service';
+import { leerReporteSum } from '../services/pdfSum.service';
 import { HttpError, responderError } from '../lib/http';
 import {
   iniciarTrabajoImportacion,
@@ -125,6 +126,26 @@ export async function leerExcel(req: Request, res: Response): Promise<void> {
     const hoja =
       typeof req.query.hoja === 'string' && req.query.hoja !== '' ? req.query.hoja : undefined;
     const data = await prepararTablaXlsx(tipo, req.body, hoja, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * DA-04 — POST /api/v1/import/pdf-sum: lee el «Reporte de Programación de Asignaturas» del SUM
+ * (cuerpo `application/pdf`) y devuelve las tablas de docentes, cursos y secciones y horarios para
+ * el asistente, más lo que hay que confirmar. No escribe nada ni guarda el PDF.
+ */
+export async function leerPdfSum(req: Request, res: Response): Promise<void> {
+  try {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new HttpError(
+        400,
+        'Envía el reporte en PDF (Content-Type: application/pdf) en el cuerpo',
+      );
+    }
+    const data = await leerReporteSum(req.body, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

@@ -1,3 +1,4 @@
+import { rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
 import {
   DiaSemana,
   EstadoAsignacion,
@@ -678,7 +679,7 @@ export async function actualizarSeccion(
         // F-05: si el cambio quita un requisito, la alerta de ese espacio puede cerrarse sola.
         await reevaluarAlertasDeEspacio(
           espacio.id,
-          `cambió el software que exige ${actualizada.curso.codigo} sec. ${actualizada.codigoSeccion}`,
+          `cambió el software que exige ${rotuloSeccionPorCodigo(actualizada.curso.codigo, actualizada.codigoSeccion)}`,
           auth.sub,
           prisma,
         );

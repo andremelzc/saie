@@ -34,7 +34,10 @@ const TITULOS: [RegExp, string][] = [
   [/periodo .* est[aá] concluido/i, 'Periodo concluido'],
   [/se repite/i, 'Filas repetidas'],
   [/ya lo usa el alumno/i, 'Correo usado por otro alumno'],
-  [/SOFTWARE_NO_REGISTRADO/, 'Software que no está en el catálogo'],
+  [
+    /SOFTWARE_NO_REGISTRADO|software que no está en el catálogo/i,
+    'Software que no está en el catálogo',
+  ],
   [/caracteres dañados/i, 'Caracteres dañados'],
 ];
 

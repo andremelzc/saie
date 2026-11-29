@@ -136,14 +136,39 @@ export const AsistenteImportacion: React.FC<{
   </Drawer>
 );
 
-const ContenidoAsistente: React.FC<{
+/**
+ * DA-04: una tabla que ya se leyó en el servidor (el reporte del SUM). El asistente arranca con
+ * ella y sigue igual: columnas, vista previa, validadores, historial y «Deshacer».
+ */
+export interface TablaYaLeida {
+  tabla: TablaImportacionDTO;
+  origen: OrigenImportacion;
+  nombreArchivo: string;
+}
+
+export const ContenidoAsistente: React.FC<{
   tipo: TipoImportacion;
   periodoVigente: string | null;
   onCerrar: () => void;
   onImportado: () => void;
   onVerHistorial: () => void;
   onDeshacer: (loteId: string) => void;
-}> = ({ tipo, periodoVigente, onCerrar, onImportado, onVerHistorial, onDeshacer }) => {
+  inicial?: TablaYaLeida;
+  /** Si al terminar se asignan las aulas (por omisión, sí). */
+  asignarPorOmision?: boolean;
+  /** Texto del botón que cierra el resultado (por omisión, «Listo»). */
+  textoListo?: string;
+}> = ({
+  tipo,
+  periodoVigente,
+  onCerrar,
+  onImportado,
+  onVerHistorial,
+  onDeshacer,
+  inicial,
+  asignarPorOmision = true,
+  textoListo = 'Listo',
+}) => {
   const { ejecutar, cargando } = useAccion();
   const [paso, setPaso] = useState<Paso>('archivo');
   const [error, setError] = useState<string | null>(null);
@@ -152,10 +177,12 @@ const ContenidoAsistente: React.FC<{
   const [archivo, setArchivo] = useState<File | null>(null);
   const [pegando, setPegando] = useState(false);
   const [textoPegado, setTextoPegado] = useState('');
-  const [origen, setOrigen] = useState<OrigenImportacion>('csv');
-  const [tabla, setTabla] = useState<TablaImportacionDTO | null>(null);
-  const [filas, setFilas] = useState<string[][]>([]);
-  const [columnas, setColumnas] = useState<Record<string, string>>({});
+  const [origen, setOrigen] = useState<OrigenImportacion>(inicial?.origen ?? 'csv');
+  const [tabla, setTabla] = useState<TablaImportacionDTO | null>(inicial?.tabla ?? null);
+  const [filas, setFilas] = useState<string[][]>(inicial?.tabla.filas ?? []);
+  const [columnas, setColumnas] = useState<Record<string, string>>(
+    inicial?.tabla.columnasSugeridas ?? {},
+  );
   const [periodoFijo, setPeriodoFijo] = useState(periodoVigente ?? '');
   const [modo, setModo] = useState<ModoImportacion>('agregar');
 
@@ -169,7 +196,7 @@ const ContenidoAsistente: React.FC<{
   const [retirosConfirmados, setRetirosConfirmados] = useState(false);
 
   // Paso 3
-  const [asignar, setAsignar] = useState(true);
+  const [asignar, setAsignar] = useState(asignarPorOmision);
   const [avance, setAvance] = useState<{ procesadas: number; total: number } | null>(null);
   const [resultado, setResultado] = useState<ResultadoImportacionDTO | null>(null);
 
@@ -242,7 +269,7 @@ const ContenidoAsistente: React.FC<{
         : {}),
       modo,
       origen,
-      nombreArchivo: archivo?.name ?? null,
+      nombreArchivo: archivo?.name ?? inicial?.nombreArchivo ?? null,
     };
   }
 
@@ -399,7 +426,7 @@ const ContenidoAsistente: React.FC<{
           <CredencialesIniciales credenciales={resultado.clavesIniciales} />
         )}
         <div className="flex flex-wrap gap-2">
-          <Boton onClick={onCerrar}>Listo</Boton>
+          <Boton onClick={onCerrar}>{textoListo}</Boton>
           <Boton variante="secundario" onClick={onVerHistorial}>
             Ver en Importaciones
           </Boton>
@@ -420,86 +447,93 @@ const ContenidoAsistente: React.FC<{
 
       {paso === 'archivo' && (
         <>
-          <section aria-labelledby="paso-archivo" className="flex flex-col gap-3">
-            <h3 id="paso-archivo" className="m-0 text-h3 text-saie-text">
-              1. Elige el archivo
-            </h3>
-            {pegando ? (
-              <label className="flex flex-col gap-1 text-cuerpo">
-                <span className="font-semibold">
-                  Pega la tabla copiada de Excel, con los títulos
-                </span>
-                <textarea
-                  className="min-h-40 rounded-xl border border-saie-border p-3 saie-codigo text-pequeno"
-                  value={textoPegado}
-                  onChange={(e) => setTextoPegado(e.target.value)}
-                />
-              </label>
-            ) : (
-              <label
-                className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-saie-border bg-saie-canvas px-4 py-6 text-center focus-within:border-saie-primary focus-within:ring-3 focus-within:ring-saie-primary/20 hover:border-saie-primary"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  elegirArchivo(e.dataTransfer.files?.[0] ?? null);
-                }}
-              >
-                <span className="font-semibold text-saie-primary">
-                  {archivo ? archivo.name : 'Arrastra el archivo o elígelo'}
-                </span>
-                <input
-                  type="file"
-                  accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                  className="sr-only"
-                  onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
-                />
-              </label>
-            )}
-            {/* A-04: la ayuda del formato aparece una sola vez. */}
-            <p className="m-0 text-pequeno text-saie-muted">
-              Archivos .csv o .xlsx de hasta 10 MB, con los nombres de las columnas en la primera
-              fila. Si no coinciden con la plantilla, indica abajo qué columna es cada dato.
+          {inicial ? (
+            <p className="m-0 text-cuerpo text-saie-text">
+              Filas leídas de <strong>{inicial.nombreArchivo}</strong>. Revisa qué columna es cada
+              dato y continúa.
             </p>
-            <div className="flex flex-wrap gap-2">
+          ) : (
+            <section aria-labelledby="paso-archivo" className="flex flex-col gap-3">
+              <h3 id="paso-archivo" className="m-0 text-h3 text-saie-text">
+                1. Elige el archivo
+              </h3>
               {pegando ? (
-                <>
-                  <Boton
-                    variante="secundario"
-                    tamano="sm"
-                    disabled={!textoPegado.trim()}
-                    cargando={cargando}
-                    onClick={() => {
-                      setArchivo(null);
-                      void leer(textoPegado);
-                    }}
-                  >
-                    Leer la tabla pegada
-                  </Boton>
-                  <Boton variante="fantasma" tamano="sm" onClick={() => setPegando(false)}>
-                    Subir un archivo
-                  </Boton>
-                </>
+                <label className="flex flex-col gap-1 text-cuerpo">
+                  <span className="font-semibold">
+                    Pega la tabla copiada de Excel, con los títulos
+                  </span>
+                  <textarea
+                    className="min-h-40 rounded-xl border border-saie-border p-3 saie-codigo text-pequeno"
+                    value={textoPegado}
+                    onChange={(e) => setTextoPegado(e.target.value)}
+                  />
+                </label>
               ) : (
-                <Boton variante="fantasma" tamano="sm" onClick={() => setPegando(true)}>
-                  Pegar desde Excel
-                </Boton>
-              )}
-              {plantilla && (
-                <Boton
-                  variante="fantasma"
-                  tamano="sm"
-                  onClick={() => descargarPlantilla(plantilla)}
+                <label
+                  className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-saie-border bg-saie-canvas px-4 py-6 text-center focus-within:border-saie-primary focus-within:ring-3 focus-within:ring-saie-primary/20 hover:border-saie-primary"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    elegirArchivo(e.dataTransfer.files?.[0] ?? null);
+                  }}
                 >
-                  Descargar plantilla
-                </Boton>
+                  <span className="font-semibold text-saie-primary">
+                    {archivo ? archivo.name : 'Arrastra el archivo o elígelo'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    className="sr-only"
+                    onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
+                  />
+                </label>
               )}
-            </div>
-          </section>
+              {/* A-04: la ayuda del formato aparece una sola vez. */}
+              <p className="m-0 text-pequeno text-saie-muted">
+                Archivos .csv o .xlsx de hasta 10 MB, con los nombres de las columnas en la primera
+                fila. Si no coinciden con la plantilla, indica abajo qué columna es cada dato.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {pegando ? (
+                  <>
+                    <Boton
+                      variante="secundario"
+                      tamano="sm"
+                      disabled={!textoPegado.trim()}
+                      cargando={cargando}
+                      onClick={() => {
+                        setArchivo(null);
+                        void leer(textoPegado);
+                      }}
+                    >
+                      Leer la tabla pegada
+                    </Boton>
+                    <Boton variante="fantasma" tamano="sm" onClick={() => setPegando(false)}>
+                      Subir un archivo
+                    </Boton>
+                  </>
+                ) : (
+                  <Boton variante="fantasma" tamano="sm" onClick={() => setPegando(true)}>
+                    Pegar desde Excel
+                  </Boton>
+                )}
+                {plantilla && (
+                  <Boton
+                    variante="fantasma"
+                    tamano="sm"
+                    onClick={() => descargarPlantilla(plantilla)}
+                  >
+                    Descargar plantilla
+                  </Boton>
+                )}
+              </div>
+            </section>
+          )}
 
           {tabla && (
             <section aria-labelledby="paso-columnas" className="flex flex-col gap-3">
               <h3 id="paso-columnas" className="m-0 text-h3 text-saie-text">
-                2. Qué columna es cada dato
+                {inicial ? '1' : '2'}. Qué columna es cada dato
               </h3>
               <p className="m-0 text-pequeno text-saie-muted">
                 {plural(filas.length, 'fila leída', 'filas leídas')}
@@ -571,7 +605,7 @@ const ContenidoAsistente: React.FC<{
 
           {tabla && (
             <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-2 text-h3 text-saie-text">3. Cómo aplicar el archivo</legend>
+              <legend className="mb-2 text-h3 text-saie-text">{inicial ? '2' : '3'}. Cómo aplicar el archivo</legend>
               <label className="flex cursor-pointer gap-3 rounded-xl border border-saie-divider p-3">
                 <input
                   type="radio"

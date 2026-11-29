@@ -45,6 +45,19 @@ export function rotuloClase(clase: Pick<ClaseAgrupable, 'codigoSeccion' | 'tipoE
   return `Grupo ${grupoDeSeccion(clase.codigoSeccion)} · ${etiquetaTipoClase(clase.tipoEspacioRequerido)}`;
 }
 
+/**
+ * «202SW0104 · Grupo 1 · Laboratorio»: una sección por su curso y su grupo cuando solo se tienen los
+ * códigos. Nunca muestra el código interno (`1-LAB`).
+ */
+export function rotuloSeccionPorCodigo(codigoCurso: string, codigoSeccion: string): string {
+  return `${codigoCurso} · ${rotuloClase({
+    codigoSeccion,
+    tipoEspacioRequerido: /-LAB$/i.test(codigoSeccion.trim())
+      ? TipoEspacio.LABORATORIO
+      : TipoEspacio.AULA_TEORICA,
+  })}`;
+}
+
 const ORDEN_TIPO: Record<TipoEspacio, number> = {
   [TipoEspacio.AULA_TEORICA]: 0,
   [TipoEspacio.LABORATORIO]: 1,

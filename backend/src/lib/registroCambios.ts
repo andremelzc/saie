@@ -21,6 +21,8 @@ export interface DatosSeccion {
   tipoEspacioRequerido: TipoEspacio;
   activa: boolean;
   software: SoftwareRequeridoGuardado[];
+  /** DA-04: docente de la sección. Ausente en los lotes anteriores, que no lo cambiaban. */
+  docenteId?: string | null;
 }
 
 export interface DatosAlumno {

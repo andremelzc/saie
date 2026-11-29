@@ -5,6 +5,7 @@ import {
   importarDatos,
   iniciarImportacion,
   leerExcel,
+  leerPdfSum,
   previsualizarImportacion,
 } from '../controllers/import.controller';
 import { authGuard, roleGuard } from '../middlewares/auth.middleware';
@@ -27,6 +28,11 @@ router.use(
   }),
 );
 router.use(express.text({ type: ['text/csv', 'text/plain'], limit: LIMITE_CUERPO }));
+// DA-04: el reporte de programación del SUM llega como PDF.
+router.use(express.raw({ type: 'application/pdf', limit: LIMITE_CUERPO }));
+
+// DA-04: leer el reporte del SUM y devolver sus tablas (antes de `/:tipo`).
+router.post('/pdf-sum', leerPdfSum);
 
 // POST /api/v1/import/:tipo — cursos-secciones | horarios | matriculas | docentes (Issue 1.6)
 router.post('/:tipo', importarDatos);

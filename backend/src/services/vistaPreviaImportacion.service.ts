@@ -13,6 +13,7 @@ import { validarImportacion } from './validacionImportacion.service';
 import { resolverSoftwarePorNombre } from './software.service';
 import { formatearBloqueHorario } from '../lib/horario';
 import { formatearSoftware } from '../lib/software';
+import { rotuloClase } from '../lib/clasesAgrupadas';
 import { filaDeHoja } from '../lib/filaDeHoja';
 
 /**
@@ -61,8 +62,17 @@ function filasValidas<T>(
 const claveSeccion = (codigoCurso: string, codigoSeccion: string, periodo: string) =>
   `${codigoCurso}|${codigoSeccion}|${periodo}`;
 
+/** «202SW0104 · Grupo 1 · Laboratorio»: la sección sin su código interno (`1-LAB`). */
+const rotulo = (codigoCurso: string, codigoSeccion: string) =>
+  `${codigoCurso} · ${rotuloClase({
+    codigoSeccion,
+    tipoEspacioRequerido: /-LAB$/i.test(codigoSeccion.trim())
+      ? TipoEspacio.LABORATORIO
+      : TipoEspacio.AULA_TEORICA,
+  })}`;
+
 const legible = (codigoCurso: string, codigoSeccion: string, periodo: string) =>
-  `${codigoCurso} sec. ${codigoSeccion} (${periodo})`;
+  `${rotulo(codigoCurso, codigoSeccion)} (${periodo})`;
 
 const ETIQUETA_TIPO: Record<TipoEspacio, string> = {
   AULA_TEORICA: 'Aula teórica',
@@ -183,7 +193,7 @@ async function vistaMatriculas(
         if (vienen.has(m.alumno.codigo)) continue;
         seRetiran.push({
           clave: `${m.alumno.codigo} en ${legible(s.curso.codigo, s.codigoSeccion, s.periodo)}`,
-          descripcion: `${s.curso.codigo} sec. ${s.codigoSeccion}: ${m.alumno.codigo} ${m.alumno.nombre}`,
+          descripcion: `${rotulo(s.curso.codigo, s.codigoSeccion)}: ${m.alumno.codigo} ${m.alumno.nombre}`,
         });
       }
     }
@@ -266,7 +276,7 @@ async function vistaHorarios(filas: unknown[], db: Db, modo: ModoImportacionDTO)
         if (vienen.has(`${h.diaSemana}|${h.horaInicio}`)) continue;
         seRetiran.push({
           clave: `${legible(s.curso.codigo, s.codigoSeccion, s.periodo)} · ${formatearBloqueHorario(h)}`,
-          descripcion: `${s.curso.codigo} sec. ${s.codigoSeccion}: ${formatearBloqueHorario(h)}`,
+          descripcion: `${rotulo(s.curso.codigo, s.codigoSeccion)}: ${formatearBloqueHorario(h)}`,
         });
       }
     }
@@ -318,12 +328,26 @@ async function vistaCursosSecciones(
                 softwareRequerido: {
                   include: { software: { select: { nombre: true, version: true } } },
                 },
+                docente: { select: { codigoDocente: true, nombre: true } },
                 _count: { select: { asignaciones: { where: CON_AULA } } },
               },
             },
           },
         });
   const cursoPorCodigo = new Map(cursos.map((c) => [c.codigo, c]));
+
+  // DA-04: nombre de cada docente del archivo, para mostrar el cambio de docente.
+  const codigosDocente = [
+    ...new Set(datos.map(({ d }) => d.codigoDocente).filter((c): c is string => !!c)),
+  ];
+  const docentes =
+    codigosDocente.length === 0
+      ? []
+      : await db.docente.findMany({
+          where: { codigoDocente: { in: codigosDocente } },
+          select: { codigoDocente: true, nombre: true },
+        });
+  const nombreDocente = new Map(docentes.map((d) => [d.codigoDocente, d.nombre]));
 
   // Software del archivo → programa del catálogo (una consulta por nombre distinto).
   const softwarePorTexto = new Map<string, { id: string; texto: string } | null>();
@@ -386,6 +410,13 @@ async function vistaCursosSecciones(
         despues: ETIQUETA_TIPO[d.tipoEspacioRequerido],
       });
     }
+    if (d.codigoDocente && seccion.docente?.codigoDocente !== d.codigoDocente) {
+      cambios.push({
+        campo: 'Docente',
+        antes: seccion.docente?.nombre ?? null,
+        despues: nombreDocente.get(d.codigoDocente) ?? d.codigoDocente,
+      });
+    }
     if (!seccion.activa) {
       reactivadas++;
       cambios.push({ campo: 'Estado', antes: 'Inactiva', despues: 'Activa' });
@@ -423,7 +454,7 @@ async function vistaCursosSecciones(
         if (s.periodo !== periodo || !s.activa || vienen.has(s.codigoSeccion)) continue;
         seRetiran.push({
           clave: legible(codigoCurso, s.codigoSeccion, periodo),
-          descripcion: `${codigoCurso} sec. ${s.codigoSeccion} (${periodo}): pasará a inactiva y liberará su aula`,
+          descripcion: `${legible(codigoCurso, s.codigoSeccion, periodo)}: pasará a inactiva y liberará su aula`,
         });
       }
     }

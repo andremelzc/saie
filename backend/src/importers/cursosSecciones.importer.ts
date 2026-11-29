@@ -1,3 +1,4 @@
+import { rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
 import {
   ComparacionVersion,
   EstadoAsignacion,
@@ -9,6 +10,7 @@ import { z } from 'zod';
 import { parsearNombreVersion } from '../lib/software';
 import { resolverSoftwarePorNombre } from '../services/software.service';
 import { periodoSchema } from '../lib/periodo';
+import { codigoDocenteSchema } from '../lib/formatosInstitucionales';
 import { filaDeHoja } from '../lib/filaDeHoja';
 import {
   anotar,
@@ -22,6 +24,11 @@ import {
 const HORA = /\b\d{1,2}:\d{2}\b/;
 /** Un código de curso (letras y dígitos juntos, como `202SW0303`). */
 const CODIGO_CURSO = /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6,}\b/g;
+
+/** DA-04: el docente de una sección debe estar registrado antes de importarla. */
+export function mensajeDocenteNoRegistrado(codigo: string): string {
+  return `el docente ${codigo} no está registrado: impórtalo en «Docentes» antes que las secciones`;
+}
 
 export const MENSAJE_NOMBRE_CURSO_MEZCLADO =
   'El nombre del curso trae datos de otro curso (horas, otro código o «--»): revisa que no se hayan pegado dos cursos';
@@ -66,6 +73,14 @@ export const CursoSeccionSchema = z
     /** §8.7: ciclo del plan de estudios (1 a 14) y créditos del curso; opcionales. */
     ciclo: enteroOpcional('El ciclo', 1, 14),
     creditos: enteroOpcional('Los créditos', 0, 30),
+    /**
+     * DA-04: docente de la sección (el reporte del SUM lo trae). Opcional: sin él, la sección
+     * conserva el que tenía. El docente debe estar registrado.
+     */
+    codigoDocente: z.preprocess(
+      (v) => (v === '' || v === null ? undefined : v),
+      codigoDocenteSchema.optional(),
+    ),
   })
   .superRefine((fila, ctx) => {
     if (nombreCursoMezclado(fila.nombreCurso, fila.codigoCurso)) {
@@ -127,7 +142,7 @@ async function inactivarSeccionesAusentes(
         e: 'seccion',
         a: 'inactivar',
         id: s.id,
-        clave: `${s.curso?.codigo ?? ''} sec. ${s.codigoSeccion} (${periodo})`,
+        clave: `${rotuloSeccionPorCodigo(s.curso?.codigo ?? '', s.codigoSeccion)} (${periodo})`,
       });
     }
     inactivadas += ids.length;
@@ -216,9 +231,25 @@ export async function importarCursosYSecciones(
       tipoEspacioRequerido === TipoEspacio.LABORATORIO ? stackSoftwareRequerido : [];
     const { requerimientos, noRegistrados } = await resolverRequerimientos(textosSoftware, prisma);
 
+    // DA-04: el docente de la sección, si el archivo lo trae.
+    let docenteId: string | undefined;
+    if (validacion.data.codigoDocente) {
+      const docente = await prisma.docente.findUnique({
+        where: { codigoDocente: validacion.data.codigoDocente },
+        select: { id: true },
+      });
+      if (!docente) {
+        errores.push(
+          `Fila ${filaDeHoja(i)} (${rotuloSeccionPorCodigo(codigoCurso, codigoSeccion)}): ${mensajeDocenteNoRegistrado(validacion.data.codigoDocente)}`,
+        );
+        continue;
+      }
+      docenteId = docente.id;
+    }
+
     if (noRegistrados.length > 0) {
       errores.push(
-        `Fila ${filaDeHoja(i)} (${codigoCurso}-${codigoSeccion}): SOFTWARE_NO_REGISTRADO ${noRegistrados.join(', ')}`,
+        `Fila ${filaDeHoja(i)} (${rotuloSeccionPorCodigo(codigoCurso, codigoSeccion)}): software que no está en el catálogo: ${noRegistrados.join(', ')}`,
       );
       continue;
     }
@@ -290,6 +321,7 @@ export async function importarCursosYSecciones(
         update: {
           tipoEspacioRequerido,
           activa: true,
+          ...(docenteId !== undefined ? { docenteId } : {}),
           softwareRequerido: {
             deleteMany: {},
             create: relaciones,
@@ -300,10 +332,11 @@ export async function importarCursosYSecciones(
           codigoSeccion,
           periodo,
           tipoEspacioRequerido,
+          ...(docenteId !== undefined ? { docenteId } : {}),
           softwareRequerido: { create: relaciones },
         },
       });
-      const claveLegible = `${codigoCurso} sec. ${codigoSeccion} (${periodo})`;
+      const claveLegible = `${rotuloSeccionPorCodigo(codigoCurso, codigoSeccion)} (${periodo})`;
       if (!opciones?.registro) {
         // Sin registro no hay nada que anotar.
       } else if (!seccionAntes) {
@@ -316,11 +349,18 @@ export async function importarCursosYSecciones(
             softwareId: r.softwareId,
             comparacionVersion: r.comparacionVersion,
           })),
+          ...(docenteId !== undefined ? { docenteId: seccionAntes.docenteId ?? null } : {}),
         };
-        const despues: DatosSeccion = { tipoEspacioRequerido, activa: true, software: relaciones };
+        const despues: DatosSeccion = {
+          tipoEspacioRequerido,
+          activa: true,
+          software: relaciones,
+          ...(docenteId !== undefined ? { docenteId } : {}),
+        };
         if (
           antes.tipoEspacioRequerido !== despues.tipoEspacioRequerido ||
           antes.activa !== despues.activa ||
+          antes.docenteId !== despues.docenteId ||
           !mismoSoftware(antes.software, despues.software)
         ) {
           anotar(opciones, {
@@ -340,7 +380,9 @@ export async function importarCursosYSecciones(
       enArchivo.set(clave, delCurso);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      errores.push(`Fila ${filaDeHoja(i)} (${codigoCurso}-${codigoSeccion}): ${msg}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)} (${rotuloSeccionPorCodigo(codigoCurso, codigoSeccion)}): ${msg}`,
+      );
     }
   }
 

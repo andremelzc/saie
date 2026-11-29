@@ -1,3 +1,4 @@
+import { rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
 import {
   EstadoAsignacion,
   EstadoPeriodo,
@@ -46,6 +47,7 @@ const ORIGEN_PRISMA: Record<OrigenImportacionDTO, OrigenImportacion> = {
   xlsx: OrigenImportacion.XLSX,
   texto: OrigenImportacion.TEXTO,
   json: OrigenImportacion.JSON,
+  pdf: OrigenImportacion.PDF,
 };
 
 const ORIGEN_DTO: Record<OrigenImportacion, OrigenImportacionDTO> = {
@@ -53,6 +55,7 @@ const ORIGEN_DTO: Record<OrigenImportacion, OrigenImportacionDTO> = {
   XLSX: 'xlsx',
   TEXTO: 'texto',
   JSON: 'json',
+  PDF: 'pdf',
 };
 
 export const TIPO_ARCHIVO: Record<TipoImportacion, TipoArchivoImportacion> = {
@@ -288,7 +291,9 @@ async function nombreSeccion(tx: Tx, seccionId: string): Promise<string> {
     where: { id: seccionId },
     select: { codigoSeccion: true, periodo: true, curso: { select: { codigo: true } } },
   });
-  return s ? `${s.curso.codigo} sec. ${s.codigoSeccion} (${s.periodo})` : 'una sección borrada';
+  return s
+    ? `${rotuloSeccionPorCodigo(s.curso.codigo, s.codigoSeccion)} (${s.periodo})`
+    : 'una sección borrada';
 }
 
 async function codigoAlumno(tx: Tx, alumnoId: string): Promise<string> {
@@ -383,9 +388,12 @@ async function revertir(tx: Tx, c: CambioAplicado, r: Reversion): Promise<string
           comparacionVersion: s.comparacionVersion,
         })),
       };
+      // DA-04: el docente solo se compara y se restaura si la importación lo cambió.
+      const cambioDocente = c.despues.docenteId !== undefined;
       if (
         actual.tipoEspacioRequerido !== c.despues.tipoEspacioRequerido ||
         actual.activa !== c.despues.activa ||
+        (cambioDocente && (seccion.docenteId ?? null) !== c.despues.docenteId) ||
         !mismoSoftware(actual.software, c.despues.software)
       ) {
         return `La sección ${c.clave} cambió después de importar; se deja como está.`;
@@ -401,6 +409,7 @@ async function revertir(tx: Tx, c: CambioAplicado, r: Reversion): Promise<string
         data: {
           tipoEspacioRequerido: c.antes.tipoEspacioRequerido,
           activa: c.antes.activa,
+          ...(cambioDocente ? { docenteId: c.antes.docenteId ?? null } : {}),
           softwareRequerido: {
             deleteMany: {},
             create: c.antes.software.filter((s) => vigentes.has(s.softwareId)),

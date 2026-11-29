@@ -5,6 +5,7 @@ import { PanelEstadoPeriodo } from '../../components/admin/importacion/PanelEsta
 import { AsistenteImportacion } from '../../components/admin/importacion/AsistenteImportacion';
 import { HistorialImportaciones } from '../../components/admin/importacion/HistorialImportaciones';
 import { MenuImportar } from '../../components/admin/importacion/MenuImportar';
+import { AsistentePdfSum } from '../../components/admin/importacion/AsistentePdfSum';
 import { GuiaCarga, PlantillasCarga } from '../../components/admin/importacion/GuiaCarga';
 import { Acordeon } from '../../components/ui/Acordeon';
 import { Aviso } from '../../components/ui/Aviso';
@@ -96,6 +97,7 @@ const ErroresAgrupados: React.FC<{ errores: string[] }> = ({ errores }) => {
 export const CargaDatos: React.FC = () => {
   const { hash } = useLocation();
   const [asistente, setAsistente] = useState<TipoImportacion | null>(() => tipoDelHash(hash));
+  const [pdfSumAbierto, setPdfSumAbierto] = useState(false);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   const [pestanaAyuda, setPestanaAyuda] = useState<Ayuda>('guia');
   const [pagina, setPagina] = useState(1);
@@ -184,7 +186,11 @@ export const CargaDatos: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           {/* §8.3: la carga más frecuente, a un clic. */}
           <Boton onClick={() => setAsistente('matriculas')}>Importar matrículas</Boton>
-          <MenuImportar onElegir={setAsistente} onGuia={() => setGuiaAbierta(true)} />
+          <MenuImportar
+            onElegir={setAsistente}
+            onGuia={() => setGuiaAbierta(true)}
+            onPdfSum={() => setPdfSumAbierto(true)}
+          />
         </div>
       }
     >
@@ -263,6 +269,22 @@ export const CargaDatos: React.FC = () => {
         onVerHistorial={irAlHistorial}
         onDeshacer={(id) => {
           setAsistente(null);
+          setPorDeshacer({ id });
+        }}
+      />
+
+      {/* DA-04: el reporte del SUM, tabla por tabla con el mismo asistente. */}
+      <AsistentePdfSum
+        abierto={pdfSumAbierto}
+        periodoVigente={estado.datos?.periodo ?? null}
+        onCerrar={() => setPdfSumAbierto(false)}
+        onImportado={recargarTodo}
+        onVerHistorial={() => {
+          setPdfSumAbierto(false);
+          irAlHistorial();
+        }}
+        onDeshacer={(id) => {
+          setPdfSumAbierto(false);
           setPorDeshacer({ id });
         }}
       />

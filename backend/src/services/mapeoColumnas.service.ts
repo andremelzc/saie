@@ -57,6 +57,12 @@ export const CAMPOS_IMPORTACION: Record<
       requerido: false,
       alias: ['creditos', 'cred', 'cr'],
     },
+    {
+      campo: 'codigoDocente',
+      etiqueta: 'Código del docente',
+      requerido: false,
+      alias: ['cod docente', 'codigo docente', 'docente'],
+    },
   ],
   horarios: [
     {

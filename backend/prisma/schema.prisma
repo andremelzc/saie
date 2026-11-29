@@ -572,6 +572,8 @@ enum OrigenImportacion {
   // Una lista pegada («Pegar lista») o una tabla copiada de otra aplicación.
   TEXTO
   JSON
+  // DA-04: el «Reporte de Programación de Asignaturas» del SUM, leído en el servidor.
+  PDF
 }
 
 // DA-05 (auditoría): detalle de cada importación, para el historial y «Deshacer». Extiende el

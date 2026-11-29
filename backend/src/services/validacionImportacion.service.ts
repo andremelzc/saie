@@ -1,6 +1,10 @@
+import { rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { CursoSeccionSchema } from '../importers/cursosSecciones.importer';
+import {
+  CursoSeccionSchema,
+  mensajeDocenteNoRegistrado,
+} from '../importers/cursosSecciones.importer';
 import { DocenteSchema } from '../importers/docentes.importer';
 import { HorarioSchema } from '../importers/horarios.importer';
 import { MatriculaSchema } from '../importers/matriculas.importer';
@@ -10,7 +14,7 @@ import { ModoImportacionDTO, TipoImportacion } from '../types/importacion';
 import { formatearBloqueHorario, nombreDia } from '../lib/horario';
 import { filaDeHoja } from '../lib/filaDeHoja';
 
-type Db = Pick<PrismaClient, 'curso' | 'seccion' | 'software' | 'periodo' | 'alumno'>;
+type Db = Pick<PrismaClient, 'curso' | 'seccion' | 'software' | 'periodo' | 'alumno' | 'docente'>;
 
 export interface ValidacionImportacion {
   /** Una entrada por fila con problemas. Si hay al menos una, no se guarda ninguna fila. */
@@ -158,7 +162,7 @@ async function validarHorarios(
     (d) =>
       `${claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo)}|${d.diaSemana}|${d.horaInicio}`,
     (d) =>
-      `La franja ${nombreDia(d.diaSemana)} ${d.horaInicio} de ${d.codigoCurso}-${d.codigoSeccion}`,
+      `La franja ${nombreDia(d.diaSemana)} ${d.horaInicio} de ${rotuloSeccionPorCodigo(d.codigoCurso, d.codigoSeccion)}`,
     r.errores,
   );
 
@@ -202,7 +206,7 @@ function avisarFranjasConservadas(
     const actuales = new Set(s.horarios.map((h) => `${h.diaSemana}|${h.horaInicio}`));
     const nuevas = franjas.filter((f) => !actuales.has(`${f.diaSemana}|${f.horaInicio}`));
     if (nuevas.length === 0) continue;
-    const seccion = `${s.curso.codigo}-${s.codigoSeccion}`;
+    const seccion = `${rotuloSeccionPorCodigo(s.curso.codigo, s.codigoSeccion)}`;
     const cruces = nuevas.some((n) => quedan.some((q) => haySolapamientoHorario(n, q)));
     r.advertencias.push(
       `${seccion} conserva ${quedan.map(formatearBloqueHorario).join(', ')} además de las franjas del archivo${
@@ -231,7 +235,10 @@ function avisarChoquesDeDocentes(
     if (!s?.docenteId) continue;
     enArchivo.add(k);
     const lista = franjasPorDocente.get(s.docenteId) ?? [];
-    lista.push({ seccion: `${v.datos.codigoCurso}-${v.datos.codigoSeccion}`, horario: v.datos });
+    lista.push({
+      seccion: `${rotuloSeccionPorCodigo(v.datos.codigoCurso, v.datos.codigoSeccion)}`,
+      horario: v.datos,
+    });
     franjasPorDocente.set(s.docenteId, lista);
   }
   for (const [k, franjas] of conservadas ?? []) {
@@ -239,7 +246,10 @@ function avisarChoquesDeDocentes(
     if (!s?.docenteId) continue;
     const lista = franjasPorDocente.get(s.docenteId) ?? [];
     for (const h of franjas) {
-      lista.push({ seccion: `${s.curso.codigo}-${s.codigoSeccion}`, horario: h });
+      lista.push({
+        seccion: `${rotuloSeccionPorCodigo(s.curso.codigo, s.codigoSeccion)}`,
+        horario: h,
+      });
     }
     franjasPorDocente.set(s.docenteId, lista);
   }
@@ -248,7 +258,10 @@ function avisarChoquesDeDocentes(
     for (const h of s.horarios) {
       franjasPorDocente
         .get(s.docenteId)!
-        .push({ seccion: `${s.curso.codigo}-${s.codigoSeccion}`, horario: h });
+        .push({
+          seccion: `${rotuloSeccionPorCodigo(s.curso.codigo, s.codigoSeccion)}`,
+          horario: h,
+        });
     }
   }
   const avisados = new Set<string>();
@@ -321,7 +334,8 @@ async function validarMatriculas(
   marcarRepetidas(
     validas,
     (d) => `${d.codigoAlumno}|${claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo)}`,
-    (d) => `La matrícula de ${d.codigoAlumno} en ${d.codigoCurso}-${d.codigoSeccion}`,
+    (d) =>
+      `La matrícula de ${d.codigoAlumno} en ${rotuloSeccionPorCodigo(d.codigoCurso, d.codigoSeccion)}`,
     r.errores,
   );
 
@@ -354,7 +368,7 @@ async function validarMatriculas(
         );
         if (choque) {
           r.advertencias.push(
-            `El alumno ${alumno} tendría dos clases a la vez: ${a.curso.codigo}-${a.codigoSeccion} y ${b.curso.codigo}-${b.codigoSeccion} (${formatearBloqueHorario(choque)})`,
+            `El alumno ${alumno} tendría dos clases a la vez: ${rotuloSeccionPorCodigo(a.curso.codigo, a.codigoSeccion)} y ${rotuloSeccionPorCodigo(b.curso.codigo, b.codigoSeccion)} (${formatearBloqueHorario(choque)})`,
           );
         }
       }
@@ -371,11 +385,34 @@ async function validarCursosSecciones(
   marcarRepetidas(
     validas,
     (d) => claveSeccion(d.codigoCurso, d.codigoSeccion, d.periodo),
-    (d) => `La sección ${d.codigoCurso}-${d.codigoSeccion} (${d.periodo})`,
+    (d) => `La sección ${rotuloSeccionPorCodigo(d.codigoCurso, d.codigoSeccion)} (${d.periodo})`,
     r.errores,
   );
 
   await validarPeriodos(validas, db, r.errores);
+
+  // DA-04: el docente de la sección, si viene, debe estar registrado (una sola consulta).
+  const codigosDocente = [
+    ...new Set(validas.map((v) => v.datos.codigoDocente).filter((c): c is string => !!c)),
+  ];
+  if (codigosDocente.length > 0) {
+    const registrados = new Set(
+      (
+        await db.docente.findMany({
+          where: { codigoDocente: { in: codigosDocente } },
+          select: { codigoDocente: true },
+        })
+      ).map((d) => d.codigoDocente),
+    );
+    for (const v of validas) {
+      const codigo = v.datos.codigoDocente;
+      if (codigo && !registrados.has(codigo)) {
+        r.errores.push(
+          `Fila ${v.fila} (${rotuloSeccionPorCodigo(v.datos.codigoCurso, v.datos.codigoSeccion)}): ${mensajeDocenteNoRegistrado(codigo)}`,
+        );
+      }
+    }
+  }
 
   // Software requerido: se resuelve cada nombre una sola vez contra el catálogo.
   const resueltos = new Map<string, boolean>();
@@ -390,7 +427,7 @@ async function validarCursosSecciones(
     }
     if (faltan.length > 0) {
       r.errores.push(
-        `Fila ${v.fila} (${v.datos.codigoCurso}-${v.datos.codigoSeccion}): SOFTWARE_NO_REGISTRADO ${faltan.join(', ')}`,
+        `Fila ${v.fila} (${rotuloSeccionPorCodigo(v.datos.codigoCurso, v.datos.codigoSeccion)}): software que no está en el catálogo: ${faltan.join(', ')}`,
       );
     }
   }

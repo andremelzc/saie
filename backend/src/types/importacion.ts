@@ -108,7 +108,7 @@ export const MODOS_IMPORTACION = ['agregar', 'sincronizar'] as const;
 export type ModoImportacionDTO = (typeof MODOS_IMPORTACION)[number];
 
 /** De dónde salieron las filas. */
-export const ORIGENES_IMPORTACION = ['csv', 'xlsx', 'texto', 'json'] as const;
+export const ORIGENES_IMPORTACION = ['csv', 'xlsx', 'texto', 'json', 'pdf'] as const;
 export type OrigenImportacionDTO = (typeof ORIGENES_IMPORTACION)[number];
 
 /** Datos del envío que no son filas: cómo aplicarlas y de dónde vienen. */
@@ -221,6 +221,34 @@ export interface TablaImportacionDTO {
   columnasSugeridas: Record<string, string>;
   /** `true` si `columnasSugeridas` es la que se guardó en una importación anterior. */
   columnasRecordadas: boolean;
+}
+
+/** DA-04: algo que el reporte del SUM no define y Coordinación debe confirmar. */
+export interface AConfirmarPdfSumDTO {
+  tema:
+    | 'periodo'
+    | 'laboratorio'
+    | 'horario'
+    | 'docente'
+    | 'software'
+    | 'matriculas'
+    | 'aula'
+    | 'sin-leer';
+  titulo: string;
+  /** Una línea por sección, docente o dato afectado. */
+  detalle: string[];
+}
+
+/**
+ * DA-04: el reporte de programación del SUM leído. Cada tabla se importa con el asistente de
+ * siempre, en orden: docentes, cursos y secciones, horarios.
+ */
+export interface LecturaPdfSumDTO {
+  /** `null` si el reporte no lo dice: el asistente lo pide. */
+  periodo: string | null;
+  resumen: { cursos: number; grupos: number; secciones: number; franjas: number; docentes: number };
+  tablas: Record<'docentes' | 'cursos-secciones' | 'horarios', TablaImportacionDTO>;
+  aConfirmar: AConfirmarPdfSumDTO[];
 }
 
 /** §8.6 C: resultado de «Pegar lista» de códigos en una sección. */

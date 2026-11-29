@@ -565,7 +565,7 @@ export interface VistaPreviaImportacionDTO {
 
 /** DA-01: «agregar» no retira nada; «sincronizar» retira lo que no viene en el archivo. */
 export type ModoImportacion = 'agregar' | 'sincronizar';
-export type OrigenImportacion = 'csv' | 'xlsx' | 'texto' | 'json';
+export type OrigenImportacion = 'csv' | 'xlsx' | 'texto' | 'json' | 'pdf';
 export type EstadoFilaVistaPrevia = 'nueva' | 'con-cambios' | 'sin-cambios' | 'con-errores';
 
 export interface FilaVistaPreviaDTO {
@@ -588,6 +588,29 @@ export interface TablaImportacionDTO {
   /** `campo → encabezado`. */
   columnasSugeridas: Record<string, string>;
   columnasRecordadas: boolean;
+}
+
+/** DA-04: algo que el reporte del SUM no define y Coordinación debe confirmar. */
+export interface AConfirmarPdfSumDTO {
+  tema:
+    | 'periodo'
+    | 'laboratorio'
+    | 'horario'
+    | 'docente'
+    | 'software'
+    | 'matriculas'
+    | 'aula'
+    | 'sin-leer';
+  titulo: string;
+  detalle: string[];
+}
+
+/** DA-04: POST /v1/import/pdf-sum — el reporte del SUM como tres tablas del asistente. */
+export interface LecturaPdfSumDTO {
+  periodo: string | null;
+  resumen: { cursos: number; grupos: number; secciones: number; franjas: number; docentes: number };
+  tablas: Record<'docentes' | 'cursos-secciones' | 'horarios', TablaImportacionDTO>;
+  aConfirmar: AConfirmarPdfSumDTO[];
 }
 
 /** Lo que se envía a la vista previa y a la importación desde el asistente. */

@@ -11,7 +11,9 @@ import { TIPOS_CARGA } from '../../../utils/importacion';
 export const MenuImportar: React.FC<{
   onElegir: (tipo: TipoImportacion) => void;
   onGuia: () => void;
-}> = ({ onElegir, onGuia }) => {
+  /** DA-04: importar el reporte de programación del SUM (PDF). */
+  onPdfSum?: () => void;
+}> = ({ onElegir, onGuia, onPdfSum }) => {
   const [abierto, setAbierto] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -75,6 +77,20 @@ export const MenuImportar: React.FC<{
               </button>
             </li>
           ))}
+          {onPdfSum && (
+            <li className="mt-1 border-t border-saie-divider pt-1">
+              <button
+                type="button"
+                className="flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-saie-canvas focus-visible:bg-saie-canvas"
+                onClick={() => elegir(onPdfSum)}
+              >
+                <span className="font-semibold text-saie-text">Reporte del SUM (PDF)</span>
+                <span className="text-pequeno text-saie-muted">
+                  Docentes, cursos, secciones y horarios del reporte de programación.
+                </span>
+              </button>
+            </li>
+          )}
           <li className="mt-1 border-t border-saie-divider pt-1">
             <button
               type="button"

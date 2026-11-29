@@ -71,7 +71,7 @@ export const PLANTILLAS: PlantillaCSV[] = [
       ),
       columna(
         'stackSoftwareRequerido',
-        'Software que el laboratorio debe tener instalado, separado por |. Cada nombre debe existir en el catálogo: si no, la fila se rechaza con SOFTWARE_NO_REGISTRADO.',
+        'Software que el laboratorio debe tener instalado, separado por |. Cada nombre debe existir en el catálogo: si no, la fila se rechaza.',
         'Python 3.12|VS Code',
         false,
       ),

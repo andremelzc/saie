@@ -1,3 +1,4 @@
+import { rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
 import {
   EstadoAlerta,
   Prisma,
@@ -136,7 +137,7 @@ export async function registrarAlertaDesdeDeteccion(
 
   const etiqueta = ETIQUETA_MOTIVO[tipo];
   const detalle = afectadas
-    .map((a) => `${a.codigoCurso} sec. ${a.codigoSeccion} (${a.detalle})`)
+    .map((a) => `${rotuloSeccionPorCodigo(a.codigoCurso, a.codigoSeccion)} (${a.detalle})`)
     .join('; ');
 
   return registrarAlerta(
@@ -314,7 +315,7 @@ export async function reevaluarAlertasDeEspacio(
     if (vigente) {
       const etiqueta = ETIQUETA_MOTIVO[tipo];
       const detalle = afectadas
-        .map((a) => `${a.codigoCurso} sec. ${a.codigoSeccion} (${a.detalle})`)
+        .map((a) => `${rotuloSeccionPorCodigo(a.codigoCurso, a.codigoSeccion)} (${a.detalle})`)
         .join('; ');
       await db.alertaAsignacionAfectada.deleteMany({ where: { alertaId: vigente.id } });
       await db.alerta.update({
