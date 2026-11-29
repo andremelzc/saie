@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga } from '../../components/ui/EstadosCarga';
@@ -13,12 +13,17 @@ import { useAccion } from '../../hooks/useAccion';
 import { useAdvertenciaSalida } from '../../hooks/useAdvertenciaSalida';
 import { useCarga } from '../../hooks/useCarga';
 import {
+  guardarCambioLaboratorio,
   obtenerCatalogoActivo,
   obtenerLaboratorios,
-  registrarPcsMalogradas,
-  registrarSoftware,
+  simularCambioLaboratorio,
+  type CambioLaboratorio as CambioPropuesto,
 } from '../../services/admin';
-import type { EspacioAdminDTO } from '../../types/admin';
+import type {
+  EspacioAdminDTO,
+  ResultadoCambioLaboratorioDTO,
+  SimulacionCambioLaboratorioDTO,
+} from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { formatearEspacio, plural } from '../../utils/etiquetas';
 import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
@@ -101,8 +106,23 @@ function programasCambiados(seleccion: Set<string>, original: string[]): number 
   return agregados + quitados;
 }
 
+type FiltroInstalados = 'todos' | 'instalados' | 'no-instalados';
+
+/** «Lo piden 3 secciones» (J-16): cuántas asignadas aquí usan el programa. */
+function textoDemanda(n: number | undefined): string | null {
+  if (!n) return null;
+  return n === 1 ? 'Lo pide 1 sección' : `Lo piden ${n} secciones`;
+}
+
 /** Pestaña de software: búsqueda, catálogo y selección. */
 const PanelSoftware: React.FC<{
+  /** J-02: programas que llegan marcados desde «Instalar aquí»; van primero y resaltados. */
+  resaltados: Set<string>;
+  /** J-16: por id de programa, cuántas secciones asignadas aquí lo usan. */
+  demanda: Record<string, number>;
+  filtro: FiltroInstalados;
+  onFiltro: (f: FiltroInstalados) => void;
+  instalados: Set<string>;
   hayLaboratorio: boolean;
   busqueda: string;
   onBusqueda: (valor: string) => void;
@@ -115,11 +135,16 @@ const PanelSoftware: React.FC<{
   onReintentarCatalogo: () => void;
   cargandoCatalogo: boolean;
 }> = ({
+  resaltados,
+  demanda,
+  filtro,
+  onFiltro,
+  instalados,
   hayLaboratorio,
   busqueda,
   onBusqueda,
   totalCatalogo,
-  softwareFiltrado,
+  softwareFiltrado: softwareSinFiltro,
   seleccionados,
   alternar,
   quitarTodos,
@@ -127,6 +152,23 @@ const PanelSoftware: React.FC<{
   onReintentarCatalogo,
   cargandoCatalogo,
 }) => {
+  const softwareFiltrado = softwareSinFiltro.filter((s) =>
+    filtro === 'todos'
+      ? true
+      : filtro === 'instalados'
+        ? instalados.has(s.id)
+        : !instalados.has(s.id),
+  );
+  const paraLaSeccion = softwareFiltrado.filter((s) => resaltados.has(s.id));
+  const grupos = [
+    ...(paraLaSeccion.length > 0
+      ? [{ etiqueta: 'Para la sección en revisión', programas: paraLaSeccion, resaltar: true }]
+      : []),
+    ...agruparPorCategoria(softwareFiltrado.filter((s) => !resaltados.has(s.id))).map((g) => ({
+      ...g,
+      resaltar: false,
+    })),
+  ];
   const contenidoCatalogo = (() => {
     if (errorCatalogo) {
       return <AvisoError mensaje={errorCatalogo} onReintentar={onReintentarCatalogo} />;
@@ -144,8 +186,11 @@ const PanelSoftware: React.FC<{
     // La lista crece con la página, sin desplazamiento propio, y va por categorías (J-34).
     return (
       <div className="flex flex-col gap-4">
-        {agruparPorCategoria(softwareFiltrado).map(({ etiqueta, programas }) => (
-          <fieldset key={etiqueta} className="m-0 min-w-0 border-0 p-0">
+        {grupos.map(({ etiqueta, programas, resaltar }) => (
+          <fieldset
+            key={etiqueta}
+            className={`m-0 min-w-0 border-0 p-0 ${resaltar ? 'rounded-lg bg-saie-warning-soft p-2' : ''}`}
+          >
             <legend className="mb-1 p-0 text-sm font-semibold text-saie-muted">{etiqueta}</legend>
             <ul className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1 p-0 md:grid-cols-2">
               {programas.map((s) => (
@@ -165,6 +210,11 @@ const PanelSoftware: React.FC<{
                     <span>
                       {s.nombre}
                       {s.version && <span className="text-saie-muted"> {s.version}</span>}
+                      {textoDemanda(demanda[s.id]) && (
+                        <span className="block text-xs text-saie-muted">
+                          {textoDemanda(demanda[s.id])}
+                        </span>
+                      )}
                     </span>
                   </label>
                 </li>
@@ -196,6 +246,18 @@ const PanelSoftware: React.FC<{
         placeholder="Nombre o versión…"
         className={CLASE_CAMPO}
       />
+      <SelectorSegmentado<FiltroInstalados>
+        opciones={[
+          { valor: 'todos', etiqueta: 'Todos' },
+          { valor: 'instalados', etiqueta: 'Instalados' },
+          { valor: 'no-instalados', etiqueta: 'No instalados' },
+        ]}
+        valor={filtro}
+        onCambiar={onFiltro}
+        etiquetaGrupo="Mostrar programas"
+        deshabilitado={!hayLaboratorio}
+        idBase="filtro-software"
+      />
       {contenidoCatalogo}
       {seleccionados.size > 0 && (
         <div>
@@ -208,46 +270,182 @@ const PanelSoftware: React.FC<{
   );
 };
 
-/** Pestaña de PCs: número de equipos fuera de servicio. */
+/** Pestaña de PCs: número de equipos fuera de servicio, con su efecto en el aforo (J-17). */
 const PanelPcs: React.FC<{
   hayLaboratorio: boolean;
   valor: string;
   onValor: (valor: string) => void;
   valorOriginal: string;
   valido: boolean;
-}> = ({ hayLaboratorio, valor, onValor, valorOriginal, valido }) => (
-  <div className="flex flex-col gap-3">
-    <label htmlFor="pcs" className={CLASE_ETIQUETA}>
-      Número total de PCs fuera de servicio
-    </label>
-    <input
-      id="pcs"
-      type="number"
-      inputMode="numeric"
-      min={0}
-      step={1}
-      value={valor}
-      disabled={!hayLaboratorio}
-      placeholder={valorOriginal === '' ? 'Sin registrar' : undefined}
-      onChange={(e) => onValor(e.target.value)}
-      className={CLASE_CAMPO}
-    />
-    <p className={CLASE_AYUDA}>
-      Baja el número si se repararon. Si no hay PCs malogradas, escribe 0.
-    </p>
-    {!valido && (
-      <p role="alert" className="m-0 text-sm font-medium text-saie-danger">
-        Ingresa un número entero mayor o igual a 0. No dejes el campo vacío si ya había un valor
-        registrado.
+  maximo: number | null;
+  efecto: { aforoActual: number; aforoNuevo: number; sinLugar: number } | null;
+}> = ({ hayLaboratorio, valor, onValor, valorOriginal, valido, maximo, efecto }) => {
+  const numero = valor === '' ? 0 : Number(valor);
+  const ajustar = (delta: number) => {
+    const siguiente = Math.max(0, (Number.isInteger(numero) ? numero : 0) + delta);
+    onValor(String(maximo !== null ? Math.min(siguiente, maximo) : siguiente));
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <label htmlFor="pcs" className={CLASE_ETIQUETA}>
+        Número total de PCs fuera de servicio
+      </label>
+      <div className="flex items-center gap-2">
+        <Boton
+          variante="secundario"
+          tamano="sm"
+          onClick={() => ajustar(-1)}
+          disabled={!hayLaboratorio || numero <= 0}
+          aria-label="Una PC malograda menos"
+        >
+          −
+        </Boton>
+        <input
+          id="pcs"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={maximo ?? undefined}
+          step={1}
+          value={valor}
+          disabled={!hayLaboratorio}
+          placeholder={valorOriginal === '' ? 'Sin registrar' : undefined}
+          onChange={(e) => onValor(e.target.value)}
+          aria-invalid={!valido}
+          aria-describedby="pcs-ayuda pcs-efecto"
+          className={`${CLASE_CAMPO} max-w-32 text-center`}
+        />
+        <Boton
+          variante="secundario"
+          tamano="sm"
+          onClick={() => ajustar(1)}
+          disabled={!hayLaboratorio || (maximo !== null && numero >= maximo)}
+          aria-label="Una PC malograda más"
+        >
+          +
+        </Boton>
+      </div>
+      <p id="pcs-ayuda" className={CLASE_AYUDA}>
+        Baja el número si se repararon. Si no hay PCs malogradas, escribe 0.
+        {maximo !== null && ` Como máximo ${maximo}, el aforo del laboratorio.`}
       </p>
-    )}
-    {hayLaboratorio && valorOriginal === '' && (
-      <p className={CLASE_AYUDA}>
-        Este laboratorio aún no tiene un valor registrado. Guarda un número para registrarlo.
+      <p id="pcs-efecto" aria-live="polite" className="m-0 text-sm">
+        {efecto && valido && (
+          <>
+            Aforo real: {efecto.aforoActual} → <strong>{efecto.aforoNuevo}</strong>
+            {efecto.sinLugar > 0 && (
+              <span className="text-saie-danger-strong">
+                {` · ${plural(efecto.sinLugar, 'sección asignada quedará', 'secciones asignadas quedarán')} sin lugar`}
+              </span>
+            )}
+          </>
+        )}
       </p>
-    )}
-  </div>
-);
+      {!valido && (
+        <p role="alert" className="m-0 text-sm font-medium text-saie-danger">
+          {maximo !== null && Number(valor) > maximo
+            ? `No puede haber más PCs malogradas (${valor}) que puestos en el laboratorio (${maximo}).`
+            : 'Ingresa un número entero mayor o igual a 0. No dejes el campo vacío si ya había un valor registrado.'}
+        </p>
+      )}
+      {hayLaboratorio && valorOriginal === '' && (
+        <p className={CLASE_AYUDA}>
+          Este laboratorio aún no tiene un valor registrado. Guarda un número para registrarlo.
+        </p>
+      )}
+    </div>
+  );
+};
+
+const nombreSeccion = (s: { codigoCurso: string; codigoSeccion: string; nombreCurso: string }) =>
+  `${s.nombreCurso} (${s.codigoCurso} · ${s.codigoSeccion})`;
+
+/**
+ * J-16 / J-17: el detalle del motor es el mismo de las alertas («Capacidad real del bloque 1 < 14
+ * alumnos matriculados»); aquí se redacta para quien está por guardar.
+ */
+function fraseEfecto(detalle: string): string {
+  const capacidad = /^Capacidad real del bloque (\d+) < (\d+) alumnos/.exec(detalle);
+  if (capacidad) {
+    const [, lugares, alumnos] = capacidad;
+    return `tiene ${alumnos} alumnos y quedarían ${plural(Number(lugares), 'lugar', 'lugares')}`;
+  }
+  const software = /no tiene instalado: (.+)$/.exec(detalle);
+  if (software) return `pide ${software[1]}`;
+  return detalle;
+}
+/** J-16 / J-17: qué pasará al guardar, antes de guardar. */
+const EfectoDelCambio: React.FC<{ simulacion: SimulacionCambioLaboratorioDTO }> = ({
+  simulacion,
+}) => {
+  const { pierdenSoftware, sinLugar, podrianAsignarse } = simulacion;
+  if (pierdenSoftware.length + sinLugar.length + podrianAsignarse.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2" aria-live="polite">
+      {pierdenSoftware.length > 0 && (
+        <Aviso tono="advertencia">
+          <p className="m-0 font-semibold">
+            {plural(
+              pierdenSoftware.length,
+              'sección asignada aquí quedará',
+              'secciones asignadas aquí quedarán',
+            )}{' '}
+            sin el software que pide:
+          </p>
+          <ul className="m-0 mt-1 pl-5">
+            {pierdenSoftware.map((a) => (
+              <li key={a.asignacionId}>
+                {nombreSeccion(a)}: {fraseEfecto(a.detalle)}
+              </li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
+      {sinLugar.length > 0 && (
+        <Aviso tono="advertencia">
+          <p className="m-0 font-semibold">
+            {plural(
+              sinLugar.length,
+              'sección asignada aquí quedará',
+              'secciones asignadas aquí quedarán',
+            )}{' '}
+            sin lugar:
+          </p>
+          <ul className="m-0 mt-1 pl-5">
+            {sinLugar.map((a) => (
+              <li key={a.asignacionId}>
+                {nombreSeccion(a)}: {fraseEfecto(a.detalle)}
+              </li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
+      {podrianAsignarse.length > 0 && (
+        <Aviso tono="info">
+          Con este cambio se intentará asignar aquí:{' '}
+          {podrianAsignarse.map((s) => `${s.codigoCurso} · ${s.codigoSeccion}`).join(', ')}.
+        </Aviso>
+      )}
+    </div>
+  );
+};
+
+/** AC-05 / J-03: qué se guardó, cuántas alertas generó y cómo quedaron las secciones reintentadas. */
+function mensajeGuardado(partes: string[], r: ResultadoCambioLaboratorioDTO | undefined): string {
+  const frases = [`Cambios guardados: ${partes.join(' y ')}.`];
+  const alertas = r?.alertas?.length ?? 0;
+  if (alertas > 0)
+    frases.push(`Se ${alertas === 1 ? 'generó 1 alerta' : `generaron ${alertas} alertas`}.`);
+  for (const s of r?.reasignadas ?? []) {
+    const nombre = `${s.codigoCurso} · ${s.codigoSeccion}`;
+    if (s.estado === 'VIGENTE') {
+      frases.push(`${nombre} quedó asignada a ${s.espacios.join(', ')}.`);
+    } else {
+      frases.push(`${nombre} sigue en revisión${s.motivo ? `: ${s.motivo}` : '.'}`);
+    }
+  }
+  return frases.join(' ');
+}
 
 export const CambioLaboratorio: React.FC = () => {
   const labs = useCarga(obtenerLaboratorios);
@@ -263,6 +461,14 @@ export const CambioLaboratorio: React.FC = () => {
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<Mensaje>(null);
   const [ultimaGuardado, setUltimaGuardado] = useState<string | null>(null);
+  /** J-02: programas que llegaron marcados desde «Instalar aquí». */
+  const [resaltados, setResaltados] = useState<Set<string>>(new Set());
+  const [filtro, setFiltro] = useState<FiltroInstalados>('todos');
+  const [simulacion, setSimulacion] = useState<{
+    clave: string;
+    datos: SimulacionCambioLaboratorioDTO;
+  } | null>(null);
+  const [confirmandoGuardar, setConfirmandoGuardar] = useState(false);
 
   const lab = useMemo(() => labs.datos?.find((l) => l.id === labId) ?? null, [labs.datos, labId]);
   const softwareOriginal = useMemo(() => lab?.softwareInstalado?.map((s) => s.id) ?? [], [lab]);
@@ -270,8 +476,9 @@ export const CambioLaboratorio: React.FC = () => {
   const pcsOriginal = lab?.pcsMalogradas != null ? String(lab.pcsMalogradas) : '';
   const pcsNumero = Number(pcs);
   const pcsIngresado = pcs !== '';
+  // AC-05: el máximo se valida al escribir, no al guardar.
   const pcsValido = pcsIngresado
-    ? Number.isInteger(pcsNumero) && pcsNumero >= 0
+    ? Number.isInteger(pcsNumero) && pcsNumero >= 0 && (!lab || pcsNumero <= lab.aforoNominal)
     : pcsOriginal === '';
   const softwareCambiado = Boolean(lab) && !mismoConjunto(seleccionActual, softwareOriginal);
   const pcsCambiado =
@@ -287,6 +494,40 @@ export const CambioLaboratorio: React.FC = () => {
     (pcsCambiado ? 1 : 0);
   const [labPendiente, setLabPendiente] = useState<string | null>(null);
   const puedeGuardar = Boolean(lab) && hayCambios && pcsValido && !guardando;
+
+  // J-16 / J-17: el efecto del cambio propuesto, pedido al servidor mientras se edita. Sin cambios,
+  // trae igual cuántas secciones usan cada programa instalado.
+  const propuesta: CambioPropuesto = {
+    ...(softwareCambiado && { softwareIds: [...seleccionActual].sort() }),
+    ...(pcsCambiado && { pcsMalogradas: pcsNumero }),
+  };
+  const claveSimulacion = lab && pcsValido ? JSON.stringify([lab.id, propuesta]) : '';
+  useEffect(() => {
+    if (!claveSimulacion) return;
+    const [id, cambio] = JSON.parse(claveSimulacion) as [string, CambioPropuesto];
+    let vigente = true;
+    const espera = setTimeout(() => {
+      // Sin la simulación se puede guardar igual: el servidor valida al guardar.
+      Promise.resolve()
+        .then(() => simularCambioLaboratorio(id, cambio))
+        .then((datos) => {
+          if (vigente) setSimulacion({ clave: claveSimulacion, datos });
+        })
+        .catch(() => undefined);
+    }, 300);
+    return () => {
+      vigente = false;
+      clearTimeout(espera);
+    };
+  }, [claveSimulacion]);
+  const efecto = simulacion?.clave === claveSimulacion ? simulacion.datos : null;
+  const demanda =
+    simulacion && lab && simulacion.clave.startsWith(`["${lab.id}"`)
+      ? simulacion.datos.demandaPorSoftware
+      : {};
+  const hayRiesgo = Boolean(
+    efecto && (efecto.pierdenSoftware.length > 0 || efecto.sinLugar.length > 0),
+  );
 
   const itemsCatalogo = catalogo.datos?.items ?? [];
   const termino = busqueda.trim().toLowerCase();
@@ -310,6 +551,8 @@ export const CambioLaboratorio: React.FC = () => {
     setMensaje(null);
     setUltimaGuardado(null);
     setPestana('software');
+    setResaltados(new Set());
+    setFiltro('todos');
   }
 
   // «Reportar cambio» desde la lista de laboratorios llega con `?lab=<id>`: se elige ese laboratorio
@@ -317,7 +560,17 @@ export const CambioLaboratorio: React.FC = () => {
   if (!urlAplicada && labs.datos) {
     setUrlAplicada(true);
     const deUrl = params.get('lab');
-    if (deUrl && labs.datos.some((l) => l.id === deUrl)) elegirLab(deUrl);
+    const elegido = labs.datos.find((l) => l.id === deUrl);
+    if (deUrl && elegido) {
+      elegirLab(deUrl);
+      // J-02: «Instalar aquí» llega con `&marcar=<ids>`: esos programas quedan marcados y primero.
+      const marcar = (params.get('marcar') ?? '').split(',').filter(Boolean);
+      if (marcar.length > 0) {
+        const instalados = elegido.softwareInstalado?.map((x) => x.id) ?? [];
+        setSeleccion(new Set([...instalados, ...marcar]));
+        setResaltados(new Set(marcar));
+      }
+    }
   }
   // J-35: un enlace roto o viejo abre el formulario vacío; hay que decir por qué.
   const labDeUrl = params.get('lab');
@@ -343,44 +596,38 @@ export const CambioLaboratorio: React.FC = () => {
     setMensaje(null);
   }
 
+  /** J-16 / J-17: si el cambio deja secciones sin software o sin lugar, se confirma antes. */
+  function pedirGuardar() {
+    if (hayRiesgo) setConfirmandoGuardar(true);
+    else void guardar();
+  }
+
   async function guardar() {
+    setConfirmandoGuardar(false);
     if (!lab || !puedeGuardar || !pcsValido) return;
     setGuardando(true);
     setMensaje(null);
-    let guardadoSoftware = false;
-    let guardadoPcs = false;
-    const partes: string[] = [];
+    const partes = [softwareCambiado && 'software', pcsCambiado && 'PCs'].filter((x): x is string =>
+      Boolean(x),
+    );
 
-    // El resultado se muestra en el bloque de mensaje del formulario.
+    // AC-05: software y PCs van juntos; si algo es inválido, no se guarda nada.
+    let respuesta: ResultadoCambioLaboratorioDTO | undefined;
     const resultado = await ejecutar(
       async () => {
-        if (softwareCambiado) {
-          await registrarSoftware(labId, [...seleccionActual]);
-          guardadoSoftware = true;
-          partes.push('software');
-        }
-        if (pcsCambiado) {
-          await registrarPcsMalogradas(labId, pcsNumero);
-          guardadoPcs = true;
-          partes.push('PCs');
-        }
+        respuesta = await guardarCambioLaboratorio(labId, propuesta);
       },
       { avisarError: false },
     );
     if (resultado?.ok) {
-      setMensaje({ tipo: 'exito', texto: `Cambios guardados: ${partes.join(' y ')}.` });
+      setMensaje({ tipo: 'exito', texto: mensajeGuardado(partes, respuesta) });
       setUltimaGuardado(new Date().toISOString());
       setSeleccion(null);
+      setResaltados(new Set());
+      labs.recargar();
     } else if (resultado) {
-      setMensaje({
-        tipo: 'error',
-        texto:
-          guardadoSoftware || guardadoPcs
-            ? `${resultado.error} Los demás cambios sí se guardaron.`
-            : resultado.error,
-      });
+      setMensaje({ tipo: 'error', texto: `${resultado.error} No se guardó ningún cambio.` });
     }
-    if (guardadoSoftware || guardadoPcs) labs.recargar();
     setGuardando(false);
   }
 
@@ -460,6 +707,11 @@ export const CambioLaboratorio: React.FC = () => {
         >
           {pestana === 'software' ? (
             <PanelSoftware
+              resaltados={resaltados}
+              demanda={demanda}
+              filtro={filtro}
+              onFiltro={setFiltro}
+              instalados={new Set(softwareOriginal)}
               hayLaboratorio={Boolean(lab)}
               busqueda={busqueda}
               onBusqueda={setBusqueda}
@@ -482,7 +734,22 @@ export const CambioLaboratorio: React.FC = () => {
               onValor={cambiarPcs}
               valorOriginal={pcsOriginal}
               valido={pcsValido}
+              maximo={lab?.aforoNominal ?? null}
+              efecto={
+                efecto && pcsCambiado
+                  ? {
+                      aforoActual: efecto.aforoActual,
+                      aforoNuevo: efecto.aforoNuevo,
+                      sinLugar: efecto.sinLugar.length,
+                    }
+                  : null
+              }
             />
+          )}
+          {efecto && hayCambios && (
+            <div className="mt-4">
+              <EfectoDelCambio simulacion={efecto} />
+            </div>
           )}
         </section>
 
@@ -505,7 +772,7 @@ export const CambioLaboratorio: React.FC = () => {
               Cancelar
             </Boton>
             <Boton
-              onClick={guardar}
+              onClick={pedirGuardar}
               disabled={!puedeGuardar}
               cargando={guardando}
               textoCargando="Guardando…"
@@ -516,6 +783,16 @@ export const CambioLaboratorio: React.FC = () => {
           </GrupoAcciones>
         </footer>
       </div>
+      <DialogoConfirmacion
+        abierto={confirmandoGuardar}
+        titulo="¿Guardar de todos modos?"
+        descripcion={efecto ? <EfectoDelCambio simulacion={efecto} /> : ''}
+        textoConfirmar="Sí, guardar"
+        textoCancelar="Revisar el cambio"
+        variante="peligro"
+        onConfirmar={() => void guardar()}
+        onCancelar={() => setConfirmandoGuardar(false)}
+      />
       <DialogoConfirmacion
         abierto={salida.destino !== null}
         titulo="¿Salir sin guardar?"

@@ -80,6 +80,49 @@ export interface EspacioAdminDTO {
   camposEditables: CampoEspacio[];
 }
 
+/** Una asignación afectada por un cambio, con el detalle del problema. */
+export interface AsignacionAfectadaDTO {
+  asignacionId: string;
+  seccionId: string;
+  codigoCurso: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  detalle: string;
+}
+
+/** POST /v1/admin/laboratorios/:id/simular (J-16, J-17): el efecto del cambio, sin guardar. */
+export interface SimulacionCambioLaboratorioDTO {
+  aforoActual: number;
+  aforoNuevo: number;
+  pierdenSoftware: AsignacionAfectadaDTO[];
+  sinLugar: AsignacionAfectadaDTO[];
+  podrianAsignarse: {
+    seccionId: string;
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+  }[];
+  demandaPorSoftware: Record<string, number>;
+}
+
+/** J-03: una sección en revisión que se volvió a intentar tras instalar. */
+export interface ReasignacionTrasInstalarDTO {
+  seccionId: string;
+  codigoCurso: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  estado: EstadoAsignacion | 'PENDIENTE';
+  espacios: string[];
+  motivo: string | null;
+}
+
+/** PUT /v1/admin/laboratorios/:id (AC-05, J-03). */
+export interface ResultadoCambioLaboratorioDTO {
+  cambioRegistrado: boolean;
+  alertas: { id: string; tipo: string }[];
+  reasignadas: ReasignacionTrasInstalarDTO[];
+}
+
 /** Alerta que el backend genera al cambiar el aforo, el software o las PCs (Issue 4.15). */
 export interface AlertaRegistradaDTO {
   id: string;

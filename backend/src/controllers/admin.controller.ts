@@ -15,6 +15,10 @@ import { obtenerOcupacionPorPiso } from '../services/ocupacion.service';
 import { listarSeccionesEscaladas } from '../services/revision.service';
 import { obtenerCandidatosSeccion } from '../services/candidatos.service';
 import {
+  registrarCambioLaboratorio,
+  simularCambioLaboratorio,
+} from '../services/cambioLaboratorio.service';
+import {
   activarPeriodo,
   cerrarPeriodo,
   CerrarPeriodoSchema,
@@ -130,6 +134,41 @@ export async function registrarPcsMalogradasLaboratorio(
     const { pcsMalogradas } = CambioPcsSchema.parse(req.body);
     const resultado = await registrarCambioPcsMalogradas(id, pcsMalogradas, req.auth!, prisma);
     res.status(200).json({ success: true, data: resultado });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** J-16 / J-17 / AC-05: software y PCs juntos; lo que no viene queda como está. */
+const CambioLaboratorioSchema = z
+  .object({
+    softwareIds: CambioSoftwareSchema.shape.softwareIds.optional(),
+    pcsMalogradas: CambioPcsSchema.shape.pcsMalogradas.optional(),
+  })
+  .strict();
+
+/** J-16 / J-17 — POST /api/v1/admin/laboratorios/:id/simular: el efecto del cambio, sin guardar. */
+export async function simularCambioLaboratorioAdmin(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = LaboratorioParamSchema.parse(req.params);
+    const cambio = CambioLaboratorioSchema.parse(req.body ?? {});
+    const data = await simularCambioLaboratorio(id, cambio, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * AC-05 / J-03 — PUT /api/v1/admin/laboratorios/:id: guarda software y PCs juntos (o nada) y
+ * reasigna las secciones en revisión que el laboratorio ahora cubre.
+ */
+export async function registrarCambioLaboratorioAdmin(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = LaboratorioParamSchema.parse(req.params);
+    const cambio = CambioLaboratorioSchema.parse(req.body ?? {});
+    const data = await registrarCambioLaboratorio(id, cambio, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
   }

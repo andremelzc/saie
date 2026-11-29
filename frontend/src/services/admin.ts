@@ -21,6 +21,8 @@ import type {
   ResultadoReubicacionDTO,
   SimulacionReubicacionDTO,
   CandidatosSeccionDTO,
+  ResultadoCambioLaboratorioDTO,
+  SimulacionCambioLaboratorioDTO,
   UltimaCorridaDTO,
   TrabajoImportacionDTO,
   UltimasImportacionesDTO,
@@ -333,6 +335,40 @@ export async function registrarPcsMalogradas(laboratorioId: string, pcsMalograda
   const { data } = await api.post<Respuesta<unknown>>(
     `/v1/admin/laboratorios/${encodeURIComponent(laboratorioId)}/pcs-malogradas`,
     { pcsMalogradas },
+  );
+  return data.data;
+}
+
+/** Lo que se cambia en un laboratorio; lo que no viene, queda como está. */
+export interface CambioLaboratorio {
+  softwareIds?: string[];
+  pcsMalogradas?: number;
+}
+
+/**
+ * PUT /v1/admin/laboratorios/:id (AC-05 / J-03): guarda software y PCs juntos (o nada) y reasigna
+ * las secciones en revisión que el laboratorio ahora cubre; por eso puede tardar.
+ */
+export async function guardarCambioLaboratorio(
+  laboratorioId: string,
+  cambio: CambioLaboratorio,
+): Promise<ResultadoCambioLaboratorioDTO> {
+  const { data } = await api.put<Respuesta<ResultadoCambioLaboratorioDTO>>(
+    `/v1/admin/laboratorios/${encodeURIComponent(laboratorioId)}`,
+    cambio,
+    { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/** POST /v1/admin/laboratorios/:id/simular (J-16 / J-17): el efecto del cambio, sin guardar. */
+export async function simularCambioLaboratorio(
+  laboratorioId: string,
+  cambio: CambioLaboratorio,
+): Promise<SimulacionCambioLaboratorioDTO> {
+  const { data } = await api.post<Respuesta<SimulacionCambioLaboratorioDTO>>(
+    `/v1/admin/laboratorios/${encodeURIComponent(laboratorioId)}/simular`,
+    cambio,
   );
   return data.data;
 }
