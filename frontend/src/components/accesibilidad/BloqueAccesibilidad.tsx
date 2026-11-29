@@ -111,6 +111,8 @@ export interface BloqueAccesibilidadProps {
   declarar: (entrada: DeclaracionAccesibilidad) => Promise<EstadoPersonalAccesibilidadDTO>;
   /** En el portal del alumno, el resultado recuerda que la ruta va por el ascensor. */
   notaRuta?: boolean;
+  /** DO-06: avisa a «Mis solicitudes» para que recargue su lista. */
+  onEnviado?: () => void;
 }
 
 /**
@@ -123,6 +125,7 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
   obtener,
   declarar,
   notaRuta,
+  onEnviado,
 }) => {
   const { datos, error, recargar } = useCarga(obtener, { clave });
   const accion = useAccion();
@@ -157,6 +160,7 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
       setFechaFin('');
       setComentario('');
       recargar();
+      onEnviado?.();
     }
   }
 

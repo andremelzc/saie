@@ -78,6 +78,21 @@ const TarjetaSolicitud: React.FC<{
           Ya está en el catálogo: pide agregarlo como requisito de la sección.
         </p>
       )}
+      {s.estado === 'PENDIENTE' && !s.software && otrasVersiones(s).length > 0 && (
+        <p className="m-0 rounded-lg bg-saie-warning-soft px-3 py-2 text-sm text-saie-warning-strong">
+          <span className="font-semibold">En el catálogo ya hay </span>
+          {otrasVersiones(s)
+            .map(
+              (o) =>
+                `${nombreConVersion(o)} (${
+                  o.laboratorios ? `en ${o.laboratorios} lab.` : 'sin instalar'
+                })`,
+            )
+            .join(', ')}
+          . Al aprobar puedes usar esa entrada en vez de crear otra.
+        </p>
+      )}
+
       {s.estado !== 'PENDIENTE' && (
         <LineaResolucion estado={s.estado} fecha={s.fechaResolucion} motivo={s.motivoRechazo} />
       )}
@@ -101,6 +116,11 @@ const TarjetaSolicitud: React.FC<{
   );
 };
 
+/** DO-09: las entradas del catálogo con el mismo nombre que la pedida. */
+function otrasVersiones(s: SolicitudSoftwareDTO) {
+  return (s.mismoNombre ?? []).filter((o) => o.id !== s.software?.id);
+}
+
 /** F-03: de quién es la sección pedida (desde F-03 es siempre la del propio docente). */
 function textoDocenteSeccion(
   docenteSeccion: { id: string; nombre: string } | null | undefined,
@@ -120,6 +140,8 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
   const [aprobando, setAprobando] = useState<SolicitudSoftwareDTO | null>(null);
   const [agregarASeccion, setAgregarASeccion] = useState(false);
   const [comparacion, setComparacion] = useState<ComparacionVersionSolicitud>('CUALQUIERA');
+  // DO-09: '' = crear la entrada pedida; un id = usar esa entrada del catálogo.
+  const [usarExistente, setUsarExistente] = useState('');
   const [rechazando, setRechazando] = useState<SolicitudSoftwareDTO | null>(null);
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
@@ -137,8 +159,10 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
 
   function abrirAprobacion(s: SolicitudSoftwareDTO) {
     setAprobando(s);
-    setAgregarASeccion(false);
+    // Si pidió un programa del catálogo, lo que quiere es tenerlo como requisito de su sección.
+    setAgregarASeccion(Boolean(s.software && s.seccion));
     setComparacion('CUALQUIERA');
+    setUsarExistente('');
   }
 
   function abrirRechazo(s: SolicitudSoftwareDTO) {
@@ -150,7 +174,12 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
   async function confirmarAprobacion() {
     if (!aprobando) return;
     const resultado = await accion.ejecutar(
-      () => aprobarSolicitud(aprobando.id, { agregarASeccion, comparacionVersion: comparacion }),
+      () =>
+        aprobarSolicitud(aprobando.id, {
+          agregarASeccion,
+          comparacionVersion: comparacion,
+          ...(usarExistente && { softwareExistenteId: usarExistente }),
+        }),
       {
         exito: (r) =>
           r.agregadaASeccion
@@ -240,9 +269,46 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
         descripcion={
           <span className="flex flex-col gap-3">
             <span>
-              Se agrega al catálogo de software. Aprobarlo no lo instala en ningún laboratorio: eso
-              lo hace Jefatura aparte.
+              {aprobando?.software
+                ? 'Ya está en el catálogo. Aprobarlo no lo instala en ningún laboratorio: eso lo hace Jefatura aparte.'
+                : 'Se agrega al catálogo de software. Aprobarlo no lo instala en ningún laboratorio: eso lo hace Jefatura aparte.'}
             </span>
+            {/* DO-09: no crear una segunda entrada del mismo programa sin verla junto a la primera. */}
+            {aprobando && !aprobando.software && otrasVersiones(aprobando).length > 0 && (
+              <fieldset className="m-0 flex flex-col gap-2 border-0 p-0 text-sm">
+                <legend className={`${CLASE_ETIQUETA} mb-1`}>
+                  En el catálogo ya está {aprobando.nombre}
+                </legend>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="radio"
+                    name="entrada-catalogo"
+                    checked={usarExistente === ''}
+                    onChange={() => setUsarExistente('')}
+                    className="mt-0.5 h-5 w-5 accent-saie-primary"
+                  />
+                  <span>Crear la entrada nueva {nombreConVersion(aprobando)}</span>
+                </label>
+                {otrasVersiones(aprobando).map((o) => (
+                  <label key={o.id} className="flex items-start gap-2">
+                    <input
+                      type="radio"
+                      name="entrada-catalogo"
+                      checked={usarExistente === o.id}
+                      onChange={() => setUsarExistente(o.id)}
+                      className="mt-0.5 h-5 w-5 accent-saie-primary"
+                    />
+                    <span>
+                      Usar {nombreConVersion(o)}, que ya está en el catálogo (
+                      {o.laboratorios
+                        ? `instalado en ${o.laboratorios} laboratorios`
+                        : 'sin instalar'}
+                      )
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             {aprobando?.seccion && (
               <label className="flex items-start gap-2 text-sm">
                 <input

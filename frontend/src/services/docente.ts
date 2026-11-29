@@ -95,6 +95,14 @@ export async function obtenerMisIncidencias(): Promise<IncidenciaDocenteDTO[]> {
  * POST /v1/docente/incidencias/:id/imagen (Issue 7.19): adjunta la foto de la incidencia. El
  * cuerpo es el archivo tal cual, con su tipo (JPEG, PNG o WebP, hasta 2 MB).
  */
+/** AC-12 — GET /v1/docente/incidencias/:id/imagen: la foto de una incidencia propia. */
+export async function obtenerImagenIncidenciaDocente(id: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/v1/docente/incidencias/${encodeURIComponent(id)}/imagen`, {
+    responseType: 'blob',
+  });
+  return data;
+}
+
 export async function subirImagenIncidencia(id: string, archivo: File): Promise<void> {
   await api.post(`/v1/docente/incidencias/${encodeURIComponent(id)}/imagen`, archivo, {
     headers: { 'Content-Type': archivo.type },

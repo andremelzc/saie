@@ -9,7 +9,9 @@ import {
   obtenerHorario,
 } from '../controllers/docente.controller';
 import {
+  buscarSoftwareCatalogo,
   crearSolicitudSoftware,
+  listarMisSolicitudes,
   listarMisSolicitudesSoftware,
 } from '../controllers/solicitudSoftware.controller';
 import {
@@ -52,6 +54,10 @@ router.get('/incidencias/:id/imagen', verImagenIncidenciaDocente);
 // Solicitudes de software del docente (Issue 4.29): crea y lista solo las propias.
 router.post('/solicitudes-software', crearSolicitudSoftware);
 router.get('/solicitudes-software', listarMisSolicitudesSoftware);
+// DO-09: buscar en el catálogo antes de pedir un programa.
+router.get('/software', buscarSoftwareCatalogo);
+// DO-06: todos los pedidos del docente, en un mismo formato.
+router.get('/solicitudes', listarMisSolicitudes);
 
 // Declaración de accesibilidad del docente (Issue 3.61): la aprueba Coordinación, como la del alumno.
 router.get('/accesibilidad', obtenerAccesibilidadDelDocente);

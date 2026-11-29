@@ -5,11 +5,13 @@ import AvisosCambioAula from '../../components/docente/AvisosCambioAula';
 import { BadgeEstadoClase, EstadoVacio } from '../../components/estudiante/ElementosHorario';
 import MarcaCambio from '../../components/clases/MarcaCambio';
 import { textoDeCambio } from '../../utils/clasesEnFecha';
-import AccesibilidadDocente from '../../components/docente/AccesibilidadDocente';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { RUTAS } from '../../config/rutas';
 import { useCarga } from '../../hooks/useCarga';
 import { CLAVE_HORARIO_DOCENTE, obtenerHorarioDocente } from '../../services/docente';
+import { obtenerAccesibilidadDocente } from '../../services/accesibilidad';
+import { CLAVE_ACCESIBILIDAD_DOCENTE } from '../../services/solicitudesDocente';
+import { formatearFechaCivil } from '../../utils/fechas';
 import type { DiaSemana } from '../../types/consulta';
 import type { HorarioDocenteDTO } from '../../types/docente';
 import { proximaClaseDocente } from '../../utils/docente';
@@ -283,9 +285,37 @@ export const InicioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
         </section>
       )}
 
-      {/* Issue 3.61 (R15): el docente también puede pedir aulas en el piso 1. */}
-      <AccesibilidadDocente />
+      {/* DO-04: el pedido se hace en «Mis solicitudes»; aquí solo su estado, si hay uno. */}
+      <LineaAccesibilidad />
     </PaginaDocente>
+  );
+};
+
+/** DO-04: «Aulas en el piso 1: aprobado hasta el 15 dic.», con enlace a «Mis solicitudes». */
+const LineaAccesibilidad: React.FC = () => {
+  const { datos } = useCarga(obtenerAccesibilidadDocente, { clave: CLAVE_ACCESIBILIDAD_DOCENTE });
+  if (!datos) return null;
+  const s = datos.solicitud;
+  let estado: string | null = null;
+  if (datos.aprobada) {
+    const hasta = formatearFechaCivil(datos.vigenteHasta);
+    estado = hasta ? `aprobado hasta el ${hasta}` : 'aprobado';
+  } else if (s?.estado === 'PENDIENTE') {
+    estado = 'pendiente de Coordinación';
+  } else if (s?.estado === 'RECHAZADA') {
+    estado = 'no aprobado';
+  }
+  if (!estado) return null;
+  return (
+    <p className="m-0 text-sm text-saie-text">
+      <span className="font-semibold">Aulas en el piso 1:</span> {estado} ·{' '}
+      <Link
+        to={`${RUTAS.solicitudesDocente}?nueva=accesibilidad`}
+        className="font-semibold text-saie-primary underline-offset-2 hover:underline"
+      >
+        Ver o cambiar
+      </Link>
+    </p>
   );
 };
 

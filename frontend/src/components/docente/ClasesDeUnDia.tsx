@@ -202,7 +202,19 @@ const FilaClase: React.FC<{ clase: ClaseEnFechaDTO; onRetirar: () => void }> = (
  * DO-12 — en «Mis solicitudes»: cambiar el aula de una clase un día o recuperar una clase, y el
  * estado de cada pedido. El espacio queda reservado desde que se envía.
  */
-export const ClasesDeUnDia: React.FC = () => {
+/**
+ * DO-06: en «Mis solicitudes» se muestra solo el formulario; la lista de pedidos es la única de
+ * la pantalla, y `onEnviado` la recarga.
+ */
+interface PropsFormularioPedido {
+  soloFormulario?: boolean;
+  onEnviado?: () => void;
+}
+
+export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
+  soloFormulario = false,
+  onEnviado,
+}) => {
   const secciones = useCarga(() => obtenerSeccionesParaClase('docente'), {
     clave: 'secciones-clase-en-fecha',
   });
@@ -235,6 +247,7 @@ export const ClasesDeUnDia: React.FC = () => {
         onCreada={() => {
           setVersion((v) => v + 1);
           mias.recargar();
+          onEnviado?.();
         }}
       />
     );
@@ -284,12 +297,14 @@ export const ClasesDeUnDia: React.FC = () => {
         {renderFormulario()}
       </section>
 
-      <section aria-labelledby="titulo-mis-clases-un-dia" className="flex flex-col gap-3">
-        <h2 id="titulo-mis-clases-un-dia" className="m-0 text-lg font-bold">
-          Mis clases de un solo día
-        </h2>
-        {renderLista()}
-      </section>
+      {!soloFormulario && (
+        <section aria-labelledby="titulo-mis-clases-un-dia" className="flex flex-col gap-3">
+          <h2 id="titulo-mis-clases-un-dia" className="m-0 text-lg font-bold">
+            Mis clases de un solo día
+          </h2>
+          {renderLista()}
+        </section>
+      )}
     </div>
   );
 };

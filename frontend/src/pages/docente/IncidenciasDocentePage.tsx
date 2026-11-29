@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import PaginaDocente from '../../components/docente/PaginaDocente';
 import { EsqueletoCarga, EstadoVacio } from '../../components/estudiante/ElementosHorario';
 import { Aviso } from '../../components/ui/Aviso';
+import { ImagenProtegida } from '../../components/ui/ImagenProtegida';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
@@ -16,6 +17,7 @@ import {
   CLAVE_HORARIO_DOCENTE,
   CLAVE_INCIDENCIAS_DOCENTE,
   obtenerHorarioDocente,
+  obtenerImagenIncidenciaDocente,
   obtenerMisIncidencias,
   reportarIncidencia,
   subirImagenIncidencia,
@@ -140,6 +142,62 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
   );
 };
 
+const TITULO_DETALLE = 'text-xs font-semibold text-saie-muted';
+
+/** AC-12: lo que el docente reportó (descripción, prioridad, foto y enlace), plegado en la tarjeta. */
+const DetalleIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
+  // La foto se descarga solo al abrir el detalle, y una vez (la función no cambia).
+  const [abierto, setAbierto] = useState(false);
+  const cargarFoto = useCallback(() => obtenerImagenIncidenciaDocente(i.id), [i.id]);
+  return (
+    <details className="group text-sm" onToggle={(e) => setAbierto(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-semibold text-saie-primary">Ver detalle</summary>
+      <dl className="m-0 mt-2 flex flex-col gap-2">
+        <div>
+          <dt className={TITULO_DETALLE}>Descripción</dt>
+          <dd className="m-0 whitespace-pre-line text-saie-text">{i.descripcion}</dd>
+        </div>
+        <div>
+          <dt className={TITULO_DETALLE}>Prioridad</dt>
+          <dd className="m-0 text-saie-text">
+            {describirPrioridadIncidencia(i.prioridad).etiqueta}
+          </dd>
+        </div>
+        {i.tieneImagen && abierto && (
+          <div>
+            <dt className={TITULO_DETALLE}>Foto</dt>
+            <dd className="m-0 mt-1">
+              <ImagenProtegida
+                cargar={cargarFoto}
+                alt={`Foto de la incidencia ${i.identificadorSeguimiento}`}
+              />
+            </dd>
+          </div>
+        )}
+        {i.evidencia && (
+          <div>
+            <dt className={TITULO_DETALLE}>Enlace</dt>
+            <dd className="m-0 break-words">
+              {esEnlaceWeb(i.evidencia) ? (
+                <a
+                  href={i.evidencia.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-saie-primary underline"
+                >
+                  {i.evidencia.trim()}
+                </a>
+              ) : (
+                i.evidencia
+              )}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </details>
+  );
+};
+
 /** Una incidencia del docente con su estado y, si Jefatura la cerró, el comentario de cierre (Issue 7.14). */
 const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
   const estado = describirEstadoIncidencia(i.estado);
@@ -159,6 +217,7 @@ const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
         Clase: {i.asignacion.codigoCurso} · Sección {i.asignacion.codigoSeccion} —{' '}
         {i.asignacion.nombreCurso}
       </p>
+      <DetalleIncidencia i={i} />
       {i.comentarioCierre && (
         <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm text-saie-text">
           <span className="block text-xs font-semibold text-saie-muted">

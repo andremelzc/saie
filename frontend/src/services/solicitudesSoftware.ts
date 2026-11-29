@@ -4,6 +4,7 @@ import type {
   ListadoSolicitudesDTO,
   NuevaSolicitudSoftware,
   ResultadoAprobacionDTO,
+  SoftwareDelCatalogoDTO,
   SolicitudSoftwareDTO,
 } from '../types/solicitudesSoftware';
 
@@ -19,6 +20,14 @@ export async function obtenerMisSolicitudes(): Promise<SolicitudSoftwareDTO[]> {
   const { data } = await api.get<Respuesta<SolicitudSoftwareDTO[]>>(
     '/v1/docente/solicitudes-software',
   );
+  return data.data;
+}
+
+/** DO-09 — GET /v1/docente/software?q=: el catálogo, antes de pedir un programa. */
+export async function buscarEnCatalogo(q: string): Promise<SoftwareDelCatalogoDTO[]> {
+  const { data } = await api.get<Respuesta<SoftwareDelCatalogoDTO[]>>('/v1/docente/software', {
+    params: { q },
+  });
   return data.data;
 }
 
@@ -45,7 +54,12 @@ export async function obtenerSolicitudes(estado?: EstadoSolicitud): Promise<List
 /** PATCH /v1/admin/solicitudes-software/:id/aprobar — crea el software; no lo instala en ningún laboratorio. */
 export async function aprobarSolicitud(
   id: string,
-  opciones: { agregarASeccion: boolean; comparacionVersion?: ComparacionVersionSolicitud },
+  opciones: {
+    agregarASeccion: boolean;
+    comparacionVersion?: ComparacionVersionSolicitud;
+    /** DO-09: usar una entrada del catálogo en vez de crear otra. */
+    softwareExistenteId?: string;
+  },
 ): Promise<ResultadoAprobacionDTO> {
   const { data } = await api.patch<Respuesta<ResultadoAprobacionDTO>>(
     `/v1/admin/solicitudes-software/${encodeURIComponent(id)}/aprobar`,

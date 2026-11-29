@@ -15,20 +15,9 @@ const ENLACES_DOCENTE: EnlaceDocente[] = [
   { to: RUTAS.inicioDocente, etiqueta: 'Inicio', trazo: ICONOS.inicio },
   { to: RUTAS.horarioDocente, etiqueta: 'Horario', trazo: ICONOS.calendario },
   { to: RUTAS.espaciosDocente, etiqueta: 'Espacios', trazo: ICONOS.edificio },
-  // DO-11 y DO-12: lo que el docente pide a Coordinación sobre sus aulas.
+  // DO-06: todos los pedidos a Coordinación (software incluido) en «Mis solicitudes».
   { to: RUTAS.solicitudesDocente, etiqueta: 'Solicitudes', trazo: ICONOS.portapapeles },
-  {
-    to: RUTAS.incidenciasDocente,
-    etiqueta: 'Incidencias',
-
-    trazo: ICONOS.alerta,
-  },
-  {
-    to: RUTAS.solicitudesSoftwareDocente,
-    etiqueta: 'Software',
-
-    trazo: ICONOS.monitor,
-  },
+  { to: RUTAS.incidenciasDocente, etiqueta: 'Incidencias', trazo: ICONOS.alerta },
 ];
 
 const claseLink = ({ isActive }: { isActive: boolean }) =>

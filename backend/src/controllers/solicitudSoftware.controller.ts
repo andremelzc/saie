@@ -15,6 +15,11 @@ import {
   SolicitudListadoQuerySchema,
   SolicitudRechazarSchema,
 } from '../services/solicitudSoftware.service';
+import {
+  BusquedaCatalogoSchema,
+  buscarEnCatalogo,
+  listarSolicitudesDocente,
+} from '../services/solicitudesDocente.service';
 
 const SolicitudParamSchema = z.object({
   id: z.string().min(1, 'El id de la solicitud es requerido'),
@@ -35,6 +40,27 @@ export async function crearSolicitudSoftware(req: Request, res: Response): Promi
 export async function listarMisSolicitudesSoftware(req: Request, res: Response): Promise<void> {
   try {
     const data = await listarSolicitudesDeDocente(req.auth!.sub, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** DO-06 — GET /api/v1/docente/solicitudes: los cuatro tipos de pedido del docente. */
+export async function listarMisSolicitudes(req: Request, res: Response): Promise<void> {
+  try {
+    const data = await listarSolicitudesDocente(req.auth!.sub, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** DO-09 — GET /api/v1/docente/software?q=: el catálogo, antes de pedir un programa. */
+export async function buscarSoftwareCatalogo(req: Request, res: Response): Promise<void> {
+  try {
+    const { q } = BusquedaCatalogoSchema.parse(req.query);
+    const data = await buscarEnCatalogo(q, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

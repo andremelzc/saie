@@ -32,8 +32,24 @@ export interface SolicitudSoftwareDTO {
   motivoRechazo: string | null;
   docente: DocenteSolicitudDTO;
   seccion: SeccionSolicitudDTO | null;
-  /** Software del catálogo creado o vinculado al aprobar; `null` mientras esté pendiente. */
+  /**
+   * Software del catálogo creado o vinculado al aprobar. DO-09: si el docente pidió un programa
+   * que ya estaba en el catálogo, viene desde que lo pide.
+   */
   software: SoftwareResumenDTO | null;
+  /**
+   * DO-09: solo en el listado de Coordinación, para las pendientes: las entradas del catálogo con
+   * el mismo nombre (cualquier versión), para no crear una segunda sin verla junto a la primera.
+   */
+  mismoNombre?: SoftwareMismoNombreDTO[];
+}
+
+export interface SoftwareMismoNombreDTO {
+  id: string;
+  nombre: string;
+  version: string;
+  /** En cuántos laboratorios está instalado. */
+  laboratorios: number;
 }
 
 export interface ResultadoAprobacionDTO {

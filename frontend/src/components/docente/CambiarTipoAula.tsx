@@ -79,7 +79,20 @@ const FilaSolicitud: React.FC<{ s: SolicitudLaboratorioDTO }> = ({ s }) => (
  * grupo en el que dicta teoría y laboratorio: desde la teoría pide dictar todo en laboratorio y
  * desde el laboratorio, todo en aula teórica. Se le muestra el efecto antes de enviar.
  */
-export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO }> = ({ horario }) => {
+/**
+ * DO-06: en «Mis solicitudes» se muestra solo el formulario; la lista de pedidos es la única de
+ * la pantalla, y `onEnviado` la recarga.
+ */
+interface PropsFormularioPedido {
+  soloFormulario?: boolean;
+  onEnviado?: () => void;
+}
+
+export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO } & PropsFormularioPedido> = ({
+  horario,
+  soloFormulario = false,
+  onEnviado,
+}) => {
   const { datos, cargando, error, recargar } = useCarga(obtenerMisSolicitudesLaboratorio, {
     clave: CLAVE,
   });
@@ -125,6 +138,7 @@ export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO }> = ({ hora
       setJustificacion('');
       setErrorEnvio(null);
       recargar();
+      onEnviado?.();
     } else if (resultado) {
       setErrorEnvio(resultado.error);
     }
@@ -264,13 +278,15 @@ export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO }> = ({ hora
         {renderFormulario()}
       </section>
 
-      <section aria-labelledby="titulo-mis-cambios-tipo" className="flex flex-col gap-3">
-        <h2 id="titulo-mis-cambios-tipo" className="m-0 text-lg font-bold">
-          Mis pedidos de cambio de tipo
-        </h2>
-        {error && <EstadoError mensaje={error} onReintentar={recargar} />}
-        {renderLista()}
-      </section>
+      {!soloFormulario && (
+        <section aria-labelledby="titulo-mis-cambios-tipo" className="flex flex-col gap-3">
+          <h2 id="titulo-mis-cambios-tipo" className="m-0 text-lg font-bold">
+            Mis pedidos de cambio de tipo
+          </h2>
+          {error && <EstadoError mensaje={error} onReintentar={recargar} />}
+          {renderLista()}
+        </section>
+      )}
     </div>
   );
 };

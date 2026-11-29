@@ -27,6 +27,7 @@ const InicioDocentePage = lazy(() => import('./pages/docente/InicioDocentePage')
 const HorarioDocentePage = lazy(() => import('./pages/docente/HorarioDocentePage'));
 const EspaciosDocentePage = lazy(() => import('./pages/docente/EspaciosDocentePage'));
 const IncidenciasDocentePage = lazy(() => import('./pages/docente/IncidenciasDocentePage'));
+// DO-06: la ruta antigua del pedido de software lleva a «Mis solicitudes».
 const SolicitudesSoftwareDocentePage = lazy(
   () => import('./pages/docente/SolicitudesSoftwareDocentePage'),
 );
@@ -207,9 +208,7 @@ export const AppRoutes: React.FC = () => {
           <Route
             path={RUTAS.solicitudesSoftwareDocente}
             element={
-              <RutaProtegida rolesPermitidos={['DOCENTE']} rutaLogin={RUTAS.loginDocente}>
-                <SolicitudesSoftwareDocentePage />
-              </RutaProtegida>
+              <SolicitudesSoftwareDocentePage />
             }
           />
 
