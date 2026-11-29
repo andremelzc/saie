@@ -30,6 +30,8 @@ import {
   libreDesde,
 } from './disponibilidad.service';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { aplicarClasesEnFecha, cargarClasesEnFecha, ocupacionEnFecha } from './aulaEnFecha.service';
+import { isoEnLima } from '../lib/fechaClase';
 import { IncidenciaDocenteDTO } from '../types/incidencias';
 import {
   AsignacionActivaDocenteDTO,
@@ -190,7 +192,15 @@ export async function obtenerHorarioDocente(
   return {
     periodo,
     vista: dia ? 'dia' : 'semana',
-    dias: agruparPorDia(construirSesiones(secciones), dia),
+    dias: agruparPorDia(
+      // DO-12: las clases de un solo día van sobre el horario semanal.
+      await aplicarClasesEnFecha(
+        construirSesiones(secciones),
+        secciones.map((s) => s.id),
+        prisma,
+      ),
+      dia,
+    ),
     asignacionesActivas,
     ...(alumnos.size > 0 && { alumnosACargo: alumnos.size }),
     cambiosDeAula: await cambiosDeAulaDocente(secciones, prisma),
@@ -218,7 +228,7 @@ export interface FiltrosExplorador {
  */
 export async function explorarEspacios(
   filtros: FiltrosExplorador,
-  prisma: Pick<PrismaClient, 'espacio' | 'asignacion' | 'periodo'>,
+  prisma: Pick<PrismaClient, 'espacio' | 'asignacion' | 'periodo' | 'claseEnFecha'>,
   ahora: Date = new Date(),
 ): Promise<ExploradorEspaciosDTO> {
   const franja =
@@ -251,7 +261,7 @@ export async function explorarEspacios(
     include: { espacios: true, seccion: { include: { horarios: true } } },
   });
 
-  const ocupacion: AsignacionOcupacionInput[] = vigentes.map((a) => ({
+  let ocupacion: AsignacionOcupacionInput[] = vigentes.map((a) => ({
     id: a.id,
     estado: a.estado,
     espacioIds: a.espacios.map((ae) => ae.espacioId),
@@ -261,6 +271,24 @@ export async function explorarEspacios(
       horaFin: h.horaFin,
     })),
   }));
+
+  // DO-12: «ahora» cuenta las clases de hoy que están en otra aula. Una franja elegida a mano es
+  // la semana tipo.
+  const hoy = isoEnLima(ahora);
+  if (!filtros.franja && periodoVigente) {
+    const deHoy = await cargarClasesEnFecha(prisma, { desde: hoy, hasta: hoy });
+    if (deHoy.length > 0) {
+      const usos = await ocupacionEnFecha(prisma, hoy, periodoVigente, {
+        incluirPendientes: false,
+      });
+      ocupacion = usos.map((u, i) => ({
+        id: `${u.seccionId}-${i}`,
+        estado: EstadoAsignacion.VIGENTE,
+        espacioIds: u.espacioIds,
+        horarios: [{ diaSemana: franja.diaSemana, horaInicio: u.horaInicio, horaFin: u.horaFin }],
+      }));
+    }
+  }
 
   const idsDisponibles = new Set<string>();
   for (const tipo of [TipoEspacio.AULA_TEORICA, TipoEspacio.LABORATORIO]) {
@@ -426,7 +454,20 @@ export async function registrarIncidencia(
     throw new HttpError(404, 'La asignación no existe, no está vigente o no te pertenece');
   }
 
-  if (!asignacion.espacios.some((ae) => ae.espacioId === entrada.espacioId)) {
+  // DO-12: también el aula donde hoy está esa clase.
+  const hoy = isoEnLima(new Date());
+  const enSuAulaDeHoy = async () =>
+    (
+      await cargarClasesEnFecha(prisma, {
+        desde: hoy,
+        hasta: hoy,
+        seccionIds: [asignacion.seccionId],
+      })
+    ).some((c) => c.espacios.some((e) => e.espacioId === entrada.espacioId));
+  if (
+    !asignacion.espacios.some((ae) => ae.espacioId === entrada.espacioId) &&
+    !(await enSuAulaDeHoy())
+  ) {
     throw new HttpError(400, 'El espacio indicado no forma parte de la asignación');
   }
 

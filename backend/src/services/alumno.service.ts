@@ -17,6 +17,13 @@ import {
   PerfilAlumnoDTO,
 } from '../types/portal';
 import { obtenerPeriodoVigente } from './periodo.service';
+import {
+  aplicarClasesEnFecha,
+  cargarClasesEnFecha,
+  franjaDeClase,
+  proximaSesionConFechas,
+} from './aulaEnFecha.service';
+import { isoEnLima, sumarDias, yaTermino } from '../lib/fechaClase';
 import { construirGrafoContiguedad } from './contiguedad.service';
 import { calcularRutaReferencia } from './rutaReferencia.service';
 import {
@@ -63,7 +70,12 @@ export async function obtenerHorarioAlumno(
   const periodo = await obtenerPeriodoVigente(prisma);
 
   const secciones = periodo ? await cargarSeccionesMatriculadas(alumno.id, periodo, prisma) : [];
-  const sesiones = construirSesiones(secciones);
+  // DO-12: las clases de un solo día van sobre el horario semanal.
+  const sesiones = await aplicarClasesEnFecha(
+    construirSesiones(secciones),
+    secciones.map((s) => s.id),
+    prisma,
+  );
 
   return {
     periodo,
@@ -89,6 +101,12 @@ export async function listarCursosAlumno(
   }
 
   const secciones = await cargarSeccionesMatriculadas(alumno.id, periodo, prisma);
+  const hoy = isoEnLima(ahora);
+  const clases = await cargarClasesEnFecha(prisma, {
+    desde: hoy,
+    hasta: sumarDias(hoy, 7),
+    seccionIds: secciones.map((s) => s.id),
+  });
 
   const cursos = secciones
     .map((seccion): CursoMatriculadoDTO => {
@@ -98,7 +116,12 @@ export async function listarCursosAlumno(
         horaFin: h.horaFin,
       }));
       const espacios = mapearEspacios(seccion);
-      const proxima = proximaSesion(horarios, ahora);
+      const semanal = proximaSesion(horarios, ahora);
+      const proxima = proximaSesionConFechas(
+        semanal && { ...semanal, espacios },
+        clases.filter((c) => c.seccionId === seccion.id),
+        ahora,
+      );
 
       return {
         asignacionId: seccion.asignaciones[0]?.id ?? null,
@@ -110,7 +133,7 @@ export async function listarCursosAlumno(
         horarios,
         estadoAsignacion: estadoDeSeccion(seccion),
         espacios,
-        proximaSesion: proxima ? { ...proxima, espacios } : null,
+        proximaSesion: proxima,
       };
     })
     .sort((a, b) => a.codigoCurso.localeCompare(b.codigoCurso));
@@ -282,7 +305,18 @@ export async function obtenerRutaAlumnoPorAsignacionId(
     (contiguosDb || []).map((c) => ({ idA: c.espacioIdA, idB: c.espacioIdB })),
   );
 
-  const espaciosParaRuta = asignacion.espacios.map((ae) => ({
+  // DO-12: si hoy la próxima clase de la sección es en otra aula, la ruta va a esa.
+  const ahora = new Date();
+  const hoy = isoEnLima(ahora);
+  const deHoy = (
+    await cargarClasesEnFecha(prisma, {
+      desde: hoy,
+      hasta: hoy,
+      seccionIds: [asignacion.seccionId],
+    })
+  ).find((c) => c.espacios.length > 0 && !yaTermino(hoy, franjaDeClase(c).horaFin, ahora));
+
+  const espaciosParaRuta = (deHoy ?? asignacion).espacios.map((ae) => ({
     id: ae.espacio.id,
     identificador: ae.espacio.identificador,
     pabellon: ae.espacio.pabellon,

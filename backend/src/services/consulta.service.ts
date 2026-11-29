@@ -2,6 +2,13 @@ import { obtenerPeriodoVigente } from './periodo.service';
 import { EstadoAsignacion, PrismaClient } from '@prisma/client';
 import { marcarAccesibilidad } from '../lib/accesibilidad';
 import { minutosHastaProximaSesion } from '../lib/horario';
+import { isoDeFechaDb, isoEnLima, sumarDias, yaTermino } from '../lib/fechaClase';
+import {
+  aClasePublica,
+  cargarClasesEnFecha,
+  ClaseConDetalle,
+  franjaDeClase,
+} from './aulaEnFecha.service';
 import {
   AsignacionConsultaItemDTO,
   ConsultaAlumnoResponseDTO,
@@ -91,6 +98,22 @@ export function soloNombreDePila(nombreCompleto: string): string {
   return tras.trim().split(/\s+/)[0] ?? '';
 }
 
+/** DO-12: las clases de un solo día aprobadas de los próximos 7 días que aún no terminaron. */
+async function clasesProximas(seccionIds: string[], prisma: PrismaClient, ahora: Date) {
+  const hoy = isoEnLima(ahora);
+  const clases = await cargarClasesEnFecha(prisma, {
+    desde: hoy,
+    hasta: sumarDias(hoy, 6),
+    seccionIds,
+  });
+  return clases.filter((c) => !yaTermino(isoDeFechaDb(c.fecha), franjaDeClase(c).horaFin, ahora));
+}
+
+function cambiosDe(seccionId: string, clases: ClaseConDetalle[]) {
+  const suyas = clases.filter((c) => c.seccionId === seccionId).map(aClasePublica);
+  return suyas.length > 0 ? { cambios: suyas } : {};
+}
+
 export async function obtenerAsignacionPorAlumno(
   codigoAlumno: string,
   prisma: PrismaClient,
@@ -139,6 +162,12 @@ export async function obtenerAsignacionPorAlumno(
     return null;
   }
 
+  const clases = await clasesProximas(
+    alumno.matriculas.map((m) => m.seccion.id),
+    prisma,
+    ahora,
+  );
+
   const asignacionesItems: AsignacionConsultaItemDTO[] = alumno.matriculas.map((mat) => {
     const seccion = mat.seccion;
     const asignacionVigente = seccion.asignaciones[0];
@@ -151,6 +180,7 @@ export async function obtenerAsignacionPorAlumno(
       periodo: seccion.periodo,
       docenteNombre: seccion.docente ? seccion.docente.nombre : null,
       ...resumirSeccion(seccion),
+      ...cambiosDe(seccion.id, clases),
     };
   });
 
@@ -207,12 +237,19 @@ export async function obtenerAsignacionPorCurso(
     return null;
   }
 
+  const clases = await clasesProximas(
+    curso.secciones.map((s) => s.id),
+    prisma,
+    ahora,
+  );
+
   const seccionesDTO: SeccionCursoConsultaDTO[] = curso.secciones.map((seccion) => ({
     seccionId: seccion.id,
     codigoSeccion: seccion.codigoSeccion,
     periodo: seccion.periodo,
     docenteNombre: seccion.docente ? seccion.docente.nombre : null,
     ...resumirSeccion(seccion),
+    ...cambiosDe(seccion.id, clases),
   }));
 
   return {

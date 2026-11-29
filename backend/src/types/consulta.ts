@@ -1,3 +1,4 @@
+import type { ClasePublicaEnFechaDTO } from './portal';
 import { DiaSemana, TipoEspacio } from '@prisma/client';
 
 export interface HorarioConsultaDTO {
@@ -19,6 +20,8 @@ export interface EspacioAsignadoDTO {
 }
 
 export interface AsignacionConsultaItemDTO {
+  /** DO-12: cambios de aula y recuperaciones de los próximos días. */
+  cambios?: ClasePublicaEnFechaDTO[];
   asignacionId?: string;
   codigoCurso: string;
   nombreCurso: string;
@@ -41,6 +44,8 @@ export interface ConsultaAlumnoResponseDTO {
 }
 
 export interface SeccionCursoConsultaDTO {
+  /** DO-12: cambios de aula y recuperaciones de los próximos días. */
+  cambios?: ClasePublicaEnFechaDTO[];
   seccionId: string;
   codigoSeccion: string;
   periodo: string;
