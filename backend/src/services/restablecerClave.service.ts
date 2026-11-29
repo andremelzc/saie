@@ -128,6 +128,14 @@ export async function restablecerClave(
     );
   }
 
+  // E-04: una clave nueva no sirve de nada en una cuenta sin acceso; primero se reactiva.
+  if (cuenta.activa === false) {
+    throw new HttpError(
+      409,
+      `El acceso de ${usuario.nombre} está desactivado: reactívalo antes de restablecer su clave`,
+    );
+  }
+
   const claveInicial = generarClaveInicial();
   await db.cuenta.update({
     where: { id: cuenta.id },

@@ -345,6 +345,12 @@ model Cuenta {
   claveHash        String    @map("clave_hash")
   debeCambiarClave Boolean   @default(true) @map("debe_cambiar_clave")
   fechaCreacion    DateTime  @default(now()) @map("fecha_creacion")
+  // E-04: quitar el acceso sin borrar datos. Una cuenta inactiva no inicia sesión; la baja guarda
+  // cuándo, por qué y quién (id de cuenta sin clave foránea, como en la bitácora).
+  activa           Boolean   @default(true)
+  fechaBaja        DateTime? @map("fecha_baja")
+  motivoBaja       String?   @map("motivo_baja")
+  bajaPorId        String?   @map("baja_por_id")
 
   // Relaciones 1:1 opcionales con personas
   alumno               Alumno?

@@ -37,6 +37,10 @@ export async function cambiarClave(
   if (!cuenta) {
     throw new HttpError(404, 'La cuenta no existe');
   }
+  // E-04: una cuenta desactivada no cambia su clave con un token emitido antes de la baja.
+  if (cuenta.activa === false) {
+    throw new HttpError(403, 'Tu acceso está desactivado');
+  }
 
   if (!(await bcrypt.compare(entrada.claveActual, cuenta.claveHash))) {
     throw new HttpError(400, 'La clave actual es incorrecta');

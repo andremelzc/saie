@@ -169,6 +169,12 @@ export function gruposDeRol(rol?: RolCuenta, pendientes?: number): GrupoNavegaci
       entradas: [
         { to: RUTAS.cargaAdmin, etiqueta: 'Carga de datos', trazo: T_CARGA, secundaria: true },
         { to: RUTAS.seccionesAdmin, etiqueta: 'Secciones', trazo: T_SECCIONES },
+        // E-01 / E-03: docentes y alumnos, con sus cuentas y sus altas.
+        {
+          to: RUTAS.datosAcademicosAdmin,
+          etiqueta: 'Datos académicos',
+          trazo: ICONOS.graduacion,
+        },
         {
           to: RUTAS.auditoriaAdmin,
           etiqueta: 'Historial',
@@ -205,19 +211,6 @@ export function gruposDeRol(rol?: RolCuenta, pendientes?: number): GrupoNavegaci
           trazo: ICONOS.calendario,
           secundaria: true,
         },
-        {
-          to: RUTAS.altaAlumnoAdmin,
-          etiqueta: 'Alta de alumnos',
-          trazo: ICONOS.graduacion,
-          secundaria: true,
-        },
-        {
-          to: RUTAS.altaDocenteAdmin,
-          etiqueta: 'Alta de docentes',
-          trazo: ICONOS.pizarra,
-          secundaria: true,
-        },
-        { to: RUTAS.clavesAdmin, etiqueta: 'Claves', trazo: ICONOS.escudo, secundaria: true },
       ],
     },
   ];

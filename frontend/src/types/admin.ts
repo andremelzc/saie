@@ -586,6 +586,8 @@ export interface SeccionAdminDTO {
   codigoSeccion: string;
   periodo: string;
   tipoEspacioRequerido: TipoEspacio;
+  /** DA-02: `false` si la sección está desactivada. Falta en respuestas antiguas. */
+  activa?: boolean;
   docente: { id: string; codigoDocente: string; nombre: string } | null;
   alumnosMatriculados: number;
   horarios: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
