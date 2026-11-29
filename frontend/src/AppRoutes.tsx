@@ -30,6 +30,7 @@ const IncidenciasDocentePage = lazy(() => import('./pages/docente/IncidenciasDoc
 const SolicitudesSoftwareDocentePage = lazy(
   () => import('./pages/docente/SolicitudesSoftwareDocentePage'),
 );
+const SolicitudesDocentePage = lazy(() => import('./pages/docente/SolicitudesDocentePage'));
 const InicioAdmin = lazy(() => import('./pages/admin/InicioAdmin'));
 const AlertasAdmin = lazy(() => import('./pages/admin/AlertasAdmin'));
 const CargaDatos = lazy(() => import('./pages/admin/CargaDatos'));
@@ -181,6 +182,14 @@ export const AppRoutes: React.FC = () => {
             element={
               <RutaProtegida rolesPermitidos={['DOCENTE']} rutaLogin={RUTAS.loginDocente}>
                 <EspaciosDocentePage />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path={RUTAS.solicitudesDocente}
+            element={
+              <RutaProtegida rolesPermitidos={['DOCENTE']} rutaLogin={RUTAS.loginDocente}>
+                <SolicitudesDocentePage />
               </RutaProtegida>
             }
           />

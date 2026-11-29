@@ -15,6 +15,8 @@ const ENLACES_DOCENTE: EnlaceDocente[] = [
   { to: RUTAS.inicioDocente, etiqueta: 'Inicio', trazo: ICONOS.inicio },
   { to: RUTAS.horarioDocente, etiqueta: 'Horario', trazo: ICONOS.calendario },
   { to: RUTAS.espaciosDocente, etiqueta: 'Espacios', trazo: ICONOS.edificio },
+  // DO-11 y DO-12: lo que el docente pide a Coordinación sobre sus aulas.
+  { to: RUTAS.solicitudesDocente, etiqueta: 'Solicitudes', trazo: ICONOS.portapapeles },
   {
     to: RUTAS.incidenciasDocente,
     etiqueta: 'Incidencias',

@@ -13,8 +13,17 @@ export interface FranjaFusionDTO {
   horaFin: string;
 }
 
-/** Una de las dos secciones del grupo, con sus franjas. */
-export type SeccionFusionDTO = { id: string; codigoSeccion: string; horarios: FranjaFusionDTO[] };
+/** DO-11: en qué tipo de aula queda todo el grupo. */
+export type SentidoFusion = 'A_LABORATORIO' | 'A_TEORIA';
+
+/** Una de las dos secciones del grupo, con sus franjas, su espacio actual y su software. */
+export type SeccionFusionDTO = {
+  id: string;
+  codigoSeccion: string;
+  horarios: FranjaFusionDTO[];
+  espacios?: { identificador: string; pabellon: string; piso: number }[];
+  software?: string[];
+};
 
 /**
  * Una solicitud de «dictar todo en laboratorio». `resultado` dice dónde quedó la sección al
@@ -23,6 +32,7 @@ export type SeccionFusionDTO = { id: string; codigoSeccion: string; horarios: Fr
 export type SolicitudLaboratorioDTO = {
   id: string;
   estado: EstadoSolicitudLaboratorio;
+  sentido: SentidoFusion;
   periodo: string;
   grupo: string;
   justificacion: string;

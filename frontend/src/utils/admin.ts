@@ -140,7 +140,7 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
     // Issue 7.17: solicitudes de los docentes para dictar todo en laboratorio.
     {
       to: RUTAS.solicitudesLaboratorioAdmin,
-      etiqueta: 'Dictar en laboratorio',
+      etiqueta: 'Solicitudes de aula',
       trazo: T_LAB,
       secundaria: true,
     },

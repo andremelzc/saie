@@ -1,4 +1,4 @@
-import { EstadoSolicitud, PrioridadIncidencia, TipoAlerta } from '@prisma/client';
+import { EstadoSolicitud, PrioridadIncidencia, SentidoFusion, TipoAlerta } from '@prisma/client';
 import { HorarioSlot } from '../services/disponibilidad.service';
 
 export interface EspacioEventoDTO {
@@ -48,17 +48,19 @@ export interface AccesibilidadResueltaEvento {
 }
 
 /**
- * Issue 7.17: Coordinación aprobó «dictar todo en laboratorio». La teoría se retiró y sus franjas
- * pasaron al laboratorio, que ya se reasignó. Se avisa a los alumnos de ambas secciones.
+ * Issue 7.17 y DO-11: Coordinación aprobó dictar todo un grupo en un solo tipo de aula. Una de las
+ * dos secciones se retiró y sus franjas pasaron a la otra, que ya se reasignó. Se avisa a los
+ * alumnos de ambas.
  */
 export interface SeccionFusionadaEvento {
+  sentido: SentidoFusion;
   seccionTeoriaId: string;
   seccionLaboratorioId: string;
   codigoCurso: string;
   nombreCurso: string;
   grupo: string;
   horarios: HorarioSlot[];
-  /** Espacios del laboratorio tras reasignarlo; vacío si quedó en revisión. */
+  /** Espacios de la sección que quedó, tras reasignarla; vacío si quedó en revisión. */
   espacios: EspacioEventoDTO[];
 }
 

@@ -685,16 +685,23 @@ model SolicitudAccesibilidad {
   @@map("solicitudes_accesibilidad")
 }
 
+// DO-11: hacia dónde se junta el grupo. Dice cuál de las dos secciones sobrevive.
+enum SentidoFusion {
+  A_LABORATORIO
+  A_TEORIA
+}
+
 // Issue 7.17 (riesgo R22): el docente pide «dictar todo en laboratorio» para su sección de teoría
 // (p. ej. `2`) y Coordinación Académica la aprueba o rechaza con motivo. Al aprobarla, las franjas
 // de la teoría pasan a su laboratorio (`2-LAB`), la teoría se retira (`activa = false`, conserva
 // su historial) y el laboratorio se reasigna: una sola sección, un mismo laboratorio en todas sus
-// franjas.
+// franjas. DO-11: con `sentido = A_TEORIA` es al revés (se retira el laboratorio).
 model SolicitudFusionLaboratorio {
   id                   String          @id @default(uuid())
   docenteId            String          @map("docente_id")
   seccionTeoriaId      String          @map("seccion_teoria_id")
   seccionLaboratorioId String          @map("seccion_laboratorio_id")
+  sentido              SentidoFusion   @default(A_LABORATORIO)
   justificacion        String
   estado               EstadoSolicitud @default(PENDIENTE)
   fechaSolicitud       DateTime        @default(now()) @map("fecha_solicitud")

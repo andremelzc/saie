@@ -19,6 +19,7 @@ export const RUTAS = {
   inicioDocente: '/docente',
   horarioDocente: '/docente/horario',
   espaciosDocente: '/docente/espacios',
+  solicitudesDocente: '/docente/solicitudes',
   incidenciasDocente: '/docente/incidencias',
   solicitudesSoftwareDocente: '/docente/solicitudes-software',
   inicioAdmin: '/admin',

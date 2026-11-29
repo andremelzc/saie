@@ -6,6 +6,7 @@ export const solicitudLaboratorio = (
 ): SolicitudLaboratorioDTO => ({
   id: 'sol-1',
   estado: 'PENDIENTE',
+  sentido: 'A_LABORATORIO',
   justificacion: 'Toda la práctica es con Git y Docker en las PCs',
   fechaSolicitud: '2026-11-24T15:00:00Z',
   fechaResolucion: null,

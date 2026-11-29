@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import DictarEnLaboratorio from './DictarEnLaboratorio';
+import CambiarTipoAula from './CambiarTipoAula';
 import { ProveedorAvisos } from '../ui/Avisos';
 import { vaciarCacheCarga } from '../../hooks/useCarga';
 import {
@@ -57,32 +57,31 @@ const montar = (h: HorarioSemanalDTO = horario) =>
   render(
     <MemoryRouter>
       <ProveedorAvisos>
-        <DictarEnLaboratorio horario={h} />
+        <CambiarTipoAula horario={h} />
       </ProveedorAvisos>
     </MemoryRouter>,
   );
 
-describe('Dictar todo en laboratorio: portal docente (Issue 7.17)', () => {
+describe('Cambiar el tipo de aula: portal docente (Issue 7.17, DO-11)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vaciarCacheCarga();
     listar.mockResolvedValue([]);
   });
 
-  it('solo ofrece las secciones de teoría con laboratorio y envía la solicitud', async () => {
+  it('desde la teoría pide dictar todo en laboratorio', async () => {
     crear.mockResolvedValue(solicitudLaboratorio());
     montar();
 
-    const select = await screen.findByLabelText('Sección de teoría');
+    const select = await screen.findByLabelText('Sección');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Elige una sección…',
-      '202SW0805 · Grupo 2 — Gestión de la Configuración',
+      '202SW0805 · Grupo 2 · Teoría — Gestión de la Configuración',
+      '202SW0805 · Grupo 2 · Laboratorio — Gestión de la Configuración',
     ]);
 
     fireEvent.change(select, { target: { value: 'sec-teo' } });
-    expect(
-      screen.getByText('Todo en laboratorio: Jueves 18:00–20:00, Jueves 20:00–22:00'),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Tu teoría .* pasará a un laboratorio/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Por qué necesitas/), {
       target: { value: 'Toda la práctica es en las PCs' },
     });
@@ -90,8 +89,29 @@ describe('Dictar todo en laboratorio: portal docente (Issue 7.17)', () => {
 
     await waitFor(() =>
       expect(crear).toHaveBeenCalledWith({
-        seccionTeoriaId: 'sec-teo',
+        seccionId: 'sec-teo',
+        sentido: 'A_LABORATORIO',
         justificacion: 'Toda la práctica es en las PCs',
+      }),
+    );
+  });
+
+  it('desde el laboratorio muestra que no habrá PCs y pide el sentido inverso', async () => {
+    crear.mockResolvedValue(solicitudLaboratorio({ sentido: 'A_TEORIA' }));
+    montar();
+
+    fireEvent.change(await screen.findByLabelText('Sección'), { target: { value: 'sec-lab' } });
+    expect(screen.getByText(/un aula teórica, donde no hay PCs/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Por qué necesitas/), {
+      target: { value: 'Este ciclo no usamos las PCs' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+
+    await waitFor(() =>
+      expect(crear).toHaveBeenCalledWith({
+        seccionId: 'sec-lab',
+        sentido: 'A_TEORIA',
+        justificacion: 'Este ciclo no usamos las PCs',
       }),
     );
   });
@@ -99,7 +119,7 @@ describe('Dictar todo en laboratorio: portal docente (Issue 7.17)', () => {
   it('exige elegir la sección y una justificación', async () => {
     montar();
     fireEvent.click(await screen.findByRole('button', { name: 'Enviar solicitud' }));
-    expect(screen.getByText('Elige la sección de teoría.')).toBeInTheDocument();
+    expect(screen.getByText('Elige la sección.')).toBeInTheDocument();
     expect(screen.getByText(/al menos 10 caracteres/)).toBeInTheDocument();
     expect(crear).not.toHaveBeenCalled();
   });
@@ -119,11 +139,11 @@ describe('Dictar todo en laboratorio: portal docente (Issue 7.17)', () => {
     listar.mockResolvedValue([solicitudLaboratorio()]);
     montar();
     expect(await screen.findByText(/Ya enviaste una solicitud/)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Sección de teoría')).toBeNull();
+    expect(screen.queryByLabelText('Sección')).toBeNull();
   });
 
-  it('sin teoría con laboratorio explica qué hacer', async () => {
+  it('sin un grupo con teoría y laboratorio explica qué hacer', async () => {
     montar({ periodo: '2026-2', vista: 'semana', dias: { LUNES: [sesion({})] } });
-    expect(await screen.findByText(/Ninguna de tus secciones de teoría/)).toBeInTheDocument();
+    expect(await screen.findByText(/No dictas la teoría y el laboratorio/)).toBeInTheDocument();
   });
 });
