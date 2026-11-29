@@ -47,6 +47,8 @@ import {
   aprobarSolicitudSoftware,
   listarSolicitudesSoftware,
   rechazarSolicitudSoftware,
+  consultarEfectoAprobacion,
+  consultarSoftwarePorInstalar,
 } from '../controllers/solicitudSoftware.controller';
 import {
   listarSolicitudesLaboratorioAdmin,
@@ -145,7 +147,11 @@ router.patch(
 
 // Solicitudes de software (Issue 4.29): Coordinación las revisa, aprueba o rechaza.
 router.get('/solicitudes-software', listarSolicitudesSoftware);
+// F-08: el efecto de aprobar, antes de confirmar.
+router.get('/solicitudes-software/:id/efecto', soloCoordinacion, consultarEfectoAprobacion);
 router.patch('/solicitudes-software/:id/aprobar', soloCoordinacion, aprobarSolicitudSoftware);
+// J-19: lo aprobado para una sección que ningún laboratorio tiene todavía.
+router.get('/software-por-instalar', consultarSoftwarePorInstalar);
 router.patch('/solicitudes-software/:id/rechazar', soloCoordinacion, rechazarSolicitudSoftware);
 
 // Gestión de espacios con campos acotados por rol (Issue 4.15): el alta es solo de

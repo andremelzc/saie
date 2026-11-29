@@ -17,6 +17,8 @@ import {
   rechazarSolicitud,
 } from '../../services/solicitudesSoftware';
 import type { EstadoSolicitud, SolicitudSoftwareDTO } from '../../types/solicitudesSoftware';
+import { EfectoAprobacion } from '../../components/admin/EfectoAprobacion';
+import type { ComparacionVersionSolicitud } from '../../services/solicitudesSoftware';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { ESTADO_SOLICITUD, etiquetaCategoria, nombreConVersion } from '../../utils/solicitudes';
 
@@ -122,6 +124,7 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
   const [filtro, setFiltro] = useState<Filtro>('PENDIENTE');
   const [aprobando, setAprobando] = useState<SolicitudSoftwareDTO | null>(null);
   const [agregarASeccion, setAgregarASeccion] = useState(false);
+  const [comparacion, setComparacion] = useState<ComparacionVersionSolicitud>('CUALQUIERA');
   const [rechazando, setRechazando] = useState<SolicitudSoftwareDTO | null>(null);
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
@@ -139,6 +142,7 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
   function abrirAprobacion(s: SolicitudSoftwareDTO) {
     setAprobando(s);
     setAgregarASeccion(false);
+    setComparacion('CUALQUIERA');
   }
 
   function abrirRechazo(s: SolicitudSoftwareDTO) {
@@ -150,11 +154,11 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
   async function confirmarAprobacion() {
     if (!aprobando) return;
     const resultado = await accion.ejecutar(
-      () => aprobarSolicitud(aprobando.id, { agregarASeccion }),
+      () => aprobarSolicitud(aprobando.id, { agregarASeccion, comparacionVersion: comparacion }),
       {
         exito: (r) =>
           r.agregadaASeccion
-            ? `«${nombreConVersion(aprobando)}» está en el catálogo y quedó como requerimiento de la sección.`
+            ? `«${nombreConVersion(aprobando)}» está en el catálogo y quedó como requerimiento de la sección. Si ningún laboratorio lo tiene, Jefatura lo verá en «Por instalar».`
             : `«${nombreConVersion(aprobando)}» está en el catálogo. Falta instalarlo en un laboratorio.`,
       },
     );
@@ -264,6 +268,28 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
                   )
                 </span>
               </label>
+            )}
+            {/* F-08: la misma regla de versión que la edición manual, elegible al aprobar. */}
+            {aprobando?.seccion && agregarASeccion && aprobando.version && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className={CLASE_ETIQUETA}>Versión que sirve</span>
+                <select
+                  value={comparacion}
+                  onChange={(e) => setComparacion(e.target.value as ComparacionVersionSolicitud)}
+                  className={CLASE_CAMPO}
+                >
+                  <option value="CUALQUIERA">Cualquier versión de {aprobando.nombre}</option>
+                  <option value="MINIMA">{aprobando.version} o superior</option>
+                  <option value="EXACTA">Exactamente {aprobando.version}</option>
+                </select>
+              </label>
+            )}
+            {/* F-08: el efecto en la sección, antes de confirmar. */}
+            {aprobando?.seccion && agregarASeccion && (
+              <EfectoAprobacion
+                solicitudId={aprobando.id}
+                comparacion={aprobando.version ? comparacion : 'CUALQUIERA'}
+              />
             )}
           </span>
         }

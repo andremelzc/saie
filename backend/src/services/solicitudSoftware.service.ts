@@ -72,6 +72,10 @@ export const SolicitudAprobarSchema = z
     descripcion: z.string().trim().max(500, 'La descripción es muy larga').optional(),
     fabricante: z.string().trim().max(100, 'El fabricante es muy largo').optional(),
     agregarASeccion: z.boolean().default(false),
+    // F-08: la misma regla que la edición manual: cualquier versión, salvo que se elija otra.
+    comparacionVersion: z
+      .enum(ComparacionVersion, { error: 'La regla de versión no es válida' })
+      .default(ComparacionVersion.CUALQUIERA),
   })
   .strict();
 
@@ -352,8 +356,9 @@ export async function aprobarSolicitud(
           {
             seccionId: solicitud.seccionId,
             softwareId: software.id,
+            // F-08: sin versión, cualquiera sirve; con versión, la regla elegida al aprobar.
             comparacionVersion:
-              solicitud.version === '' ? ComparacionVersion.CUALQUIERA : ComparacionVersion.EXACTA,
+              solicitud.version === '' ? ComparacionVersion.CUALQUIERA : entrada.comparacionVersion,
           },
         ],
         skipDuplicates: true,
