@@ -10,6 +10,15 @@ export const aFechaDb = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 
 export const isoDeFechaDb = (fecha: Date): string => fecha.toISOString().slice(0, 10);
 
+/**
+ * «2026-02-31» no es una fecha: `new Date` la corre al 3 de marzo sin avisar. Es válida solo si
+ * vuelve igual.
+ */
+export function esFechaValida(iso: string): boolean {
+  const fecha = aFechaDb(iso);
+  return !Number.isNaN(fecha.getTime()) && isoDeFechaDb(fecha) === iso;
+}
+
 const FORMATO_ISO_LIMA = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Lima',
   year: 'numeric',

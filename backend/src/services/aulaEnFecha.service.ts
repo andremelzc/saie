@@ -293,7 +293,7 @@ export async function ocupacionEnFecha(
   db: Db,
   fecha: string,
   periodo: string,
-  { incluirPendientes = true, excluirClaseId = '' } = {},
+  { incluirPendientes = true, excluirClaseIds = [] as string[] } = {},
 ): Promise<OcupacionEnFecha[]> {
   const dia = diaDeISO(fecha);
   const [asignaciones, clases] = await Promise.all([
@@ -313,7 +313,9 @@ export async function ocupacionEnFecha(
       estados: incluirPendientes ? ESTADOS_CON_RESERVA : [EstadoClaseEnFecha.APROBADA],
     }),
   ]);
-  const delPeriodo = clases.filter((c) => c.seccion.periodo === periodo && c.id !== excluirClaseId);
+  const delPeriodo = clases.filter(
+    (c) => c.seccion.periodo === periodo && !excluirClaseIds.includes(c.id),
+  );
   const movidas = new Set(
     delPeriodo
       .filter((c) => c.estado === EstadoClaseEnFecha.APROBADA && c.horarioId)

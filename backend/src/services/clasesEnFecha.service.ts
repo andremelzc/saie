@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { bus } from '../events/bus';
 import {
   aFechaDb,
+  esFechaValida,
   diaDeISO,
   esUrgente,
   fechasDeDia,
@@ -71,7 +72,7 @@ const camposDeFranja = {
   fecha: z
     .string({ error: 'Elige la fecha' })
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha')
-    .refine((v) => !Number.isNaN(aFechaDb(v).getTime()), 'La fecha no es válida'),
+    .refine(esFechaValida, 'La fecha no es válida'),
   horaInicio: hora.optional(),
   horaFin: hora.optional(),
 };
@@ -166,10 +167,23 @@ interface Pedido {
   horaFin: string;
 }
 
-/** Quién actúa: un docente (solo sus secciones) o Coordinación y Jefatura (cualquiera). */
+/**
+ * Quién actúa: un docente (solo sus secciones), Coordinación (cualquier espacio) o Jefatura (solo
+ * los espacios a su cargo, como en el resto del sistema: Issue 4.8).
+ */
 export interface ActorClase {
   cuentaId: string;
   docenteId?: string;
+  /** Jefatura: los espacios que tiene a cargo. Sin él, todos. */
+  espaciosPermitidos?: Set<string>;
+}
+
+/** Jefatura solo mueve clases a los espacios que tiene a cargo. */
+function asegurarEspaciosPermitidos(actor: ActorClase, contexto: Contexto, ids: string[]): void {
+  const ajeno = ids.find((id) => actor.espaciosPermitidos && !actor.espaciosPermitidos.has(id));
+  if (!ajeno) return;
+  const nombre = contexto.espacios.find((e) => e.id === ajeno)?.identificador ?? 'ese espacio';
+  throw new HttpError(403, `No tienes a cargo ${nombre}: elige uno de tus laboratorios`);
 }
 
 /** La sección, la franja y la fecha pedidas, comprobadas: dentro del periodo y sin haber pasado. */
@@ -242,9 +256,14 @@ interface Contexto {
   vecinos: Map<string, string[]>;
 }
 
-async function cargarContexto(pedido: Pedido, db: Db, excluirClaseId = ''): Promise<Contexto> {
+async function cargarContexto(
+  pedido: Pedido,
+  db: Db,
+  excluir: string | string[] = [],
+): Promise<Contexto> {
+  const excluirClaseIds = typeof excluir === 'string' ? [excluir] : excluir;
   const [ocupacion, filas, contiguos] = await Promise.all([
-    ocupacionEnFecha(db, pedido.fecha, pedido.seccion.periodo, { excluirClaseId }),
+    ocupacionEnFecha(db, pedido.fecha, pedido.seccion.periodo, { excluirClaseIds }),
     db.espacio.findMany({
       include: { softwareInstaladoCatalogo: { include: { software: true } } },
     }),
@@ -321,14 +340,20 @@ const MAXIMO_OPCIONES = 30;
  * Los espacios libres que sirven ese día, del que mejor se ajusta al que menos. Si ninguno basta
  * solo, se ofrecen bloques contiguos. No se ofrece el aula habitual.
  */
-function opcionesDe(contexto: Contexto, tipo: TipoEspacio): EspacioOpcionDTO[] {
+function opcionesDe(
+  contexto: Contexto,
+  tipo: TipoEspacio,
+  permitidos?: Set<string>,
+): EspacioOpcionDTO[] {
   const { pedido, vecinos } = contexto;
   const alumnos = pedido.seccion.matriculas.length;
   const habituales = pedido.horarioId ? habitualesDe(pedido.seccion).map((e) => e.id) : [];
   const { bloques } = buscarBloqueContiguo({
     alumnosRequeridos: alumnos,
     tipoEspacioRequerido: tipo,
-    espaciosDisponibles: contexto.espacios.filter((e) => !motivoNoSirve(e, contexto)),
+    espaciosDisponibles: contexto.espacios.filter(
+      (e) => (!permitidos || permitidos.has(e.id)) && !motivoNoSirve(e, contexto),
+    ),
     obtenerVecinosContiguos: (id) => vecinos.get(id) ?? [],
   });
   const utiles = bloques.filter((b) => !mismosIds(b.espacioIds, habituales));
@@ -454,7 +479,7 @@ export async function consultarOpciones(
     alumnos: pedido.seccion.matriculas.length,
     urgente: esUrgente(pedido.fecha, pedido.horaInicio, ahora),
     ...choques,
-    opciones: opcionesDe(contexto, entrada.tipo),
+    opciones: opcionesDe(contexto, entrada.tipo, actor.espaciosPermitidos),
   };
 }
 
@@ -636,8 +661,13 @@ export async function listarClasesParaCoordinacion(
  * Todos los espacios para «Mover clases de este día»: también las aulas teóricas y los que están
  * fuera de servicio, aunque Jefatura no sea su responsable.
  */
-export async function listarEspaciosParaMover(prisma: Pick<PrismaClient, 'espacio'>) {
+export async function listarEspaciosParaMover(
+  actor: ActorClase,
+  prisma: Pick<PrismaClient, 'espacio'>,
+) {
   const espacios = await prisma.espacio.findMany({
+    // Jefatura ve solo los espacios a su cargo.
+    ...(actor.espaciosPermitidos && { where: { id: { in: [...actor.espaciosPermitidos] } } }),
     orderBy: [{ pabellon: 'asc' }, { piso: 'asc' }, { identificador: 'asc' }],
   });
   return espacios.map(aEspacioAsignado);
@@ -647,11 +677,15 @@ export async function listarEspaciosParaMover(prisma: Pick<PrismaClient, 'espaci
 export async function listarClasesDeEspacio(
   espacioId: string,
   fecha: string,
+  actor: ActorClase,
   prisma: PrismaClient,
   ahora: Date = new Date(),
 ): Promise<ClasesDeEspacioDTO> {
   const espacio = await prisma.espacio.findUnique({ where: { id: espacioId } });
   if (!espacio) throw new HttpError(404, 'No encontramos ese espacio');
+  if (actor.espaciosPermitidos && !actor.espaciosPermitidos.has(espacioId)) {
+    throw new HttpError(403, `No tienes a cargo ${espacio.identificador}`);
+  }
   const periodo = await obtenerPeriodoVigente(prisma);
   const usos = periodo
     ? (await ocupacionEnFecha(prisma, fecha, periodo)).filter((o) =>
@@ -727,19 +761,8 @@ export async function crearClaseEnFecha(
           },
         })
       : [];
-    if (anteriores.length > 0) {
-      if (!directo) {
-        throw new HttpError(409, 'Esa clase ya tiene un cambio pedido para esa fecha');
-      }
-      await tx.claseEnFecha.updateMany({
-        where: { id: { in: anteriores.map((a) => a.id) } },
-        data: {
-          estado: EstadoClaseEnFecha.ANULADA,
-          resueltaPorId: actor.cuentaId,
-          fechaResolucion: ahora,
-          motivoRechazo: 'Reemplazado por un cambio directo',
-        },
-      });
+    if (anteriores.length > 0 && !directo) {
+      throw new HttpError(409, 'Esa clase ya tiene un cambio pedido para esa fecha');
     }
     if (!pedido.horarioId) {
       const { docenteOcupado } = await chocesDeRecuperacion(pedido, tx);
@@ -747,8 +770,27 @@ export async function crearClaseEnFecha(
         throw new HttpError(409, `El docente tiene clase a esa hora: ${docenteOcupado}`);
       }
     }
-    const contexto = await cargarContexto(pedido, tx);
+    // Lo que se reemplaza deja libre su espacio para este mismo cambio.
+    const contexto = await cargarContexto(
+      pedido,
+      tx,
+      anteriores.map((a) => a.id),
+    );
+    asegurarEspaciosPermitidos(actor, contexto, entrada.espacioIds);
     validarEspacios(contexto, entrada.espacioIds);
+    if (anteriores.length > 0) {
+      // El docente lo ve en «Mis solicitudes»: su pedido quedó anulado y dónde será la clase.
+      const nuevos = contexto.espacios.filter((e) => entrada.espacioIds.includes(e.id));
+      await tx.claseEnFecha.updateMany({
+        where: { id: { in: anteriores.map((a) => a.id) } },
+        data: {
+          estado: EstadoClaseEnFecha.ANULADA,
+          resueltaPorId: actor.cuentaId,
+          fechaResolucion: ahora,
+          motivoRechazo: `Se cambió directamente a ${formatearEspacios(nuevos, 'largo')}`,
+        },
+      });
+    }
 
     const creada = await tx.claseEnFecha.create({
       data: {
@@ -941,8 +983,15 @@ export async function retirarClaseEnFecha(
 /** El actor de una petición: el docente solo actúa sobre sus secciones. */
 export async function actorDe(
   auth: TokenPayload,
-  prisma: Pick<PrismaClient, 'docente'>,
+  prisma: Pick<PrismaClient, 'docente' | 'espacioResponsable'>,
 ): Promise<ActorClase> {
+  if (auth.rol === RolCuenta.JEFATURA_LABORATORIOS) {
+    const aCargo = await prisma.espacioResponsable.findMany({
+      where: { cuentaId: auth.sub },
+      select: { espacioId: true },
+    });
+    return { cuentaId: auth.sub, espaciosPermitidos: new Set(aCargo.map((r) => r.espacioId)) };
+  }
   if (auth.rol !== RolCuenta.DOCENTE) return { cuentaId: auth.sub };
   const docente = await obtenerDocenteDeCuenta(auth.sub, prisma);
   return { cuentaId: auth.sub, docenteId: docente.id };

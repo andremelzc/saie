@@ -112,7 +112,7 @@ async function revisarClasesEnFecha(periodo: string, prisma: PrismaClient) {
   for (const clase of clases) {
     const fecha = isoDeFechaDb(clase.fecha);
     const franja = franjaDeClase(clase);
-    const usos = await ocupacionEnFecha(prisma, fecha, periodo, { excluirClaseId: clase.id });
+    const usos = await ocupacionEnFecha(prisma, fecha, periodo, { excluirClaseIds: [clase.id] });
     const choque = usos.find(
       (u) =>
         // Su propia franja semanal es la que se mueve.

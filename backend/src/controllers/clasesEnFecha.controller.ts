@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
+import { esFechaValida } from '../lib/fechaClase';
 import { responderError } from '../lib/http';
 import { prisma } from '../lib/prisma';
 import { ResolverSolicitudSchema } from '../lib/resolucionSolicitud';
@@ -25,7 +26,9 @@ const EspacioSchema = z.object({ espacioId: z.string().min(1, 'El espacio es req
 const FechaSchema = z.object({
   fecha: z
     .string({ error: 'Elige la fecha' })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato AAAA-MM-DD'),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato AAAA-MM-DD')
+    // Una fecha imposible («2026-02-31») responde 422, no un error interno.
+    .refine(esFechaValida, 'La fecha no es válida'),
 });
 
 /** Envuelve un manejador de DO-12 con la respuesta y los errores habituales. */
@@ -88,13 +91,16 @@ export const anularClase = responder((req) =>
 );
 
 /** GET /admin/clases-en-fecha/espacios */
-export const espaciosParaMover = responder(() => listarEspaciosParaMover(prisma));
+export const espaciosParaMover = responder(async (req) =>
+  listarEspaciosParaMover(await actorDe(req.auth!, prisma), prisma),
+);
 
 /** GET /admin/espacios/:espacioId/clases?fecha=AAAA-MM-DD */
-export const clasesDeEspacio = responder((req) =>
+export const clasesDeEspacio = responder(async (req) =>
   listarClasesDeEspacio(
     EspacioSchema.parse(req.params).espacioId,
     FechaSchema.parse(req.query).fecha,
+    await actorDe(req.auth!, prisma),
     prisma,
   ),
 );

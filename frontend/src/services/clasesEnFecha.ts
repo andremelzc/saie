@@ -14,7 +14,7 @@ interface Respuesta<T> {
   data: T;
 }
 
-/** El docente actúa sobre sus secciones; `admin` (Coordinación y Jefatura), sobre cualquiera. */
+/** El docente actúa sobre sus secciones; `admin`: Coordinación sobre cualquier espacio, Jefatura sobre los suyos. */
 export type AmbitoClases = 'docente' | 'admin';
 
 const base = (ambito: AmbitoClases) => `/v1/${ambito}/clases-en-fecha`;
