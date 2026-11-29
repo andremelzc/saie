@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
-import { extraerFilas } from '../lib/archivoImportacion';
+import { leerEnvio, prepararTablaXlsx } from '../services/entradaImportacion.service';
 import { HttpError, responderError } from '../lib/http';
 import {
   iniciarTrabajoImportacion,
@@ -23,7 +23,7 @@ function esTipoImportacion(valor: string): valor is TipoImportacion {
 export async function importarDatos(req: Request, res: Response): Promise<void> {
   try {
     const tipo = tipoDeLaRuta(req);
-    const filas = extraerFilas(tipo, req.body);
+    const { filas, contexto } = await leerEnvio(tipo, req.body, req.query, prisma);
     // Issue 1.19: misma regla que la ruta en segundo plano (una importación por tipo a la vez).
     const { terminado } = iniciarTrabajoImportacion(
       tipo,
@@ -31,6 +31,7 @@ export async function importarDatos(req: Request, res: Response): Promise<void> 
       prisma,
       req.auth?.sub ?? null,
       asignarAlTerminar(req),
+      contexto,
     );
     const { id } = await terminado;
     // F-04: leerlo por `obtenerTrabajoImportacion` entrega las credenciales y las borra de memoria.
@@ -63,13 +64,14 @@ function tipoDeLaRuta(req: Request): TipoImportacion {
 export async function iniciarImportacion(req: Request, res: Response): Promise<void> {
   try {
     const tipo = tipoDeLaRuta(req);
-    const filas = extraerFilas(tipo, req.body);
+    const { filas, contexto } = await leerEnvio(tipo, req.body, req.query, prisma);
     const { trabajo } = iniciarTrabajoImportacion(
       tipo,
       filas,
       prisma,
       req.auth?.sub ?? null,
       asignarAlTerminar(req),
+      contexto,
     );
     res.status(202).json({ success: true, data: trabajo });
   } catch (error: unknown) {
@@ -84,8 +86,8 @@ export async function iniciarImportacion(req: Request, res: Response): Promise<v
 export async function previsualizarImportacion(req: Request, res: Response): Promise<void> {
   try {
     const tipo = tipoDeLaRuta(req);
-    const filas = extraerFilas(tipo, req.body);
-    const data = await calcularVistaPrevia(tipo, filas, prisma);
+    const { filas, contexto } = await leerEnvio(tipo, req.body, req.query, prisma);
+    const data = await calcularVistaPrevia(tipo, filas, prisma, contexto.modo);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -98,6 +100,30 @@ export async function consultarTrabajoImportacion(req: Request, res: Response): 
     const data = obtenerTrabajoImportacion(String(req.params.id), req.auth?.sub ?? null);
     // F-04: la respuesta que trae las credenciales no se guarda en ninguna caché.
     res.set('Cache-Control', 'no-store');
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * §8.6 B — POST /api/v1/import/:tipo/xlsx[?hoja=]: lee un Excel tal como llega (cuerpo binario
+ * `.xlsx`) y devuelve su tabla con la correspondencia de columnas propuesta. No escribe nada: la
+ * pantalla envía luego `{ tabla, columnas, valoresFijos, modo, origen: 'xlsx' }` a la vista previa
+ * y a la importación.
+ */
+export async function leerExcel(req: Request, res: Response): Promise<void> {
+  try {
+    const tipo = tipoDeLaRuta(req);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new HttpError(
+        400,
+        'Envía el archivo .xlsx en el cuerpo (Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet)',
+      );
+    }
+    const hoja =
+      typeof req.query.hoja === 'string' && req.query.hoja !== '' ? req.query.hoja : undefined;
+    const data = await prepararTablaXlsx(tipo, req.body, hoja, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

@@ -46,18 +46,21 @@ export interface DatosImportacion {
   rechazado?: boolean;
 }
 
-/** Guarda el resultado de una importación. Cada entrada de `errores` es una fila rechazada. */
+/**
+ * Guarda el resultado de una importación. Cada entrada de `errores` es una fila rechazada.
+ * Devuelve el id del registro (DA-05: el lote lo usa para su detalle), o `null` si no se conoce.
+ */
 export async function registrarImportacion(
   prisma: Pick<PrismaClient, 'importacion'>,
   datos: DatosImportacion,
-): Promise<void> {
+): Promise<string | null> {
   const rechazadas = Math.min(datos.errores.length, datos.filasRecibidas);
   // IM-06: si no se guardó nada, ninguna fila cuenta como aceptada.
   const rechazado = datos.rechazado === true && datos.errores.length > 0;
   let resultado: ResultadoImportacion = ResultadoImportacion.EXITOSA;
   if (rechazado) resultado = ResultadoImportacion.RECHAZADA;
   else if (datos.errores.length > 0) resultado = ResultadoImportacion.CON_ERRORES;
-  await prisma.importacion.create({
+  const creada = await prisma.importacion.create({
     data: {
       tipo: TIPO_ARCHIVO[datos.tipo],
       cuentaId: datos.cuentaId,
@@ -68,6 +71,7 @@ export async function registrarImportacion(
       resultado,
     },
   });
+  return (creada as { id?: string } | undefined)?.id ?? null;
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   consultarTrabajoImportacion,
   importarDatos,
   iniciarImportacion,
+  leerExcel,
   previsualizarImportacion,
 } from '../controllers/import.controller';
 import { authGuard, roleGuard } from '../middlewares/auth.middleware';
@@ -18,6 +19,13 @@ const LIMITE_CUERPO = '10mb';
 // para no procesar archivos grandes de quien no tiene permiso.
 router.use(authGuard, roleGuard(RolCuenta.COORDINACION_ACADEMICA));
 router.use(express.json({ limit: LIMITE_CUERPO }));
+// §8.6 B: el Excel llega tal cual, como binario.
+router.use(
+  express.raw({
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    limit: LIMITE_CUERPO,
+  }),
+);
 router.use(express.text({ type: ['text/csv', 'text/plain'], limit: LIMITE_CUERPO }));
 
 // POST /api/v1/import/:tipo — cursos-secciones | horarios | matriculas | docentes (Issue 1.6)
@@ -25,6 +33,9 @@ router.post('/:tipo', importarDatos);
 
 // Issue 1.17: vista previa de los cambios, sin escribir nada.
 router.post('/:tipo/vista-previa', previsualizarImportacion);
+
+// §8.6 B: leer un Excel tal como llega y proponer qué columna es cada campo.
+router.post('/:tipo/xlsx', leerExcel);
 
 // Issue 1.19: importación en segundo plano con avance.
 router.post('/:tipo/trabajos', iniciarImportacion);
