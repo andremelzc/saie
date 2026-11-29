@@ -384,6 +384,7 @@ export async function obtenerRutaAlumnoPorAsignacionId(
     pabellon: ae.espacio.pabellon,
     piso: ae.espacio.piso,
     tipo: ae.espacio.tipo,
+    distanciaAscensor: ae.espacio.distanciaAscensor,
   }));
 
   return calcularRutaReferencia({

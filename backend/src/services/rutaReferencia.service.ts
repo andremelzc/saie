@@ -1,7 +1,7 @@
 import { TipoEspacio } from '@prisma/client';
 import { GrafoContiguedad, obtenerEspaciosContiguos } from './contiguedad.service';
 import { RutaReferenciaDTO, TramoRutaDTO } from '../types/ruta';
-import { formatearEspacio } from '../lib/formatoEspacio';
+import { formatearEspacio, fraseBloque } from '../lib/formatoEspacio';
 
 /**
  * Constantes de configuración de tiempos estimados de caminata (en segundos).
@@ -15,9 +15,12 @@ export const TIEMPO_CAMINATA_CONFIG = {
   TIEMPO_POR_PISO_ASCENSOR_SEGUNDOS: 50,
   /** Tiempo estimado de tránsito hacia el primer espacio asignado en el piso */
   TIEMPO_TRANSITO_PISO_SEGUNDOS: 30,
-  /** Tiempo adicional de desplazamiento entre espacios contiguos del mismo bloque */
-  TIEMPO_ENTRE_ESPACIOS_CONTIGUOS_SEGUNDOS: 15,
+  /** Tiempo de cruzar el pasadizo interior que une los dos pabellones */
+  TIEMPO_PASADIZO_SEGUNDOS: 30,
 };
+
+/** La única entrada a la facultad desde la calle está en este pabellón (ES-04). */
+const PABELLON_DE_ENTRADA = 'Antiguo Pabellón';
 
 export interface EspacioParaRuta {
   id: string;
@@ -25,6 +28,8 @@ export interface EspacioParaRuta {
   pabellon?: string | null;
   piso?: number | null;
   tipo?: TipoEspacio | null;
+  /** Distancia caminando hasta el ascensor de su pabellón (solo sirve para comparar). */
+  distanciaAscensor?: number | null;
 }
 
 export interface CalcularRutaInput {
@@ -108,13 +113,29 @@ export function ordenarEspaciosPorContiguedad(
 }
 
 /**
+ * ES-02: a qué espacio del bloque llega la ruta. Con movilidad reducida, al más cercano al
+ * ascensor; si no, al primero del bloque. La pantalla puede elegir otro con el plano, que sí
+ * conoce las escaleras.
+ */
+function elegirDestino(espacios: EspacioParaRuta[], movilidadReducida: boolean): number {
+  if (!movilidadReducida) return 0;
+  const distancia = (e: EspacioParaRuta) => e.distanciaAscensor ?? Number.POSITIVE_INFINITY;
+  return espacios.reduce(
+    (mejor, e, i) => (distancia(e) < distancia(espacios[mejor]) ? i : mejor),
+    0,
+  );
+}
+
+/**
  * Issue 3.14 — Algoritmo: calcular ruta de referencia hacia un espacio o bloque asignado.
  *
- * Flujo de 3 tramos:
- * 1. Entrada del pabellón: punto fijo por pabellón en el piso 1.
- * 2. Cambio de piso: escalera o ascensor (si el piso destino > 1).
+ * Tramos:
+ * 1. Entrada principal de la facultad, en el pabellón antiguo (ES-04).
+ * 2. Pasadizo hacia el pabellón nuevo, si el destino está ahí.
+ * 3. Cambio de piso: escalera o ascensor (si el piso destino > 1).
  *    Si el alumno tiene movilidad reducida o requiere accesibilidad, se indica ascensor/rampa accesible.
- * 3. Espacios del bloque asignado: ordenados con el grafo de contigüidad del Issue 2.3.
+ * 4. Un solo destino (ES-02): en un bloque, el alumno entra a cualquiera de sus espacios, así que
+ *    la ruta llega a uno y no recorre los demás.
  *
  * Casos borde:
  * - Espacio en piso 1: se omite el tramo de cambio de piso (la ruta es directa en planta baja).
@@ -159,22 +180,38 @@ export function calcularRutaReferencia(input: CalcularRutaInput): RutaReferencia
   let tiempoTotalSegundos = 0;
   let ordenTramo = 1;
 
-  // TRAMO 1: Entrada del pabellón (Piso 1)
+  // TRAMO 1: Entrada principal (Piso 1)
   const tiempoEntrada = TIEMPO_CAMINATA_CONFIG.TIEMPO_BASE_ENTRADA_SEGUNDOS;
   tiempoTotalSegundos += tiempoEntrada;
 
   tramos.push({
     orden: ordenTramo++,
     tipo: 'ENTRADA_PABELLON',
-    titulo: `Acceso Principal — ${pabellon}`,
-    descripcion: `Ingresar por la puerta principal del ${pabellon} (Piso 1) hacia el vestíbulo central.`,
+    titulo: 'Entras por la entrada principal',
+    descripcion: 'Es la única entrada a la facultad desde la calle y está en el pabellón antiguo.',
     tiempoEstimadoSegundos: tiempoEntrada,
     esAccesible: true,
-    pabellon,
+    pabellon: PABELLON_DE_ENTRADA,
     piso: 1,
   });
 
-  // TRAMO 2: Cambio de piso (únicamente si piso > 1)
+  // TRAMO 2: Pasadizo, solo hacia el pabellón nuevo
+  if (/nuevo/i.test(pabellon)) {
+    const tiempoPasadizo = TIEMPO_CAMINATA_CONFIG.TIEMPO_PASADIZO_SEGUNDOS;
+    tiempoTotalSegundos += tiempoPasadizo;
+    tramos.push({
+      orden: ordenTramo++,
+      tipo: 'PUERTA',
+      titulo: 'Pasa al pabellón nuevo por el pasadizo',
+      descripcion: 'Sigue por el pasadizo interior que une los dos pabellones.',
+      tiempoEstimadoSegundos: tiempoPasadizo,
+      esAccesible: true,
+      pabellon,
+      piso: 1,
+    });
+  }
+
+  // TRAMO 3: Cambio de piso (únicamente si piso > 1)
   if (piso > 1) {
     const pisosADesplazar = piso - 1;
     const tiempoCambioPiso = movilidadReducida
@@ -200,42 +237,47 @@ export function calcularRutaReferencia(input: CalcularRutaInput): RutaReferencia
     });
   }
 
-  // TRAMO 3: Llegada a los espacios del bloque asignado
-  for (let i = 0; i < espaciosOrdenados.length; i++) {
-    const esp = espaciosOrdenados[i];
-    const tiempoEspacio =
-      i === 0
-        ? TIEMPO_CAMINATA_CONFIG.TIEMPO_TRANSITO_PISO_SEGUNDOS
-        : TIEMPO_CAMINATA_CONFIG.TIEMPO_ENTRE_ESPACIOS_CONTIGUOS_SEGUNDOS;
+  // TRAMO 4: Llegada a un solo destino
+  const tiempoEspacio = TIEMPO_CAMINATA_CONFIG.TIEMPO_TRANSITO_PISO_SEGUNDOS;
+  tiempoTotalSegundos += tiempoEspacio;
 
-    tiempoTotalSegundos += tiempoEspacio;
-
-    const esMultiple = espaciosOrdenados.length > 1;
+  const bloque =
+    espaciosOrdenados.length > 1
+      ? fraseBloque(
+          espaciosOrdenados.map((e) => ({
+            identificador: e.identificador ?? e.id,
+            pabellon,
+            piso,
+            tipo: e.tipo,
+          })),
+        )
+      : null;
+  const destinos = espaciosOrdenados.map((esp) => {
     const tipoTexto = esp.tipo === TipoEspacio.LABORATORIO ? 'Laboratorio' : 'Aula';
     const nombreEspacio = esp.identificador
       ? formatearEspacio({ identificador: esp.identificador, pabellon })
       : `Espacio ${esp.id}`;
-
-    const descripcion = esMultiple
-      ? i === 0
-        ? `Desplazarse por el pasillo del Piso ${piso} hasta la primera sala del bloque asignado: ${nombreEspacio}.`
-        : `Acceder a la sala contigua del bloque: ${nombreEspacio} (puerta con puerta).`
-      : `Desplazarse por el pasillo del Piso ${piso} hasta la entrada de ${nombreEspacio}.`;
-
-    tramos.push({
-      orden: ordenTramo++,
-      tipo: 'ESPACIO_ASIGNADO',
-      titulo: `${tipoTexto}: ${nombreEspacio}`,
-      descripcion,
-      tiempoEstimadoSegundos: tiempoEspacio,
-      esAccesible: true,
+    const llegada = `Desplazarse por el pasillo del Piso ${piso} hasta la entrada de ${nombreEspacio}.`;
+    return {
       espacioId: esp.id,
       identificador: esp.identificador || undefined,
-      tipoEspacio: esp.tipo || undefined,
       pabellon,
-      piso,
-    });
-  }
+      titulo: `${tipoTexto}: ${nombreEspacio}`,
+      descripcion: bloque ? `${llegada} ${bloque}` : llegada,
+    };
+  });
+  const elegido = elegirDestino(espaciosOrdenados, movilidadReducida);
+
+  tramos.push({
+    orden: ordenTramo++,
+    tipo: 'ESPACIO_ASIGNADO',
+    ...destinos[elegido],
+    tiempoEstimadoSegundos: tiempoEspacio,
+    esAccesible: true,
+    tipoEspacio: espaciosOrdenados[elegido].tipo || undefined,
+    piso,
+    ...(bloque && { alternativas: destinos }),
+  });
 
   return {
     asignacionId,

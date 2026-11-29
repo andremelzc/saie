@@ -37,7 +37,7 @@ import {
   todasLasSesiones,
   rotuloClase,
 } from '../utils/horario';
-import { formatearEspacio } from '../utils/etiquetas';
+import { fraseBloque } from '../utils/etiquetas';
 
 const UN_MINUTO_MS = 60_000;
 
@@ -133,7 +133,10 @@ const TarjetaProxima: React.FC<{
           </span>
         </li>
         <li>
-          {rotuloClase(sesion)} — {resumenUbicacion(sesion.espacios, 'largo')}
+          {rotuloClase(sesion)}
+          {sesion.espacios.length > 1
+            ? `. ${fraseBloque(sesion.espacios)}`
+            : ` — ${resumenUbicacion(sesion.espacios, 'largo')}`}
         </li>
       </ul>
       {enCurso && <BarraProgresoClase valor={progresoClase(sesion, ahora)} />}
@@ -275,16 +278,10 @@ const ListaDeClases: React.FC<{
                   />
                   {s.nombreCurso}
                 </span>
-                {/* Cada aula en su línea. */}
-                {s.espacios.length > 1 ? (
-                  s.espacios.map((e) => (
-                    <span key={e.id} className="text-sm text-saie-muted">
-                      {formatearEspacio(e)}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-sm text-saie-muted">{resumenUbicacion(s.espacios)}</span>
-                )}
+                {/* ES-02: un bloque es una sola clase, con sus espacios en una frase. */}
+                <span className="text-sm text-saie-muted">
+                  {s.espacios.length > 1 ? fraseBloque(s.espacios) : resumenUbicacion(s.espacios)}
+                </span>
               </span>
               {estado && (
                 <span className="col-start-2 row-start-1 flex flex-col items-end gap-1.5 sm:col-start-3">

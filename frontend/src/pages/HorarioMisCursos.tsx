@@ -123,6 +123,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
       <div className="flex flex-col gap-5">
         {vista === 'dia' ? (
           <HorarioDia
+            explicarBloque
             horario={horario}
             colores={colores}
             dia={dia}
@@ -131,7 +132,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
             ahoraEnMinutos={ahoraEnMinutos}
           />
         ) : (
-          <GridHorarioSemanal horario={horario} colores={colores} hoy={hoy} />
+          <GridHorarioSemanal explicarBloque horario={horario} colores={colores} hoy={hoy} />
         )}
       </div>
     );

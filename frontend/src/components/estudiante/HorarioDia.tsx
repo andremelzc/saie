@@ -32,6 +32,8 @@ export interface HorarioDiaProps {
   hoy: DiaSemana;
   /** Hora actual en minutos desde las 00:00. */
   ahoraEnMinutos: number;
+  /** ES-02: en el portal del alumno, un bloque dice «siéntate en cualquiera». */
+  explicarBloque?: boolean;
   className?: string;
 }
 
@@ -54,6 +56,7 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
   onCambiarDia,
   hoy,
   ahoraEnMinutos,
+  explicarBloque = false,
   className = '',
 }) => {
   const sesiones = sesionesDeDia(horario, dia);
@@ -171,6 +174,7 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
                           <UbicacionEspacios
                             espacios={sesion.espacios}
                             estado={sesion.estadoAsignacion}
+                            explicarBloque={explicarBloque}
                           />
                           {estadoClase === 'EN_CURSO' && (
                             <BarraProgresoClase valor={progresoClase(sesion, ahoraEnMinutos)} />
