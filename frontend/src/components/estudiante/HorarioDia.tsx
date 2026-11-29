@@ -21,6 +21,7 @@ import {
   UbicacionEspacios,
 } from './ElementosHorario';
 import { Boton } from '../ui/Boton';
+import { formatearNombre } from '../../utils/etiquetas';
 
 export interface HorarioDiaProps {
   horario: HorarioSemanalDTO;
@@ -140,7 +141,7 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: color.borde }}
                     />
-                    {grupo.nombreCurso}
+                    {formatearNombre(grupo.nombreCurso)}
                   </h4>
                   <p className="m-0 text-sm text-saie-muted">
                     {`${grupo.codigoCurso} · Grupo ${grupo.grupo}`}
@@ -173,7 +174,7 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
                           </div>
                           {mostrarDocente && (
                             <p className="m-0 text-sm text-saie-text">
-                              {`Docente: ${sesion.docenteNombre ?? 'Por asignar'}`}
+                              {`Docente: ${sesion.docenteNombre ? formatearNombre(sesion.docenteNombre) : 'Por asignar'}`}
                             </p>
                           )}
                           <UbicacionEspacios

@@ -3,6 +3,7 @@ import { Aviso } from '../ui/Aviso';
 import type { SesionDTO } from '../../types/horario';
 import { fechaIsoEnLima, lugarDe } from '../../utils/clasesEnFecha';
 import { estadoDeClase, minutosDeFecha } from '../../utils/horario';
+import { formatearNombre } from '../../utils/etiquetas';
 
 /** DO-12: arriba del Inicio, las clases de hoy que son en otra aula o son una recuperación. */
 export const AvisoCambiosDeHoy: React.FC<{ sesiones: SesionDTO[]; ahora: Date }> = ({
@@ -22,7 +23,7 @@ export const AvisoCambiosDeHoy: React.FC<{ sesiones: SesionDTO[]; ahora: Date }>
             {s.cambioEnFecha!.tipo === 'RECUPERACION' ? 'Recuperación hoy' : 'Hoy cambia de aula'} (
             {s.horaInicio}):
           </strong>{' '}
-          {s.nombreCurso}{' '}
+          {formatearNombre(s.nombreCurso)}{' '}
           {s.cambioEnFecha!.sinAula
             ? 'se quedó sin aula; Coordinación la está buscando.'
             : `es en ${lugarDe(s.espacios)}.`}

@@ -5,9 +5,7 @@ import { plural } from './texto';
 
 /** El nombre de una sección afectada: «Cálculo I · Grupo 1 · Laboratorio». */
 export function nombreAfectada(a: AsignacionAlertaDTO): string {
-  return a.tipoEspacioRequerido
-    ? formatearSeccion({ ...a, tipoEspacioRequerido: a.tipoEspacioRequerido })
-    : `${a.nombreCurso} · ${a.codigoSeccion}`;
+  return formatearSeccion(a);
 }
 
 /** «A», «A y B» o «A, B y C». */

@@ -3,6 +3,7 @@ import type { EspacioMapa2D } from './etiquetas';
 import { indiceFiguras, normalizar } from './indice';
 import type { Pabellon } from './plano';
 import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 
 /**
  * Enlace entre la base de datos y los planos SVG.
@@ -101,7 +102,12 @@ function detalleDe(e: EspacioOcupacionEntrada): string | undefined {
   if (e.alertas && e.alertas.length > 0) return e.alertas.map((a) => a.motivo).join(' · ');
   if (e.asignacion) {
     const { nombreCurso, codigoSeccion, docenteNombre } = e.asignacion;
-    return [`${nombreCurso} (sección ${codigoSeccion})`, docenteNombre].filter(Boolean).join(' · ');
+    return [
+      formatearSeccion({ nombreCurso, codigoSeccion }),
+      docenteNombre ? formatearNombre(docenteNombre) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
   return e.descripcionUso ?? undefined;
 }

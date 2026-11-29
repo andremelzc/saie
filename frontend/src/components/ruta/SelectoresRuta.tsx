@@ -8,7 +8,8 @@ import type { CursoMatriculadoDTO } from '../../types/horario';
 import { CLASE_CAMPO_MAPA } from '../mapa2d/controles';
 import { etiquetaDeProxima } from './clases';
 import type { GrupoOrigen } from './origenes';
-import { formatearEspacios } from '../../utils/etiquetas';
+import { formatearEspacios, formatearNombre } from '../../utils/etiquetas';
+import { grupoYTipo } from '../../utils/etiquetas';
 
 /** Valor de «dónde estás» que significa la entrada principal. */
 export const ORIGEN_POR_DEFECTO = 'entrada';
@@ -179,11 +180,9 @@ export const SelectorClase: React.FC<SelectorClaseProps> = ({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-saie-border bg-white px-3 py-2">
           <p className="m-0 min-w-0 text-sm text-saie-text">
-            <strong className="font-semibold">{actual.nombreCurso}</strong>
+            <strong className="font-semibold">{formatearNombre(actual.nombreCurso)}</strong>
             <span className="block text-saie-muted">
-              {[`Sección ${actual.codigoSeccion}`, etiquetaLugar(actual)]
-                .filter(Boolean)
-                .join(' · ')}
+              {[grupoYTipo(actual), etiquetaLugar(actual)].filter(Boolean).join(' · ')}
             </span>
             {proxima && <span className="block font-medium text-saie-primary">{proxima}</span>}
           </p>

@@ -41,16 +41,39 @@ export function buscarEnDiccionario<T>(
 
 const DESCONOCIDO: EntradaEstado = { etiqueta: TEXTO_NO_DISPONIBLE, tono: 'neutro' };
 
-/** Estado de una asignación de aula. Los textos son los acordados con Coordinación. */
+/**
+ * Estado de una asignación de aula en el panel (T-04): un solo vocabulario, «Vigente», «En
+ * revisión» y «Reemplazada», con el mismo color en todas las pantallas.
+ */
 export const ESTADO_ASIGNACION: Record<string, EntradaEstado> = {
-  VIGENTE: { etiqueta: 'Aula confirmada', tono: 'exito' },
+  VIGENTE: { etiqueta: 'Vigente', tono: 'exito' },
   ESCALADA: { etiqueta: 'En revisión', tono: 'advertencia' },
   PENDIENTE: { etiqueta: 'Sin aula asignada', tono: 'neutro' },
-  HISTORICA: { etiqueta: 'Anterior', tono: 'neutro' },
+  HISTORICA: { etiqueta: 'Reemplazada', tono: 'neutro' },
 };
 
-export function describirEstadoAsignacion(estado: string | null | undefined): EntradaEstado {
-  return buscarEnDiccionario('estado de asignación', ESTADO_ASIGNACION, estado, DESCONOCIDO);
+/**
+ * La misma asignación dicha a alumnos, docentes y la consulta pública: a ellos les importa si su
+ * aula está confirmada. Solo cambia el texto de VIGENTE; los tonos son los del panel.
+ */
+export const ESTADO_ASIGNACION_PORTAL: Record<string, EntradaEstado> = {
+  ...ESTADO_ASIGNACION,
+  VIGENTE: { etiqueta: 'Aula confirmada', tono: 'exito' },
+};
+
+/** Para quién se rotula el estado: el panel administrativo o los portales y la consulta. */
+export type AudienciaEstado = 'panel' | 'portal';
+
+export function describirEstadoAsignacion(
+  estado: string | null | undefined,
+  audiencia: AudienciaEstado = 'panel',
+): EntradaEstado {
+  return buscarEnDiccionario(
+    'estado de asignación',
+    audiencia === 'portal' ? ESTADO_ASIGNACION_PORTAL : ESTADO_ASIGNACION,
+    estado,
+    DESCONOCIDO,
+  );
 }
 
 /** Tipo de evento del registro de auditoría. */

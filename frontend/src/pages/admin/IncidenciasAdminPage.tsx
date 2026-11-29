@@ -32,7 +32,7 @@ import {
 import ImagenProtegida from '../../components/ui/ImagenProtegida';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
-import { formatearEspacio, formatearSeccion } from '../../utils/etiquetas';
+import { formatearEspacio, formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 import { fechaIsoEnLima, textoDeFecha } from '../../utils/clasesEnFecha';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { RUTAS } from '../../config/rutas';
@@ -69,7 +69,7 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
             {etiquetaTipoIncidencia(inc.tipo)} · {formatearEspacio(inc.espacio)}
           </h3>
           <p className="m-0 text-sm text-saie-muted">
-            <span className="font-mono">{inc.identificadorSeguimiento}</span> · reportada el{' '}
+            <span className="saie-codigo">{inc.identificadorSeguimiento}</span> · reportada el{' '}
             {formatearFechaAlerta(inc.fechaReporte)}
           </p>
         </div>
@@ -85,7 +85,7 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
       {inc.proximaClase && <ProximaClase inc={inc} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-sm text-saie-muted">
-          {inc.docente.nombre} · {inc.asignacion.codigoCurso} Sección {inc.asignacion.codigoSeccion}
+          {formatearNombre(inc.docente.nombre)} · {formatearSeccion(inc.asignacion)}
         </p>
         <Boton
           variante="secundario"
@@ -345,16 +345,7 @@ export const IncidenciasAdminPage: React.FC = () => {
     <LayoutAdmin
       titulo="Incidencias"
       subtitulo="Problemas que reportan los docentes en aulas y laboratorios."
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <section aria-label="Filtros de incidencias" className="flex flex-col gap-3">
         <SelectorSegmentado
@@ -478,17 +469,16 @@ export const IncidenciasAdminPage: React.FC = () => {
                 <div>
                   <dt className={TITULO_DT}>Reportada por</dt>
                   <dd className="m-0">
-                    {seleccionada.docente.nombre}
+                    {formatearNombre(seleccionada.docente.nombre)}
                     <span className="text-saie-muted"> ({seleccionada.docente.codigo})</span>
                   </dd>
                 </div>
                 <div>
                   <dt className={TITULO_DT}>Clase</dt>
                   <dd className="m-0">
-                    {seleccionada.asignacion.codigoCurso} · Sección{' '}
-                    {seleccionada.asignacion.codigoSeccion}
-                    <span className="block text-saie-muted">
-                      {seleccionada.asignacion.nombreCurso}
+                    {formatearSeccion(seleccionada.asignacion)}
+                    <span className="saie-codigo block text-saie-muted">
+                      {seleccionada.asignacion.codigoCurso}
                     </span>
                   </dd>
                 </div>

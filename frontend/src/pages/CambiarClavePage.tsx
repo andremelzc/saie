@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import FormularioCambioClave from '../components/auth/FormularioCambioClave';
 import isotipoPlaca from '../assets/isotipo-placa.svg';
 import { RUTAS, rutaInicioDeRol } from '../config/rutas';
@@ -10,7 +10,8 @@ import { useTituloPagina } from '../hooks/useTituloPagina';
  * Cambio de la clave inicial (Issues 4.21 y 4.45), común a los cuatro roles. A esta pantalla
  * llevan el login y `RutaProtegida` mientras la cuenta deba cambiar la clave que le entregó
  * Coordinación; mientras tanto el servidor rechaza el resto de las peticiones. Al guardar, la
- * persona pasa a su área sin volver a iniciar sesión.
+ * persona pasa a su área sin volver a iniciar sesión. F-19: también se llega por iniciativa propia
+ * desde «Cambiar mi clave» del menú de la cuenta (portales) o de la barra lateral (panel).
  */
 export const CambiarClavePage: React.FC = () => {
   useTituloPagina('Cambia tu clave');
@@ -28,7 +29,7 @@ export const CambiarClavePage: React.FC = () => {
         />
         <header className="flex flex-col items-center gap-2 pb-4 text-center">
           <img src={isotipoPlaca} alt="" aria-hidden="true" className="h-16 w-16 rounded-2xl" />
-          <h1 className="m-0 text-2xl font-bold tracking-tight">Cambia tu clave</h1>
+          <h1 className="m-0 text-h1">Cambia tu clave</h1>
           <p className="m-0 text-sm text-saie-muted">
             {sesion.debeCambiarClave
               ? 'Ingresaste con la clave inicial que te entregó Coordinación Académica. Elige una clave propia para continuar.'
@@ -38,13 +39,23 @@ export const CambiarClavePage: React.FC = () => {
 
         <FormularioCambioClave onCambiada={() => void navigate(rutaInicioDeRol(sesion.rol))} />
 
-        <button
-          type="button"
-          onClick={() => cerrarSesion()}
-          className="mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-transparent px-4 text-sm font-medium text-saie-primary hover:bg-saie-primary/5"
-        >
-          Cerrar sesión
-        </button>
+        {sesion.debeCambiarClave ? (
+          <button
+            type="button"
+            onClick={() => cerrarSesion()}
+            className="mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-transparent px-4 text-sm font-medium text-saie-primary hover:bg-saie-primary/5"
+          >
+            Cerrar sesión
+          </button>
+        ) : (
+          // F-19: llegó por su cuenta desde el menú; puede volver sin cambiar nada.
+          <Link
+            to={rutaInicioDeRol(sesion.rol)}
+            className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-medium text-saie-primary no-underline hover:bg-saie-primary/5"
+          >
+            Volver sin cambiar la clave
+          </Link>
+        )}
       </main>
     </div>
   );

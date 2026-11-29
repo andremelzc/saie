@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import AltaCompletada from '../../components/admin/AltaCompletada';
 import CampoFormulario from '../../components/admin/CampoFormulario';
-import { RUTAS } from '../../config/rutas';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
 import { Aviso } from '../../components/ui/Aviso';
 import { Boton } from '../../components/ui/Boton';
@@ -56,13 +55,13 @@ export const AltaDocentePage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      volverA={{ to: RUTAS.inicioAdmin, etiqueta: 'Volver al inicio' }}
+      ancho="formulario"
       titulo="Alta de docentes"
-      subtitulo="Coordinación Académica"
+      subtitulo="Crea la cuenta de un docente y entrégale su clave inicial."
     >
       <section
         aria-label="Alta individual de un docente"
-        className="flex max-w-3xl flex-col gap-5 rounded-2xl border border-saie-divider bg-white p-5"
+        className="flex flex-col gap-5 rounded-2xl border border-saie-divider bg-white p-5"
       >
         {creado ? (
           <AltaCompletada usuario={creado} tipo="docente" onOtro={otro} />

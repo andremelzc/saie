@@ -7,6 +7,7 @@ import { fraseDeViolacion, indexarEspacios, tieneDetalleTecnico } from '../../ut
 import { plural } from '../../utils/texto';
 import { DetalleTecnico } from '../ui/DetalleTecnico';
 import { TEXTOS_ASIGNACION } from '../../config/textos';
+import { grupoYTipo } from '../../utils/etiquetas';
 
 const cargarEspacios = () => obtenerEspacios();
 
@@ -166,10 +167,8 @@ export const VeredictoVerificacion: React.FC<VeredictoVerificacionProps> = ({
                           className="flex flex-col gap-1 rounded-lg bg-saie-danger-soft px-2.5 py-1.5"
                         >
                           <span>
-                            <strong className="font-semibold">
-                              Sección {violacion.codigoSeccion}
-                            </strong>
-                            : {frase}
+                            <strong className="font-semibold">{grupoYTipo(violacion)}</strong>:{' '}
+                            {frase}
                           </span>
                           {tieneDetalleTecnico(frase, violacion.detalle) && (
                             <DetalleTecnico texto={violacion.detalle} />

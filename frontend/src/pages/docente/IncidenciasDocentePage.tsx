@@ -113,7 +113,9 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
       <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <dt className="text-xs font-semibold text-saie-muted">Código de seguimiento</dt>
-          <dd className="m-0 font-mono text-lg font-bold">{c.registro.identificadorSeguimiento}</dd>
+          <dd className="m-0 saie-codigo text-lg font-bold">
+            {c.registro.identificadorSeguimiento}
+          </dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-saie-muted">Prioridad</dt>
@@ -128,10 +130,7 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
           </dd>
         </div>
       </dl>
-      <p className="m-0 text-sm">
-        Clase: {c.asignacion.codigoCurso} · Sección {c.asignacion.codigoSeccion} —{' '}
-        {c.asignacion.nombreCurso}
-      </p>
+      <p className="m-0 text-sm">Clase: {formatearSeccion(c.asignacion)}</p>
       <div className="flex flex-wrap gap-3">
         <Boton onClick={onOtra}>Reportar otra incidencia</Boton>
         <BotonEnlace to={RUTAS.inicioDocente} variante="secundario">
@@ -205,7 +204,7 @@ const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
     <li className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="m-0 font-mono text-base font-bold">{i.identificadorSeguimiento}</h3>
+          <h3 className="m-0 saie-codigo text-base font-bold">{i.identificadorSeguimiento}</h3>
           <p className="m-0 text-sm text-saie-muted">
             {etiquetaTipoIncidencia(i.tipo)} · reportada el {formatearFechaCorta(i.fechaReporte)}
           </p>
@@ -213,10 +212,7 @@ const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
         <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
       </div>
       <p className="m-0 text-sm text-saie-text">{formatearEspacio(i.espacio, 'largo')}</p>
-      <p className="m-0 text-sm text-saie-muted">
-        Clase: {i.asignacion.codigoCurso} · Sección {i.asignacion.codigoSeccion} —{' '}
-        {i.asignacion.nombreCurso}
-      </p>
+      <p className="m-0 text-sm text-saie-muted">Clase: {formatearSeccion(i.asignacion)}</p>
       <DetalleIncidencia i={i} />
       {i.comentarioCierre && (
         <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm text-saie-text">

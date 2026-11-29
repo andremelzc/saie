@@ -6,6 +6,7 @@ import { BotonEnlace } from '../ui/BotonEnlace';
 import { formatearEspacio } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import type { LaboratorioCandidatoDTO } from '../../types/admin';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 /** Cuántos laboratorios libres se listan; el resto se resume. */
 const MAX_LIBRES = 3;
@@ -102,7 +103,7 @@ export const CandidatosSeccion: React.FC<CandidatosSeccionProps> = ({ seccionId,
             .map(
               (lab) =>
                 `${formatearEspacio(lab)} (${lab.ocupadoPor
-                  .map((o) => `${o.codigoCurso} · ${o.codigoSeccion}`)
+                  .map((o) => formatearSeccion(o))
                   .join(', ')})`,
             )
             .join('; ')}

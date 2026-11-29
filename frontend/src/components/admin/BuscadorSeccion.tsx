@@ -4,6 +4,7 @@ import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { obtenerSecciones } from '../../services/admin';
 import { CLASE_CAMPO } from '../ui/campos';
 import { Campo } from '../ui/Campo';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 /** Sección elegida en el buscador: su id (para filtrar) y un nombre legible (para el chip). */
 export interface SeccionElegida {
@@ -65,20 +66,20 @@ export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({ onElegir, clas
           ) : (
             <ul className="m-0 flex list-none flex-col p-0" aria-label="Secciones encontradas">
               {resultados.map((s) => {
-                const nombre = `${s.codigoCurso} · ${s.codigoSeccion}`;
+                const nombre = formatearSeccion(s);
                 return (
                   <li key={s.id}>
                     <button
                       type="button"
                       onClick={() => {
-                        onElegir({ id: s.id, nombre: `${nombre} (${s.nombreCurso})` });
+                        onElegir({ id: s.id, nombre });
                         setTexto('');
                       }}
                       className="flex min-h-11 w-full flex-col items-start rounded-lg px-2 py-1.5 text-left text-sm hover:bg-saie-canvas focus-visible:bg-saie-canvas"
                     >
                       <span className="font-semibold">{nombre}</span>
                       <span className="text-saie-muted">
-                        {s.nombreCurso} · {s.periodo}
+                        <span className="saie-codigo">{s.codigoCurso}</span> · {s.periodo}
                       </span>
                     </button>
                   </li>

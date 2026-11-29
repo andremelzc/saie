@@ -26,7 +26,10 @@ export const MapaAdminPage: React.FC = () => {
   const espacios = datos?.espacios;
 
   return (
-    <LayoutAdmin titulo="Mapa de ocupación por piso" subtitulo="Coordinación Académica">
+    <LayoutAdmin
+      titulo="Mapa de ocupación por piso"
+      subtitulo="Qué espacios están ocupados ahora en cada piso."
+    >
       {!espacios ? (
         error ? (
           <EstadoError mensaje={error} onReintentar={recargar} />

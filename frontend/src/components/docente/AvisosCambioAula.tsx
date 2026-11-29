@@ -31,10 +31,7 @@ export const AvisosCambioAula: React.FC<{ cambios: CambioAulaDocenteDTO[] }> = (
             className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-saie-warning-strong/30 bg-saie-warning-soft p-4 text-saie-warning-strong"
           >
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="m-0 font-bold">
-                {tituloCambio(c)}
-                <span className="font-normal"> · {c.nombreCurso}</span>
-              </p>
+              <p className="m-0 font-bold">{tituloCambio(c)}</p>
               <p className="m-0 text-sm">
                 <span className="font-semibold">Antes:</span> {textoEspacios(c.espaciosAnteriores)}
               </p>

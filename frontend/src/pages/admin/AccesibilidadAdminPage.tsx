@@ -22,7 +22,8 @@ import type {
 } from '../../types/accesibilidad';
 import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
-import { formatearEspacios } from '../../utils/etiquetas';
+import { formatearEspacios, formatearNombre } from '../../utils/etiquetas';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 const CLAVE = 'accesibilidad';
 
@@ -41,10 +42,8 @@ const ListaSecciones: React.FC<{ secciones: SeccionAccesibilidadDTO[] }> = ({ se
           }`}
         >
           <span className="min-w-0">
-            <strong className="font-semibold">
-              {s.codigoCurso} · Sección {s.codigoSeccion}
-            </strong>{' '}
-            <span className="text-saie-muted">{s.nombreCurso}</span>
+            <strong className="font-semibold">{formatearSeccion(s)}</strong>{' '}
+            <span className="saie-codigo text-sm text-saie-muted">{s.codigoCurso}</span>
           </span>
           {s.sinAula ? (
             <BadgeEstado tono="advertencia">Sin aula asignada</BadgeEstado>
@@ -72,7 +71,7 @@ const TarjetaDeclaracion: React.FC<{
     <li className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="m-0 text-base font-bold text-saie-text">{s.alumno.nombre}</h3>
+          <h3 className="m-0 text-base font-bold text-saie-text">{formatearNombre(s.alumno.nombre)}</h3>
           <p className="m-0 text-sm text-saie-muted">
             {s.tipo === 'DOCENTE' ? 'Docente · ' : ''}Código {s.alumno.codigo} · la envió el{' '}
             {formatearFechaCorta(s.fechaSolicitud)}
@@ -156,7 +155,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
     if (!rechazando) return;
     const resultado = await accion.ejecutar(
       () => resolverAccesibilidad(rechazando.id, { decision: 'RECHAZAR', motivo: texto }),
-      { exito: `Declaración de ${rechazando.alumno.nombre} rechazada.` },
+      { exito: `Declaración de ${formatearNombre(rechazando.alumno.nombre)} rechazada.` },
     );
     if (resultado?.ok) {
       setRechazando(null);
@@ -172,16 +171,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
           ? `Personas que pidieron aulas en el piso 1 · periodo ${datos.periodo}`
           : 'Personas que pidieron aulas en el piso 1'
       }
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <PestanasBandeja
         valor={vista}
@@ -225,7 +215,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
 
       <DialogoConfirmacion
         abierto={aprobando !== null}
-        titulo={`¿Aprobar la declaración de ${aprobando?.alumno.nombre ?? ''}?`}
+        titulo={`¿Aprobar la declaración de ${aprobando ? formatearNombre(aprobando.alumno.nombre) : ''}?`}
         descripcion="El sistema marcará la prioridad del piso 1 y reasignará sus clases ahora. Si alguna no consigue el piso 1, quedará una alerta de accesibilidad."
         textoConfirmar="Sí, aprobar y reasignar"
         cargando={accion.cargando}
@@ -236,7 +226,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
 
       {rechazando && (
         <DialogoRechazoSolicitud
-          titulo={`¿Rechazar la declaración de ${rechazando.alumno.nombre}?`}
+          titulo={`¿Rechazar la declaración de ${formatearNombre(rechazando.alumno.nombre)}?`}
           idBase="accesibilidad"
           destinatario="quien lo pidió"
           textoConfirmar="Rechazar la declaración"

@@ -19,7 +19,7 @@ import {
 import type { ColorCurso } from '../../utils/horario';
 import { Drawer } from '../ui/Drawer';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
-import { formatearEspacio, fraseBloque } from '../../utils/etiquetas';
+import { formatearEspacio, formatearNombre, fraseBloque } from '../../utils/etiquetas';
 import MarcaCambio from '../clases/MarcaCambio';
 import { fechasDeLaSemana, textoDeFecha } from '../../utils/clasesEnFecha';
 
@@ -51,7 +51,7 @@ const DetalleSesion: React.FC<{ sesion: SesionDTO; explicarBloque: boolean }> = 
     <div>
       <dt className="text-sm text-saie-muted">Curso</dt>
       <dd className="m-0 font-semibold">
-        {sesion.codigoCurso} · {sesion.nombreCurso}
+        {sesion.codigoCurso} · {formatearNombre(sesion.nombreCurso)}
       </dd>
     </div>
     <div>
@@ -60,7 +60,9 @@ const DetalleSesion: React.FC<{ sesion: SesionDTO; explicarBloque: boolean }> = 
     </div>
     <div>
       <dt className="text-sm text-saie-muted">Docente</dt>
-      <dd className="m-0">{sesion.docenteNombre ?? 'Por asignar'}</dd>
+      <dd className="m-0">
+        {sesion.docenteNombre ? formatearNombre(sesion.docenteNombre) : 'Por asignar'}
+      </dd>
     </div>
     <div>
       <dt className="text-sm text-saie-muted">Horario</dt>
@@ -83,6 +85,7 @@ const DetalleSesion: React.FC<{ sesion: SesionDTO; explicarBloque: boolean }> = 
           <EstadoAsignacion
             estado={sesion.estadoAsignacion}
             cantidadEspacios={sesion.espacios.length}
+            audiencia="portal"
           />
         </span>
       </dd>
@@ -217,7 +220,7 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                             </span>
                           )}
                           <span className="sr-only">
-                            {`: ${sesion.nombreCurso}, ${rotuloClase(sesion)}. Ver detalle de la clase`}
+                            {`: ${formatearNombre(sesion.nombreCurso)}, ${rotuloClase(sesion)}. Ver detalle de la clase`}
                           </span>
                         </button>
                       </li>
@@ -233,7 +236,7 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
       <Drawer
         abierto={abierta !== null}
         onCerrar={() => setAbierta(null)}
-        titulo={abierta?.nombreCurso ?? ''}
+        titulo={abierta ? formatearNombre(abierta.nombreCurso) : ''}
         tamano="sm"
       >
         {abierta && <DetalleSesion sesion={abierta} explicarBloque={explicarBloque} />}

@@ -202,16 +202,7 @@ export const PeriodosAdmin: React.FC = () => {
       titulo="Periodos"
       sinPeriodoVigente={Boolean(datos && !registrados.some((p) => p.estado === 'VIGENTE'))}
       subtitulo="Registra el semestre siguiente, actívalo cuando empiece y ciérralo al terminar."
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
 

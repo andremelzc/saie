@@ -13,8 +13,8 @@ import type {
 } from '../../types/accesibilidad';
 import { formatearBloqueHorario, formatearEspacios } from '../../utils/etiquetas';
 import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
-import { rotuloClase } from '../../utils/horario';
 import { validarFechaFinCondicion } from '../../utils/perfil';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 const MAX_COMENTARIO = 300;
 
@@ -84,9 +84,7 @@ export function ResultadoPiso1({
                 key={`${c.seccionId}-${c.diaSemana}-${c.horaInicio}`}
                 className="rounded-xl border border-saie-divider p-3 text-sm"
               >
-                <span className="block font-semibold">
-                  {c.nombreCurso} · {rotuloClase(c)}
-                </span>
+                <span className="block font-semibold">{formatearSeccion(c)}</span>
                 <span className="block text-saie-muted">
                   {formatearBloqueHorario(c.diaSemana, c.horaInicio, c.horaFin)}
                 </span>
