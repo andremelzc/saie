@@ -328,8 +328,8 @@ const Casilla: React.FC<{
 );
 
 /**
- * Etiqueta de campo. Los campos obligatorios llevan asterisco visible y el texto
- * «(obligatorio)» para lectores de pantalla (Guía de Estilos §4.5).
+ * Etiqueta de campo. E-05: se marcan los opcionales con «(opcional)» y los obligatorios no llevan
+ * asterisco (su control lleva `aria-required`).
  */
 const EtiquetaCampo: React.FC<{
   htmlFor: string;
@@ -338,14 +338,7 @@ const EtiquetaCampo: React.FC<{
 }> = ({ htmlFor, obligatorio = false, children }) => (
   <label htmlFor={htmlFor} className={`${CLASE_ETIQUETA} flex items-center gap-1`}>
     <span>{children}</span>
-    {obligatorio && (
-      <>
-        <span className="font-bold text-saie-danger" aria-hidden="true">
-          *
-        </span>
-        <span className="sr-only">(obligatorio)</span>
-      </>
-    )}
+    {!obligatorio && <span className="font-normal text-saie-muted">(opcional)</span>}
   </label>
 );
 

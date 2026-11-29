@@ -41,6 +41,8 @@ const REGLAS: Record<Clave, Regla[]> = {
 };
 
 const CLAVES = Object.keys(ETIQUETAS) as Clave[];
+/** E-05: los que el formulario exige; los demás se marcan «(opcional)». */
+const CLAVES_OBLIGATORIAS: Clave[] = ['nombre', 'categoria', 'tipoLicencia'];
 
 function valoresIniciales(s: SoftwareCatalogoDTO | null): Valores {
   return {
@@ -145,6 +147,7 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
       id,
       value: valores[clave],
       onBlur: () => alSalir(clave),
+      'aria-required': CLAVES_OBLIGATORIAS.includes(clave) ? true : undefined,
       'aria-invalid': error ? true : undefined,
       'aria-describedby':
         [error ? `${id}-error` : null, clave === 'version' ? `${id}-ayuda` : null]
@@ -158,15 +161,8 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
     <div className="flex flex-col gap-1">
       <label htmlFor={`${idBase}-${clave}`} className={CLASE_ETIQUETA}>
         {ETIQUETAS[clave]}
-        {obligatorio && (
-          <>
-            <span aria-hidden="true" className="text-saie-danger">
-              {' '}
-              *
-            </span>
-            <span className="sr-only"> (obligatorio)</span>
-          </>
-        )}
+        {/* E-05: se marcan los opcionales; los obligatorios no llevan asterisco. */}
+        {!obligatorio && <span className="ml-1 font-normal text-saie-muted">(opcional)</span>}
       </label>
       {nodo}
       {ayuda && (

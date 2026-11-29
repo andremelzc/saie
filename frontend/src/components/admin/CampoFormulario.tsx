@@ -21,8 +21,9 @@ export interface CampoFormularioProps {
 }
 
 /**
- * Campo de texto de los formularios del panel: etiqueta siempre visible, marca de obligatorio
- * que un lector de pantalla también anuncia, y el error o la ayuda enlazados con `aria-describedby`.
+ * Campo de texto de los formularios del panel: etiqueta siempre visible, «(opcional)» en los
+ * campos que se pueden dejar vacíos (E-05: sin asteriscos; el obligatorio lleva `aria-required`),
+ * y el error o la ayuda enlazados con `aria-describedby`.
  */
 export const CampoFormulario: React.FC<CampoFormularioProps> = ({
   id,
@@ -47,16 +48,8 @@ export const CampoFormulario: React.FC<CampoFormularioProps> = ({
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
       <label htmlFor={id} className={CLASE_ETIQUETA}>
         {etiqueta}
-        {obligatorio ? (
-          <>
-            <span aria-hidden="true" className="ml-1 font-bold text-saie-danger">
-              *
-            </span>
-            <span className="sr-only"> (obligatorio)</span>
-          </>
-        ) : (
-          <span className="ml-1 font-normal text-saie-muted">(opcional)</span>
-        )}
+        {/* E-05: se marcan los opcionales; los obligatorios no llevan asterisco. */}
+        {!obligatorio && <span className="ml-1 font-normal text-saie-muted">(opcional)</span>}
       </label>
       <input
         id={id}
