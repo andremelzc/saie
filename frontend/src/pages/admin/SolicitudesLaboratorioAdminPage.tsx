@@ -250,16 +250,7 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
     <LayoutAdmin
       titulo="Cambios de tipo de aula"
       subtitulo="Docentes que piden dictar todo en laboratorio o todo en teoría"
-      acciones={
-        <Boton
-          onClick={recargar}
-          variante="secundario"
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <PestanasBandeja
         valor={vista}

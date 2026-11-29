@@ -171,16 +171,7 @@ export const AccesibilidadAdminPage: React.FC = () => {
           ? `Personas que pidieron aulas en el piso 1 · periodo ${datos.periodo}`
           : 'Personas que pidieron aulas en el piso 1'
       }
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <PestanasBandeja
         valor={vista}

@@ -648,11 +648,7 @@ export const AuditoriaAdmin: React.FC = () => {
     <LayoutAdmin
       titulo="Historial"
       subtitulo="Qué pasó con cada sección y cuándo"
-      acciones={
-        <Boton variante="secundario" onClick={() => setVersion((v) => v + 1)}>
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: () => setVersion((v) => v + 1) }}
     >
       <section
         aria-label="Buscar en el historial"

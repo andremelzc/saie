@@ -345,16 +345,7 @@ export const IncidenciasAdminPage: React.FC = () => {
     <LayoutAdmin
       titulo="Incidencias"
       subtitulo="Problemas que reportan los docentes en aulas y laboratorios."
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <section aria-label="Filtros de incidencias" className="flex flex-col gap-3">
         <SelectorSegmentado

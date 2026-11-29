@@ -222,16 +222,7 @@ export const LaboratoriosAdminPage: React.FC = () => {
           ? 'Tus laboratorios: estado ahora, aforo real y equipos.'
           : 'Todos los laboratorios: estado ahora, aforo real y equipos.'
       }
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <section aria-label="Filtros de laboratorios" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

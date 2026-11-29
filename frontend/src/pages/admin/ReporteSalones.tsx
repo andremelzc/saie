@@ -63,17 +63,10 @@ export const ReporteSalones: React.FC = () => {
   return (
     <LayoutAdmin
       titulo="Informe de salones"
+      actualizar={{ onActualizar: recargar, cargando }}
       subtitulo="Las secciones del periodo con el aula que tienen asignada, listo para presentar."
       acciones={
         <div className="flex flex-wrap gap-2 saie-no-imprimir">
-          <Boton
-            variante="secundario"
-            onClick={recargar}
-            cargando={cargando}
-            textoCargando="Actualizando…"
-          >
-            Actualizar datos
-          </Boton>
           <Boton
             variante="primario"
             onClick={imprimir}

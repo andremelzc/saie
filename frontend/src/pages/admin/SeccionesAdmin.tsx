@@ -774,16 +774,7 @@ export const SeccionesAdmin: React.FC = () => {
     <LayoutAdmin
       titulo="Secciones"
       subtitulo="Cada curso del periodo, su aula asignada y el software que exige."
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <section aria-label="Filtros de secciones" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

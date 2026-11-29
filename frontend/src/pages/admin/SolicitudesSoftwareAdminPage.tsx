@@ -217,16 +217,7 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
       volverA={{ to: RUTAS.softwareAdmin, etiqueta: 'Volver al catálogo' }}
       titulo="Solicitudes de software"
       subtitulo="Qué software piden los docentes y qué se resolvió"
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <PestanasBandeja
         valor={vista}
