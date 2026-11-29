@@ -9,7 +9,9 @@ import { Link } from 'react-router-dom';
 import { useCarga } from '../../hooks/useCarga';
 import {
   CLAVE_RESUMEN_PENDIENTES,
+  CLAVE_RESUMEN_SOLICITUDES,
   obtenerResumenPendientes,
+  obtenerResumenSolicitudes,
 } from '../../services/pendientes';
 import { RUTAS } from '../../config/rutas';
 
@@ -68,9 +70,14 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
     clave: CLAVE_RESUMEN_PENDIENTES,
     habilitado: sesion?.rol === 'JEFATURA_LABORATORIOS' && !incrustado,
   });
+  // D-06: la cifra de «Solicitudes» de Coordinación.
+  const solicitudes = useCarga(obtenerResumenSolicitudes, {
+    clave: CLAVE_RESUMEN_SOLICITUDES,
+    habilitado: sesion?.rol === 'COORDINACION_ACADEMICA' && !incrustado,
+  });
   const pestanas = pestanasDeRol(
     sesion?.rol,
-    sesion?.rol === 'JEFATURA_LABORATORIOS' ? resumen.datos?.total : undefined,
+    sesion?.rol === 'JEFATURA_LABORATORIOS' ? resumen.datos?.total : solicitudes.datos?.total,
   );
   // Incrustada, el título y el foco son de la pantalla que la contiene.
   useTituloPagina(titulo, !incrustado);

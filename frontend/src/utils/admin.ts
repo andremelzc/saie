@@ -135,21 +135,15 @@ export function pestanasDeRol(rol?: RolCuenta, pendientes?: number): Pestana[] {
       trazo: T_SECCIONES,
       secundaria: true,
     },
+    // D-03 / D-06: lo que piden las personas (accesibilidad, tipo de aula, software y clases de un
+    // día) en una sola entrada, con su cifra; las alertas son lo que detecta el sistema.
+    {
+      to: RUTAS.solicitudesAdmin,
+      etiqueta: 'Solicitudes',
+      trazo: ICONOS.portapapeles,
+      contador: pendientes,
+    },
     { to: RUTAS.alertasAdmin, etiqueta: 'Alertas', trazo: T_ALERTA },
-    // Issue 3.60: declaraciones de accesibilidad que Coordinación confirma.
-    {
-      to: RUTAS.accesibilidadAdmin,
-      etiqueta: 'Accesibilidad',
-      trazo: ICONOS.usuarioRelleno,
-      secundaria: true,
-    },
-    // Issue 7.17: solicitudes de los docentes para dictar todo en laboratorio.
-    {
-      to: RUTAS.solicitudesLaboratorioAdmin,
-      etiqueta: 'Solicitudes de aula',
-      trazo: T_LAB,
-      secundaria: true,
-    },
     { to: RUTAS.cargaAdmin, etiqueta: 'Carga', trazo: T_CARGA },
     // Issue 4.64: Coordinación decide cuándo cambia el semestre.
     { to: RUTAS.periodosAdmin, etiqueta: 'Periodos', trazo: ICONOS.calendario, secundaria: true },

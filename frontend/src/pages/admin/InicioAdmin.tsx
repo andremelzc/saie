@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import {
   CLAVE_RESUMEN_PENDIENTES,
+  CLAVE_RESUMEN_SOLICITUDES,
   obtenerResumenPendientes,
+  obtenerResumenSolicitudes,
 } from '../../services/pendientes';
 import { Link } from 'react-router-dom';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
@@ -65,7 +67,6 @@ import { Metrica, TiraMetricas } from '../../components/admin/Metrica';
 import ReorganizacionPrioridad from '../../components/admin/ReorganizacionPrioridad';
 import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { CandidatosSeccion } from '../../components/admin/CandidatosSeccion';
-import { obtenerSolicitudes } from '../../services/solicitudesSoftware';
 import { PedirInstalacion } from '../../components/admin/PedirInstalacion';
 import { AsignarAMano } from '../../components/admin/AsignarAMano';
 import { textoDeFecha } from '../../utils/clasesEnFecha';
@@ -82,8 +83,6 @@ import { TODOS_LOS_ESTADOS, type FiltroMapa } from '../../components/mapa2d/filt
 
 /** M-01: cuántas secciones hay en cada estado (basta una fila: las cifras vienen aparte). */
 const cargarConteosSecciones = async () => (await obtenerSecciones({ limite: 1 })).conteos ?? null;
-/** M-01: cuántos pedidos de software esperan respuesta. */
-const cargarPedidosPendientes = async () => (await obtenerSolicitudes('PENDIENTE')).total;
 /** A-01: `async` para que un fallo llegue como error de carga y no rompa el Inicio. */
 const cargarUltimaCorrida = async () => obtenerUltimaCorrida();
 
@@ -666,7 +665,7 @@ const InicioCoordinacion: React.FC = () => {
     alertas.datos?.filter((a) => a.estado === 'PENDIENTE' && a.tipo === 'CAPACIDAD').length ?? 0;
   // M-01: las cifras por estado de las secciones del periodo y los pedidos de software pendientes.
   const conteos = useCarga(cargarConteosSecciones, { clave: 'secciones:conteos' });
-  const pedidos = useCarga(cargarPedidosPendientes, { clave: 'solicitudes:pendientes:total' });
+  const solicitudes = useCarga(obtenerResumenSolicitudes, { clave: CLAVE_RESUMEN_SOLICITUDES });
   const c = conteos.datos;
   const sinAula = c ? c.EN_REVISION + c.SIN_ASIGNAR + c.SIN_HORARIO : null;
   const sinHorario = c ? c.SIN_HORARIO : null;
@@ -795,14 +794,16 @@ const InicioCoordinacion: React.FC = () => {
             textoEnlace="Ver en Secciones"
             principal
           />
+          {/* D-06: toda solicitud pendiente cuenta aquí, no solo las de software. */}
           <Metrica
-            etiqueta="Pedidos de software"
-            valor={pedidos.datos ?? null}
-            cargando={pedidos.cargando && pedidos.datos === null}
-            tono={pedidos.datos ? 'advertencia' : 'neutro'}
+            etiqueta="Solicitudes por atender"
+            valor={solicitudes.datos?.total ?? null}
+            cargando={solicitudes.cargando && solicitudes.datos === null}
+            sinDato={solicitudes.error ? 'no disponible' : undefined}
+            tono={solicitudes.datos?.total ? 'advertencia' : 'neutro'}
             icono={ICONOS.portapapeles}
-            to={RUTAS.solicitudesSoftwareAdmin}
-            textoEnlace="Atender pedidos"
+            to={RUTAS.solicitudesAdmin}
+            textoEnlace="Atender solicitudes"
           />
           <Metrica
             etiqueta="Alertas pendientes"

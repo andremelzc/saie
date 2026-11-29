@@ -45,6 +45,8 @@ export const RUTAS = {
   moverClasesAdmin: '/admin/mover-clases',
   /** J-06: lo que Jefatura tiene por atender, en tres pestañas. */
   pendientesAdmin: '/admin/pendientes',
+  /** D-03: las solicitudes de las personas que resuelve Coordinación, por tipo. */
+  solicitudesAdmin: '/admin/solicitudes',
 } as const;
 
 /** Parámetros de `/admin/secciones` que abren una sección ya buscada y en edición. */

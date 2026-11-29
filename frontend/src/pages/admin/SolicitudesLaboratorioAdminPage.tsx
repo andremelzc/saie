@@ -8,16 +8,19 @@ import { mensajeDeError } from '../../services/errores';
 import { Aviso } from '../../components/ui/Aviso';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { useAccion } from '../../hooks/useAccion';
+import {
+  LineaResolucion,
+  MotivoSolicitante,
+  PestanasBandeja,
+} from '../../components/admin/Bandeja';
+import { listaDeBandeja, type EstadoBandeja } from '../../components/admin/bandejaEstado';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import DialogoRechazoSolicitud from '../../components/admin/DialogoRechazoSolicitud';
-import BandejaClasesEnFecha from '../../components/admin/BandejaClasesEnFecha';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { ICONOS } from '../../components/ui/iconos';
-import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
-import type { OpcionSegmentada } from '../../components/ui/SelectorSegmentado';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import type {
   DecisionLaboratorio,
@@ -34,13 +37,11 @@ import {
 import { formatearEspacios } from '../../utils/etiquetas';
 import { ESTADO_SOLICITUD } from '../../utils/solicitudes';
 
-type Vista = 'pendientes' | 'resueltas';
-
 const CLAVE = 'solicitudes-laboratorio';
 
 /** Cómo quedó una solicitud resuelta: el horario y resultado, o el motivo del rechazo. */
 function resumenResuelta(s: SolicitudLaboratorioDTO): string {
-  if (s.estado !== 'APROBADA') return `Motivo del rechazo: ${s.motivoRechazo ?? '—'}`;
+  if (s.estado !== 'APROBADA') return '';
   const { destino } = seccionesDeSolicitud(s);
   const franjas = textoFranjas(destino.horarios);
   const resultado = s.resultado ? ` Resultado: ${s.resultado}.` : '';
@@ -103,21 +104,24 @@ const TarjetaSolicitud: React.FC<{
             <span className="font-normal text-saie-muted"> · {s.curso.nombre}</span>
           </h3>
           <p className="m-0 text-sm text-saie-muted">
-            {s.docente.nombre} ({s.docente.codigoDocente}) · periodo {s.periodo} ·{' '}
-            {pendiente
-              ? `la envió el ${formatearFechaCorta(s.fechaSolicitud)}`
-              : `resuelta el ${formatearFechaCorta(s.fechaResolucion ?? s.fechaSolicitud)}`}
+            {s.docente.nombre} ({s.docente.codigoDocente}) · periodo {s.periodo} · la envió el{' '}
+            {formatearFechaCorta(s.fechaSolicitud)}
           </p>
         </div>
         <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
       </div>
 
-      <p className="m-0 text-sm text-saie-text">{s.justificacion}</p>
+      <MotivoSolicitante quien="docente" texto={s.justificacion} />
 
       {pendiente ? (
         <EfectoDeAprobar solicitud={s} />
       ) : (
-        <p className="m-0 text-sm text-saie-text">{resumenResuelta(s)}</p>
+        <>
+          <LineaResolucion estado={s.estado} fecha={s.fechaResolucion} motivo={s.motivoRechazo} />
+          {s.estado === 'APROBADA' && (
+            <p className="m-0 text-sm text-saie-text">{resumenResuelta(s)}</p>
+          )}
+        </>
       )}
 
       {pendiente && onAprobar && onRechazar && (
@@ -146,7 +150,7 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
     clave: CLAVE,
   });
   const accion = useAccion();
-  const [vista, setVista] = useState<Vista>('pendientes');
+  const [vista, setVista] = useState<EstadoBandeja>('PENDIENTES');
   // La solicitud sobre la que se está confirmando la aprobación o escribiendo el rechazo.
   const [aprobando, setAprobando] = useState<SolicitudLaboratorioDTO | null>(null);
   const [rechazando, setRechazando] = useState<SolicitudLaboratorioDTO | null>(null);
@@ -186,11 +190,7 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
 
   const pendientes = datos?.pendientes ?? [];
   const resueltas = datos?.resueltas ?? [];
-  const lista = vista === 'pendientes' ? pendientes : resueltas;
-  const opcionesVista: OpcionSegmentada<Vista>[] = [
-    { valor: 'pendientes', etiqueta: `Pendientes (${pendientes.length})` },
-    { valor: 'resueltas', etiqueta: `Resueltas (${resueltas.length})` },
-  ];
+  const lista = listaDeBandeja(vista, pendientes, resueltas);
 
   /** Aprueba o rechaza la solicitud abierta; al terminar cierra el diálogo y recarga la lista. */
   async function resolver(decision: DecisionLaboratorio) {
@@ -216,13 +216,13 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
       return (
         <EstadoVacio
           titulo={
-            vista === 'pendientes'
+            vista === 'PENDIENTES'
               ? 'No hay solicitudes pendientes'
               : 'Aún no hay solicitudes resueltas'
           }
           icono={ICONOS.monitor}
           descripcion={
-            vista === 'pendientes'
+            vista === 'PENDIENTES'
               ? 'Cuando un docente pida cambiar el tipo de aula, aparecerá aquí.'
               : 'Las solicitudes que apruebes o rechaces aparecerán aquí.'
           }
@@ -245,8 +245,8 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      titulo="Solicitudes de aula"
-      subtitulo="Docentes que piden cambiar el aula de sus clases"
+      titulo="Cambios de tipo de aula"
+      subtitulo="Docentes que piden dictar todo en laboratorio o todo en teoría"
       acciones={
         <Boton
           onClick={recargar}
@@ -258,15 +258,12 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
         </Boton>
       }
     >
-      <BandejaClasesEnFecha />
-
-      <h2 className="m-0 text-lg font-bold">Cambios de tipo de aula</h2>
-      <SelectorSegmentado
-        etiquetaGrupo="Estado de las solicitudes"
-        className="self-start"
-        opciones={opcionesVista}
+      <PestanasBandeja
         valor={vista}
         onCambiar={setVista}
+        pendientes={pendientes.length}
+        resueltas={resueltas.length}
+        etiqueta="Estado de las solicitudes de tipo de aula"
       />
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}

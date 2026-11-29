@@ -1,8 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import { RUTAS } from '../../config/rutas';
+import {
+  LineaResolucion,
+  MotivoSolicitante,
+  PestanasBandeja,
+} from '../../components/admin/Bandeja';
+import { listaDeBandeja, type EstadoBandeja } from '../../components/admin/bandejaEstado';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
-import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { CLASE_CAMPO, CLASE_ETIQUETA } from '../../components/ui/campos';
@@ -16,20 +21,11 @@ import {
   obtenerSolicitudes,
   rechazarSolicitud,
 } from '../../services/solicitudesSoftware';
-import type { EstadoSolicitud, SolicitudSoftwareDTO } from '../../types/solicitudesSoftware';
+import type { SolicitudSoftwareDTO } from '../../types/solicitudesSoftware';
 import { EfectoAprobacion } from '../../components/admin/EfectoAprobacion';
 import type { ComparacionVersionSolicitud } from '../../services/solicitudesSoftware';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { ESTADO_SOLICITUD, etiquetaCategoria, nombreConVersion } from '../../utils/solicitudes';
-
-type Filtro = EstadoSolicitud | 'TODAS';
-
-const OPCIONES_FILTRO: { valor: Filtro; etiqueta: string }[] = [
-  { valor: 'PENDIENTE', etiqueta: 'Pendientes' },
-  { valor: 'APROBADA', etiqueta: 'Aprobadas' },
-  { valor: 'RECHAZADA', etiqueta: 'Rechazadas' },
-  { valor: 'TODAS', etiqueta: 'Todas' },
-];
 
 const MAX_MOTIVO = 500;
 
@@ -75,16 +71,15 @@ const TarjetaSolicitud: React.FC<{
         </div>
       </dl>
 
-      <p className="m-0 text-sm text-saie-text">
-        <span className="block text-sm text-saie-muted">Justificación</span>
-        {s.justificacion}
-      </p>
+      <MotivoSolicitante quien="docente" texto={s.justificacion} />
 
-      {s.estado === 'RECHAZADA' && s.motivoRechazo && (
-        <p className="m-0 rounded-lg bg-saie-danger-soft px-3 py-2 text-sm text-saie-danger-strong">
-          <span className="block text-sm font-semibold">Motivo del rechazo</span>
-          {s.motivoRechazo}
+      {s.estado === 'PENDIENTE' && s.software && (
+        <p className="m-0 text-sm text-saie-text">
+          Ya está en el catálogo: pide agregarlo como requisito de la sección.
         </p>
+      )}
+      {s.estado !== 'PENDIENTE' && (
+        <LineaResolucion estado={s.estado} fecha={s.fechaResolucion} motivo={s.motivoRechazo} />
       )}
       {s.estado === 'APROBADA' && (
         <p className="m-0 text-sm text-saie-muted">
@@ -121,7 +116,7 @@ function textoDocenteSeccion(
  * catálogo, sin instalarla en ningún laboratorio— o rechaza con un motivo obligatorio.
  */
 export const SolicitudesSoftwareAdminPage: React.FC = () => {
-  const [filtro, setFiltro] = useState<Filtro>('PENDIENTE');
+  const [vista, setVista] = useState<EstadoBandeja>('PENDIENTES');
   const [aprobando, setAprobando] = useState<SolicitudSoftwareDTO | null>(null);
   const [agregarASeccion, setAgregarASeccion] = useState(false);
   const [comparacion, setComparacion] = useState<ComparacionVersionSolicitud>('CUALQUIERA');
@@ -130,14 +125,15 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const accion = useAccion();
 
-  const cargar = useCallback(
-    () => obtenerSolicitudes(filtro === 'TODAS' ? undefined : filtro),
-    [filtro],
-  );
+  // D-02: se cargan todas una vez y se reparten en Pendientes · Resueltas · Todas.
+  const cargar = useCallback(() => obtenerSolicitudes(), []);
   const { datos, cargando, error, recargar, deOtraConsulta } = useCarga(cargar, {
-    clave: `solicitudes:${filtro}`,
+    clave: 'solicitudes:TODAS',
   });
-  const solicitudes = datos?.items ?? [];
+  const todas = datos?.items ?? [];
+  const pendientes = todas.filter((s) => s.estado === 'PENDIENTE');
+  const resueltas = todas.filter((s) => s.estado !== 'PENDIENTE');
+  const solicitudes = listaDeBandeja(vista, pendientes, resueltas);
 
   function abrirAprobacion(s: SolicitudSoftwareDTO) {
     setAprobando(s);
@@ -202,12 +198,12 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
         </Boton>
       }
     >
-      <SelectorSegmentado
-        opciones={OPCIONES_FILTRO}
-        valor={filtro}
-        onCambiar={setFiltro}
-        etiquetaGrupo="Estado de las solicitudes"
-        className="self-start"
+      <PestanasBandeja
+        valor={vista}
+        onCambiar={setVista}
+        pendientes={pendientes.length}
+        resueltas={resueltas.length}
+        etiqueta="Estado de las solicitudes de software"
       />
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
@@ -216,10 +212,10 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
           <EsqueletoCarga texto="Cargando solicitudes…" />
         ) : solicitudes.length === 0 ? (
           <EstadoVacio
-            titulo={filtro === 'PENDIENTE' ? 'No hay solicitudes pendientes' : 'Sin solicitudes'}
+            titulo={vista === 'PENDIENTES' ? 'No hay solicitudes pendientes' : 'Sin solicitudes'}
             icono={ICONOS.portapapeles}
             descripcion={
-              filtro === 'PENDIENTE'
+              vista === 'PENDIENTES'
                 ? 'Cuando un docente pida un software que no está en el catálogo, aparecerá aquí.'
                 : 'No hay solicitudes con este estado.'
             }

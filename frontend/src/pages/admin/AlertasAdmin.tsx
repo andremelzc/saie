@@ -24,6 +24,9 @@ type Filtro = 'TODAS' | TipoAlerta;
 const ETIQUETAS_FILTRO: Record<Filtro, string> = {
   TODAS: 'Todas',
   ...ETIQUETA_TIPO_ALERTA,
+  // D-03: no es una solicitud (esas van a «Solicitudes»), sino lo que el sistema detecta: una
+  // sección con alumnos con movilidad reducida que quedó fuera del piso 1.
+  ACCESIBILIDAD: 'Fuera del piso 1',
 };
 
 const FILTROS: Filtro[] = [
@@ -131,8 +134,6 @@ export const AlertasAdmin: React.FC = () => {
     CAPACIDAD: base.filter((a) => a.tipo === 'CAPACIDAD').length,
     ESPACIO_DESHABILITADO: base.filter((a) => a.tipo === 'ESPACIO_DESHABILITADO').length,
   };
-  const pendientes = base.filter((a) => a.estado === 'PENDIENTE').length;
-  const total = base.length;
 
   async function manejarResolver(id: string) {
     if (enCurso) return;
@@ -187,7 +188,7 @@ export const AlertasAdmin: React.FC = () => {
   const subtitulo =
     sesion?.rol === 'JEFATURA_LABORATORIOS'
       ? 'Alertas de los laboratorios bajo tu responsabilidad.'
-      : 'Alertas de todos los espacios.';
+      : 'Problemas que detecta el sistema: software, capacidad, espacios deshabilitados y clases fuera del piso 1. Las solicitudes de las personas están en «Solicitudes».';
 
   return (
     <LayoutAdmin
@@ -207,7 +208,7 @@ export const AlertasAdmin: React.FC = () => {
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SelectorSegmentado<Filtro>
-            opciones={FILTROS.map((f) => ({
+            opciones={FILTROS.filter((f) => esCoordinacion || f !== 'ACCESIBILIDAD').map((f) => ({
               valor: f,
               etiqueta: `${ETIQUETAS_FILTRO[f]} (${conteos[f]})`,
             }))}
@@ -217,13 +218,6 @@ export const AlertasAdmin: React.FC = () => {
             ajustable
             className="max-w-full"
           />
-          {datos && (
-            <p className="m-0 text-sm text-saie-muted" aria-live="polite">
-              <strong className="text-saie-text">{pendientes}</strong>{' '}
-              {pendientes === 1 ? 'pendiente' : 'pendientes'}
-              {total !== pendientes && <> de {total}</>}
-            </p>
-          )}
         </div>
       </div>
 

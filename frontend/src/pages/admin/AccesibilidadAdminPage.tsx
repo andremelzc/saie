@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
-import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
+import {
+  LineaResolucion,
+  MotivoSolicitante,
+  PestanasBandeja,
+} from '../../components/admin/Bandeja';
+import { listaDeBandeja, type EstadoBandeja } from '../../components/admin/bandejaEstado';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
@@ -18,8 +23,6 @@ import type {
 import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { formatearEspacios } from '../../utils/etiquetas';
-
-type Vista = 'pendientes' | 'aprobadas';
 
 const CLAVE = 'accesibilidad';
 
@@ -71,10 +74,8 @@ const TarjetaDeclaracion: React.FC<{
         <div className="min-w-0">
           <h3 className="m-0 text-base font-bold text-saie-text">{s.alumno.nombre}</h3>
           <p className="m-0 text-sm text-saie-muted">
-            {s.tipo === 'DOCENTE' ? 'Docente · ' : ''}Código {s.alumno.codigo} ·{' '}
-            {s.estado === 'PENDIENTE'
-              ? `la envió el ${formatearFechaCorta(s.fechaSolicitud)}`
-              : `aprobada el ${formatearFechaCorta(s.fechaResolucion ?? s.fechaSolicitud)}`}
+            {s.tipo === 'DOCENTE' ? 'Docente · ' : ''}Código {s.alumno.codigo} · la envió el{' '}
+            {formatearFechaCorta(s.fechaSolicitud)}
           </p>
         </div>
         {s.estado === 'PENDIENTE' ? (
@@ -93,7 +94,13 @@ const TarjetaDeclaracion: React.FC<{
           quita la prioridad y sus clases se reasignan.
         </p>
       )}
-      {s.comentario && <p className="m-0 text-sm text-saie-text">Comentario: «{s.comentario}»</p>}
+      <MotivoSolicitante
+        quien={s.tipo === 'DOCENTE' ? 'docente' : 'alumno'}
+        texto={s.comentario}
+      />
+      {s.estado !== 'PENDIENTE' && (
+        <LineaResolucion estado={s.estado} fecha={s.fechaResolucion} motivo={s.motivoRechazo} />
+      )}
       {s.resultado && <p className="m-0 text-sm text-saie-text">Resultado: {s.resultado}.</p>}
       <ListaSecciones secciones={s.secciones} />
       {s.estado === 'PENDIENTE' && onAprobar && onRechazar && (
@@ -117,7 +124,7 @@ const TarjetaDeclaracion: React.FC<{
  * piso 1 resaltadas. No se piden diagnósticos: es un requisito de acceso al espacio.
  */
 export const AccesibilidadAdminPage: React.FC = () => {
-  const [vista, setVista] = useState<Vista>('pendientes');
+  const [vista, setVista] = useState<EstadoBandeja>('PENDIENTES');
   const [aprobando, setAprobando] = useState<SolicitudAccesibilidadAdminDTO | null>(null);
   const [rechazando, setRechazando] = useState<SolicitudAccesibilidadAdminDTO | null>(null);
   const accion = useAccion();
@@ -125,7 +132,8 @@ export const AccesibilidadAdminPage: React.FC = () => {
 
   const pendientes = datos?.pendientes ?? [];
   const aprobadas = datos?.aprobadas ?? [];
-  const lista = vista === 'pendientes' ? pendientes : aprobadas;
+  // D-02: «Resueltas» son las aprobaciones vigentes (la condición sigue marcada).
+  const lista = listaDeBandeja(vista, pendientes, aprobadas);
 
   function terminar() {
     invalidarCacheCarga(CLAVE);
@@ -175,15 +183,12 @@ export const AccesibilidadAdminPage: React.FC = () => {
         </Boton>
       }
     >
-      <SelectorSegmentado
-        opciones={[
-          { valor: 'pendientes', etiqueta: `Pendientes (${pendientes.length})` },
-          { valor: 'aprobadas', etiqueta: `Aprobadas (${aprobadas.length})` },
-        ]}
+      <PestanasBandeja
         valor={vista}
         onCambiar={setVista}
-        etiquetaGrupo="Estado de las declaraciones"
-        className="self-start"
+        pendientes={pendientes.length}
+        resueltas={aprobadas.length}
+        etiqueta="Estado de las declaraciones"
       />
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
@@ -193,13 +198,13 @@ export const AccesibilidadAdminPage: React.FC = () => {
         ) : !datos ? null : lista.length === 0 ? (
           <EstadoVacio
             titulo={
-              vista === 'pendientes'
+              vista === 'PENDIENTES'
                 ? 'No hay declaraciones pendientes'
                 : 'Nadie tiene aprobada la prioridad del piso 1'
             }
             icono={ICONOS.usuarioRelleno}
             descripcion={
-              vista === 'pendientes'
+              vista === 'PENDIENTES'
                 ? 'Cuando alguien marque en su perfil que no puede subir a pisos superiores, aparecerá aquí.'
                 : 'Las declaraciones que apruebes aparecerán aquí con el piso de cada clase.'
             }

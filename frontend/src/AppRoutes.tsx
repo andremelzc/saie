@@ -35,6 +35,7 @@ const MoverClasesPage = lazy(() => import('./pages/admin/MoverClasesPage'));
 const InicioAdmin = lazy(() => import('./pages/admin/InicioAdmin'));
 const AlertasAdmin = lazy(() => import('./pages/admin/AlertasAdmin'));
 const PendientesAdminPage = lazy(() => import('./pages/admin/PendientesAdminPage'));
+const SolicitudesAdminPage = lazy(() => import('./pages/admin/SolicitudesAdminPage'));
 const CargaDatos = lazy(() => import('./pages/admin/CargaDatos'));
 const PeriodosAdmin = lazy(() => import('./pages/admin/PeriodosAdmin'));
 const EspaciosAdmin = lazy(() => import('./pages/admin/EspaciosAdmin'));
@@ -218,6 +219,18 @@ export const AppRoutes: React.FC = () => {
             element={
               <RutaProtegida rolesPermitidos={ROLES_ADMIN} rutaLogin={RUTAS.loginAdmin}>
                 <InicioAdmin />
+              </RutaProtegida>
+            }
+          />
+          {/* D-03: la bandeja de solicitudes de Coordinación, por tipo. */}
+          <Route
+            path={RUTAS.solicitudesAdmin}
+            element={
+              <RutaProtegida
+                rolesPermitidos={['COORDINACION_ACADEMICA']}
+                rutaLogin={RUTAS.loginAdmin}
+              >
+                <SolicitudesAdminPage />
               </RutaProtegida>
             }
           />

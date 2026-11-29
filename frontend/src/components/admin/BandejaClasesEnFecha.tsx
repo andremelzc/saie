@@ -18,6 +18,11 @@ import type { ClaseEnFechaDTO } from '../../types/clasesEnFecha';
 import { TIPO_CLASE_FECHA, antesYDespues, cuandoDeClase } from '../../utils/clasesEnFecha';
 import { ESTADO_CLASE_FECHA } from '../../utils/estadosClaseEnFecha';
 import { plural } from '../../utils/texto';
+import {
+  MotivoSolicitante,
+  PestanasBandeja,
+} from './Bandeja';
+import { listaDeBandeja, type EstadoBandeja } from './bandejaEstado';
 
 const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> = ({
   clase,
@@ -46,7 +51,16 @@ const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> =
     <p className="m-0 text-sm">
       <strong className="font-semibold">{cuandoDeClase(clase)}:</strong> {antesYDespues(clase)}
     </p>
-    <p className="m-0 text-sm text-saie-text">{clase.motivo}</p>
+    {clase.pedidaPorDocente ? (
+      <MotivoSolicitante quien="docente" texto={clase.motivo} />
+    ) : (
+      clase.motivo && (
+        <p className="m-0 text-sm text-saie-text">
+          <span className="font-semibold">Motivo: </span>
+          {clase.motivo}
+        </p>
+      )
+    )}
     {clase.sinAula && (
       <Aviso tono="advertencia">
         <strong>Se quedó sin aula</strong> tras una asignación. Muévela desde «Mover clases de este
@@ -74,6 +88,7 @@ export const BandejaClasesEnFecha: React.FC = () => {
   const accion = useAccion();
   const [rechazando, setRechazando] = useState<ClaseEnFechaDTO | null>(null);
   const [anulando, setAnulando] = useState<ClaseEnFechaDTO | null>(null);
+  const [vista, setVista] = useState<EstadoBandeja>('PENDIENTES');
 
   async function ejecutar(fn: () => Promise<unknown>, exito: string) {
     const r = await accion.ejecutar(fn, { exito });
@@ -133,18 +148,21 @@ export const BandejaClasesEnFecha: React.FC = () => {
       {!datos && !error && <EsqueletoCarga texto="Cargando clases de un solo día…" />}
       {datos && (
         <>
-          {datos.sinAula.length > 0 && (
-            <>
-              <h3 className="m-0 text-base font-semibold">Sin aula ({datos.sinAula.length})</h3>
-              {lista(datos.sinAula, '')}
-            </>
+          {/* D-02: Pendientes son las por resolver y las que se quedaron sin aula (van primero);
+              Resueltas, las aprobadas para hoy y los próximos días. */}
+          <PestanasBandeja
+            valor={vista}
+            onCambiar={setVista}
+            pendientes={datos.sinAula.length + datos.pendientes.length}
+            resueltas={datos.proximas.length}
+            etiqueta="Estado de las clases de un solo día"
+          />
+          {lista(
+            listaDeBandeja(vista, [...datos.sinAula, ...datos.pendientes], datos.proximas),
+            vista === 'RESUELTAS'
+              ? 'No hay clases de un solo día aprobadas por venir.'
+              : 'No hay pedidos por resolver.',
           )}
-          <h3 className="m-0 text-base font-semibold">Por resolver ({datos.pendientes.length})</h3>
-          {lista(datos.pendientes, 'No hay pedidos por resolver.')}
-          <h3 className="m-0 text-base font-semibold">
-            Aprobadas para hoy y los próximos días ({datos.proximas.length})
-          </h3>
-          {lista(datos.proximas, 'No hay clases de un solo día por venir.')}
           {datos.porDocente.length > 0 && (
             <p className="m-0 text-sm text-saie-muted">
               Aprobadas en el periodo por docente:{' '}

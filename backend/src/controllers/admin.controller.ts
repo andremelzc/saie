@@ -16,7 +16,7 @@ import { obtenerOcupacionPorPiso } from '../services/ocupacion.service';
 import { listarSeccionesEscaladas } from '../services/revision.service';
 import { obtenerCandidatosSeccion } from '../services/candidatos.service';
 import { obtenerDetalleLaboratorio } from '../services/laboratorioDetalle.service';
-import { resumenPendientes } from '../services/pendientes.service';
+import { resumenPendientes, resumenSolicitudes } from '../services/pendientes.service';
 import {
   anularPedidoInstalacion,
   crearPedidoInstalacion,
@@ -443,6 +443,16 @@ export async function anularPedido(req: Request, res: Response): Promise<void> {
 export async function consultarResumenPendientes(req: Request, res: Response): Promise<void> {
   try {
     const data = await resumenPendientes(req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** D-06 — GET /api/v1/admin/solicitudes/resumen (solo Coordinación) */
+export async function consultarResumenSolicitudes(_req: Request, res: Response): Promise<void> {
+  try {
+    const data = await resumenSolicitudes(prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

@@ -86,3 +86,36 @@ export async function resumenPendientes(
   };
 }
 
+/** D-06: cuántas solicitudes de personas esperan a Coordinación, por tipo. */
+export interface ResumenSolicitudesDTO {
+  accesibilidad: number;
+  tipoAula: number;
+  software: number;
+  clasesDia: number;
+  total: number;
+}
+
+/**
+ * GET /api/v1/admin/solicitudes/resumen (solo Coordinación): el contador del menú «Solicitudes» y
+ * la cifra «Solicitudes por atender» del Inicio. Las clases de un día cuentan las pendientes y
+ * las que se quedaron sin aula, que también esperan una decisión.
+ */
+export async function resumenSolicitudes(
+  prisma: PrismaClient,
+  ahora: Date = new Date(),
+): Promise<ResumenSolicitudesDTO> {
+  const [accesibilidad, tipoAula, software, clases] = await Promise.all([
+    prisma.solicitudAccesibilidad.count({ where: { estado: EstadoSolicitud.PENDIENTE } }),
+    prisma.solicitudFusionLaboratorio.count({ where: { estado: EstadoSolicitud.PENDIENTE } }),
+    prisma.solicitudSoftware.count({ where: { estado: EstadoSolicitud.PENDIENTE } }),
+    listarClasesParaCoordinacion(prisma, ahora),
+  ]);
+  const clasesDia = clases.pendientes.length + clases.sinAula.length;
+  return {
+    accesibilidad,
+    tipoAula,
+    software,
+    clasesDia,
+    total: accesibilidad + tipoAula + software + clasesDia,
+  };
+}

@@ -17,6 +17,7 @@ import {
   listarPedidos,
   pedirInstalacion,
   consultarResumenPendientes,
+  consultarResumenSolicitudes,
   consultarDetalleLaboratorio,
   simularCambioLaboratorioAdmin,
   registrarCambioLaboratorioAdmin,
@@ -132,6 +133,8 @@ const soloCoordinacion = roleGuard(RolCuenta.COORDINACION_ACADEMICA);
 router.post('/alertas/:id/reubicar', soloCoordinacion, reubicarSeccionesAlerta);
 // B-01: Coordinación pide a Jefatura instalar lo que le falta a una sección en revisión.
 router.post('/secciones-escaladas/:id/pedido-instalacion', soloCoordinacion, pedirInstalacion);
+// D-06: cuántas solicitudes de personas esperan a Coordinación (contador del menú e Inicio).
+router.get('/solicitudes/resumen', soloCoordinacion, consultarResumenSolicitudes);
 // F-09: vista previa de la reubicación, sin guardar.
 router.get('/alertas/:id/reubicar/simulacion', soloCoordinacion, simularReubicacionAlerta);
 

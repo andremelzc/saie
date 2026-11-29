@@ -244,6 +244,15 @@ export interface ResumenPendientesDTO {
   total: number;
 }
 
+/** D-06: solicitudes de personas que esperan a Coordinación, por tipo. */
+export interface ResumenSolicitudesDTO {
+  accesibilidad: number;
+  tipoAula: number;
+  software: number;
+  clasesDia: number;
+  total: number;
+}
+
 export type EstadoPedidoInstalacion = 'PENDIENTE' | 'ATENDIDO' | 'ANULADO';
 
 /** B-01: resumen del último pedido de una sección en revisión. */

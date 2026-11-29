@@ -379,7 +379,7 @@ export const SoftwareAdminPage: React.FC = () => {
       acciones={
         <div className="flex flex-wrap gap-2">
           {esCoordinacion && (
-            <BotonEnlace to={RUTAS.solicitudesSoftwareAdmin} variante="secundario">
+            <BotonEnlace to={`${RUTAS.solicitudesAdmin}?tipo=software`} variante="secundario">
               Solicitudes de docentes
             </BotonEnlace>
           )}
