@@ -99,7 +99,8 @@ export async function crearIncidencia(req: Request, res: Response): Promise<void
   try {
     const entrada = CrearIncidenciaSchema.parse(req.body);
     const data = await registrarIncidencia(req.auth!.sub, entrada, prisma);
-    res.status(201).json({ success: true, data });
+    // F-11: un reenvío del mismo reporte devuelve el existente con 200, no crea otro.
+    res.status(data.repetida ? 200 : 201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
   }

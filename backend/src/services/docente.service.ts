@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import {
   DiaSemana,
   EstadoAsignacion,
+  EstadoIncidencia,
   Prisma,
   PrismaClient,
   PrioridadIncidencia,
@@ -324,7 +325,12 @@ export interface IncidenciaRegistradaDTO {
   estado: 'PENDIENTE';
   fechaReporte: Date;
   mensaje: string;
+  /** F-11: el mismo reporte ya se había recibido hace poco; no se creó otro. */
+  repetida?: true;
 }
+
+/** F-11: ventana en la que un reporte idéntico se trata como un reenvío del anterior. */
+const VENTANA_INCIDENCIA_REPETIDA_MS = 10 * 60 * 1000;
 
 /** Código público corto (cabe en VARCHAR(20)): INC- + 8 hex en mayúsculas. */
 export function generarIdentificadorSeguimiento(): string {
@@ -364,6 +370,30 @@ export async function registrarIncidencia(
 
   if (!asignacion.espacios.some((ae) => ae.espacioId === entrada.espacioId)) {
     throw new HttpError(400, 'El espacio indicado no forma parte de la asignación');
+  }
+
+  // F-11: un reintento (conexión lenta, doble envío por la API) no crea una segunda incidencia:
+  // si el mismo docente ya reportó lo mismo hace poco y sigue pendiente, se devuelve esa.
+  const repetida = await prisma.incidencia.findFirst({
+    where: {
+      docenteId: docente.id,
+      asignacionId: asignacion.id,
+      espacioId: entrada.espacioId,
+      tipo: entrada.tipo,
+      estado: EstadoIncidencia.PENDIENTE,
+      fechaReporte: { gte: new Date(Date.now() - VENTANA_INCIDENCIA_REPETIDA_MS) },
+    },
+    orderBy: { fechaReporte: 'desc' },
+  });
+  if (repetida) {
+    return {
+      id: repetida.id,
+      identificadorSeguimiento: repetida.identificadorSeguimiento,
+      estado: 'PENDIENTE',
+      fechaReporte: repetida.fechaReporte,
+      mensaje: 'Ya habías reportado esta incidencia hace unos minutos; sigue pendiente.',
+      repetida: true,
+    };
   }
 
   for (let intento = 0; intento < 3; intento++) {

@@ -197,6 +197,25 @@ export async function crearSolicitud(
     );
   }
 
+  // F-11: el mismo pedido pendiente no se repite (como en «Dictar en laboratorio»).
+  const pendientes = await prisma.solicitudSoftware.findMany({
+    where: { docenteId: docente.id, estado: EstadoSolicitud.PENDIENTE },
+    select: { nombre: true, version: true },
+  });
+  const mismoNombre = normalizarNombreSoftware(nombreFinal);
+  if (
+    pendientes.some(
+      (p) =>
+        normalizarNombreSoftware(p.nombre) === mismoNombre &&
+        p.version.trim().toLowerCase() === versionFinal.trim().toLowerCase(),
+    )
+  ) {
+    throw new HttpError(
+      409,
+      `Ya pediste ${formatearSoftware({ nombre: nombreFinal, version: versionFinal })}; está pendiente`,
+    );
+  }
+
   const creada = await prisma.solicitudSoftware.create({
     data: {
       docenteId: docente.id,
