@@ -740,6 +740,16 @@ export const AuditoriaAdmin: React.FC = () => {
   });
   const [abierta, setAbierta] = useState<HistorialAsignacionDTO | null>(null);
   const [listaHistorial, setListaHistorial] = useState<HistorialAsignacionDTO[]>([]);
+  // Solo cambia si cambian las filas: la vista la informa en cada render y no debe re-renderizar.
+  const recibirLista = useCallback(
+    (filas: HistorialAsignacionDTO[]) =>
+      setListaHistorial((previa) =>
+        previa.length === filas.length && previa.every((a, i) => a.id === filas[i].id)
+          ? previa
+          : filas,
+      ),
+    [],
+  );
   // Para nombrar las aulas que el motor guarda como UUID (Issue 4.49).
   const { datos: listaEspacios } = useCarga(cargarEspacios, { clave: 'espacios:nombres' });
   const espacios = useMemo(() => indexarEspacios(listaEspacios), [listaEspacios]);
@@ -835,7 +845,7 @@ export const AuditoriaAdmin: React.FC = () => {
             {...propsVista}
             onAbrir={setAbierta}
             abiertaId={abierta?.id ?? null}
-            onLista={setListaHistorial}
+            onLista={recibirLista}
           />
         ) : (
           <VistaAuditoria {...propsVista} espacios={espacios} />
