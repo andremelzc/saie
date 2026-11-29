@@ -8,6 +8,7 @@ import { ResolverSolicitudInput, ResolverSolicitudSchema } from '../lib/resoluci
 import { logger } from '../lib/logger';
 import { TokenPayload } from '../types/auth';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
+import { conVerificacionUnica } from '../lib/verificacionUnica';
 import { obtenerPeriodoVigente } from './periodo.service';
 
 /**
@@ -396,16 +397,19 @@ export async function reasignarSecciones(
   seccionIds: string[],
   prisma: PrismaClient,
 ): Promise<void> {
-  for (const seccionId of seccionIds) {
-    try {
-      await ejecutarAsignacionADemanda(seccionId, prisma);
-    } catch (error: unknown) {
-      logger.warn(
-        { seccionId, causa: error instanceof Error ? error.name : 'desconocido' },
-        'No se pudo reasignar una sección tras cambiar la accesibilidad',
-      );
+  // L-05: aprobar un pedido de piso 1 deja una sola comprobación, no una por sección.
+  await conVerificacionUnica(prisma, async () => {
+    for (const seccionId of seccionIds) {
+      try {
+        await ejecutarAsignacionADemanda(seccionId, prisma);
+      } catch (error: unknown) {
+        logger.warn(
+          { seccionId, causa: error instanceof Error ? error.name : 'desconocido' },
+          'No se pudo reasignar una sección tras cambiar la accesibilidad',
+        );
+      }
     }
-  }
+  });
 }
 
 /**

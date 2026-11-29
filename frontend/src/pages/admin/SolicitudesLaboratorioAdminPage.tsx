@@ -37,6 +37,7 @@ import {
 import { formatearEspacios, formatearNombre } from '../../utils/etiquetas';
 import { ESTADO_SOLICITUD } from '../../utils/solicitudes';
 import { grupoYTipo } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 
 const CLAVE = 'solicitudes-laboratorio';
 
@@ -128,14 +129,14 @@ const TarjetaSolicitud: React.FC<{
       )}
 
       {pendiente && onAprobar && onRechazar && (
-        <footer className="flex flex-wrap justify-end gap-2 border-t border-saie-divider pt-3">
+        <GrupoAcciones className="border-t border-saie-divider pt-3">
           <Boton variante="cancelar" tamano="sm" onClick={() => onRechazar(s)}>
             Rechazar
           </Boton>
           <Boton tamano="sm" onClick={() => onAprobar(s)}>
             Aprobar
           </Boton>
-        </footer>
+        </GrupoAcciones>
       )}
     </li>
   );

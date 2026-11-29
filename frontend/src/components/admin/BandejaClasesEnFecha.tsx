@@ -18,12 +18,11 @@ import type { ClaseEnFechaDTO } from '../../types/clasesEnFecha';
 import { TIPO_CLASE_FECHA, antesYDespues, cuandoDeClase } from '../../utils/clasesEnFecha';
 import { ESTADO_CLASE_FECHA } from '../../utils/estadosClaseEnFecha';
 import { plural } from '../../utils/texto';
-import {
-  MotivoSolicitante,
-  PestanasBandeja,
-} from './Bandeja';
+import { MotivoSolicitante, PestanasBandeja } from './Bandeja';
 import { listaDeBandeja, type EstadoBandeja } from './bandejaEstado';
 import { formatearSeccion } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
+import { MenuAcciones } from '../ui/MenuAcciones';
 
 const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> = ({
   clase,
@@ -33,8 +32,14 @@ const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> =
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         <h4 className="m-0 text-base font-bold">
-          {formatearSeccion({ nombreCurso: clase.curso.nombre, codigoSeccion: clase.codigoSeccion })}
-          <span className="saie-codigo text-sm font-normal text-saie-muted"> · {clase.curso.codigo}</span>
+          {formatearSeccion({
+            nombreCurso: clase.curso.nombre,
+            codigoSeccion: clase.codigoSeccion,
+          })}
+          <span className="saie-codigo text-sm font-normal text-saie-muted">
+            {' '}
+            · {clase.curso.codigo}
+          </span>
         </h4>
         <p className="m-0 text-sm text-saie-muted">
           {TIPO_CLASE_FECHA[clase.tipo]} · {clase.docente ?? 'Sin docente'} ·{' '}
@@ -71,9 +76,7 @@ const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> =
     {clase.holgado && !clase.sinAula && (
       <Aviso tono="info">El espacio tiene más del doble de lugares que alumnos.</Aviso>
     )}
-    <footer className="flex flex-wrap justify-end gap-2 border-t border-saie-divider pt-3">
-      {acciones}
-    </footer>
+    <GrupoAcciones className="border-t border-saie-divider pt-3">{acciones}</GrupoAcciones>
   </li>
 );
 
@@ -119,9 +122,14 @@ export const BandejaClasesEnFecha: React.FC = () => {
         </Boton>
       </>
     ) : (
-      <Boton variante="cancelar" tamano="sm" onClick={() => setAnulando(c)}>
-        Anular
-      </Boton>
+      // T-14: anular una clase ya aprobada no se deshace: va en «⋯», en rojo, y pide el motivo.
+      <MenuAcciones
+        variante="boton"
+        etiqueta={`Más acciones de la clase de ${c.curso.codigo}`}
+        acciones={[
+          { etiqueta: 'Anular la clase', peligro: true, onSeleccionar: () => setAnulando(c) },
+        ]}
+      />
     );
 
   const lista = (clases: ClaseEnFechaDTO[], vacio: string) =>

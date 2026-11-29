@@ -3,7 +3,9 @@ import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import TarjetaAlerta from '../../components/admin/TarjetaAlerta';
 import { ICONOS } from '../../components/ui/iconos';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
-import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
+import { Campo } from '../../components/ui/Campo';
+import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { Boton } from '../../components/ui/Boton';
 import { useAuth } from '../../context/useAuth';
@@ -196,21 +198,26 @@ export const AlertasAdmin: React.FC = () => {
       subtitulo={subtitulo}
       actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SelectorSegmentado<Filtro>
-            opciones={FILTROS.filter((f) => esCoordinacion || f !== 'ACCESIBILIDAD').map((f) => ({
-              valor: f,
-              etiqueta: `${ETIQUETAS_FILTRO[f]} (${conteos[f]})`,
-            }))}
-            valor={filtro}
-            onCambiar={setFiltro}
-            etiquetaGrupo="Filtrar por tipo"
-            ajustable
-            className="max-w-full"
-          />
-        </div>
-      </div>
+      {/*
+        J-32: las alertas no tienen estados (todas están pendientes), así que no llevan pestañas;
+        el tipo es un filtro de 40 px, con la misma fila que Incidencias y Laboratorios.
+      */}
+      <FilaFiltros etiqueta="Filtrar alertas">
+        <Campo etiqueta="Tipo de alerta">
+          <select
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value as Filtro)}
+            className={CLASE_CAMPO_FILTRO}
+          >
+            {FILTROS.filter((f) => esCoordinacion || f !== 'ACCESIBILIDAD').map((f) => (
+              <option key={f} value={f}>
+                {ETIQUETAS_FILTRO[f]}
+                {datos ? ` (${conteos[f]})` : ''}
+              </option>
+            ))}
+          </select>
+        </Campo>
+      </FilaFiltros>
 
       {errorAccion && (
         <AvisoError mensaje={errorAccion.mensaje} onReintentar={errorAccion.reintentar} />

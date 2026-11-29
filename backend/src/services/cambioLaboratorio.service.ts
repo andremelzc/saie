@@ -9,6 +9,7 @@ import { TokenPayload } from '../types/auth';
 import { SoftwareInstaladoInput, SoftwareRequeridoInput } from '../types/software';
 import { verificarAccesoEspacio } from './acceso.service';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
+import { conVerificacionUnica } from '../lib/verificacionUnica';
 import {
   cargarAsignacionesVigentesDeEspacio,
   detectarCapacidadInsuficiente,
@@ -206,37 +207,42 @@ export async function reasignarEscaladasCubiertas(
   );
 
   const resultado: ReasignacionTrasInstalarDTO[] = [];
-  for (const { requeridos: _r, ...s } of cubiertas) {
-    try {
-      const resumen = await ejecutarAsignacionADemanda(s.seccionId, prisma);
-      const r = resumen.resultados[0];
-      const espacios = r
-        ? await prisma.espacio.findMany({
-            where: { id: { in: r.espacioIds } },
-            select: { identificador: true, pabellon: true },
-            orderBy: { identificador: 'asc' },
-          })
-        : [];
-      resultado.push({
-        ...s,
-        estado: r?.estado ?? EstadoAsignacion.ESCALADA,
-        espacios: espacios.map((e) => `${e.identificador} · ${e.pabellon}`),
-        motivo:
-          r?.estado === EstadoAsignacion.VIGENTE ? null : sinCodigo(r?.motivoEscalamiento ?? null),
-      });
-    } catch (error: unknown) {
-      if (error instanceof HttpError && error.status === 409) {
+  // L-05: una sola comprobación al terminar, no una por sección reasignada.
+  await conVerificacionUnica(prisma, async () => {
+    for (const { requeridos: _r, ...s } of cubiertas) {
+      try {
+        const resumen = await ejecutarAsignacionADemanda(s.seccionId, prisma);
+        const r = resumen.resultados[0];
+        const espacios = r
+          ? await prisma.espacio.findMany({
+              where: { id: { in: r.espacioIds } },
+              select: { identificador: true, pabellon: true },
+              orderBy: { identificador: 'asc' },
+            })
+          : [];
         resultado.push({
           ...s,
-          estado: 'PENDIENTE',
-          espacios: [],
-          motivo: 'Hay una corrida de asignación en curso; se podrá reintentar al terminar.',
+          estado: r?.estado ?? EstadoAsignacion.ESCALADA,
+          espacios: espacios.map((e) => `${e.identificador} · ${e.pabellon}`),
+          motivo:
+            r?.estado === EstadoAsignacion.VIGENTE
+              ? null
+              : sinCodigo(r?.motivoEscalamiento ?? null),
         });
-        continue;
+      } catch (error: unknown) {
+        if (error instanceof HttpError && error.status === 409) {
+          resultado.push({
+            ...s,
+            estado: 'PENDIENTE',
+            espacios: [],
+            motivo: 'Hay una corrida de asignación en curso; se podrá reintentar al terminar.',
+          });
+          continue;
+        }
+        throw error;
       }
-      throw error;
     }
-  }
+  });
   return resultado;
 }
 

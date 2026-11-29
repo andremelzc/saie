@@ -795,6 +795,8 @@ export interface RegistroAuditoriaDTO {
   alertaId: string | null;
   /** Persona que hizo la acción; ausente o `null` en los asientos del motor. */
   cuenta?: { id: string; nombre: string; rol?: RolCuenta } | null;
+  /** L-05: corrida a la que pertenece el asiento; agrupa sus filas en un solo bloque. */
+  corridaId?: string | null;
   seccion: {
     id: string;
     codigoCurso: string;
@@ -827,11 +829,19 @@ export interface HistorialAsignacionDTO {
   espacios: { id: string; identificador: string; pabellon: string; piso: number }[];
 }
 
+/** L-05: veredicto de la comprobación de una corrida. */
+export interface VeredictoCorridaDTO {
+  conforme: boolean;
+  incumplimientos: number;
+}
+
 export interface ListadoHistorialDTO {
   items: HistorialAsignacionDTO[];
   total: number;
   pagina: number;
   limite: number;
+  /** L-05: por `corridaId`; ausente en respuestas de versiones anteriores del backend. */
+  veredictos?: Record<string, VeredictoCorridaDTO>;
 }
 
 // ==========================================

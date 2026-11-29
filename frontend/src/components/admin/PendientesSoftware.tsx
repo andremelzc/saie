@@ -10,7 +10,6 @@ import {
 import { obtenerSoftwarePorInstalar } from '../../services/solicitudesSoftware';
 import { RUTAS } from '../../config/rutas';
 import { BadgeEstado } from '../ui/BadgeEstado';
-import { Boton } from '../ui/Boton';
 import { BotonEnlace } from '../ui/BotonEnlace';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 import { EsqueletoCarga, EstadoVacio } from '../ui/EstadosCarga';
@@ -27,6 +26,8 @@ import { formatearBloqueHorario, formatearEspacio, formatearNombre } from '../..
 import { formatearDiaMes } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { fechaIsoEnLima, sumarDiasIso, textoDeFecha } from '../../utils/clasesEnFecha';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
+import { MenuAcciones } from '../ui/MenuAcciones';
 
 const CLASE_TARJETA = 'flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2 text-sm';
 
@@ -124,14 +125,22 @@ export const PedidosInstalacion: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+              {/* T-14: anular el pedido va en «⋯», en rojo, y pide confirmación. */}
+              <GrupoAcciones className="shrink-0">
+                <MenuAcciones
+                  etiqueta={`Más acciones del pedido para ${formatearEspacio(p.espacio)}`}
+                  acciones={[
+                    {
+                      etiqueta: 'Anular el pedido',
+                      peligro: true,
+                      onSeleccionar: () => setAnulando(p),
+                    },
+                  ]}
+                />
                 <BotonEnlace to={rutaInstalar(p)} tamano="sm">
                   Instalar aquí
                 </BotonEnlace>
-                <Boton variante="secundario" tamano="sm" onClick={() => setAnulando(p)}>
-                  Anular
-                </Boton>
-              </div>
+              </GrupoAcciones>
             </li>
           );
         })}
@@ -233,7 +242,11 @@ export const SeccionesEsperanSoftware: React.FC = () => {
               <span className="text-saie-muted">
                 {horarios.length > 0 &&
                   `${horarios.map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)).join(' · ')} · `}
-                {plural(s.seccion.alumnosMatriculados, 'alumno matriculado', 'alumnos matriculados')}
+                {plural(
+                  s.seccion.alumnosMatriculados,
+                  'alumno matriculado',
+                  'alumnos matriculados',
+                )}
               </span>
               {/* J-01 / J-02: dónde instalar, con el laboratorio y los programas ya elegidos. */}
               <div className="mt-1">

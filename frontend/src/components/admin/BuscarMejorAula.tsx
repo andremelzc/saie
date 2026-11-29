@@ -5,6 +5,7 @@ import type { ComparacionAsignacionDTO, EspacioComparadoDTO } from '../../types/
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { formatearEspacios } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 /**
  * F-21: «Buscar una mejor aula». Corre el motor para la sección sin conservar su asignación y
@@ -106,7 +107,15 @@ export const BuscarMejorAula: React.FC<{
       <p className="m-0 text-saie-muted">
         Al aplicar, se avisa a los alumnos y al docente, y el cambio queda en el Historial.
       </p>
-      <div className="flex flex-wrap gap-2">
+      <GrupoAcciones>
+        <Boton
+          variante="cancelar"
+          tamano="sm"
+          disabled={accion.cargando}
+          onClick={() => setPropuesta(null)}
+        >
+          Cancelar
+        </Boton>
         <Boton
           variante="primario"
           tamano="sm"
@@ -116,15 +125,7 @@ export const BuscarMejorAula: React.FC<{
         >
           Aplicar
         </Boton>
-        <Boton
-          variante="secundario"
-          tamano="sm"
-          disabled={accion.cargando}
-          onClick={() => setPropuesta(null)}
-        >
-          Cancelar
-        </Boton>
-      </div>
+      </GrupoAcciones>
     </div>
   );
 };

@@ -286,13 +286,12 @@ export const PeriodosAdmin: React.FC = () => {
                     {p.estado !== 'CERRADO' && (
                       <MenuAcciones
                         etiqueta={`Más acciones del periodo ${p.codigo}`}
-                        deshabilitado={ejecutando}
                         acciones={[
                           {
-                            id: 'cerrar',
                             etiqueta: 'Cerrar periodo…',
                             peligro: true,
-                            onElegir: () => abrir({ tipo: 'cerrar', periodo: p }),
+                            deshabilitada: ejecutando,
+                            onSeleccionar: () => abrir({ tipo: 'cerrar', periodo: p }),
                           },
                         ]}
                       />

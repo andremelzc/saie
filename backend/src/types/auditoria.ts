@@ -105,11 +105,20 @@ export interface FiltrosHistorial {
   limite: number;
 }
 
+/** L-05: el veredicto de la comprobación de una corrida, para mostrarlo en su bloque. */
+export interface VeredictoCorridaDTO {
+  conforme: boolean;
+  /** Incumplimientos encontrados (0 si es conforme). */
+  incumplimientos: number;
+}
+
 export interface ListadoHistorialDTO {
   items: HistorialAsignacionDTO[];
   total: number;
   pagina: number;
   limite: number;
+  /** L-05: veredicto de cada corrida de la página, por `corridaId` (solo las que tienen uno). */
+  veredictos: Record<string, VeredictoCorridaDTO>;
 }
 
 /** Una fila del informe imprimible: la sección y el aula que tiene asignada. */

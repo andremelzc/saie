@@ -193,10 +193,40 @@ export function fraseDeRegistro(r: RegistroAuditoriaDTO, espacios: EspaciosPorId
   }
 
   return {
-    frase: sinIdentificadores(texto.replace(/^\[Origen:[^\]]*\]\s*/i, ''), espacios),
+    frase: sinIdentificadores(camposLlanos(texto.replace(/^\[Origen:[^\]]*\]\s*/i, '')), espacios),
     contexto: corrida,
     tecnico,
   };
+}
+
+/**
+ * L-05: los asientos de edición anteriores guardaban el nombre interno del campo
+ * («pcsMalogradas: 0 → 14»). Se muestran con el nombre llano, como los nuevos.
+ */
+const CAMPOS_LLANOS: Record<string, string> = {
+  identificador: 'código',
+  pabellon: 'pabellón',
+  aforoNominal: 'capacidad',
+  habilitado: 'en servicio',
+  descripcionUso: 'uso previsto',
+  contiguos: 'espacios contiguos',
+  pcsMalogradas: 'PCs fuera de servicio',
+  software: 'software instalado',
+  softwareRequerido: 'software requerido',
+  tipoEspacioRequerido: 'tipo de aula',
+  horarios: 'horario',
+  activa: 'activa',
+};
+
+function camposLlanos(texto: string): string {
+  return texto
+    .replace(/(^|[:;]\s*)([a-zA-Z]+):\s/g, (todo, antes: string, campo: string) =>
+      CAMPOS_LLANOS[campo] ? `${antes}${CAMPOS_LLANOS[campo]}: ` : todo,
+    )
+    .replace(/\btrue\b/g, 'sí')
+    .replace(/\bfalse\b/g, 'no')
+    .replace(/\bAULA_TEORICA\b/g, 'aula teórica')
+    .replace(/\bLABORATORIO\b/g, 'laboratorio');
 }
 
 /** Incumplimiento del verificador sin UUID ni comparaciones del motor. */

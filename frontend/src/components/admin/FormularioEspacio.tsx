@@ -16,6 +16,8 @@ import type {
   TipoEspacio,
 } from '../../types/admin';
 import { formatearEspacio } from '../../utils/etiquetas';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
+import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 
 /**
  * Issue 4.15 — alta y edición de un espacio con los campos acotados por el rol.
@@ -724,6 +726,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
   const [busquedaContiguos, setBusquedaContiguos] = useState('');
   const { ejecutar } = useAccion();
   const [guardando, setGuardando] = useState(false);
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const catalogo = useCarga(obtenerCatalogoActivo);
@@ -822,12 +825,18 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     setError(null);
   }
 
-  async function guardar() {
+  async function guardar(confirmado = false) {
     if (guardando || !hayCambios) return;
     if (hayErrores) {
       setIntentado(true);
       return;
     }
+    // T-14: dejar un espacio fuera de servicio mueve clases: se confirma antes de guardar.
+    if (!confirmado && modo === 'editar' && cambios.habilitado === false) {
+      setConfirmandoBaja(true);
+      return;
+    }
+    setConfirmandoBaja(false);
     setGuardando(true);
     setError(null);
     // El error se muestra en línea, dentro del formulario.
@@ -944,12 +953,12 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <GrupoAcciones>
           <Boton variante="cancelar" onClick={onCancelar} disabled={guardando}>
             Cancelar
           </Boton>
           <Boton
-            onClick={guardar}
+            onClick={() => void guardar()}
             disabled={!hayCambios || (intentado && hayErrores)}
             cargando={guardando}
             textoCargando="Guardando…"
@@ -957,8 +966,19 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
           >
             {modo === 'crear' ? 'Crear espacio' : 'Guardar cambios'}
           </Boton>
-        </div>
+        </GrupoAcciones>
       </footer>
+      <DialogoConfirmacion
+        abierto={confirmandoBaja}
+        titulo={`¿Dejar ${espacio ? formatearEspacio(espacio) : 'el espacio'} fuera de servicio?`}
+        descripcion="No se le asignarán clases y las secciones que hoy tienen clase aquí quedarán con una alerta para reubicarlas. Puedes volver a ponerlo en servicio cuando quieras."
+        textoConfirmar="Dejar fuera de servicio"
+        variante="peligro"
+        cargando={guardando}
+        textoCargando="Guardando…"
+        onConfirmar={() => void guardar(true)}
+        onCancelar={() => setConfirmandoBaja(false)}
+      />
     </section>
   );
 };

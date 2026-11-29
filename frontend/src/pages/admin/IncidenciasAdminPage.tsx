@@ -5,8 +5,12 @@ import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
+import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
+import { MenuAcciones } from '../../components/ui/MenuAcciones';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO, CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { CLASE_PIE_DRAWER, Drawer } from '../../components/ui/Drawer';
 import { ICONOS } from '../../components/ui/iconos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
@@ -51,7 +55,10 @@ const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
 
 const TITULO_DT = 'text-sm font-semibold text-saie-muted';
 
-/** Tarjeta de una incidencia en la bandeja. */
+/**
+ * Tarjeta de una incidencia en la bandeja. T-08: toda la tarjeta abre el detalle; «Revisar» es la
+ * vía del teclado.
+ */
 const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => void }> = ({
   inc,
   onRevisar,
@@ -61,7 +68,11 @@ const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => vo
   return (
     <article
       aria-label={`Incidencia ${inc.identificadorSeguimiento}`}
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
+      onClick={(e) => {
+        if ((e.target as Element).closest('a, button')) return;
+        onRevisar();
+      }}
+      className="flex cursor-pointer flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 transition-colors hover:border-saie-primary"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -191,6 +202,7 @@ const CierreIncidencia: React.FC<{
   const [comentario, setComentario] = useState('');
   const [enviando, setEnviando] = useState<'RESUELTA' | 'DESCARTADA' | 'PC' | null>(null);
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
   const texto = comentario.trim();
   const motivo =
     texto.length < MIN_COMENTARIO
@@ -252,24 +264,23 @@ const CierreIncidencia: React.FC<{
         />
       </Campo>
       {errorCierre && <Aviso tono="error">{errorCierre}</Aviso>}
-      {(puedeMarcarPc || enlaceInstalacion) && (
-        <div className="flex flex-wrap gap-3">
-          {puedeMarcarPc && (
-            <Boton
-              onClick={() => cerrar('RESUELTA', true)}
-              disabled={enviando !== null}
-              cargando={enviando === 'PC'}
-              textoCargando="Guardando…"
-            >
-              Marcar 1 PC fuera de servicio y cerrar
-            </Boton>
-          )}
-          {enlaceInstalacion && (
-            <BotonEnlace to={enlaceInstalacion}>Registrar instalación y cerrar</BotonEnlace>
-          )}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-3">
+      {/*
+        T-09 / T-13: las acciones al pie, a la derecha y con la principal al final. T-14: descartar
+        no se puede deshacer: va en «⋯», en rojo, y pide escribir el código de la incidencia.
+      */}
+      <GrupoAcciones>
+        <MenuAcciones
+          variante="boton"
+          etiqueta={`Más acciones de la incidencia ${inc.identificadorSeguimiento}`}
+          acciones={[
+            {
+              etiqueta: 'Descartar la incidencia',
+              peligro: true,
+              deshabilitada: motivo !== null || enviando !== null,
+              onSeleccionar: () => setConfirmandoDescarte(true),
+            },
+          ]}
+        />
         <Boton
           variante={puedeMarcarPc || enlaceInstalacion ? 'secundario' : 'primario'}
           onClick={() => cerrar('RESUELTA')}
@@ -280,16 +291,34 @@ const CierreIncidencia: React.FC<{
         >
           Marcar como resuelta
         </Boton>
-        <Boton
-          variante="cancelar"
-          onClick={() => cerrar('DESCARTADA')}
-          disabled={motivo !== null || enviando !== null}
-          cargando={enviando === 'DESCARTADA'}
-          textoCargando="Guardando…"
-        >
-          Descartar
-        </Boton>
-      </div>
+        {puedeMarcarPc && (
+          <Boton
+            onClick={() => cerrar('RESUELTA', true)}
+            disabled={enviando !== null}
+            cargando={enviando === 'PC'}
+            textoCargando="Guardando…"
+          >
+            Marcar 1 PC fuera de servicio y cerrar
+          </Boton>
+        )}
+        {enlaceInstalacion && (
+          <BotonEnlace to={enlaceInstalacion}>Registrar instalación y cerrar</BotonEnlace>
+        )}
+      </GrupoAcciones>
+      <DialogoConfirmacion
+        abierto={confirmandoDescarte}
+        titulo={`¿Descartar la incidencia ${inc.identificadorSeguimiento}?`}
+        descripcion="Quedará cerrada como descartada, con tu comentario, y el docente verá ese estado."
+        textoConfirmar="Descartar la incidencia"
+        variante="peligro"
+        nombreAEscribir={inc.identificadorSeguimiento}
+        cargando={enviando === 'DESCARTADA'}
+        textoCargando="Guardando…"
+        onConfirmar={() => {
+          void cerrar('DESCARTADA').finally(() => setConfirmandoDescarte(false));
+        }}
+        onCancelar={() => setConfirmandoDescarte(false)}
+      />
     </div>
   );
 };
@@ -355,22 +384,21 @@ export const IncidenciasAdminPage: React.FC = () => {
           etiquetaGrupo="Estado de las incidencias"
           className="self-start"
         />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span aria-hidden="true" className="text-sm font-medium text-saie-text">
-            Prioridad
-          </span>
-          <SelectorSegmentado<'TODAS' | PrioridadIncidencia>
-            opciones={[
-              { valor: 'TODAS', etiqueta: 'Todas' },
-              { valor: 'ALTA', etiqueta: 'Alta' },
-              { valor: 'MEDIA', etiqueta: 'Media' },
-              { valor: 'BAJA', etiqueta: 'Baja' },
-            ]}
-            valor={prioridad}
-            onCambiar={setPrioridad}
-            etiquetaGrupo="Prioridad"
-          />
-        </div>
+        {/* J-32: la prioridad es un filtro de 40 px, como en Alertas y Laboratorios. */}
+        <FilaFiltros etiqueta="Filtrar incidencias">
+          <Campo etiqueta="Prioridad">
+            <select
+              value={prioridad}
+              onChange={(e) => setPrioridad(e.target.value as 'TODAS' | PrioridadIncidencia)}
+              className={CLASE_CAMPO_FILTRO}
+            >
+              <option value="TODAS">Todas</option>
+              <option value="ALTA">Alta</option>
+              <option value="MEDIA">Media</option>
+              <option value="BAJA">Baja</option>
+            </select>
+          </Campo>
+        </FilaFiltros>
         {datos && (
           <p className="m-0 text-sm text-saie-muted" aria-live="polite">
             {plural(incidencias.length, 'incidencia', 'incidencias')}

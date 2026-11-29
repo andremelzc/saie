@@ -2,6 +2,7 @@ import { EstadoAlerta, EstadoAsignacion, PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { TokenPayload } from '../types/auth';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
+import { conVerificacionUnica } from '../lib/verificacionUnica';
 import { reevaluarAlertasDeEspacio } from './alerta.service';
 import { ResultadoSeccionDTO } from '../types/asignacionDemanda';
 
@@ -160,21 +161,24 @@ export async function reubicarSeccionesDeAlerta(
   const conservadas: SeccionNombradaDTO[] = [];
   const sinAula: SeccionNombradaDTO[] = [];
 
-  for (const s of secciones) {
-    const tieneAula = (await espaciosActuales(s.seccionId, prisma)).length > 0;
-    if (tieneAula && !dejarSinAula.has(s.seccionId)) {
-      const simulada = await simularSeccion(s.seccionId, prisma);
-      if (simulada?.estado !== EstadoAsignacion.VIGENTE) {
-        conservadas.push(s);
-        continue;
+  // L-05: una sola comprobación al terminar, no una por sección.
+  await conVerificacionUnica(prisma, async () => {
+    for (const s of secciones) {
+      const tieneAula = (await espaciosActuales(s.seccionId, prisma)).length > 0;
+      if (tieneAula && !dejarSinAula.has(s.seccionId)) {
+        const simulada = await simularSeccion(s.seccionId, prisma);
+        if (simulada?.estado !== EstadoAsignacion.VIGENTE) {
+          conservadas.push(s);
+          continue;
+        }
+      }
+      const resumen = await ejecutarAsignacionADemanda(s.seccionId, prisma);
+      for (const r of resumen.resultados) {
+        resultados.push({ ...r, codigoCurso: s.codigoCurso });
+        if (r.estado !== EstadoAsignacion.VIGENTE) sinAula.push(s);
       }
     }
-    const resumen = await ejecutarAsignacionADemanda(s.seccionId, prisma);
-    for (const r of resumen.resultados) {
-      resultados.push({ ...r, codigoCurso: s.codigoCurso });
-      if (r.estado !== EstadoAsignacion.VIGENTE) sinAula.push(s);
-    }
-  }
+  });
 
   await prisma.$transaction((tx) =>
     reevaluarAlertasDeEspacio(

@@ -2,7 +2,7 @@ import React, { useCallback, useId, useState } from 'react';
 import { useCarga } from '../../hooks/useCarga';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { obtenerSecciones } from '../../services/admin';
-import { CLASE_CAMPO } from '../ui/campos';
+import { CLASE_CAMPO_FILTRO } from '../ui/campos';
 import { Campo } from '../ui/Campo';
 import { formatearSeccion } from '../../utils/etiquetas';
 
@@ -47,7 +47,7 @@ export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({ onElegir, clas
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           aria-controls={mostrar ? idResultados : undefined}
-          className={CLASE_CAMPO}
+          className={CLASE_CAMPO_FILTRO}
         />
       </Campo>
       {mostrar && (

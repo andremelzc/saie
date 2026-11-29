@@ -22,6 +22,7 @@ import { asegurarPeriodoEscribible, obtenerPeriodoVigente } from './periodo.serv
 import { verificarCorridaPeriodo } from './verificador.service';
 import { guardarResumenCorrida } from './ultimaCorrida.service';
 import { reubicarClasesEnChoque } from './clasesEnFecha.service';
+import { verificacionDiferida } from '../lib/verificacionUnica';
 
 // Issue 2.15 & 5.33 (R28): una corrida no debe pisarse con otra, ni en este proceso ni entre
 // instancias. El candado (memoria + advisory lock en una sesión propia, segura con el pooler de
@@ -90,6 +91,22 @@ function comparar(
     despues: aDTO(resultado.estado === EstadoAsignacion.VIGENTE ? resultado.espacioIds : []),
     mejora: Boolean(resultado.mejora),
   };
+}
+
+/**
+ * Comprueba el periodo tras reasignar una sección. L-05: dentro de `conVerificacionUnica` solo
+ * anota el periodo; la comprobación se hace una vez al terminar la operación.
+ */
+async function verificarTrasSeccion(
+  periodo: string,
+  prisma: PrismaClient,
+): Promise<ResultadoVerificacion | null> {
+  const diferida = verificacionDiferida();
+  if (diferida) {
+    diferida.add(periodo);
+    return null;
+  }
+  return verificarCorridaPeriodo(periodo, prisma);
 }
 
 /**
@@ -165,7 +182,7 @@ export async function ejecutarAsignacionADemanda(
         // Reintentar de siempre (conserva si sigue sirviendo; F-21: mejora si cabe en menos).
         const resultado = await procesarAsignacionSeccionIndividual(seccionId, prisma);
         await reubicarClasesEnChoque(seccion.periodo, prisma); // DO-12
-        const verificacion = await verificarCorridaPeriodo(seccion.periodo, prisma);
+        const verificacion = await verificarTrasSeccion(seccion.periodo, prisma);
         return resumir('seccion', seccion.periodo, null, [resultado], verificacion);
       }
 
@@ -175,7 +192,7 @@ export async function ejecutarAsignacionADemanda(
       // cruzadas con otras secciones, además de revisar la asignación recién recalculada. Una
       // simulación no guardó nada: no hay qué verificar.
       if (!simulada) await reubicarClasesEnChoque(seccion.periodo, prisma); // DO-12
-      const verificacion = simulada ? null : await verificarCorridaPeriodo(seccion.periodo, prisma);
+      const verificacion = simulada ? null : await verificarTrasSeccion(seccion.periodo, prisma);
       const resumen = resumir('seccion', seccion.periodo, null, [calculo.resultado], verificacion);
       return opciones.conservar === false
         ? { ...resumen, comparacion: comparar(calculo, simulada) }

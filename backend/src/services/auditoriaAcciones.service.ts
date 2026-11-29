@@ -38,15 +38,56 @@ export function calcularCambios(campos: CamposAuditados): CambioCampo[] {
     .map(([campo, { anterior, nuevo }]) => ({ campo, anterior, nuevo }));
 }
 
-function mostrar(valor: ValorAuditado): string {
+/**
+ * L-05: nombre llano de cada campo y, si hace falta, de sus valores. El Historial muestra
+ * «PCs fuera de servicio: 0 → 14», no `pcsMalogradas: 0 → 14`. Un campo que no está aquí se
+ * muestra con su nombre tal cual.
+ */
+const CAMPOS_LLANOS: Record<string, { nombre: string; valores?: Record<string, string> }> = {
+  identificador: { nombre: 'código' },
+  pabellon: { nombre: 'pabellón' },
+  aforoNominal: { nombre: 'capacidad' },
+  habilitado: {
+    nombre: 'estado',
+    valores: { true: 'en servicio', false: 'fuera de servicio' },
+  },
+  descripcionUso: { nombre: 'uso previsto' },
+  contiguos: { nombre: 'espacios contiguos' },
+  pcsMalogradas: { nombre: 'PCs fuera de servicio' },
+  software: { nombre: 'software instalado' },
+  softwareRequerido: { nombre: 'software requerido' },
+  tipoEspacioRequerido: {
+    nombre: 'tipo de aula',
+    valores: { AULA_TEORICA: 'aula teórica', LABORATORIO: 'laboratorio' },
+  },
+  horarios: { nombre: 'horario' },
+  activa: { nombre: 'estado', valores: { true: 'activa', false: 'retirada' } },
+  estado: {
+    nombre: 'estado',
+    valores: {
+      EN_PREPARACION: 'en preparación',
+      VIGENTE: 'vigente',
+      CONCLUIDO: 'concluido',
+      CERRADO: 'cerrado',
+    },
+  },
+};
+
+function mostrar(valor: ValorAuditado, valores?: Record<string, string>): string {
   if (valor === null) return '—';
   if (Array.isArray(valor)) return valor.length === 0 ? '(ninguno)' : valor.join(', ');
-  return String(valor);
+  return valores?.[String(valor)] ?? String(valor);
 }
 
-/** «aforoNominal: 30 → 35; piso: 1 → 2» (texto de `detalle`, sin identificadores internos). */
+/** «capacidad: 30 → 35; piso: 1 → 2» (texto de `detalle`, sin nombres internos). */
 export function describirCambios(cambios: CambioCampo[]): string {
-  return cambios.map((c) => `${c.campo}: ${mostrar(c.anterior)} → ${mostrar(c.nuevo)}`).join('; ');
+  return cambios
+    .map((c) => {
+      const llano = CAMPOS_LLANOS[c.campo];
+      const nombre = llano?.nombre ?? c.campo;
+      return `${nombre}: ${mostrar(c.anterior, llano?.valores)} → ${mostrar(c.nuevo, llano?.valores)}`;
+    })
+    .join('; ');
 }
 
 export interface AccionDePersona {

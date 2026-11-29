@@ -3,7 +3,9 @@ import ElegirEspacio from '../clases/ElegirEspacio';
 import { EsqueletoCarga, EstadoVacio } from '../estudiante/ElementosHorario';
 import { Aviso } from '../ui/Aviso';
 import { BadgeEstado } from '../ui/BadgeEstado';
-import { Boton } from '../ui/Boton';
+import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
+import { MenuAcciones } from '../ui/MenuAcciones';
 import { Campo } from '../ui/Campo';
 import { CLASE_CAMPO } from '../ui/campos';
 import { EstadoError } from '../ui/EstadoError';
@@ -193,10 +195,15 @@ const FilaClase: React.FC<{ clase: ClaseEnFechaDTO; onRetirar: () => void }> = (
       {clase.sinAula && (
         <Aviso tono="advertencia">Se quedó sin aula; Coordinación la está buscando.</Aviso>
       )}
+      {/* T-14: retirar libera el espacio reservado: va en «⋯», en rojo, y pide confirmación. */}
       {pendiente && clase.pedidaPorDocente && (
-        <Boton type="button" variante="secundario" claseContenedor="self-start" onClick={onRetirar}>
-          Retirar el pedido
-        </Boton>
+        <GrupoAcciones>
+          <MenuAcciones
+            variante="boton"
+            etiqueta="Más acciones del pedido"
+            acciones={[{ etiqueta: 'Retirar el pedido', peligro: true, onSeleccionar: onRetirar }]}
+          />
+        </GrupoAcciones>
       )}
     </li>
   );
@@ -228,10 +235,13 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
   // Tras un envío, el formulario vuelve a empezar.
   const [version, setVersion] = useState(0);
 
+  const [retirando, setRetirando] = useState<ClaseEnFechaDTO | null>(null);
+
   async function retirar(id: string) {
     const r = await retiro.ejecutar(() => retirarClaseEnFecha(id), {
       exito: 'Pedido retirado: el espacio quedó libre.',
     });
+    setRetirando(null);
     if (r?.ok) mias.recargar();
   }
 
@@ -272,7 +282,7 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
     return (
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {mias.datos.map((c) => (
-          <FilaClase key={c.id} clase={c} onRetirar={() => retirar(c.id)} />
+          <FilaClase key={c.id} clase={c} onRetirar={() => setRetirando(c)} />
         ))}
       </ul>
     );
@@ -309,6 +319,23 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
           {renderLista()}
         </section>
       )}
+      <DialogoConfirmacion
+        abierto={retirando !== null}
+        titulo="¿Retirar el pedido?"
+        descripcion={
+          retirando
+            ? `Se cancela el pedido para ${cuandoDeClase(retirando)} y el espacio reservado queda libre. Si lo necesitas otra vez, tendrás que pedirlo de nuevo.`
+            : ''
+        }
+        textoConfirmar="Retirar el pedido"
+        variante="peligro"
+        cargando={retiro.cargando}
+        textoCargando="Retirando…"
+        onConfirmar={() => {
+          if (retirando) void retirar(retirando.id);
+        }}
+        onCancelar={() => setRetirando(null)}
+      />
     </div>
   );
 };
