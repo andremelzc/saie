@@ -10,7 +10,7 @@ import { useCarga } from '../../hooks/useCarga';
 import { obtenerClasesDeEspacio, obtenerEspaciosParaMover } from '../../services/clasesEnFecha';
 import type { ClasesDeEspacioDTO } from '../../types/clasesEnFecha';
 import { fechaIsoEnLima, textoDeFecha } from '../../utils/clasesEnFecha';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, formatearNombre } from '../../utils/etiquetas';
 import { fechaActual } from '../../utils/horario';
 import { plural } from '../../utils/texto';
 
@@ -53,7 +53,7 @@ const ClasesDelDia: React.FC<{ espacioId: string; fecha: string }> = ({ espacioI
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="m-0 text-base font-bold">
-                  {c.horaInicio}–{c.horaFin} · {c.nombre}
+                  {c.horaInicio}–{c.horaFin} · {formatearNombre(c.nombre)}
                 </h2>
                 <p className="m-0 text-sm text-saie-muted">
                   {plural(c.alumnos, 'alumno', 'alumnos')} · {ETIQUETA_ESTADO[c.estado]}

@@ -194,16 +194,7 @@ export const AlertasAdmin: React.FC = () => {
     <LayoutAdmin
       titulo="Alertas"
       subtitulo={subtitulo}
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">

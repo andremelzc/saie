@@ -41,7 +41,7 @@ export const PendientesAdminPage: React.FC = () => {
   };
 
   return (
-    <LayoutAdmin titulo="Pendientes" subtitulo="Lo que espera a Jefatura de Laboratorios">
+    <LayoutAdmin titulo="Pendientes" subtitulo="Secciones sin software, incidencias y alertas por atender.">
       <SelectorSegmentado
         idBase={ID_BASE}
         etiquetaGrupo="Tipo de pendiente"

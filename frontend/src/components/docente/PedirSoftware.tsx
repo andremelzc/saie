@@ -12,6 +12,7 @@ import { buscarEnCatalogo, crearSolicitud } from '../../services/solicitudesSoft
 import type { CategoriaSoftware, SoftwareDelCatalogoDTO } from '../../types/solicitudesSoftware';
 import { CATEGORIAS_SOFTWARE, etiquetaCategoria, nombreConVersion } from '../../utils/solicitudes';
 import { plural } from '../../utils/texto';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 const ErrorCampo: React.FC<{ id: string; mensaje?: string }> = ({ id, mensaje }) =>
   mensaje ? (
@@ -205,7 +206,7 @@ export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado 
             <option value="">Elige una sección…</option>
             {deLaboratorio.map((s) => (
               <option key={s.seccionId} value={s.seccionId}>
-                {s.codigoCurso} · {s.codigoSeccion} — {s.nombreCurso}
+                {formatearSeccion(s)}
               </option>
             ))}
           </select>

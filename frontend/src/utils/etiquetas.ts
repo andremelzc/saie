@@ -12,7 +12,8 @@ import type {
 import type { RolCuenta } from '../types/auth';
 import type { DiaSemana } from '../types/consulta';
 import type { EstadoAsignacionDTO } from '../types/horario';
-import { rotuloClase } from './horario';
+import { grupoDeSeccion, rotuloClase } from './horario';
+import { ESTADO_ASIGNACION as DICCIONARIO_ESTADO_ASIGNACION } from './diccionarios';
 
 /**
  * Vocabulario único de la interfaz. Los valores internos del backend (enums, códigos) nunca se
@@ -57,12 +58,12 @@ export const ESTADO_ALERTA: Record<EstadoAlerta, EstadoVisual> = {
 
 /**
  * Estado de una asignación tal como lo ve quien coordina. «Escalada» es jerga del motor: para
- * la persona significa que la sección espera revisión.
+ * la persona significa que la sección espera revisión. T-04: el texto sale de `diccionarios.ts`.
  */
 export const ESTADO_ASIGNACION: Record<EstadoAsignacion, EstadoVisual> = {
-  VIGENTE: { etiqueta: 'Vigente', tono: 'exito' },
-  ESCALADA: { etiqueta: 'En revisión', tono: 'advertencia' },
-  HISTORICA: { etiqueta: 'Reemplazada', tono: 'neutro' },
+  VIGENTE: DICCIONARIO_ESTADO_ASIGNACION.VIGENTE,
+  ESCALADA: DICCIONARIO_ESTADO_ASIGNACION.ESCALADA,
+  HISTORICA: DICCIONARIO_ESTADO_ASIGNACION.HISTORICA,
 };
 
 /** Situación de una sección en el panel: lo que le importa a quien coordina es si tiene aula. */
@@ -307,10 +308,27 @@ export function formatearNombre(texto: string): string {
  * «Redes y Transmisión de Datos · Grupo 2 · Laboratorio»: la sección por su curso y su grupo
  * (T-01). El código del curso, si hace falta, va aparte como dato secundario.
  */
-export function formatearSeccion(seccion: {
+export function formatearSeccion(seccion: SeccionNombrable): string {
+  return `${formatearNombre(seccion.nombreCurso)} · ${grupoYTipo(seccion)}`;
+}
+
+/** Lo mínimo para nombrar una sección (T-01). */
+export interface SeccionNombrable {
   nombreCurso: string;
   codigoSeccion: string;
-  tipoEspacioRequerido: TipoEspacio;
-}): string {
-  return `${formatearNombre(seccion.nombreCurso)} · ${rotuloClase(seccion)}`;
+  /**
+   * Si no llega, se deduce del código: «2-LAB» es de laboratorio. Sin el sufijo no se sabe, y el
+   * rótulo queda en «Grupo 2», sin inventar el tipo.
+   */
+  tipoEspacioRequerido?: TipoEspacio | null;
+}
+
+/** «Grupo 2 · Laboratorio», o solo «Grupo 2» si el tipo no se conoce. */
+export function grupoYTipo(seccion: Omit<SeccionNombrable, 'nombreCurso'>): string {
+  const tipo =
+    seccion.tipoEspacioRequerido ??
+    (/-LAB$/i.test(seccion.codigoSeccion.trim()) ? 'LABORATORIO' : null);
+  return tipo
+    ? rotuloClase({ codigoSeccion: seccion.codigoSeccion, tipoEspacioRequerido: tipo })
+    : `Grupo ${grupoDeSeccion(seccion.codigoSeccion)}`;
 }

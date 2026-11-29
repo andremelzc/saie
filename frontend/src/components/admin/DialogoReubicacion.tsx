@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import type { SeccionSimuladaDTO, SimulacionReubicacionDTO } from '../../types/admin';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
+import { grupoYTipo } from '../../utils/etiquetas';
 
 /** Cuántas secciones con alternativa se listan antes de plegar el resto. */
 const MAX_CON_ALTERNATIVA = 5;
@@ -22,7 +23,8 @@ type Estado =
   | { fase: 'lista'; secciones: SeccionSimuladaDTO[] }
   | { fase: 'sin-simulacion' };
 
-const nombre = (s: SeccionSimuladaDTO) => `${s.codigoCurso} · ${s.codigoSeccion}`;
+// T-01: la simulación no trae el nombre del curso; al menos el grupo y el tipo, nunca «2-LAB».
+const nombre = (s: SeccionSimuladaDTO) => `${s.codigoCurso} · ${grupoYTipo(s)}`;
 
 /**
  * F-09: antes de reubicar, muestra qué pasará con cada sección de la alerta: a dónde va cada una y

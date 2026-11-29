@@ -44,7 +44,12 @@ import type {
   TipoEspacio,
 } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { formatearBloqueHorario, formatearEspacios, formatearSeccion } from '../../utils/etiquetas';
+import {
+  formatearBloqueHorario,
+  formatearEspacios,
+  formatearNombre,
+  formatearSeccion,
+} from '../../utils/etiquetas';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
 import {
   aFranjas,
@@ -117,10 +122,8 @@ const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminD
 }) => (
   <tr className="border-t border-saie-divider">
     <td className="px-4 py-3">
-      <span className="block font-semibold text-saie-text">
-        {seccion.codigoCurso} · {seccion.codigoSeccion}
-      </span>
-      <span className="block text-sm text-saie-muted">{seccion.nombreCurso}</span>
+      <span className="block font-semibold text-saie-text">{formatearSeccion(seccion)}</span>
+      <span className="saie-codigo block text-sm text-saie-muted">{seccion.codigoCurso}</span>
     </td>
     <td className="px-4 py-3">{etiquetaTipoEspacio(seccion.tipoEspacioRequerido)}</td>
     <td className="px-4 py-3">
@@ -133,7 +136,11 @@ const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminD
       )}
     </td>
     <td className="px-4 py-3">
-      {seccion.docente?.nombre ?? <span className="text-saie-muted">—</span>}
+      {seccion.docente?.nombre ? (
+        formatearNombre(seccion.docente.nombre)
+      ) : (
+        <span className="text-saie-muted">—</span>
+      )}
     </td>
     <td className="px-4 py-3 text-center tabular-nums">{seccion.alumnosMatriculados}</td>
     <td className="px-4 py-3">
@@ -141,8 +148,7 @@ const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminD
     </td>
     <td className="px-4 py-3">
       <Boton variante="fantasma" tamano="sm" onClick={() => onVer(seccion)}>
-        Ver detalle{' '}
-        <span className="sr-only">de {`${seccion.codigoCurso} ${seccion.codigoSeccion}`}</span>
+        Ver detalle <span className="sr-only">de {formatearSeccion(seccion)}</span>
       </Boton>
     </td>
   </tr>
@@ -154,15 +160,13 @@ const TarjetaSeccion: React.FC<{
   onVer: (s: SeccionAdminDTO) => void;
 }> = ({ seccion, onVer }) => (
   <article
-    aria-label={`${seccion.codigoCurso} · ${seccion.codigoSeccion}`}
+    aria-label={formatearSeccion(seccion)}
     className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
   >
     <header className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="m-0 text-base font-bold text-saie-text">
-          {seccion.codigoCurso} · {seccion.codigoSeccion}
-        </h3>
-        <p className="m-0 text-sm text-saie-muted">{seccion.nombreCurso}</p>
+        <h3 className="m-0 text-base font-bold text-saie-text">{formatearSeccion(seccion)}</h3>
+        <p className="saie-codigo m-0 text-sm text-saie-muted">{seccion.codigoCurso}</p>
       </div>
       <EtiquetaEstado seccion={seccion} />
     </header>
@@ -181,7 +185,9 @@ const TarjetaSeccion: React.FC<{
       </div>
       <div>
         <dt className="text-sm text-saie-muted">Docente</dt>
-        <dd className="m-0 font-medium text-saie-text">{seccion.docente?.nombre ?? '—'}</dd>
+        <dd className="m-0 font-medium text-saie-text">
+          {seccion.docente?.nombre ? formatearNombre(seccion.docente.nombre) : '—'}
+        </dd>
       </div>
       <div>
         <dt className="text-sm text-saie-muted">Tipo</dt>
@@ -192,8 +198,7 @@ const TarjetaSeccion: React.FC<{
     </dl>
     <div className="flex justify-end">
       <Boton variante="fantasma" tamano="sm" onClick={() => onVer(seccion)}>
-        Ver detalle{' '}
-        <span className="sr-only">de {`${seccion.codigoCurso} ${seccion.codigoSeccion}`}</span>
+        Ver detalle <span className="sr-only">de {formatearSeccion(seccion)}</span>
       </Boton>
     </div>
   </article>
@@ -355,7 +360,7 @@ const FormularioSeccion: React.FC<{
             <option value="">Sin asignar</option>
             {docentes.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.nombre} ({d.codigoDocente})
+                {formatearNombre(d.nombre)} ({d.codigoDocente})
               </option>
             ))}
           </select>
@@ -769,16 +774,7 @@ export const SeccionesAdmin: React.FC = () => {
     <LayoutAdmin
       titulo="Secciones"
       subtitulo="Cada curso del periodo, su aula asignada y el software que exige."
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
     >
       <section aria-label="Filtros de secciones" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -873,10 +869,8 @@ export const SeccionesAdmin: React.FC = () => {
           setEditando(false);
           setAdvertencias([]);
         }}
-        titulo={
-          seleccionada ? `${seleccionada.codigoCurso} · ${seleccionada.codigoSeccion}` : 'Sección'
-        }
-        subtitulo={seleccionada?.nombreCurso}
+        titulo={seleccionada ? formatearSeccion(seleccionada) : 'Sección'}
+        subtitulo={seleccionada?.codigoCurso}
         insignia={seleccionada && <EtiquetaEstado seccion={seleccionada} />}
         hayCambios={editando && cambiosPendientes}
         vista={editando ? 'editar' : 'detalle'}
@@ -906,7 +900,7 @@ export const SeccionesAdmin: React.FC = () => {
                 <dt className="text-sm font-semibold text-saie-muted">Docente</dt>
                 <dd className="m-0 text-saie-text">
                   {seleccionada.docente ? (
-                    `${seleccionada.docente.nombre} (${seleccionada.docente.codigoDocente})`
+                    `${formatearNombre(seleccionada.docente.nombre)} (${seleccionada.docente.codigoDocente})`
                   ) : (
                     <span className="text-saie-muted">Sin asignar</span>
                   )}

@@ -4,7 +4,7 @@ import { describirMotivoEscalamiento, etiquetaRol } from './admin';
 import { etiquetaReglaVerificacion } from './diccionarios';
 import { formatearFechaCorta } from './fechas';
 import { plural } from './texto';
-import { formatearEspacio, formatearEspacios } from './etiquetas';
+import { formatearEspacio, formatearEspacios, formatearSeccion } from './etiquetas';
 
 /**
  * Issue 4.49 — frases legibles a partir del texto que deja el motor de asignación.
@@ -77,9 +77,9 @@ function motivoLlano(motivo: string): string {
     : etiqueta;
 }
 
-/** Nombre de la sección del registro: «CC-101 · 1». */
+/** Nombre de la sección del registro: «Cálculo I · Grupo 1» (T-01). */
 function nombreSeccion(r: RegistroAuditoriaDTO): string {
-  return r.seccion ? `${r.seccion.codigoCurso} · ${r.seccion.codigoSeccion}` : 'La sección';
+  return r.seccion ? formatearSeccion(r.seccion) : 'La sección';
 }
 
 export interface FraseRegistro {

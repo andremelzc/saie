@@ -51,7 +51,7 @@ export const VincularTelegramConCodigo: React.FC<{ botUsername: string | null }>
       aria-labelledby="titulo-como-vincular"
       className="rounded-2xl border border-saie-divider bg-white p-5 shadow-sm sm:p-6"
     >
-      <h2 id="titulo-como-vincular" className="m-0 font-serif text-xl font-bold leading-7">
+      <h2 id="titulo-como-vincular" className="m-0 text-h2">
         Cómo vincular tu cuenta
       </h2>
       <p className="m-0 mt-2 text-sm text-saie-text">

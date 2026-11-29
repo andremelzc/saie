@@ -1,6 +1,5 @@
 import type { CambioAulaDocenteDTO, EspacioCambioAulaDTO } from '../types/docente';
-import { rotuloClase } from './horario';
-import { formatearEspacios } from './etiquetas';
+import { formatearEspacios, formatearSeccion } from './etiquetas';
 
 /**
  * Issue 7.18 (riesgo R24): avisos de cambio de aula en el portal docente.
@@ -47,7 +46,7 @@ export function textoEspacios(espacios: EspacioCambioAulaDTO[]): string {
   return formatearEspacios(espacios, 'largo');
 }
 
-/** Título del aviso: «202SW0805 · Grupo 2 · Laboratorio». */
+/** Título del aviso: «Redes y Transmisión de Datos · Grupo 2 · Laboratorio» (T-01). */
 export function tituloCambio(c: CambioAulaDocenteDTO): string {
-  return `${c.codigoCurso} · ${rotuloClase(c)}`;
+  return formatearSeccion(c);
 }

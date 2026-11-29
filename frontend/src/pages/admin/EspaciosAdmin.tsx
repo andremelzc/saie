@@ -570,6 +570,7 @@ export const EspaciosAdmin: React.FC = () => {
   return (
     <LayoutAdmin
       titulo="Espacios"
+      actualizar={{ onActualizar: recargar, cargando }}
       subtitulo="Aulas teóricas y laboratorios de los dos pabellones."
       acciones={
         <div className="flex flex-wrap gap-2">
@@ -581,14 +582,6 @@ export const EspaciosAdmin: React.FC = () => {
           <BotonEnlace to={RUTAS.moverClasesAdmin} variante="secundario">
             Mover clases de este día
           </BotonEnlace>
-          <Boton
-            variante="secundario"
-            onClick={recargar}
-            cargando={cargando}
-            textoCargando="Actualizando…"
-          >
-            Actualizar datos
-          </Boton>
         </div>
       }
     >

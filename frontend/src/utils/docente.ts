@@ -9,6 +9,7 @@ import {
   proximoDiaConClases,
   sesionesDeDia,
 } from './horario';
+import { formatearSeccion } from './etiquetas';
 
 export interface ProximaClase {
   sesion: SesionDTO;
@@ -84,7 +85,7 @@ export function laboratoriosDelDocente(
   for (const a of asignaciones) {
     for (const e of a.espacios) {
       if (e.tipo !== 'LABORATORIO') continue;
-      const curso = `${a.codigoCurso} · ${a.codigoSeccion}`;
+      const curso = formatearSeccion(a);
       const previo = porId.get(e.id);
       if (previo) {
         if (!previo.cursos.includes(curso)) previo.cursos.push(curso);

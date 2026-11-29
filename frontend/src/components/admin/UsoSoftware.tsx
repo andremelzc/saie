@@ -6,7 +6,7 @@ import { EsqueletoCarga } from '../ui/EstadosCarga';
 import { EstadoError } from '../ui/EstadoError';
 import { SelectorSegmentado } from '../ui/SelectorSegmentado';
 import type { UsoSoftwareDTO } from '../../types/catalogoSoftware';
-import { compararEspacios, formatearEspacio, formatearSeccion } from '../../utils/etiquetas';
+import { compararEspacios, formatearEspacio, formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 
 type Seccion = UsoSoftwareDTO['secciones'][number];
@@ -101,7 +101,7 @@ export const UsoSoftware: React.FC<{ softwareId: string }> = ({ softwareId }) =>
                 </div>
                 <span className="text-saie-muted">
                   {s.codigoCurso}
-                  {s.docenteNombre && ` · ${s.docenteNombre}`}
+                  {s.docenteNombre && ` · ${formatearNombre(s.docenteNombre)}`}
                   {VERSION[s.comparacionVersion]}
                 </span>
                 <span>{dondeEsta(s)}</span>
