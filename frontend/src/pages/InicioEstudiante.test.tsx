@@ -12,6 +12,9 @@ vi.mock('../context/useAuth', () => ({
   useAuth: () => ({ sesion: auth.sesion }),
 }));
 
+// AC-07: el aviso de cambio de aula carga por su cuenta y tiene sus propias pruebas.
+vi.mock('../components/estudiante/AvisosAulaAlumno', () => ({ default: () => null }));
+
 vi.mock('../components/auth/BotonCerrarSesion', () => ({
   default: () => <button type="button">Cerrar sesión</button>,
 }));

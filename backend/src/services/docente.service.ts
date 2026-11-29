@@ -64,9 +64,10 @@ interface SeccionParaAviso {
 }
 
 function mismosEspacios(a: EspacioCambioAulaDTO[], b: EspacioCambioAulaDTO[]): boolean {
+  // El pabellón cuenta: hay un «Aula 201» en cada uno.
   const clave = (l: EspacioCambioAulaDTO[]) =>
     l
-      .map((e) => e.identificador)
+      .map((e) => `${e.pabellon} ${e.identificador}`)
       .sort((x, y) => x.localeCompare(y))
       .join('|');
   return clave(a) === clave(b);

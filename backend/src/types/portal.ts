@@ -57,29 +57,6 @@ export interface PerfilAlumnoDTO {
     telefono: string | null;
     direccion: string | null;
   };
-  fichaMedica: {
-    tipoSangre: string | null;
-    alergias: string | null;
-    condicionEspecial: string | null;
-    contactoEmergencia: string | null;
-    /**
-     * El alumno declaró que tiene una condición que le impide subir a pisos superiores.
-     * El motor lo traduce a `Matricula.movilidadReducida` para priorizar las aulas del Piso 1.
-     */
-    condicionAccesible: boolean;
-    /** Issue 3.61 (R16): último día de la condición aprobada (`AAAA-MM-DD`); `null` = no vence. */
-    condicionAccesibleHasta: string | null;
-  } | null;
-  /**
-   * Issue 3.60: la declaración de accesibilidad más reciente y su estado. `condicionAccesible`
-   * solo es `true` cuando Coordinación la aprobó; mientras tanto la solicitud está `PENDIENTE`.
-   */
-  accesibilidad: {
-    estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
-    fechaSolicitud: string;
-    fechaResolucion: string | null;
-    motivoRechazo: string | null;
-  } | null;
 }
 
 /** Issue 3.28: estado de la vinculación de Telegram que el alumno ve en su perfil. */

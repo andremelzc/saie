@@ -14,16 +14,9 @@ export const PERFIL_FIXTURE: PerfilAlumnoDTO = {
     telefono: '987654321',
     direccion: 'Av. Venezuela 3400, Lima',
   },
-  fichaMedica: {
-    tipoSangre: 'O+',
-    alergias: 'Penicilina',
-    condicionEspecial: null,
-    contactoEmergencia: 'Rosa Ramos (madre) · 999 888 777',
-    condicionAccesible: false,
-  },
 };
 
-/** Perfil de un alumno que aún no completó sus datos ni su ficha médica. */
+/** Perfil de un alumno que aún no completó sus datos personales. */
 export const PERFIL_VACIO_FIXTURE: PerfilAlumnoDTO = {
   alumno: {
     codigo: '22200002',
@@ -34,5 +27,4 @@ export const PERFIL_VACIO_FIXTURE: PerfilAlumnoDTO = {
     telefono: null,
     direccion: null,
   },
-  fichaMedica: null,
 };

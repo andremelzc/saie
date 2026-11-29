@@ -38,7 +38,7 @@ export async function obtenerCursos(): Promise<{
   return data.data;
 }
 
-/** GET /v1/estudiante/perfil — datos personales y ficha médica del propio alumno. */
+/** GET /v1/estudiante/perfil — datos personales del propio alumno. */
 export async function obtenerPerfil(): Promise<PerfilAlumnoDTO> {
   const { data } = await api.get<Respuesta<PerfilAlumnoDTO>>('/v1/estudiante/perfil');
   return data.data;

@@ -284,35 +284,20 @@ model Alumno {
   telefono        String?
   direccion       String?
   cuentaId        String?      @unique @map("cuenta_id")
+  // Issue 3.59: el alumno no puede subir a pisos superiores. Solo se marca al aprobar Coordinación
+  // su pedido (SolicitudAccesibilidad); el motor lo lee de `Matricula.movilidadReducida`.
+  condicionAccesible      Boolean   @default(false) @map("condicion_accesible")
+  // Issue 3.61 (R16): día en que vence una condición temporal; `null` = no vence.
+  condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
 
   // Relaciones
   cuenta      Cuenta?      @relation(fields: [cuentaId], references: [id])
-  fichaMedica FichaMedica?
   matriculas  Matricula[]
   solicitudesAccesibilidad SolicitudAccesibilidad[]
   vinculacionTelegram VinculacionTelegram?
   codigoTelegram           CodigoVinculacionTelegram?
 
   @@map("alumnos")
-}
-
-model FichaMedica {
-  alumnoId           String  @id @map("alumno_id")
-  tipoSangre         String? @map("tipo_sangre")
-  alergias           String?
-  condicionEspecial  String? @map("condicion_especial")
-  contactoEmergencia String? @map("contacto_emergencia")
-  // El propio alumno declara si tiene una condición que le impide subir a pisos superiores.
-  // Al activarlo se propaga a `Matricula.movilidadReducida` para que el motor priorice las
-  // aulas del Piso 1 (Spec 03 §2.2). No es una etiqueta de discapacidad: describe un
-  // requisito de acceso al espacio, no un diagnóstico.
-  condicionAccesible Boolean @default(false) @map("condicion_accesible")
-  // Issue 3.61 (R16): día en que vence una condición temporal; `null` = no vence.
-  condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
-
-  alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
-
-  @@map("fichas_medicas")
 }
 
 model Docente {
@@ -671,7 +656,7 @@ model SolicitudSoftware {
 
 // Issue 3.60 (riesgos R12 a R14): el alumno declara en su perfil que no puede subir a pisos
 // superiores y Coordinación Académica confirma o rechaza la declaración. Solo al aprobarla se
-// marca `FichaMedica.condicionAccesible` y la movilidad reducida de sus matrículas. No guarda
+// marca `Alumno.condicionAccesible` y la movilidad reducida de sus matrículas. No guarda
 // diagnósticos: es un requisito de acceso al espacio.
 model SolicitudAccesibilidad {
   id              String          @id @default(uuid())
@@ -687,6 +672,8 @@ model SolicitudAccesibilidad {
   motivoRechazo   String?         @map("motivo_rechazo") // Obligatorio si estado = RECHAZADA
   // Al aprobarla: cuántas secciones del alumno quedaron en el piso 1 tras reasignarlas.
   resultado       String?
+  // ES-07: comentario opcional de quien lo pide.
+  comentario      String?
 
   alumno      Alumno?  @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
   docente     Docente? @relation(fields: [docenteId], references: [id], onDelete: Cascade)

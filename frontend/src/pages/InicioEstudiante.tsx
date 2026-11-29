@@ -8,6 +8,7 @@ import {
   PuntoEnVivo,
 } from '../components/estudiante/ElementosHorario';
 import LayoutEstudiante from '../components/estudiante/LayoutEstudiante';
+import AvisosAulaAlumno from '../components/estudiante/AvisosAulaAlumno';
 import { BotonEnlace } from '../components/ui/BotonEnlace';
 import { EstadoError } from '../components/ui/EstadoError';
 import { RUTAS } from '../config/rutas';
@@ -411,6 +412,8 @@ export const InicioEstudiante: React.FC = () => {
         <div
           className={`flex min-h-0 min-w-0 flex-col gap-6 ${mostrarSemana ? 'lg:col-span-8' : ''}`}
         >
+          <AvisosAulaAlumno />
+
           <section
             aria-label="Tu próxima clase"
             className="flex min-w-0 flex-col gap-3 rounded-2xl bg-gradient-to-br from-saie-primary to-saie-primary-dark p-5 text-white"

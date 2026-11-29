@@ -93,6 +93,7 @@ const TarjetaDeclaracion: React.FC<{
           quita la prioridad y sus clases se reasignan.
         </p>
       )}
+      {s.comentario && <p className="m-0 text-sm text-saie-text">Comentario: «{s.comentario}»</p>}
       {s.resultado && <p className="m-0 text-sm text-saie-text">Resultado: {s.resultado}.</p>}
       <ListaSecciones secciones={s.secciones} />
       {s.estado === 'PENDIENTE' && onAprobar && onRechazar && (
