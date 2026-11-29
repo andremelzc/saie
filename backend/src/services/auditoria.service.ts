@@ -254,6 +254,7 @@ export async function generarReporteAsignaciones(
     const asignacion = s.asignaciones[0];
     const aula = asignacion?.espacios[0]?.espacio ?? null;
     return {
+      seccionId: s.id,
       codigoCurso: s.curso.codigo,
       nombreCurso: s.curso.nombre,
       codigoSeccion: s.codigoSeccion,
@@ -264,6 +265,7 @@ export async function generarReporteAsignaciones(
         : null,
       sinAula: !aula,
       horarios: s.horarios.map(formatearBloqueHorario),
+      dias: [...new Set(s.horarios.map((h) => h.diaSemana))],
       alumnosMatriculados: s._count.matriculas,
       softwareRequerido: s.softwareRequerido
         .map((fila) => formatearSoftware(fila.software))

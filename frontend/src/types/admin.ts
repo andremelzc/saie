@@ -699,6 +699,8 @@ export interface ListadoHistorialDTO {
 // ==========================================
 
 export interface ReporteSeccionDTO {
+  /** A-09: para enlazar la fila «Sin aula» con la sección. */
+  seccionId?: string;
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
@@ -707,6 +709,8 @@ export interface ReporteSeccionDTO {
   aula: { identificador: string; pabellon: string; piso: number } | null;
   sinAula: boolean;
   horarios: string[];
+  /** A-09: días en que se dicta (enum `DiaSemana`). */
+  dias?: string[];
   alumnosMatriculados: number;
   softwareRequerido: string[];
 }

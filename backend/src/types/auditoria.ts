@@ -114,6 +114,8 @@ export interface ListadoHistorialDTO {
 
 /** Una fila del informe imprimible: la sección y el aula que tiene asignada. */
 export interface ReporteSeccionDTO {
+  /** A-09: para enlazar la fila «Sin aula» con la sección en Secciones. */
+  seccionId: string;
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
@@ -123,6 +125,8 @@ export interface ReporteSeccionDTO {
   /** `true` cuando la sección todavía no tiene aula y espera revisión. */
   sinAula: boolean;
   horarios: string[];
+  /** A-09: los días en que se dicta (enum `DiaSemana`), para filtrar el informe por día. */
+  dias: string[];
   alumnosMatriculados: number;
   softwareRequerido: string[];
 }
