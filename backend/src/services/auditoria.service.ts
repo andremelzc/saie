@@ -20,6 +20,7 @@ import {
   RegistroAuditoriaDTO,
   ReporteAsignacionesDTO,
   ReporteSeccionDTO,
+  VeredictoCorridaDTO,
 } from '../types/auditoria';
 import { obtenerPeriodoVigente } from './periodo.service';
 import { formatearBloqueHorario } from '../lib/horario';
@@ -171,7 +172,7 @@ const INCLUIR_ASIGNACION = {
  */
 export async function listarHistorialAsignaciones(
   filtros: FiltrosHistorial,
-  prisma: Pick<PrismaClient, 'asignacion'>,
+  prisma: Pick<PrismaClient, 'asignacion'> & Partial<Pick<PrismaClient, 'registroAuditoria'>>,
 ): Promise<ListadoHistorialDTO> {
   const where = {
     ...(filtros.seccionId && { seccionId: filtros.seccionId }),
@@ -213,7 +214,40 @@ export async function listarHistorialAsignaciones(
     })),
   }));
 
-  return { items, total, pagina: filtros.pagina, limite: filtros.limite };
+  const veredictos = await veredictosDeCorridas(
+    items.flatMap((a) => (a.corridaId ? [a.corridaId] : [])),
+    prisma,
+  );
+
+  return { items, total, pagina: filtros.pagina, limite: filtros.limite, veredictos };
+}
+
+/**
+ * L-05: el asiento de comprobación de cada corrida, resumido en su veredicto. El Historial lo
+ * muestra en el bloque de la corrida en lugar de una fila suelta.
+ */
+async function veredictosDeCorridas(
+  corridaIds: string[],
+  prisma: Partial<Pick<PrismaClient, 'registroAuditoria'>>,
+): Promise<Record<string, VeredictoCorridaDTO>> {
+  const unicas = [...new Set(corridaIds)];
+  if (unicas.length === 0 || !prisma.registroAuditoria) return {};
+  const asientos = await prisma.registroAuditoria.findMany({
+    where: { tipoEvento: TipoEventoAuditoria.VERIFICACION, corridaId: { in: unicas } },
+    select: { corridaId: true, detalle: true },
+    orderBy: { fechaHora: 'desc' },
+  });
+  const veredictos: Record<string, VeredictoCorridaDTO> = {};
+  for (const a of asientos) {
+    if (!a.corridaId || veredictos[a.corridaId]) continue;
+    const conforme = a.detalle.startsWith('Verificación conforme');
+    const cifra = a.detalle.match(/^Verificación con (\d+)/);
+    veredictos[a.corridaId] = {
+      conforme,
+      incumplimientos: conforme ? 0 : Number(cifra?.[1] ?? 0),
+    };
+  }
+  return veredictos;
 }
 
 /**

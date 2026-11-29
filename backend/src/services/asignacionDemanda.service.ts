@@ -92,6 +92,35 @@ function comparar(
   };
 }
 
+/** L-05: `verificar: false` omite la verificación del periodo (la hace quien llama, una vez). */
+export type OpcionesAsignacionDemanda = OpcionesAsignacionSeccion & { verificar?: boolean };
+
+/**
+ * L-05: reasigna varias secciones y verifica sus periodos una sola vez al final, en lugar de dejar
+ * un asiento de comprobación por sección. `reasignar` recibe las opciones que debe pasar a
+ * `ejecutarAsignacionADemanda` para cada sección.
+ */
+export async function conVerificacionUnica<T>(
+  seccionIds: string[],
+  prisma: PrismaClient,
+  reasignar: (opciones: OpcionesAsignacionDemanda) => Promise<T>,
+): Promise<T> {
+  try {
+    return await reasignar({ verificar: false });
+  } finally {
+    if (seccionIds.length > 0) {
+      const periodos = await prisma.seccion.findMany({
+        where: { id: { in: seccionIds } },
+        select: { periodo: true },
+        distinct: ['periodo'],
+      });
+      for (const { periodo } of periodos) {
+        await verificarCorridaPeriodo(periodo, prisma);
+      }
+    }
+  }
+}
+
 /**
  * Issue 2.26: «Reorganizar con prioridad». Corre el periodo procesando primero las escaladas y sin
  * conservar asignaciones, con el mismo candado que las demás corridas (409 si hay otra en curso).
@@ -138,8 +167,10 @@ export async function ejecutarAsignacionADemanda(
   seccionId: string | undefined,
   prisma: PrismaClient,
   origen: OrigenCorrida = 'DEMANDA',
-  opciones: OpcionesAsignacionSeccion = {},
+  opciones: OpcionesAsignacionDemanda = {},
 ): Promise<ResumenAsignacionDTO> {
+  // L-05: quien reasigna varias secciones seguidas verifica una sola vez al final.
+  const verificar = opciones.verificar !== false;
   const bloqueado = await adquirirCandado();
   if (!bloqueado) {
     throw new HttpError(
@@ -165,7 +196,9 @@ export async function ejecutarAsignacionADemanda(
         // Reintentar de siempre (conserva si sigue sirviendo; F-21: mejora si cabe en menos).
         const resultado = await procesarAsignacionSeccionIndividual(seccionId, prisma);
         await reubicarClasesEnChoque(seccion.periodo, prisma); // DO-12
-        const verificacion = await verificarCorridaPeriodo(seccion.periodo, prisma);
+        const verificacion = verificar
+          ? await verificarCorridaPeriodo(seccion.periodo, prisma)
+          : null;
         return resumir('seccion', seccion.periodo, null, [resultado], verificacion);
       }
 
@@ -175,7 +208,8 @@ export async function ejecutarAsignacionADemanda(
       // cruzadas con otras secciones, además de revisar la asignación recién recalculada. Una
       // simulación no guardó nada: no hay qué verificar.
       if (!simulada) await reubicarClasesEnChoque(seccion.periodo, prisma); // DO-12
-      const verificacion = simulada ? null : await verificarCorridaPeriodo(seccion.periodo, prisma);
+      const verificacion =
+        simulada || !verificar ? null : await verificarCorridaPeriodo(seccion.periodo, prisma);
       const resumen = resumir('seccion', seccion.periodo, null, [calculo.resultado], verificacion);
       return opciones.conservar === false
         ? { ...resumen, comparacion: comparar(calculo, simulada) }

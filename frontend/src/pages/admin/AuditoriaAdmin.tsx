@@ -12,7 +12,8 @@ import { Boton } from '../../components/ui/Boton';
 import { CabeceraTabla, TablaDatos } from '../../components/ui/TablaDatos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { useCarga } from '../../hooks/useCarga';
 import { usePaginacion } from '../../hooks/usePaginacion';
 import { usePeriodoFiltro } from '../../hooks/usePeriodoFiltro';
@@ -23,10 +24,19 @@ import type {
   HistorialAsignacionDTO,
   RegistroAuditoriaDTO,
   TipoEventoAuditoria,
+  VeredictoCorridaDTO,
 } from '../../types/admin';
 import { describirMotivoEscalamiento } from '../../utils/admin';
-import { formatearFechaAlerta } from '../../utils/fechas';
-import { agruparPorCorrida, tituloDeCorrida, ubicacionDeEspacios } from '../../utils/historial';
+import { formatearFechaCorta } from '../../utils/fechas';
+import {
+  agruparPorCorrida,
+  agruparRegistrosPorCorrida,
+  insigniaVeredicto,
+  plegarReemplazadas,
+  tituloDeCorrida,
+  ubicacionDeEspacios,
+  veredictoDeRegistro,
+} from '../../utils/historial';
 import type { GrupoCorrida } from '../../utils/historial';
 import { describirEstadoAsignacion, describirEventoAuditoria } from '../../utils/diccionarios';
 import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
@@ -37,12 +47,17 @@ import type { SeccionElegida } from '../../components/admin/BuscadorSeccion';
 import { LineaTiempoSeccion } from '../../components/admin/LineaTiempoSeccion';
 import { DetalleTecnico } from '../../components/ui/DetalleTecnico';
 import { Drawer } from '../../components/ui/Drawer';
+import { BotonFila, FilaClicable } from '../../components/ui/FilaClicable';
+import { navegacionDeLista } from '../../utils/navegacionDetalle';
 import { fraseDeRegistro, indexarEspacios, tieneDetalleTecnico } from '../../utils/textoMotor';
 import type { EspaciosPorId } from '../../utils/textoMotor';
 import { formatearEspacios } from '../../utils/etiquetas';
 import { useSearchParams } from 'react-router-dom';
 import { formatearSeccion } from '../../utils/etiquetas';
 import { NombreSeccion } from '../../components/ui/NombreSeccion';
+import type { EntradaRegistro } from '../../utils/historial';
+import { TEXTOS_ASIGNACION } from '../../config/textos';
+import { plural } from '../../utils/texto';
 
 /** Vuelve a pedir los datos cuando cambia `version` (botón «Actualizar»), sin tocar los filtros. */
 function useRecargarAl(version: number, recargar: () => void): void {
@@ -61,11 +76,24 @@ const OPCIONES_VISTA: { valor: Vista; etiqueta: string }[] = [
   { valor: 'auditoria', etiqueta: 'Registro de actividad' },
 ];
 
-/** Insignia de un evento del registro (el código se traduce en `utils/diccionarios.ts`). */
-const InsigniaEvento: React.FC<{ tipo: string }> = ({ tipo }) => {
-  const evento = describirEventoAuditoria(tipo);
+/**
+ * Insignia de un evento del registro (el código se traduce en `utils/diccionarios.ts`). L-05: la
+ * de una comprobación dice su resultado: verde si fue correcta, roja solo con incumplimientos.
+ */
+const InsigniaEvento: React.FC<{ registro: RegistroAuditoriaDTO }> = ({ registro }) => {
+  const veredicto = veredictoDeRegistro(registro);
+  const evento = veredicto
+    ? insigniaVeredicto(veredicto)
+    : describirEventoAuditoria(registro.tipoEvento);
   return <BadgeEstado tono={evento.tono}>{evento.etiqueta}</BadgeEstado>;
 };
+
+/** L-05: la fecha en una sola línea: «26 nov., 12:28». */
+const Fecha: React.FC<{ iso: string }> = ({ iso }) => (
+  <time dateTime={iso} className="whitespace-nowrap">
+    {formatearFechaCorta(iso)}
+  </time>
+);
 
 /** Insignia del estado de una asignación. */
 const InsigniaEstado: React.FC<{ estado: string }> = ({ estado }) => {
@@ -132,14 +160,9 @@ const DatosSeccion: React.FC<{ a: HistorialAsignacionDTO; onAbrir: () => void }>
   onAbrir,
 }) => (
   <>
-    <button
-      type="button"
-      onClick={onAbrir}
-      className="block min-h-6 text-left font-semibold text-saie-primary underline-offset-2 hover:underline"
-    >
+    <BotonFila onAbrir={onAbrir} textoOculto=": ver su línea de tiempo">
       {formatearSeccion(a)}
-      <span className="sr-only">: ver su línea de tiempo</span>
-    </button>
+    </BotonFila>
     <span className="saie-codigo block text-sm text-saie-muted">{a.codigoCurso}</span>
   </>
 );
@@ -154,6 +177,26 @@ const DatosAula: React.FC<{ a: HistorialAsignacionDTO }> = ({ a }) =>
     <span>—</span>
   );
 
+/** L-05: las asignaciones que la principal reemplazó, plegadas bajo ella. */
+const Reemplazadas: React.FC<{ items: HistorialAsignacionDTO[] }> = ({ items }) =>
+  items.length === 0 ? null : (
+    <details className="mt-2 text-sm">
+      <summary className="cursor-pointer text-saie-muted">
+        {items.length === 1
+          ? 'Reemplazó a 1 asignación'
+          : `Reemplazó a ${items.length} asignaciones`}
+      </summary>
+      <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0">
+        {items.map((r) => (
+          <li key={r.id} className="text-saie-muted">
+            {r.espacios.length > 0 ? formatearEspacios(r.espacios) : 'Sin aula'} ·{' '}
+            <Fecha iso={r.fechaAsignacion} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+
 const DatosEstado: React.FC<{ a: HistorialAsignacionDTO }> = ({ a }) => {
   const motivo = motivoLlano(a);
   return (
@@ -164,51 +207,60 @@ const DatosEstado: React.FC<{ a: HistorialAsignacionDTO }> = ({ a }) => {
   );
 };
 
-/** Una corrida: su resumen y sus asignaciones (tabla desde `lg`, tarjetas por debajo). */
+/**
+ * Una corrida: su resumen con el veredicto de la comprobación (L-05) y sus secciones, cada una una
+ * sola vez, con lo que reemplazó plegado (tabla desde `lg`, tarjetas por debajo).
+ */
 const GrupoHistorial: React.FC<{
   grupo: GrupoCorrida;
   indice: number;
+  veredicto: VeredictoCorridaDTO | null;
   onAbrir: (a: HistorialAsignacionDTO) => void;
-}> = ({ grupo, indice, onAbrir }) => {
+  abiertaId: string | null;
+}> = ({ grupo, indice, veredicto, onAbrir, abiertaId }) => {
   const idTitulo = `corrida-${indice}`;
+  const filas = plegarReemplazadas(grupo.items);
+  const principales = filas.map((f) => f.principal);
+  const resumen: GrupoCorrida = {
+    ...grupo,
+    asignadas: principales.filter((a) => a.estado !== 'ESCALADA').length,
+    enRevision: principales.filter((a) => a.estado === 'ESCALADA').length,
+  };
+  const insignia = veredicto ? insigniaVeredicto(veredicto) : null;
   return (
     <section aria-labelledby={idTitulo} className="flex flex-col gap-2">
-      <h3 id={idTitulo} className="m-0 text-sm font-bold text-saie-text">
-        {tituloDeCorrida(grupo)}
-      </h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 id={idTitulo} className="m-0 text-sm font-bold text-saie-text">
+          {tituloDeCorrida(resumen)}
+        </h3>
+        {insignia && <BadgeEstado tono={insignia.tono}>{insignia.etiqueta}</BadgeEstado>}
+      </div>
       <div className="hidden lg:block">
-        <TablaDatos etiqueta={`Asignaciones: ${tituloDeCorrida(grupo)}`}>
+        <TablaDatos etiqueta={`Asignaciones: ${tituloDeCorrida(resumen)}`}>
           <CabeceraTabla columnas={['Sección', 'Aula', 'Estado', 'Fecha']} />
           <tbody>
-            {grupo.items.map((a) => (
-              <tr
-                key={a.id}
-                onClick={(e) => {
-                  // La fila entera abre la línea de tiempo; el botón de la sección es la vía del teclado.
-                  if ((e.target as Element).closest('button, a, summary')) return;
-                  onAbrir(a);
-                }}
-                className="cursor-pointer border-t border-saie-divider align-top hover:bg-saie-canvas"
-              >
+            {filas.map(({ principal: a, reemplazadas }) => (
+              <FilaClicable key={a.id} onAbrir={() => onAbrir(a)} seleccionada={a.id === abiertaId}>
                 <td className="px-4 py-3">
                   <DatosSeccion a={a} onAbrir={() => onAbrir(a)} />
                 </td>
                 <td className="px-4 py-3">
                   <DatosAula a={a} />
+                  <Reemplazadas items={reemplazadas} />
                 </td>
                 <td className="px-4 py-3">
                   <DatosEstado a={a} />
                 </td>
                 <td className="px-4 py-3 text-sm text-saie-muted">
-                  {formatearFechaAlerta(a.fechaAsignacion)}
+                  <Fecha iso={a.fechaAsignacion} />
                 </td>
-              </tr>
+              </FilaClicable>
             ))}
           </tbody>
         </TablaDatos>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:hidden">
-        {grupo.items.map((a) => (
+        {filas.map(({ principal: a, reemplazadas }) => (
           <li
             key={a.id}
             className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4 text-sm"
@@ -219,11 +271,14 @@ const GrupoHistorial: React.FC<{
             <div>
               <span className="block text-sm text-saie-muted">Aula</span>
               <DatosAula a={a} />
+              <Reemplazadas items={reemplazadas} />
             </div>
             <div>
               <DatosEstado a={a} />
             </div>
-            <p className="m-0 text-sm text-saie-muted">{formatearFechaAlerta(a.fechaAsignacion)}</p>
+            <p className="m-0 text-sm text-saie-muted">
+              <Fecha iso={a.fechaAsignacion} />
+            </p>
           </li>
         ))}
       </ul>
@@ -240,13 +295,15 @@ interface PropsVista {
   limpiarComunes: () => void;
 }
 
-const VistaHistorial: React.FC<PropsVista & { onAbrir: (a: HistorialAsignacionDTO) => void }> = ({
-  version,
-  comunes,
-  chipsComunes,
-  limpiarComunes,
-  onAbrir,
-}) => {
+const VistaHistorial: React.FC<
+  PropsVista & {
+    onAbrir: (a: HistorialAsignacionDTO) => void;
+    /** L-04: la asignación abierta en el detalle. */
+    abiertaId: string | null;
+    /** L-04: las filas que se ven, en orden, para recorrerlas con ↑ / ↓ desde el detalle. */
+    onLista: (filas: HistorialAsignacionDTO[]) => void;
+  }
+> = ({ version, comunes, chipsComunes, limpiarComunes, onAbrir, abiertaId, onLista }) => {
   const filtroPeriodo = usePeriodoFiltro();
   const periodo = filtroPeriodo.periodo;
   const [estado, setEstado] = useState<'TODOS' | EstadoAsignacion>('TODOS');
@@ -289,6 +346,12 @@ const VistaHistorial: React.FC<PropsVista & { onAbrir: (a: HistorialAsignacionDT
     [datos, rango],
   );
   const grupos = useMemo(() => agruparPorCorrida(items), [items]);
+  // L-04: las filas que se ven (una por sección y corrida), en el orden de la pantalla.
+  const visibles = useMemo(
+    () => grupos.flatMap((g) => plegarReemplazadas(g.items).map((f) => f.principal)),
+    [grupos],
+  );
+  useEffect(() => onLista(visibles), [visibles, onLista]);
   const hayFiltros = chipsComunes.length > 0 || filtroPeriodo.cambiado || estado !== 'TODOS';
   const limpiar = () => {
     filtroPeriodo.restablecer();
@@ -298,13 +361,13 @@ const VistaHistorial: React.FC<PropsVista & { onAbrir: (a: HistorialAsignacionDT
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <FilaFiltros etiqueta="Filtrar asignaciones">
         <SelectorPeriodo filtro={filtroPeriodo} permitirTodos />
         <Campo etiqueta="Estado">
           <select
             value={estado}
             onChange={(e) => setEstado(e.target.value as 'TODOS' | EstadoAsignacion)}
-            className={CLASE_CAMPO}
+            className={CLASE_CAMPO_FILTRO}
           >
             <option value="TODOS">Todos</option>
             {ESTADOS_FILTRO.map((e) => (
@@ -314,7 +377,7 @@ const VistaHistorial: React.FC<PropsVista & { onAbrir: (a: HistorialAsignacionDT
             ))}
           </select>
         </Campo>
-      </div>
+      </FilaFiltros>
       <FiltrosActivos
         filtros={[
           ...chipsComunes,
@@ -383,6 +446,8 @@ const VistaHistorial: React.FC<PropsVista & { onAbrir: (a: HistorialAsignacionDT
             </p>
             {grupos.map((grupo, i) => (
               <GrupoHistorial
+                veredicto={(grupo.corridaId && datos?.veredictos?.[grupo.corridaId]) || null}
+                abiertaId={abiertaId}
                 key={grupo.corridaId ?? 'individual'}
                 grupo={grupo}
                 indice={i}
@@ -416,6 +481,46 @@ const DetalleRegistro: React.FC<{ r: RegistroAuditoriaDTO; espacios: EspaciosPor
       <span className="text-sm text-saie-text">{frase}</span>
       {contexto && <span className="text-sm text-saie-muted">{contexto}</span>}
       {tieneDetalleTecnico(frase, tecnico) && <DetalleTecnico texto={tecnico} />}
+    </div>
+  );
+};
+
+/**
+ * L-05: una corrida en el registro de actividad: un bloque con su fecha, lo que hizo y el
+ * veredicto de la comprobación; el detalle de cada sección queda plegado.
+ */
+const BloqueCorrida: React.FC<{
+  bloque: Extract<EntradaRegistro, { tipo: 'corrida' }>;
+  espacios: EspaciosPorId;
+}> = ({ bloque, espacios }) => {
+  const veredicto = bloque.comprobacion ? veredictoDeRegistro(bloque.comprobacion) : null;
+  const insignia = veredicto ? insigniaVeredicto(veredicto) : null;
+  const partes = [
+    plural(bloque.asignadas, 'asignada', 'asignadas'),
+    ...(bloque.enRevision > 0 ? [`${bloque.enRevision} en revisión`] : []),
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold text-saie-text">
+          {TEXTOS_ASIGNACION.asignacionDel(formatearFechaCorta(bloque.fecha))}
+        </span>
+        {insignia && <BadgeEstado tono={insignia.tono}>{insignia.etiqueta}</BadgeEstado>}
+      </div>
+      {bloque.registros.length > 0 && (
+        <details className="text-sm">
+          <summary className="min-h-11 cursor-pointer content-center text-saie-muted">
+            {partes.join(' · ')}: ver cada sección
+          </summary>
+          <ul className="m-0 mt-1 flex list-none flex-col gap-2 p-0">
+            {bloque.registros.map((r) => (
+              <li key={r.id} className="border-t border-saie-divider pt-2">
+                <DetalleRegistro r={r} espacios={espacios} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 };
@@ -455,6 +560,8 @@ const VistaAuditoria: React.FC<PropsVista & { espacios: EspaciosPorId }> = ({
   const seccionId = comunes.seccion?.id;
   // La auditoría no filtra por sección en el servidor: se filtra lo recibido.
   const items = (datos?.items ?? []).filter((r) => !seccionId || r.seccion?.id === seccionId);
+  // L-05: los asientos de una corrida se leen como un solo bloque con su veredicto.
+  const entradas = agruparRegistrosPorCorrida(items);
   const hayFiltros = chipsComunes.length > 0 || tipo !== 'TODOS';
   const limpiar = () => {
     setTipo('TODOS');
@@ -463,12 +570,12 @@ const VistaAuditoria: React.FC<PropsVista & { espacios: EspaciosPorId }> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <FilaFiltros etiqueta="Filtrar el registro de actividad">
         <Campo etiqueta="Tipo de evento">
           <select
             value={tipo}
             onChange={(e) => setTipo(e.target.value as 'TODOS' | TipoEventoAuditoria)}
-            className={CLASE_CAMPO}
+            className={CLASE_CAMPO_FILTRO}
           >
             <option value="TODOS">Todos</option>
             {EVENTOS_FILTRO.map((e) => (
@@ -478,7 +585,7 @@ const VistaAuditoria: React.FC<PropsVista & { espacios: EspaciosPorId }> = ({
             ))}
           </select>
         </Campo>
-      </div>
+      </FilaFiltros>
       <FiltrosActivos
         filtros={[
           ...chipsComunes,
@@ -536,41 +643,61 @@ const VistaAuditoria: React.FC<PropsVista & { espacios: EspaciosPorId }> = ({
               <TablaDatos etiqueta="Registros de auditoría">
                 <CabeceraTabla columnas={['Evento', 'Sección', 'Qué pasó', 'Fecha']} />
                 <tbody>
-                  {items.map((r) => (
-                    <tr key={r.id} className="border-t border-saie-divider align-top">
-                      <td className="px-4 py-3">
-                        <InsigniaEvento tipo={r.tipoEvento} />
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        {r.seccion ? <NombreSeccion seccion={r.seccion} conCodigo apilado /> : '—'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <DetalleRegistro r={r} espacios={espacios} />
-                      </td>
-                      <td className="px-4 py-3 text-sm text-saie-muted">
-                        {formatearFechaAlerta(r.fechaHora)}
-                      </td>
-                    </tr>
-                  ))}
+                  {entradas.map((e) =>
+                    e.tipo === 'corrida' ? (
+                      <tr key={e.corridaId} className="border-t border-saie-divider align-top">
+                        <td colSpan={4} className="px-4 py-3">
+                          <BloqueCorrida bloque={e} espacios={espacios} />
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr key={e.registro.id} className="border-t border-saie-divider align-top">
+                        <td className="px-4 py-3">
+                          <InsigniaEvento registro={e.registro} />
+                        </td>
+                        <td className="px-4 py-3 text-sm">
+                          {e.registro.seccion ? (
+                            <NombreSeccion seccion={e.registro.seccion} conCodigo apilado />
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <DetalleRegistro r={e.registro} espacios={espacios} />
+                        </td>
+                        <td className="px-4 py-3 text-sm text-saie-muted">
+                          <Fecha iso={e.registro.fechaHora} />
+                        </td>
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               </TablaDatos>
             </div>
             <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:hidden">
-              {items.map((r) => (
+              {entradas.map((e) => (
                 <li
-                  key={r.id}
+                  key={e.tipo === 'corrida' ? e.corridaId : e.registro.id}
                   className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4 text-sm"
                 >
-                  <div>
-                    <InsigniaEvento tipo={r.tipoEvento} />
-                  </div>
-                  {r.seccion && (
-                    <p className="m-0 text-sm font-semibold">
-                      <NombreSeccion seccion={r.seccion} conCodigo />
-                    </p>
+                  {e.tipo === 'corrida' ? (
+                    <BloqueCorrida bloque={e} espacios={espacios} />
+                  ) : (
+                    <>
+                      <div>
+                        <InsigniaEvento registro={e.registro} />
+                      </div>
+                      {e.registro.seccion && (
+                        <p className="m-0 text-sm font-semibold">
+                          <NombreSeccion seccion={e.registro.seccion} conCodigo />
+                        </p>
+                      )}
+                      <DetalleRegistro r={e.registro} espacios={espacios} />
+                      <p className="m-0 text-sm text-saie-muted">
+                        <Fecha iso={e.registro.fechaHora} />
+                      </p>
+                    </>
                   )}
-                  <DetalleRegistro r={r} espacios={espacios} />
-                  <p className="m-0 text-sm text-saie-muted">{formatearFechaAlerta(r.fechaHora)}</p>
                 </li>
               ))}
             </ul>
@@ -612,6 +739,7 @@ export const AuditoriaAdmin: React.FC = () => {
     return { seccion: id ? { id, nombre } : null, desde: '', hasta: '' };
   });
   const [abierta, setAbierta] = useState<HistorialAsignacionDTO | null>(null);
+  const [listaHistorial, setListaHistorial] = useState<HistorialAsignacionDTO[]>([]);
   // Para nombrar las aulas que el motor guarda como UUID (Issue 4.49).
   const { datos: listaEspacios } = useCarga(cargarEspacios, { clave: 'espacios:nombres' });
   const espacios = useMemo(() => indexarEspacios(listaEspacios), [listaEspacios]);
@@ -650,45 +778,44 @@ export const AuditoriaAdmin: React.FC = () => {
       subtitulo="Qué pasó con cada sección y cuándo"
       actualizar={{ onActualizar: () => setVersion((v) => v + 1) }}
     >
-      <section
-        aria-label="Buscar en el historial"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]"
-      >
-        <BuscadorSeccion
-          onElegir={(seccion) => setComunes((c) => ({ ...c, seccion }))}
-          className="sm:col-span-2 lg:col-span-1"
-        />
-        <Campo etiqueta="Desde">
-          <input
-            type="date"
-            value={comunes.desde}
-            max={comunes.hasta || undefined}
-            onChange={(e) => setComunes((c) => ({ ...c, desde: e.target.value }))}
-            aria-invalid={rangoInvalido || undefined}
-            aria-describedby={rangoInvalido ? 'error-rango-fechas' : undefined}
-            className={CLASE_CAMPO}
+      <section aria-label="Buscar en el historial">
+        <FilaFiltros etiqueta="Sección y fechas" className="items-start">
+          <BuscadorSeccion
+            onElegir={(seccion) => setComunes((c) => ({ ...c, seccion }))}
+            className="sm:w-80!"
           />
-        </Campo>
-        <Campo etiqueta="Hasta">
-          <input
-            type="date"
-            value={comunes.hasta}
-            min={comunes.desde || undefined}
-            onChange={(e) => setComunes((c) => ({ ...c, hasta: e.target.value }))}
-            aria-invalid={rangoInvalido || undefined}
-            aria-describedby={rangoInvalido ? 'error-rango-fechas' : undefined}
-            className={CLASE_CAMPO}
-          />
-        </Campo>
-        {rangoInvalido && (
-          <p
-            id="error-rango-fechas"
-            role="alert"
-            className="m-0 text-sm text-saie-danger-strong sm:col-span-2 lg:col-span-3"
-          >
-            La fecha «Desde» es posterior a «Hasta»: corrígela para aplicar el rango.
-          </p>
-        )}
+          <Campo etiqueta="Desde">
+            <input
+              type="date"
+              value={comunes.desde}
+              max={comunes.hasta || undefined}
+              onChange={(e) => setComunes((c) => ({ ...c, desde: e.target.value }))}
+              aria-invalid={rangoInvalido || undefined}
+              aria-describedby={rangoInvalido ? 'error-rango-fechas' : undefined}
+              className={CLASE_CAMPO_FILTRO}
+            />
+          </Campo>
+          <Campo etiqueta="Hasta">
+            <input
+              type="date"
+              value={comunes.hasta}
+              min={comunes.desde || undefined}
+              onChange={(e) => setComunes((c) => ({ ...c, hasta: e.target.value }))}
+              aria-invalid={rangoInvalido || undefined}
+              aria-describedby={rangoInvalido ? 'error-rango-fechas' : undefined}
+              className={CLASE_CAMPO_FILTRO}
+            />
+          </Campo>
+          {rangoInvalido && (
+            <p
+              id="error-rango-fechas"
+              role="alert"
+              className="m-0 basis-full text-sm text-saie-danger-strong"
+            >
+              La fecha «Desde» es posterior a «Hasta»: corrígela para aplicar el rango.
+            </p>
+          )}
+        </FilaFiltros>
       </section>
       <SelectorSegmentado
         opciones={OPCIONES_VISTA}
@@ -704,7 +831,12 @@ export const AuditoriaAdmin: React.FC = () => {
         aria-labelledby={idPestana('auditoria', vista)}
       >
         {vista === 'historial' ? (
-          <VistaHistorial {...propsVista} onAbrir={setAbierta} />
+          <VistaHistorial
+            {...propsVista}
+            onAbrir={setAbierta}
+            abiertaId={abierta?.id ?? null}
+            onLista={setListaHistorial}
+          />
         ) : (
           <VistaAuditoria {...propsVista} espacios={espacios} />
         )}
@@ -715,6 +847,8 @@ export const AuditoriaAdmin: React.FC = () => {
         onCerrar={() => setAbierta(null)}
         titulo={abierta ? formatearSeccion(abierta) : ''}
         subtitulo={abierta ? `${abierta.codigoCurso} · periodo ${abierta.periodo}` : undefined}
+        fijoEnPantallaAncha
+        navegacion={navegacionDeLista(listaHistorial, abierta, (a) => a.id, setAbierta)}
       >
         {abierta && <LineaTiempoSeccion seccionId={abierta.seccionId} />}
       </Drawer>
