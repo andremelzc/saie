@@ -1,6 +1,7 @@
 import {
   DiaSemana,
   EstadoAsignacion,
+  EstadoSolicitud,
   Prisma,
   PrismaClient,
   RolCuenta,
@@ -11,6 +12,7 @@ import {
 import { z } from 'zod';
 import { emitirAlertasCreadas } from '../events/emisores';
 import { HttpError } from '../lib/http';
+import { periodoSchema } from '../lib/periodo';
 import { formatearSoftware } from '../lib/software';
 import { TokenPayload } from '../types/auth';
 import {
@@ -349,22 +351,41 @@ export interface DocenteParaAsignarDTO {
   codigoDocente: string;
   nombre: string;
   departamento: string;
+  /** §8.4: carga actual («dicta 4 secciones») en el periodo vigente, para elegir con criterio. */
+  seccionesQueDicta: number;
 }
 
 /**
  * Listado mínimo de docentes para el selector del editor de secciones (Issue 4.31).
  * No expone correos ni claves: solo lo que hace falta para elegir a quién se asigna el curso.
+ * DA-02: admite una búsqueda por código o nombre, porque la lista se corta en `limite`.
  */
 export async function listarDocentesParaAsignar(
-  prisma: Pick<PrismaClient, 'docente'>,
+  prisma: Pick<PrismaClient, 'docente'> & Partial<Pick<PrismaClient, 'periodo'>>,
   limite = 50,
+  q?: string,
 ): Promise<DocenteParaAsignarDTO[]> {
+  const periodo = prisma.periodo ? await obtenerPeriodoVigente({ periodo: prisma.periodo }) : null;
   const docentes = await prisma.docente.findMany({
-    select: { id: true, codigoDocente: true, nombre: true, departamento: true },
+    where: q
+      ? {
+          OR: [
+            { codigoDocente: { contains: q, mode: 'insensitive' } },
+            { nombre: { contains: q, mode: 'insensitive' } },
+          ],
+        }
+      : undefined,
+    select: {
+      id: true,
+      codigoDocente: true,
+      nombre: true,
+      departamento: true,
+      _count: { select: { secciones: { where: { periodo: periodo ?? '', activa: true } } } },
+    },
     orderBy: [{ nombre: 'asc' }],
     take: Math.min(Math.max(limite, 1), 200),
   });
-  return docentes;
+  return docentes.map(({ _count, ...d }) => ({ ...d, seccionesQueDicta: _count?.secciones ?? 0 }));
 }
 
 // ==========================================
@@ -687,4 +708,243 @@ export async function actualizarSeccion(
   }
 
   return { seccion: aSeccionDTO(actualizada, auth.rol), alertas, advertencias, reasignacion };
+}
+
+// ==========================================
+// ALTA Y BAJA (DA-02)
+// ==========================================
+
+/**
+ * DA-02: una sección nueva sin CSV. Lleva curso, código, tipo de aula y, si se conocen, docente,
+ * horario y software. Un aula teórica no tiene PCs, así que no admite software requerido.
+ */
+export const CrearSeccionSchema = z
+  .object({
+    cursoId: z.string({ error: 'Indica el curso' }).uuid('El curso debe ser un id válido'),
+    codigoSeccion: z
+      .string({ error: 'El código de la sección es requerido' })
+      .trim()
+      .min(1, 'El código de la sección es requerido')
+      .max(20, 'El código de la sección no puede superar los 20 caracteres'),
+    /** Por defecto, el periodo vigente. */
+    periodo: periodoSchema.optional(),
+    tipoEspacioRequerido: z.enum(TipoEspacio, { error: 'El tipo de espacio no es válido' }),
+    docenteId: z.string().uuid('El docente debe ser un id válido').nullable().optional(),
+    horarios: horariosSeccion.default([]),
+    softwareRequerido: z
+      .array(softwareRequerido)
+      .max(50, 'Demasiados programas en la lista')
+      .default([]),
+  })
+  .strict()
+  .refine(
+    (e) => e.tipoEspacioRequerido === TipoEspacio.LABORATORIO || e.softwareRequerido.length === 0,
+    {
+      message: 'Un aula teórica no tiene computadoras: el software solo se pide en laboratorio',
+      path: ['softwareRequerido'],
+    },
+  );
+
+export type CrearSeccionInput = z.infer<typeof CrearSeccionSchema>;
+
+export interface SeccionCreadaDTO {
+  seccion: SeccionAdminDTO;
+  /** Avisos que no impiden guardar (choque de horario del docente, falta el horario…). */
+  advertencias: string[];
+}
+
+function exigirCoordinacion(auth: TokenPayload): void {
+  if (auth.rol !== RolCuenta.COORDINACION_ACADEMICA) {
+    throw new HttpError(403, 'Solo Coordinación Académica puede cambiar las secciones');
+  }
+}
+
+/**
+ * DA-02 — POST /api/v1/admin/secciones (solo Coordinación).
+ *
+ * Crea la sección sin aula: queda «sin asignar» (o «sin horario») y se asigna con la corrida o
+ * con `POST /asignacion/seccion/:id`. No toca ninguna otra sección del curso.
+ */
+export async function crearSeccion(
+  entrada: CrearSeccionInput,
+  auth: TokenPayload,
+  prisma: PrismaClient,
+): Promise<SeccionCreadaDTO> {
+  exigirCoordinacion(auth);
+
+  const periodo = entrada.periodo ?? (await obtenerPeriodoVigente(prisma));
+  if (!periodo) {
+    throw new HttpError(422, 'No hay un periodo vigente: indica el periodo de la sección');
+  }
+  await asegurarPeriodoEscribible(prisma, periodo);
+
+  const curso = await prisma.curso.findUnique({ where: { id: entrada.cursoId } });
+  if (!curso) throw new HttpError(404, 'El curso indicado no existe');
+
+  const repetida = await prisma.seccion.findUnique({
+    where: {
+      cursoId_codigoSeccion_periodo: {
+        cursoId: curso.id,
+        codigoSeccion: entrada.codigoSeccion,
+        periodo,
+      },
+    },
+    select: { activa: true },
+  });
+  if (repetida) {
+    throw new HttpError(
+      409,
+      repetida.activa
+        ? `${curso.nombre} ya tiene la sección ${entrada.codigoSeccion} en ${periodo}`
+        : `${curso.nombre} ya tiene la sección ${entrada.codigoSeccion} en ${periodo}, desactivada: reactívala en lugar de crearla`,
+    );
+  }
+
+  let nombreDocente: string | null = null;
+  if (entrada.docenteId) {
+    const docente = await prisma.docente.findUnique({ where: { id: entrada.docenteId } });
+    if (!docente) throw new HttpError(404, 'El docente indicado no existe');
+    nombreDocente = docente.nombre;
+  }
+
+  const franjas = ordenarFranjas(entrada.horarios);
+  const seccionId = await prisma.$transaction(async (tx) => {
+    // Se resuelve contra el catálogo: un id inexistente responde 404 y uno dado de baja, 422.
+    const software = await resolverSoftwareIds(
+      entrada.softwareRequerido.map((s) => s.softwareId),
+      tx,
+    );
+    const versiones = new Map(
+      entrada.softwareRequerido.map((s) => [s.softwareId, s.comparacionVersion]),
+    );
+
+    const creada = await tx.seccion.create({
+      data: {
+        cursoId: curso.id,
+        codigoSeccion: entrada.codigoSeccion,
+        periodo,
+        tipoEspacioRequerido: entrada.tipoEspacioRequerido,
+        docenteId: entrada.docenteId ?? null,
+        horarios: { create: franjas },
+        softwareRequerido: {
+          create: software.map((s) => ({
+            softwareId: s.id,
+            comparacionVersion: versiones.get(s.id) ?? ('CUALQUIERA' as const),
+          })),
+        },
+      },
+    });
+
+    await registrarAccionDePersona(tx, {
+      tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
+      cuentaId: auth.sub,
+      seccionId: creada.id,
+      descripcion: `Sección ${curso.codigo}-${entrada.codigoSeccion} creada`,
+      cambios: calcularCambios({
+        activa: { anterior: null, nuevo: true },
+        tipoEspacioRequerido: { anterior: null, nuevo: entrada.tipoEspacioRequerido },
+        docente: { anterior: null, nuevo: nombreDocente },
+        horarios: { anterior: [], nuevo: franjas.map(textoFranja) },
+        softwareRequerido: {
+          anterior: [],
+          nuevo: software.map((s) => etiquetaSoftwareRequerido(s, versiones.get(s.id))),
+        },
+      }),
+    });
+    return creada.id;
+  });
+
+  const seccion = await prisma.seccion.findUniqueOrThrow({
+    where: { id: seccionId },
+    include: INCLUIR_SECCION,
+  });
+  const advertencias = await choquesDeDocente(seccion, prisma);
+  if (franjas.length === 0) {
+    advertencias.push('La sección no tiene horario: agrégalo para que se le pueda asignar aula');
+  }
+  return { seccion: aSeccionDTO(seccion, auth.rol), advertencias };
+}
+
+/**
+ * DA-02 / §8.7 — DELETE /api/v1/admin/secciones/:id: baja lógica (`activa = false`), igual que
+ * la importación (Issue 1.17). La sección conserva su historial y matrículas; su asignación pasa
+ * a histórica, así el aula queda libre y el motor ya no la considera.
+ */
+export async function desactivarSeccion(
+  seccionId: string,
+  auth: TokenPayload,
+  prisma: PrismaClient,
+): Promise<SeccionAdminDTO> {
+  exigirCoordinacion(auth);
+  const actual = await prisma.seccion.findUnique({
+    where: { id: seccionId },
+    include: { curso: true },
+  });
+  if (!actual) throw new HttpError(404, `La sección con ID '${seccionId}' no existe`);
+  await asegurarPeriodoEscribible(prisma, actual.periodo);
+  if (!actual.activa) throw new HttpError(409, 'La sección ya está desactivada');
+
+  await prisma.$transaction(async (tx) => {
+    await tx.seccion.update({ where: { id: actual.id }, data: { activa: false } });
+    await tx.asignacion.updateMany({
+      where: {
+        seccionId: actual.id,
+        estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] },
+      },
+      data: { estado: EstadoAsignacion.HISTORICA },
+    });
+    await registrarAccionDePersona(tx, {
+      tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
+      cuentaId: auth.sub,
+      seccionId: actual.id,
+      descripcion: `Sección ${actual.curso.codigo}-${actual.codigoSeccion} desactivada`,
+      cambios: [{ campo: 'activa', anterior: true, nuevo: false }],
+    });
+  });
+  return obtenerSeccionAdmin(actual.id, auth, prisma);
+}
+
+/**
+ * POST /api/v1/admin/secciones/:id/reactivar: vuelve a contar la sección. Queda sin aula hasta la
+ * próxima asignación. No se reactiva la que se unió a otra al aprobar «Dictar en laboratorio».
+ */
+export async function reactivarSeccion(
+  seccionId: string,
+  auth: TokenPayload,
+  prisma: PrismaClient,
+): Promise<SeccionAdminDTO> {
+  exigirCoordinacion(auth);
+  const actual = await prisma.seccion.findUnique({
+    where: { id: seccionId },
+    include: { curso: true },
+  });
+  if (!actual) throw new HttpError(404, `La sección con ID '${seccionId}' no existe`);
+  await asegurarPeriodoEscribible(prisma, actual.periodo);
+  if (actual.activa) throw new HttpError(409, 'La sección ya está activa');
+
+  const fusion = await prisma.solicitudFusionLaboratorio.findFirst({
+    where: {
+      estado: EstadoSolicitud.APROBADA,
+      OR: [{ seccionTeoriaId: actual.id }, { seccionLaboratorioId: actual.id }],
+    },
+    select: { id: true },
+  });
+  if (fusion) {
+    throw new HttpError(
+      409,
+      'Esta sección se unió a otra al aprobar «Dictar en laboratorio»: no se puede reactivar sola',
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.seccion.update({ where: { id: actual.id }, data: { activa: true } });
+    await registrarAccionDePersona(tx, {
+      tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
+      cuentaId: auth.sub,
+      seccionId: actual.id,
+      descripcion: `Sección ${actual.curso.codigo}-${actual.codigoSeccion} reactivada`,
+      cambios: [{ campo: 'activa', anterior: false, nuevo: true }],
+    });
+  });
+  return obtenerSeccionAdmin(actual.id, auth, prisma);
 }

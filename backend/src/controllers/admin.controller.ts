@@ -621,14 +621,16 @@ export async function obtenerSeccion(req: Request, res: Response): Promise<void>
 const DocentesQuerySchema = z
   .object({
     limite: z.coerce.number().int().min(1).max(200).default(50),
+    // DA-02: el buscador de docentes de la sección nueva (código o nombre).
+    q: z.string().trim().min(1).max(80).optional(),
   })
   .strict();
 
 /** Issue 4.31 — GET /api/v1/admin/docentes (listado mínimo para asignar docente a una sección). */
 export async function listarDocentes(req: Request, res: Response): Promise<void> {
   try {
-    const { limite } = DocentesQuerySchema.parse(req.query ?? {});
-    const data = await listarDocentesParaAsignar(prisma, limite);
+    const { limite, q } = DocentesQuerySchema.parse(req.query ?? {});
+    const data = await listarDocentesParaAsignar(prisma, limite, q);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

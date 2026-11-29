@@ -68,6 +68,25 @@ import {
 } from '../controllers/accesibilidad.controller';
 
 import { verImagenIncidenciaAdmin } from '../controllers/imagenIncidencia.controller';
+import {
+  altaCurso,
+  altaSeccion,
+  bajaSeccion,
+  buscarCursos,
+  desactivarAccesoDe,
+  detalleAlumno,
+  detalleDocente,
+  directorioAlumnos,
+  directorioDocentes,
+  matricular,
+  matricularLista,
+  modificarAlumno,
+  modificarCurso,
+  modificarDocente,
+  reactivacionSeccion,
+  reactivarAccesoDe,
+  retirar,
+} from '../controllers/datosAcademicos.controller';
 
 import {
   anularClase,
@@ -226,5 +245,30 @@ router.post('/docentes', soloCoordinacion, altaDocente);
 
 // Restablecer la clave de un alumno o docente (Issue 4.26): solo Coordinación Académica.
 router.post('/usuarios/restablecer-clave', soloCoordinacion, restablecerClaveUsuario);
+
+// Datos académicos (auditoría §8), solo Coordinación.
+// E-01: directorio de docentes y alumnos, con el estado de su cuenta; corregir sus datos.
+router.get('/directorio/docentes', soloCoordinacion, directorioDocentes);
+router.get('/directorio/docentes/:id', soloCoordinacion, detalleDocente);
+router.get('/directorio/alumnos', soloCoordinacion, directorioAlumnos);
+router.get('/directorio/alumnos/:id', soloCoordinacion, detalleAlumno);
+router.patch('/docentes/:id', soloCoordinacion, modificarDocente);
+router.patch('/alumnos/:id', soloCoordinacion, modificarAlumno);
+// E-04: quitar y devolver el acceso sin borrar datos.
+router.post('/docentes/:id/desactivar', soloCoordinacion, desactivarAccesoDe('docente'));
+router.post('/docentes/:id/reactivar', soloCoordinacion, reactivarAccesoDe('docente'));
+router.post('/alumnos/:id/desactivar', soloCoordinacion, desactivarAccesoDe('alumno'));
+router.post('/alumnos/:id/reactivar', soloCoordinacion, reactivarAccesoDe('alumno'));
+// DA-02: cursos y secciones sin CSV; la baja de una sección es lógica.
+router.get('/cursos', soloCoordinacion, buscarCursos);
+router.post('/cursos', soloCoordinacion, altaCurso);
+router.patch('/cursos/:id', soloCoordinacion, modificarCurso);
+router.post('/secciones', soloCoordinacion, altaSeccion);
+router.delete('/secciones/:id', soloCoordinacion, bajaSeccion);
+router.post('/secciones/:id/reactivar', soloCoordinacion, reactivacionSeccion);
+// DA-03: matricular y retirar a un alumno, y «Pegar lista» de códigos.
+router.post('/secciones/:id/matriculas', soloCoordinacion, matricular);
+router.post('/secciones/:id/matriculas/lote', soloCoordinacion, matricularLista);
+router.delete('/secciones/:id/matriculas/:alumnoId', soloCoordinacion, retirar);
 
 export default router;
