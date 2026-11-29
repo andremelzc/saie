@@ -129,6 +129,14 @@ enum CategoriaSoftware {
   REDES
   SIMULACION
   OFIMATICA
+  // C-04 (auditoría): «Otro» agrupaba un tercio del catálogo.
+  DISENO_MODELADO
+  DATOS_ANALITICA
+  HERRAMIENTAS_DESARROLLO
+  VIRTUALIZACION
+  NAVEGADOR
+  GESTION_PROYECTOS
+  AUTOMATIZACION
   OTRO
 }
 

@@ -19,6 +19,14 @@ export const CATEGORIAS_SOFTWARE: { valor: CategoriaSoftware; etiqueta: string }
   { valor: 'REDES', etiqueta: 'Redes' },
   { valor: 'SIMULACION', etiqueta: 'Simulación' },
   { valor: 'OFIMATICA', etiqueta: 'Ofimática' },
+  // C-04
+  { valor: 'DISENO_MODELADO', etiqueta: 'Diseño y modelado' },
+  { valor: 'DATOS_ANALITICA', etiqueta: 'Datos y analítica' },
+  { valor: 'HERRAMIENTAS_DESARROLLO', etiqueta: 'Herramientas de desarrollo' },
+  { valor: 'VIRTUALIZACION', etiqueta: 'Virtualización' },
+  { valor: 'NAVEGADOR', etiqueta: 'Navegador' },
+  { valor: 'GESTION_PROYECTOS', etiqueta: 'Gestión de proyectos' },
+  { valor: 'AUTOMATIZACION', etiqueta: 'Automatización' },
   { valor: 'OTRO', etiqueta: 'Otro' },
 ];
 

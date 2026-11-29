@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { FormularioSoftware } from '../../components/admin/FormularioSoftware';
+import { UsoSoftware } from '../../components/admin/UsoSoftware';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
@@ -43,7 +44,27 @@ const InsigniaEstado: React.FC<{ activo: boolean }> = ({ activo }) => (
 );
 
 /**
- * Acción de una fila: solo Coordinación edita (Spec 08 §4). Dar de baja o reactivar vive dentro
+ * C-03: «En uso» se pulsa y abre en qué laboratorios está y qué secciones lo exigen.
+ */
+const EnUso: React.FC<{ s: SoftwareCatalogoDTO; onVer: (s: SoftwareCatalogoDTO) => void }> = ({
+  s,
+  onVer,
+}) =>
+  s.uso.laboratorios === 0 && s.uso.secciones === 0 ? (
+    <span>{textoUso(s.uso)}</span>
+  ) : (
+    <button
+      type="button"
+      onClick={() => onVer(s)}
+      className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-left font-semibold text-saie-primary underline underline-offset-2 hover:no-underline"
+    >
+      {textoUso(s.uso)}
+      <span className="sr-only">: ver dónde se usa {nombreSoftware(s)}</span>
+    </button>
+  );
+
+/**
+ * Acción de una fila: solo Jefatura edita (J-27: el catálogo es suyo). Dar de baja o reactivar vive dentro
  * del panel de edición, para no repetir dos botones en cada fila.
  */
 const Acciones: React.FC<{
@@ -163,7 +184,8 @@ const ListaCatalogo: React.FC<{
   items: SoftwareCatalogoDTO[];
   puedeEditar: boolean;
   onEditar: (s: SoftwareCatalogoDTO) => void;
-}> = ({ items, puedeEditar, onEditar }) => (
+  onVerUso: (s: SoftwareCatalogoDTO) => void;
+}> = ({ items, puedeEditar, onEditar, onVerUso }) => (
   <>
     <div className="hidden lg:block">
       <TablaDatos etiqueta="Software del catálogo">
@@ -188,7 +210,9 @@ const ListaCatalogo: React.FC<{
               </td>
               <td className="px-4 py-3 text-sm">{etiquetaCategoria(s.categoria)}</td>
               <td className="px-4 py-3 text-sm">{etiquetaLicencia(s.tipoLicencia)}</td>
-              <td className="px-4 py-3 text-sm">{textoUso(s.uso)}</td>
+              <td className="px-4 py-3 text-sm">
+                <EnUso s={s} onVer={onVerUso} />
+              </td>
               <td className="px-4 py-3">
                 <InsigniaEstado activo={s.activo} />
               </td>
@@ -217,7 +241,9 @@ const ListaCatalogo: React.FC<{
             </div>
             <InsigniaEstado activo={s.activo} />
           </div>
-          <p className="m-0 text-sm">En uso: {textoUso(s.uso)}</p>
+          <p className="m-0 text-sm">
+            En uso: <EnUso s={s} onVer={onVerUso} />
+          </p>
           {puedeEditar && <Acciones s={s} onEditar={onEditar} />}
         </li>
       ))}
@@ -227,13 +253,15 @@ const ListaCatalogo: React.FC<{
 
 /**
  * Issue 4.30 — catálogo de software. Lista filtrable por nombre, categoría y estado, con
- * cuántos laboratorios y secciones usan cada software. Coordinación da de alta, edita y da de
- * baja (lógica, con aviso de su uso); Jefatura solo lo consulta. Los formularios de
+ * cuántos laboratorios y secciones usan cada software. J-27: Jefatura da de alta, edita y da de
+ * baja (lógica, con aviso de su uso); Coordinación lo consulta. J-26: está en el menú de Jefatura. Los formularios de
  * laboratorios y secciones eligen el software de este catálogo: no se escribe a mano.
  */
 export const SoftwareAdminPage: React.FC = () => {
   const { sesion } = useAuth();
-  const puedeEditar = sesion?.rol === 'COORDINACION_ACADEMICA';
+  const puedeEditar = sesion?.rol === 'JEFATURA_LABORATORIOS';
+  const esCoordinacion = sesion?.rol === 'COORDINACION_ACADEMICA';
+  const [viendoUso, setViendoUso] = useState<SoftwareCatalogoDTO | null>(null);
   const [texto, setTexto] = useState('');
   const [categoria, setCategoria] = useState<'TODAS' | CategoriaSoftware>('TODAS');
   const [estado, setEstado] = useState<FiltroEstado>('ACTIVOS');
@@ -307,7 +335,12 @@ export const SoftwareAdminPage: React.FC = () => {
     }
     return (
       <div className="flex flex-col gap-3">
-        <ListaCatalogo items={items} puedeEditar={puedeEditar} onEditar={setEditando} />
+        <ListaCatalogo
+          items={items}
+          puedeEditar={puedeEditar}
+          onEditar={setEditando}
+          onVerUso={setViendoUso}
+        />
         <Paginador
           pagina={pagina}
           tamano={tamano}
@@ -337,7 +370,6 @@ export const SoftwareAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      volverA={{ to: RUTAS.inicioAdmin, etiqueta: 'Volver al inicio' }}
       titulo="Catálogo de software"
       subtitulo={
         puedeEditar
@@ -346,7 +378,7 @@ export const SoftwareAdminPage: React.FC = () => {
       }
       acciones={
         <div className="flex flex-wrap gap-2">
-          {puedeEditar && (
+          {esCoordinacion && (
             <BotonEnlace to={RUTAS.solicitudesSoftwareAdmin} variante="secundario">
               Solicitudes de docentes
             </BotonEnlace>
@@ -468,6 +500,16 @@ export const SoftwareAdminPage: React.FC = () => {
             )}
           </div>
         )}
+      </Drawer>
+
+      <Drawer
+        abierto={viendoUso !== null}
+        onCerrar={() => setViendoUso(null)}
+        titulo="Dónde se usa"
+        subtitulo={viendoUso ? nombreSoftware(viendoUso) : undefined}
+        tamano="md"
+      >
+        {viendoUso && <UsoSoftware softwareId={viendoUso.id} />}
       </Drawer>
 
       <DialogoConfirmacion

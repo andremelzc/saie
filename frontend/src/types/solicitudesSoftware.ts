@@ -10,6 +10,14 @@ export type CategoriaSoftware =
   | 'REDES'
   | 'SIMULACION'
   | 'OFIMATICA'
+  // C-04: «Otro» agrupaba un tercio del catálogo.
+  | 'DISENO_MODELADO'
+  | 'DATOS_ANALITICA'
+  | 'HERRAMIENTAS_DESARROLLO'
+  | 'VIRTUALIZACION'
+  | 'NAVEGADOR'
+  | 'GESTION_PROYECTOS'
+  | 'AUTOMATIZACION'
   | 'OTRO';
 
 export interface SolicitudSoftwareDTO {

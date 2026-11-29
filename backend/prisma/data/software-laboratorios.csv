@@ -1,20 +1,20 @@
 pabellon,laboratorio,software,version,categoria
 Antiguo Pabellón,Aula 104 - Laboratorio 08,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Apache NetBeans,,IDE
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Blender,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 104 - Laboratorio 08,draw.io,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Figma,,OTRO
-Antiguo Pabellón,Aula 104 - Laboratorio 08,GanttProject,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 104 - Laboratorio 08,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 104 - Laboratorio 08,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Git,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 104 - Laboratorio 08,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Microsoft Office,,OFIMATICA
@@ -22,33 +22,33 @@ Antiguo Pabellón,Aula 104 - Laboratorio 08,Microsoft Project,,OFIMATICA
 Antiguo Pabellón,Aula 104 - Laboratorio 08,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 104 - Laboratorio 08,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Postman,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Python,,LENGUAJE
 Antiguo Pabellón,Aula 104 - Laboratorio 08,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 104 - Laboratorio 08,Selenium IDE,,OTRO
-Antiguo Pabellón,Aula 104 - Laboratorio 08,StarUML,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 104 - Laboratorio 08,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 104 - Laboratorio 08,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 104 - Laboratorio 08,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 104 - Laboratorio 08,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 104 - Laboratorio 08,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 104 - Laboratorio 08,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Apache NetBeans,,IDE
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Blender,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 110 - Laboratorio 11,draw.io,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Figma,,OTRO
-Antiguo Pabellón,Aula 110 - Laboratorio 11,GanttProject,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 110 - Laboratorio 11,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Git,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 110 - Laboratorio 11,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Microsoft Office,,OFIMATICA
@@ -56,33 +56,33 @@ Antiguo Pabellón,Aula 110 - Laboratorio 11,Microsoft Project,,OFIMATICA
 Antiguo Pabellón,Aula 110 - Laboratorio 11,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Postman,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Python,,LENGUAJE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 110 - Laboratorio 11,Selenium IDE,,OTRO
-Antiguo Pabellón,Aula 110 - Laboratorio 11,StarUML,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 110 - Laboratorio 11,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 110 - Laboratorio 11,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 110 - Laboratorio 11,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 110 - Laboratorio 11,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 110 - Laboratorio 11,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 110 - Laboratorio 11,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Apache NetBeans,,IDE
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Blender,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 206 - Laboratorio 09,draw.io,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Figma,,OTRO
-Antiguo Pabellón,Aula 206 - Laboratorio 09,GanttProject,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 206 - Laboratorio 09,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Git,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 206 - Laboratorio 09,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Microsoft Office,,OFIMATICA
@@ -90,33 +90,33 @@ Antiguo Pabellón,Aula 206 - Laboratorio 09,Microsoft Project,,OFIMATICA
 Antiguo Pabellón,Aula 206 - Laboratorio 09,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Postman,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Python,,LENGUAJE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 206 - Laboratorio 09,Selenium IDE,,OTRO
-Antiguo Pabellón,Aula 206 - Laboratorio 09,StarUML,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 206 - Laboratorio 09,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 206 - Laboratorio 09,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 206 - Laboratorio 09,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 206 - Laboratorio 09,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 206 - Laboratorio 09,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 206 - Laboratorio 09,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Apache NetBeans,,IDE
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Blender,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 302 - Laboratorio 06,draw.io,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Figma,,OTRO
-Antiguo Pabellón,Aula 302 - Laboratorio 06,GanttProject,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 302 - Laboratorio 06,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Git,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 302 - Laboratorio 06,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Microsoft Office,,OFIMATICA
@@ -125,34 +125,34 @@ Antiguo Pabellón,Aula 302 - Laboratorio 06,MongoDB Community,,BASE_DATOS
 Antiguo Pabellón,Aula 302 - Laboratorio 06,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Postman,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Python,,LENGUAJE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 302 - Laboratorio 06,Selenium IDE,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,SQL Server Express + SSMS,,BASE_DATOS
-Antiguo Pabellón,Aula 302 - Laboratorio 06,StarUML,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 302 - Laboratorio 06,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 302 - Laboratorio 06,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 302 - Laboratorio 06,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 302 - Laboratorio 06,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 302 - Laboratorio 06,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 302 - Laboratorio 06,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Apache NetBeans,,IDE
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Blender,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 303 - Laboratorio 05,draw.io,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Figma,,OTRO
-Antiguo Pabellón,Aula 303 - Laboratorio 05,GanttProject,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 303 - Laboratorio 05,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Git,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 303 - Laboratorio 05,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Microsoft Office,,OFIMATICA
@@ -161,35 +161,35 @@ Antiguo Pabellón,Aula 303 - Laboratorio 05,MongoDB Community,,BASE_DATOS
 Antiguo Pabellón,Aula 303 - Laboratorio 05,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Postman,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Python,,LENGUAJE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 303 - Laboratorio 05,Selenium IDE,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,SQL Server Express + SSMS,,BASE_DATOS
-Antiguo Pabellón,Aula 303 - Laboratorio 05,StarUML,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 303 - Laboratorio 05,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 303 - Laboratorio 05,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 303 - Laboratorio 05,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 303 - Laboratorio 05,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 303 - Laboratorio 05,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 303 - Laboratorio 05,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Apache NetBeans,,IDE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Arduino IDE,,IDE
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Blender,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 304 - Laboratorio 01,draw.io,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Figma,,OTRO
-Antiguo Pabellón,Aula 304 - Laboratorio 01,GanttProject,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 304 - Laboratorio 01,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Git,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 304 - Laboratorio 01,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Logisim Evolution,,SIMULACION
@@ -199,34 +199,34 @@ Antiguo Pabellón,Aula 304 - Laboratorio 01,MS-MPI / OpenMPI,,LENGUAJE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Postman,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Python,,LENGUAJE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 304 - Laboratorio 01,Selenium IDE,,OTRO
-Antiguo Pabellón,Aula 304 - Laboratorio 01,StarUML,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 304 - Laboratorio 01,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 304 - Laboratorio 01,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 304 - Laboratorio 01,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 304 - Laboratorio 01,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 304 - Laboratorio 01,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 304 - Laboratorio 01,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Apache NetBeans,,IDE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Arduino IDE,,IDE
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Blender,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 305 - Laboratorio 02,draw.io,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Figma,,OTRO
-Antiguo Pabellón,Aula 305 - Laboratorio 02,GanttProject,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 305 - Laboratorio 02,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Git,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 305 - Laboratorio 02,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Logisim Evolution,,SIMULACION
@@ -236,34 +236,34 @@ Antiguo Pabellón,Aula 305 - Laboratorio 02,MS-MPI / OpenMPI,,LENGUAJE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Postman,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Python,,LENGUAJE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 305 - Laboratorio 02,Selenium IDE,,OTRO
-Antiguo Pabellón,Aula 305 - Laboratorio 02,StarUML,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 305 - Laboratorio 02,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 305 - Laboratorio 02,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 305 - Laboratorio 02,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 305 - Laboratorio 02,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 305 - Laboratorio 02,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 305 - Laboratorio 02,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Apache NetBeans,,IDE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Arduino IDE,,IDE
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Blender,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 306 - Laboratorio 03,draw.io,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Figma,,OTRO
-Antiguo Pabellón,Aula 306 - Laboratorio 03,GanttProject,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 306 - Laboratorio 03,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Git,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 306 - Laboratorio 03,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Logisim Evolution,,SIMULACION
@@ -273,33 +273,33 @@ Antiguo Pabellón,Aula 306 - Laboratorio 03,MS-MPI / OpenMPI,,LENGUAJE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Postman,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Python,,LENGUAJE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 306 - Laboratorio 03,Selenium IDE,,OTRO
-Antiguo Pabellón,Aula 306 - Laboratorio 03,StarUML,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 306 - Laboratorio 03,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 306 - Laboratorio 03,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 306 - Laboratorio 03,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 306 - Laboratorio 03,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 306 - Laboratorio 03,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 306 - Laboratorio 03,WinFlexBison,,LENGUAJE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,ANTLR,,LENGUAJE
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Apache JMeter,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Apache NetBeans,,IDE
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Bizagi Modeler,,OTRO
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Blender,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Bizagi Modeler,,DISENO_MODELADO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Blender,,DISENO_MODELADO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Code::Blocks,,IDE
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Docker Desktop,,OTRO
-Antiguo Pabellón,Aula 307 - Laboratorio 04,draw.io,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,draw.io,,DISENO_MODELADO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Eclipse IDE,,IDE
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Figma,,OTRO
-Antiguo Pabellón,Aula 307 - Laboratorio 04,GanttProject,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Figma,,DISENO_MODELADO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,GanttProject,,GESTION_PROYECTOS
 Antiguo Pabellón,Aula 307 - Laboratorio 04,GCC / G++,,LENGUAJE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,GeoGebra,,SIMULACION
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Git,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Git,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,GNU Octave,,SIMULACION
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Google Chrome,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Google Chrome,,NAVEGADOR
 Antiguo Pabellón,Aula 307 - Laboratorio 04,IntelliJ IDEA Community,,IDE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Java JDK,,LENGUAJE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Microsoft Office,,OFIMATICA
@@ -308,34 +308,34 @@ Antiguo Pabellón,Aula 307 - Laboratorio 04,MongoDB Community,,BASE_DATOS
 Antiguo Pabellón,Aula 307 - Laboratorio 04,MySQL + MySQL Workbench,,BASE_DATOS
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Node.js,,LENGUAJE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,PostgreSQL + pgAdmin,,BASE_DATOS
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Postman,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Postman,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Python,,LENGUAJE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,R + RStudio,,SIMULACION
-Antiguo Pabellón,Aula 307 - Laboratorio 04,Selenium IDE,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,SQL Server Express + SSMS,,BASE_DATOS
-Antiguo Pabellón,Aula 307 - Laboratorio 04,StarUML,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,StarUML,,DISENO_MODELADO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Ubuntu,,SISTEMA_OPERATIVO
-Antiguo Pabellón,Aula 307 - Laboratorio 04,UiPath Studio Community,,OTRO
-Antiguo Pabellón,Aula 307 - Laboratorio 04,VirtualBox,,OTRO
+Antiguo Pabellón,Aula 307 - Laboratorio 04,UiPath Studio Community,,AUTOMATIZACION
+Antiguo Pabellón,Aula 307 - Laboratorio 04,VirtualBox,,VIRTUALIZACION
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Visual Studio Code,,IDE
 Antiguo Pabellón,Aula 307 - Laboratorio 04,Windows 11,,SISTEMA_OPERATIVO
 Antiguo Pabellón,Aula 307 - Laboratorio 04,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 206 - Data center,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 206 - Data center,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 206 - Data center,Apache NetBeans,,IDE
-Nuevo Pabellón,Aula 206 - Data center,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 206 - Data center,Blender,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 206 - Data center,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 206 - Data center,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 206 - Data center,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 206 - Data center,draw.io,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 206 - Data center,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 206 - Data center,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 206 - Data center,Figma,,OTRO
-Nuevo Pabellón,Aula 206 - Data center,GanttProject,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 206 - Data center,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 206 - Data center,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 206 - Data center,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 206 - Data center,Git,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 206 - Data center,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 206 - Data center,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 206 - Data center,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 206 - Data center,Java JDK,,LENGUAJE
 Nuevo Pabellón,Aula 206 - Data center,Microsoft Office,,OFIMATICA
@@ -343,36 +343,36 @@ Nuevo Pabellón,Aula 206 - Data center,Microsoft Project,,OFIMATICA
 Nuevo Pabellón,Aula 206 - Data center,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 206 - Data center,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 206 - Data center,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 206 - Data center,Postman,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Postman,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 206 - Data center,Python,,LENGUAJE
 Nuevo Pabellón,Aula 206 - Data center,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 206 - Data center,Selenium IDE,,OTRO
-Nuevo Pabellón,Aula 206 - Data center,StarUML,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 206 - Data center,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 206 - Data center,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 206 - Data center,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 206 - Data center,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 206 - Data center,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 206 - Data center,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 206 - Data center,Visual Studio Code,,IDE
 Nuevo Pabellón,Aula 206 - Data center,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 206 - Data center,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Apache NetBeans,,IDE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Arduino IDE,,IDE
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Blender,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Cisco Packet Tracer,,REDES
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 207 - Laboratorio 01,draw.io,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Figma,,OTRO
-Nuevo Pabellón,Aula 207 - Laboratorio 01,GanttProject,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 207 - Laboratorio 01,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Git,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,GNS3,,REDES
 Nuevo Pabellón,Aula 207 - Laboratorio 01,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 207 - Laboratorio 01,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Java JDK,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Logisim Evolution,,SIMULACION
@@ -382,37 +382,37 @@ Nuevo Pabellón,Aula 207 - Laboratorio 01,MS-MPI / OpenMPI,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Postman,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Postman,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Python,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 207 - Laboratorio 01,Selenium IDE,,OTRO
-Nuevo Pabellón,Aula 207 - Laboratorio 01,StarUML,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 207 - Laboratorio 01,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 207 - Laboratorio 01,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 207 - Laboratorio 01,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 207 - Laboratorio 01,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Visual Studio Code,,IDE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 207 - Laboratorio 01,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 207 - Laboratorio 01,Wireshark,,REDES
 Nuevo Pabellón,Aula 208 - Laboratorio 02,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Apache NetBeans,,IDE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Arduino IDE,,IDE
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Blender,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Cisco Packet Tracer,,REDES
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 208 - Laboratorio 02,draw.io,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Figma,,OTRO
-Nuevo Pabellón,Aula 208 - Laboratorio 02,GanttProject,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 208 - Laboratorio 02,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Git,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,GNS3,,REDES
 Nuevo Pabellón,Aula 208 - Laboratorio 02,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 208 - Laboratorio 02,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Java JDK,,LENGUAJE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Logisim Evolution,,SIMULACION
@@ -422,37 +422,37 @@ Nuevo Pabellón,Aula 208 - Laboratorio 02,MS-MPI / OpenMPI,,LENGUAJE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Postman,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Postman,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Python,,LENGUAJE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 208 - Laboratorio 02,Selenium IDE,,OTRO
-Nuevo Pabellón,Aula 208 - Laboratorio 02,StarUML,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 208 - Laboratorio 02,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 208 - Laboratorio 02,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 208 - Laboratorio 02,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 208 - Laboratorio 02,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Visual Studio Code,,IDE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 208 - Laboratorio 02,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 208 - Laboratorio 02,Wireshark,,REDES
 Nuevo Pabellón,Aula 209 - Laboratorio 03,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Apache NetBeans,,IDE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Arduino IDE,,IDE
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Blender,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Cisco Packet Tracer,,REDES
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 209 - Laboratorio 03,draw.io,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Figma,,OTRO
-Nuevo Pabellón,Aula 209 - Laboratorio 03,GanttProject,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 209 - Laboratorio 03,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Git,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,GNS3,,REDES
 Nuevo Pabellón,Aula 209 - Laboratorio 03,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 209 - Laboratorio 03,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Java JDK,,LENGUAJE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Logisim Evolution,,SIMULACION
@@ -462,215 +462,215 @@ Nuevo Pabellón,Aula 209 - Laboratorio 03,MS-MPI / OpenMPI,,LENGUAJE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Postman,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Postman,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Python,,LENGUAJE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 209 - Laboratorio 03,Selenium IDE,,OTRO
-Nuevo Pabellón,Aula 209 - Laboratorio 03,StarUML,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,Selenium IDE,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 209 - Laboratorio 03,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 209 - Laboratorio 03,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 209 - Laboratorio 03,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 209 - Laboratorio 03,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Visual Studio Code,,IDE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 209 - Laboratorio 03,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 209 - Laboratorio 03,Wireshark,,REDES
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Anaconda,,LENGUAJE
 Nuevo Pabellón,Aula 303 - Laboratorio 04,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Apache NetBeans,,IDE
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Blender,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 303 - Laboratorio 04,draw.io,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Figma,,OTRO
-Nuevo Pabellón,Aula 303 - Laboratorio 04,GanttProject,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 303 - Laboratorio 04,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 303 - Laboratorio 04,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Git,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 303 - Laboratorio 04,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Java JDK,,LENGUAJE
-Nuevo Pabellón,Aula 303 - Laboratorio 04,KNIME,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,KNIME,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Microsoft Office,,OFIMATICA
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Microsoft Project,,OFIMATICA
 Nuevo Pabellón,Aula 303 - Laboratorio 04,MongoDB Community,,BASE_DATOS
 Nuevo Pabellón,Aula 303 - Laboratorio 04,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 303 - Laboratorio 04,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Postman,,OTRO
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Power BI Desktop,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Postman,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Power BI Desktop,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Python,,LENGUAJE
 Nuevo Pabellón,Aula 303 - Laboratorio 04,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Selenium IDE,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,SQL Server Express + SSMS,,BASE_DATOS
-Nuevo Pabellón,Aula 303 - Laboratorio 04,StarUML,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 303 - Laboratorio 04,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 303 - Laboratorio 04,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 303 - Laboratorio 04,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Visual Studio Code,,IDE
-Nuevo Pabellón,Aula 303 - Laboratorio 04,Weka,,OTRO
+Nuevo Pabellón,Aula 303 - Laboratorio 04,Weka,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 303 - Laboratorio 04,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 303 - Laboratorio 04,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Anaconda,,LENGUAJE
 Nuevo Pabellón,Aula 304 - Laboratorio 05,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Apache NetBeans,,IDE
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Blender,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 304 - Laboratorio 05,draw.io,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Figma,,OTRO
-Nuevo Pabellón,Aula 304 - Laboratorio 05,GanttProject,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 304 - Laboratorio 05,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 304 - Laboratorio 05,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Git,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 304 - Laboratorio 05,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Java JDK,,LENGUAJE
-Nuevo Pabellón,Aula 304 - Laboratorio 05,KNIME,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,KNIME,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Microsoft Office,,OFIMATICA
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Microsoft Project,,OFIMATICA
 Nuevo Pabellón,Aula 304 - Laboratorio 05,MongoDB Community,,BASE_DATOS
 Nuevo Pabellón,Aula 304 - Laboratorio 05,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 304 - Laboratorio 05,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Postman,,OTRO
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Power BI Desktop,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Postman,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Power BI Desktop,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Python,,LENGUAJE
 Nuevo Pabellón,Aula 304 - Laboratorio 05,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Selenium IDE,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,SQL Server Express + SSMS,,BASE_DATOS
-Nuevo Pabellón,Aula 304 - Laboratorio 05,StarUML,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 304 - Laboratorio 05,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 304 - Laboratorio 05,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 304 - Laboratorio 05,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Visual Studio Code,,IDE
-Nuevo Pabellón,Aula 304 - Laboratorio 05,Weka,,OTRO
+Nuevo Pabellón,Aula 304 - Laboratorio 05,Weka,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 304 - Laboratorio 05,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 304 - Laboratorio 05,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Anaconda,,LENGUAJE
 Nuevo Pabellón,Aula 305 - Laboratorio 06,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Apache NetBeans,,IDE
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Blender,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 305 - Laboratorio 06,draw.io,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Figma,,OTRO
-Nuevo Pabellón,Aula 305 - Laboratorio 06,GanttProject,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 305 - Laboratorio 06,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 305 - Laboratorio 06,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Git,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 305 - Laboratorio 06,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Java JDK,,LENGUAJE
-Nuevo Pabellón,Aula 305 - Laboratorio 06,KNIME,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,KNIME,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Microsoft Office,,OFIMATICA
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Microsoft Project,,OFIMATICA
 Nuevo Pabellón,Aula 305 - Laboratorio 06,MongoDB Community,,BASE_DATOS
 Nuevo Pabellón,Aula 305 - Laboratorio 06,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 305 - Laboratorio 06,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Postman,,OTRO
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Power BI Desktop,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Postman,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Power BI Desktop,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Python,,LENGUAJE
 Nuevo Pabellón,Aula 305 - Laboratorio 06,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Selenium IDE,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,SQL Server Express + SSMS,,BASE_DATOS
-Nuevo Pabellón,Aula 305 - Laboratorio 06,StarUML,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 305 - Laboratorio 06,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 305 - Laboratorio 06,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 305 - Laboratorio 06,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Visual Studio Code,,IDE
-Nuevo Pabellón,Aula 305 - Laboratorio 06,Weka,,OTRO
+Nuevo Pabellón,Aula 305 - Laboratorio 06,Weka,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 305 - Laboratorio 06,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 305 - Laboratorio 06,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Anaconda,,LENGUAJE
 Nuevo Pabellón,Aula 306 - Laboratorio 07,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Apache NetBeans,,IDE
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Blender,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 306 - Laboratorio 07,draw.io,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Figma,,OTRO
-Nuevo Pabellón,Aula 306 - Laboratorio 07,GanttProject,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 306 - Laboratorio 07,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 306 - Laboratorio 07,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Git,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 306 - Laboratorio 07,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Java JDK,,LENGUAJE
-Nuevo Pabellón,Aula 306 - Laboratorio 07,KNIME,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,KNIME,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Microsoft Office,,OFIMATICA
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Microsoft Project,,OFIMATICA
 Nuevo Pabellón,Aula 306 - Laboratorio 07,MongoDB Community,,BASE_DATOS
 Nuevo Pabellón,Aula 306 - Laboratorio 07,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 306 - Laboratorio 07,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Postman,,OTRO
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Power BI Desktop,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Postman,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Power BI Desktop,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Python,,LENGUAJE
 Nuevo Pabellón,Aula 306 - Laboratorio 07,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Selenium IDE,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,SQL Server Express + SSMS,,BASE_DATOS
-Nuevo Pabellón,Aula 306 - Laboratorio 07,StarUML,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 306 - Laboratorio 07,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 306 - Laboratorio 07,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 306 - Laboratorio 07,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Visual Studio Code,,IDE
-Nuevo Pabellón,Aula 306 - Laboratorio 07,Weka,,OTRO
+Nuevo Pabellón,Aula 306 - Laboratorio 07,Weka,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 306 - Laboratorio 07,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 306 - Laboratorio 07,WinFlexBison,,LENGUAJE
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Anaconda,,LENGUAJE
 Nuevo Pabellón,Aula 307 - Laboratorio 08,ANTLR,,LENGUAJE
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Apache JMeter,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Apache JMeter,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Apache NetBeans,,IDE
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Bizagi Modeler,,OTRO
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Blender,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Bizagi Modeler,,DISENO_MODELADO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Blender,,DISENO_MODELADO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Code::Blocks,,IDE
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Docker Desktop,,OTRO
-Nuevo Pabellón,Aula 307 - Laboratorio 08,draw.io,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Docker Desktop,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,draw.io,,DISENO_MODELADO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Eclipse IDE,,IDE
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Figma,,OTRO
-Nuevo Pabellón,Aula 307 - Laboratorio 08,GanttProject,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Figma,,DISENO_MODELADO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,GanttProject,,GESTION_PROYECTOS
 Nuevo Pabellón,Aula 307 - Laboratorio 08,GCC / G++,,LENGUAJE
 Nuevo Pabellón,Aula 307 - Laboratorio 08,GeoGebra,,SIMULACION
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Git,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Git,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,GNU Octave,,SIMULACION
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Google Chrome,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Google Chrome,,NAVEGADOR
 Nuevo Pabellón,Aula 307 - Laboratorio 08,IntelliJ IDEA Community,,IDE
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Java JDK,,LENGUAJE
-Nuevo Pabellón,Aula 307 - Laboratorio 08,KNIME,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,KNIME,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Microsoft Office,,OFIMATICA
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Microsoft Project,,OFIMATICA
 Nuevo Pabellón,Aula 307 - Laboratorio 08,MongoDB Community,,BASE_DATOS
 Nuevo Pabellón,Aula 307 - Laboratorio 08,MySQL + MySQL Workbench,,BASE_DATOS
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Node.js,,LENGUAJE
 Nuevo Pabellón,Aula 307 - Laboratorio 08,PostgreSQL + pgAdmin,,BASE_DATOS
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Postman,,OTRO
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Power BI Desktop,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Postman,,HERRAMIENTAS_DESARROLLO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Power BI Desktop,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Python,,LENGUAJE
 Nuevo Pabellón,Aula 307 - Laboratorio 08,R + RStudio,,SIMULACION
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Selenium IDE,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Selenium IDE,,HERRAMIENTAS_DESARROLLO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,SQL Server Express + SSMS,,BASE_DATOS
-Nuevo Pabellón,Aula 307 - Laboratorio 08,StarUML,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,StarUML,,DISENO_MODELADO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Ubuntu,,SISTEMA_OPERATIVO
-Nuevo Pabellón,Aula 307 - Laboratorio 08,UiPath Studio Community,,OTRO
-Nuevo Pabellón,Aula 307 - Laboratorio 08,VirtualBox,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,UiPath Studio Community,,AUTOMATIZACION
+Nuevo Pabellón,Aula 307 - Laboratorio 08,VirtualBox,,VIRTUALIZACION
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Visual Studio Code,,IDE
-Nuevo Pabellón,Aula 307 - Laboratorio 08,Weka,,OTRO
+Nuevo Pabellón,Aula 307 - Laboratorio 08,Weka,,DATOS_ANALITICA
 Nuevo Pabellón,Aula 307 - Laboratorio 08,Windows 11,,SISTEMA_OPERATIVO
 Nuevo Pabellón,Aula 307 - Laboratorio 08,WinFlexBison,,LENGUAJE

@@ -44,6 +44,7 @@ import { authGuard, roleGuard } from '../middlewares/auth.middleware';
 import {
   altaSoftware,
   cambiarEstadoCatalogo,
+  consultarUsoSoftware,
   editarSoftwareCatalogo,
   listarCatalogoSoftware,
   obtenerSoftware,
@@ -144,13 +145,16 @@ router.get('/importaciones/ultima', soloCoordinacion, consultarUltimasImportacio
 // A-01 / F-10: la última corrida del periodo, para el Inicio.
 router.get('/asignaciones/ultima', soloCoordinacion, consultarUltimaCorrida);
 
-// Catálogo de software (Issue 4.28). Lectura para Coordinación y Jefatura; alta, edición y
-// baja lógica solo para Coordinación.
+// Catálogo de software (Issue 4.28). J-27: el catálogo es de Jefatura, que instala y sabe qué
+// versión hay: alta, edición y baja lógica solo para Jefatura; Coordinación lo consulta.
+const soloJefatura = roleGuard(RolCuenta.JEFATURA_LABORATORIOS);
 router.get('/software', listarCatalogoSoftware);
+// C-03: en qué laboratorios está cada programa y qué secciones lo exigen.
+router.get('/software/:id/uso', consultarUsoSoftware);
 router.get('/software/:id', obtenerSoftware);
-router.post('/software', soloCoordinacion, altaSoftware);
-router.patch('/software/:id', soloCoordinacion, editarSoftwareCatalogo);
-router.patch('/software/:id/estado', soloCoordinacion, cambiarEstadoCatalogo);
+router.post('/software', soloJefatura, altaSoftware);
+router.patch('/software/:id', soloJefatura, editarSoftwareCatalogo);
+router.patch('/software/:id/estado', soloJefatura, cambiarEstadoCatalogo);
 
 // Declaraciones de accesibilidad de los alumnos (Issue 3.60): solo Coordinación.
 router.get('/accesibilidad', soloCoordinacion, listarAccesibilidadAdmin);
