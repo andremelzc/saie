@@ -12,6 +12,8 @@ export interface AltaCompletadaProps {
   /** «alumno» o «docente», para el texto. */
   tipo: 'alumno' | 'docente';
   onOtro: () => void;
+  /** E-03: dentro del panel de la lista, «Listo» lo cierra en lugar de volver al inicio. */
+  onCerrar?: () => void;
 }
 
 /**
@@ -19,7 +21,12 @@ export interface AltaCompletadaProps {
  * en «Restablecer clave»; se muestra una sola vez y la cuenta debe cambiarla en su primer ingreso.
  * El foco pasa aquí para que el lector de pantalla lo anuncie.
  */
-export const AltaCompletada: React.FC<AltaCompletadaProps> = ({ usuario, tipo, onOtro }) => {
+export const AltaCompletada: React.FC<AltaCompletadaProps> = ({
+  usuario,
+  tipo,
+  onOtro,
+  onCerrar,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [copiada, setCopiada] = useState<'si' | 'no' | null>(null);
   useEffect(() => ref.current?.focus(), []);
@@ -73,9 +80,15 @@ export const AltaCompletada: React.FC<AltaCompletadaProps> = ({ usuario, tipo, o
       </div>
       <div className="flex flex-wrap gap-3">
         <Boton onClick={onOtro}>Dar de alta a otro {tipo}</Boton>
-        <Link to={RUTAS.inicioAdmin} className={clasesBoton('secundario', 'md')}>
-          Volver al inicio
-        </Link>
+        {onCerrar ? (
+          <Boton variante="secundario" onClick={onCerrar}>
+            Listo
+          </Boton>
+        ) : (
+          <Link to={RUTAS.inicioAdmin} className={clasesBoton('secundario', 'md')}>
+            Volver al inicio
+          </Link>
+        )}
       </div>
     </div>
   );

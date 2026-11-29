@@ -12,6 +12,9 @@ import type { LoginResponseDTO } from '../../types/auth';
 import IconoPortal from './IconoPortal';
 import { ICONOS } from '../ui/iconos';
 
+const MENSAJE_ACCESO_DESACTIVADO =
+  'Tu acceso está desactivado. Si crees que es un error, consulta con Coordinación Académica.';
+
 const MENSAJE_CREDENCIALES =
   'Credenciales inválidas. Las cuentas de acceso son administradas por Coordinación Académica.';
 
@@ -22,6 +25,8 @@ const MENSAJE_CREDENCIALES =
 function mensajeDeLogin(err: unknown): string {
   const estado = estadoHttp(err);
   if (estado === 401) return MENSAJE_CREDENCIALES;
+  // E-04: la clave era correcta pero Coordinación desactivó el acceso de la cuenta.
+  if (estado === 403) return mensajeSeguroDelServidor(err) ?? MENSAJE_ACCESO_DESACTIVADO;
   if (estado === undefined) return mensajeDeError(err);
   return (
     mensajeSeguroDelServidor(err) ??

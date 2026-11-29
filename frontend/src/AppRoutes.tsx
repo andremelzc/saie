@@ -50,6 +50,7 @@ const LaboratoriosAdminPage = lazy(() => import('./pages/admin/LaboratoriosAdmin
 const AltaAlumnoPage = lazy(() => import('./pages/admin/AltaAlumnoPage'));
 const AltaDocentePage = lazy(() => import('./pages/admin/AltaDocentePage'));
 const ClavesAdminPage = lazy(() => import('./pages/admin/ClavesAdminPage'));
+const DatosAcademicosPage = lazy(() => import('./pages/admin/DatosAcademicosPage'));
 const SoftwareAdminPage = lazy(() => import('./pages/admin/SoftwareAdminPage'));
 const SolicitudesSoftwareAdminPage = lazy(
   () => import('./pages/admin/SolicitudesSoftwareAdminPage'),
@@ -207,9 +208,7 @@ export const AppRoutes: React.FC = () => {
           />
           <Route
             path={RUTAS.solicitudesSoftwareDocente}
-            element={
-              <SolicitudesSoftwareDocentePage />
-            }
+            element={<SolicitudesSoftwareDocentePage />}
           />
 
           {/* Panel administrativo (Issues 4.9, 4.10, 4.19, 4.20 y 1.9) */}
@@ -373,6 +372,17 @@ export const AppRoutes: React.FC = () => {
                 rutaLogin={RUTAS.loginAdmin}
               >
                 <AltaDocentePage />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path={RUTAS.datosAcademicosAdmin}
+            element={
+              <RutaProtegida
+                rolesPermitidos={['COORDINACION_ACADEMICA']}
+                rutaLogin={RUTAS.loginAdmin}
+              >
+                <DatosAcademicosPage />
               </RutaProtegida>
             }
           />

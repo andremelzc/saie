@@ -37,6 +37,8 @@ export const RUTAS = {
   altaAlumnoAdmin: '/admin/alumnos/nuevo',
   altaDocenteAdmin: '/admin/docentes/nuevo',
   clavesAdmin: '/admin/claves',
+  /** E-01 / E-03: docentes y alumnos, con su cuenta, sus altas y su detalle. */
+  datosAcademicosAdmin: '/admin/datos-academicos',
   softwareAdmin: '/admin/software',
   solicitudesSoftwareAdmin: '/admin/solicitudes-software',
   incidenciasAdmin: '/admin/incidencias',
@@ -59,6 +61,26 @@ export const PARAMS_SECCIONES = {
 } as const;
 
 export const VALOR_EDITAR_HORARIO = 'horario';
+
+/** Parámetros de `/admin/datos-academicos`: pestaña, persona abierta y alta en curso. */
+export const PARAMS_DATOS = {
+  pestana: 'pestana',
+  persona: 'persona',
+  nuevo: 'nuevo',
+} as const;
+
+export type PestanaDatos = 'docentes' | 'alumnos';
+
+/** Enlace a la lista de docentes o alumnos, con la persona abierta o el alta en curso. */
+export function rutaDatosAcademicos(
+  pestana: PestanaDatos,
+  opciones: { persona?: string; nuevo?: boolean } = {},
+): string {
+  const params = new URLSearchParams({ [PARAMS_DATOS.pestana]: pestana });
+  if (opciones.persona) params.set(PARAMS_DATOS.persona, opciones.persona);
+  if (opciones.nuevo) params.set(PARAMS_DATOS.nuevo, '1');
+  return `${RUTAS.datosAcademicosAdmin}?${params.toString()}`;
+}
 
 /**
  * Enlace que abre una sección en Secciones con el editor ya abierto, para completar su horario
