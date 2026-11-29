@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CampoFormulario from '../../components/admin/CampoFormulario';
-import { RUTAS } from '../../config/rutas';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
 import FormularioCambioClave from '../../components/auth/FormularioCambioClave';
 import { Aviso } from '../../components/ui/Aviso';
@@ -64,12 +63,10 @@ const ClaveGenerada: React.FC<{ resultado: ClaveRestablecidaDTO; onListo: () => 
         esta pantalla no se podrá volver a ver. Deberá cambiarla en su próximo ingreso.
       </Aviso>
       <div className="flex flex-wrap items-center gap-3">
-        <Boton variante="secundario" onClick={() => void copiar()} anchoCompleto>
+        <Boton variante="secundario" onClick={() => void copiar()}>
           Copiar clave
         </Boton>
-        <Boton onClick={onListo} anchoCompleto>
-          Listo, ya la anoté
-        </Boton>
+        <Boton onClick={onListo}>Listo, ya la anoté</Boton>
       </div>
       <p role="status" className="m-0 min-h-5 text-sm text-saie-muted">
         {copiada === 'si' && 'Clave copiada al portapapeles.'}
@@ -112,7 +109,7 @@ const RestablecerClave: React.FC = () => {
   return (
     <section
       aria-labelledby="titulo-restablecer"
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-saie-divider bg-white p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-saie-divider bg-white p-5"
     >
       <h2 id="titulo-restablecer" className="m-0 text-lg font-bold text-saie-text">
         Restablecer la clave de un usuario
@@ -177,13 +174,17 @@ export const ClavesAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      volverA={{ to: RUTAS.inicioAdmin, etiqueta: 'Volver al inicio' }}
+      ancho="formulario"
       titulo="Claves y contraseñas"
-      subtitulo={sesion ? ROL[sesion.rol] : undefined}
+      subtitulo={
+        esCoordinacion
+          ? 'Cambia tu clave o restablece la de un alumno o docente.'
+          : 'Cambia tu clave de acceso.'
+      }
     >
       <section
         aria-labelledby="titulo-cambiar"
-        className="flex max-w-xl flex-col gap-4 rounded-2xl border border-saie-divider bg-white p-5"
+        className="flex flex-col gap-4 rounded-2xl border border-saie-divider bg-white p-5"
       >
         <h2 id="titulo-cambiar" className="m-0 text-lg font-bold text-saie-text">
           Cambiar mi clave

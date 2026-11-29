@@ -86,34 +86,6 @@ const cargarConteosSecciones = async () => (await obtenerSecciones({ limite: 1 }
 /** A-01: `async` para que un fallo llegue como error de carga y no rompa el Inicio. */
 const cargarUltimaCorrida = async () => obtenerUltimaCorrida();
 
-/** Acceso compacto del tablero: solo icono y título; la descripción vive en la pestaña. */
-const Atajo: React.FC<{ to: string; titulo: string; trazo: string }> = ({ to, titulo, trazo }) => (
-  <Link
-    to={to}
-    className="flex min-w-0 items-center gap-2.5 rounded-xl border border-saie-divider bg-white p-2 no-underline transition-colors hover:border-saie-primary"
-  >
-    <span
-      aria-hidden="true"
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-saie-primary/10 text-saie-primary"
-    >
-      <svg
-        className="h-4 w-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        viewBox="0 0 24 24"
-      >
-        <path d={trazo} />
-      </svg>
-    </span>
-    <span className="min-w-0 break-words text-sm font-semibold leading-tight text-saie-text">
-      {titulo}
-    </span>
-  </Link>
-);
-
 /** Texto del distintivo del verificador según el resultado de la corrida. */
 function textoVerificador(verificacion: ResultadoVerificacionDTO | null): string {
   if (!verificacion) return TEXTOS_ASIGNACION.distintivoSinNada;
@@ -480,7 +452,10 @@ const InicioJefatura: React.FC = () => {
   };
 
   return (
-    <LayoutAdmin titulo="Inicio" subtitulo="Jefatura de Laboratorios">
+    <LayoutAdmin
+      titulo="Inicio"
+      subtitulo="Lo que espera a Jefatura hoy y cómo están los laboratorios."
+    >
       <TiraMetricas etiqueta="Lo que tienes pendiente" className="grid-cols-2 lg:grid-cols-4">
         <Metrica
           etiqueta="Secciones sin software"
@@ -765,7 +740,11 @@ const InicioCoordinacion: React.FC = () => {
   }
 
   return (
-    <LayoutAdmin dashboard titulo="Inicio" subtitulo="Coordinación Académica">
+    <LayoutAdmin
+      dashboard
+      titulo="Inicio"
+      subtitulo="Cómo va la asignación de aulas del periodo y qué hay que resolver."
+    >
       {/*
         El tablero ocupa lo que queda del `main` (que es una columna flex) una vez descontados
         el título y los espacios. Antes iba con `lg:h-full`, que sumaba el 100 % de `main` al
@@ -953,11 +932,11 @@ const InicioCoordinacion: React.FC = () => {
           </section>
         </div>
 
-        {/* FILA 3 — lo que hay que resolver y los accesos a las demás pantallas */}
+        {/* FILA 3 — lo que hay que resolver. L-01: los accesos viven en la barra lateral. */}
         <div className="grid min-h-0 grid-cols-1 gap-4 lg:grid-cols-12">
           <section
             aria-labelledby="titulo-atencion"
-            className="flex min-h-0 flex-col gap-2 rounded-2xl border border-saie-divider bg-white p-4 lg:col-span-8"
+            className="flex min-h-0 flex-col gap-2 rounded-2xl border border-saie-divider bg-white p-4 lg:col-span-12"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
@@ -1012,35 +991,6 @@ const InicioCoordinacion: React.FC = () => {
             <DatosIncompletos secciones={datosIncompletos} />
           </section>
 
-          {/*
-            La columna derecha solo tiene los accesos: «Requieren tu atención» repetía las dos
-            cifras que ya están en la fila de métricas y obligaba a ocultar la columna tras un
-            scroll propio para que el tablero cabiera en 1280×800. La grilla de dos columnas
-            deja los cinco accesos a la vista sin scroll alguno.
-          */}
-          <section
-            aria-labelledby="titulo-accesos"
-            className="flex min-h-0 flex-col gap-2 rounded-2xl border border-saie-divider bg-white p-4 lg:col-span-4"
-          >
-            <h2 id="titulo-accesos" className="m-0 text-base font-bold text-saie-text">
-              Accesos
-            </h2>
-            <div className="grid min-h-0 gap-2 sm:grid-cols-2 lg:grid-cols-2">
-              <Atajo to={RUTAS.laboratoriosAdmin} titulo="Laboratorios" trazo={ICONOS.monitor} />
-              <Atajo
-                to={RUTAS.altaAlumnoAdmin}
-                titulo="Alta de alumnos"
-                trazo={ICONOS.graduacion}
-              />
-              <Atajo to={RUTAS.altaDocenteAdmin} titulo="Alta de docentes" trazo={ICONOS.pizarra} />
-              <Atajo to={RUTAS.clavesAdmin} titulo="Claves" trazo={ICONOS.escudo} />
-              <Atajo
-                to={RUTAS.softwareAdmin}
-                titulo="Catálogo de software"
-                trazo={ICONOS.monitor}
-              />
-            </div>
-          </section>
         </div>
       </div>
 

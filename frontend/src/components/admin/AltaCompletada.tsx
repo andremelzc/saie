@@ -72,10 +72,8 @@ export const AltaCompletada: React.FC<AltaCompletadaProps> = ({ usuario, tipo, o
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Boton onClick={onOtro} anchoCompleto>
-          Dar de alta a otro {tipo}
-        </Boton>
-        <Link to={RUTAS.inicioAdmin} className={clasesBoton('secundario', 'md', true)}>
+        <Boton onClick={onOtro}>Dar de alta a otro {tipo}</Boton>
+        <Link to={RUTAS.inicioAdmin} className={clasesBoton('secundario', 'md')}>
           Volver al inicio
         </Link>
       </div>

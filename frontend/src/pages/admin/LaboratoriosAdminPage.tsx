@@ -9,7 +9,6 @@ import { Campo } from '../../components/ui/Campo';
 import { CLASE_CAMPO } from '../../components/ui/campos';
 import { ICONOS } from '../../components/ui/iconos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
-import { RUTAS } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
 import { useCarga } from '../../hooks/useCarga';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
@@ -155,7 +154,7 @@ const GrupoLaboratorios: React.FC<{
 }> = ({ titulo, laboratorios, onAbrir }) => (
   <section aria-label={titulo} className="flex flex-col gap-2">
     <h2 className="m-0 text-sm font-semibold text-saie-muted">{titulo}</h2>
-    <ul className="saie-stagger m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="saie-stagger m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[1920px]:grid-cols-5 min-[2400px]:grid-cols-6">
       {laboratorios.map((lab) => (
         <li key={lab.id} className="flex">
           <TarjetaLaboratorio lab={lab} onAbrir={() => onAbrir(lab)} />
@@ -217,7 +216,6 @@ export const LaboratoriosAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      volverA={esJefatura ? undefined : { to: RUTAS.inicioAdmin, etiqueta: 'Volver al inicio' }}
       titulo="Laboratorios y equipos"
       subtitulo={
         esJefatura

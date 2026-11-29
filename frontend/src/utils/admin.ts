@@ -98,69 +98,137 @@ export interface Pestana {
   contador?: number;
 }
 
-export function pestanasDeRol(rol?: RolCuenta, pendientes?: number): Pestana[] {
-  // `pendientes`: lo que espera a Jefatura (J-06) o las solicitudes que esperan a Coordinación (D-06).
+/** L-01: un grupo de la barra lateral del panel («Hoy», «Periodo»…). */
+export interface GrupoNavegacion {
+  id: string;
+  titulo: string;
+  entradas: Pestana[];
+}
+
+/**
+ * L-01 / J-29: todos los destinos del rol, agrupados por tarea, para la barra lateral. Coordinación:
+ * Hoy, Periodo, Infraestructura y Administración; Jefatura (§9): Hoy y Laboratorios. `pendientes`
+ * es lo que espera a Jefatura (J-06) o las solicitudes que esperan a Coordinación (D-06).
+ */
+export function gruposDeRol(rol?: RolCuenta, pendientes?: number): GrupoNavegacion[] {
   if (rol === 'JEFATURA_LABORATORIOS') {
     return [
-      { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
-      // J-06: secciones sin software, incidencias y alertas en una sola entrada, con su cifra.
-      { to: RUTAS.pendientesAdmin, etiqueta: 'Pendientes', trazo: T_ALERTA, contador: pendientes },
-      { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB },
-      // J-24 / J-26: el catálogo solo se alcanzaba desde los accesos del Inicio.
-      { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: T_SECCIONES, secundaria: true },
-      // DO-12: cuando un aula no sirve un día, Jefatura lleva sus clases a otra.
       {
-        to: RUTAS.moverClasesAdmin,
-        etiqueta: 'Mover clases',
-        trazo: ICONOS.calendario,
-        secundaria: true,
+        id: 'hoy',
+        titulo: 'Hoy',
+        entradas: [
+          { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
+          // J-06: secciones sin software, incidencias y alertas en una sola entrada, con su cifra.
+          {
+            to: RUTAS.pendientesAdmin,
+            etiqueta: 'Pendientes',
+            trazo: T_ALERTA,
+            contador: pendientes,
+          },
+        ],
       },
-      // J-15 / C-12: el software y las PCs se editan desde el detalle de cada laboratorio; la ruta
-      // `/admin/laboratorio?lab=` sigue como acceso directo (y desde «Instalar aquí»).
-      // J-36: Jefatura puede leer el historial; sin la entrada solo llegaba quien escribía la URL.
       {
-        to: RUTAS.auditoriaAdmin,
-        etiqueta: 'Historial',
-        trazo: T_AUDITORIA,
-        secundaria: true,
+        id: 'laboratorios',
+        titulo: 'Laboratorios',
+        entradas: [
+          // J-15 / C-12: el software y las PCs se editan desde el detalle de cada laboratorio.
+          { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB },
+          { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: T_SECCIONES, secundaria: true },
+          // DO-12: cuando un aula no sirve un día, Jefatura lleva sus clases a otra.
+          {
+            to: RUTAS.moverClasesAdmin,
+            etiqueta: 'Mover clases',
+            trazo: ICONOS.calendario,
+            secundaria: true,
+          },
+          // J-36: el historial de asignaciones y cambios de los laboratorios.
+          { to: RUTAS.auditoriaAdmin, etiqueta: 'Historial', trazo: T_AUDITORIA, secundaria: true },
+        ],
       },
     ];
   }
   return [
-    { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
-    { to: RUTAS.espaciosAdmin, etiqueta: 'Espacios', trazo: T_ESPACIOS },
     {
-      to: RUTAS.seccionesAdmin,
-      etiqueta: 'Secciones',
-      trazo: T_SECCIONES,
-      secundaria: true,
+      id: 'hoy',
+      titulo: 'Hoy',
+      entradas: [
+        { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
+        { to: RUTAS.alertasAdmin, etiqueta: 'Alertas', trazo: T_ALERTA },
+        // D-03 / D-06: lo que piden las personas, en una sola entrada con su cifra.
+        {
+          to: RUTAS.solicitudesAdmin,
+          etiqueta: 'Solicitudes',
+          trazo: ICONOS.portapapeles,
+          contador: pendientes,
+        },
+      ],
     },
-    // D-03 / D-06: lo que piden las personas (accesibilidad, tipo de aula, software y clases de un
-    // día) en una sola entrada, con su cifra; las alertas son lo que detecta el sistema.
     {
-      to: RUTAS.solicitudesAdmin,
-      etiqueta: 'Solicitudes',
-      trazo: ICONOS.portapapeles,
-      contador: pendientes,
+      id: 'periodo',
+      titulo: 'Periodo',
+      entradas: [
+        { to: RUTAS.cargaAdmin, etiqueta: 'Carga de datos', trazo: T_CARGA, secundaria: true },
+        { to: RUTAS.seccionesAdmin, etiqueta: 'Secciones', trazo: T_SECCIONES },
+        {
+          to: RUTAS.auditoriaAdmin,
+          etiqueta: 'Historial',
+          trazo: T_AUDITORIA,
+          secundaria: true,
+        },
+        { to: RUTAS.reporteSalonesAdmin, etiqueta: 'Informe', trazo: T_REPORTE, secundaria: true },
+      ],
     },
-    { to: RUTAS.alertasAdmin, etiqueta: 'Alertas', trazo: T_ALERTA },
-    { to: RUTAS.cargaAdmin, etiqueta: 'Carga', trazo: T_CARGA },
-    // Issue 4.64: Coordinación decide cuándo cambia el semestre.
-    { to: RUTAS.periodosAdmin, etiqueta: 'Periodos', trazo: ICONOS.calendario, secundaria: true },
     {
-      to: RUTAS.auditoriaAdmin,
-      etiqueta: 'Historial',
-      trazo: T_AUDITORIA,
-      secundaria: true,
+      id: 'infraestructura',
+      titulo: 'Infraestructura',
+      entradas: [
+        { to: RUTAS.espaciosAdmin, etiqueta: 'Espacios', trazo: T_ESPACIOS, secundaria: true },
+        { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB, secundaria: true },
+        { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: ICONOS.libro, secundaria: true },
+        { to: RUTAS.mapaAdmin, etiqueta: 'Mapa', trazo: T_MAPA, secundaria: true },
+        {
+          to: RUTAS.moverClasesAdmin,
+          etiqueta: 'Mover clases',
+          trazo: ICONOS.calendario,
+          secundaria: true,
+        },
+      ],
     },
-    { to: RUTAS.mapaAdmin, etiqueta: 'Mapa', trazo: T_MAPA, secundaria: true },
     {
-      to: RUTAS.reporteSalonesAdmin,
-      etiqueta: 'Informe',
-      trazo: T_REPORTE,
-      secundaria: true,
+      id: 'administracion',
+      titulo: 'Administración',
+      entradas: [
+        // Issue 4.64: Coordinación decide cuándo cambia el semestre.
+        {
+          to: RUTAS.periodosAdmin,
+          etiqueta: 'Periodos',
+          trazo: ICONOS.calendario,
+          secundaria: true,
+        },
+        {
+          to: RUTAS.altaAlumnoAdmin,
+          etiqueta: 'Alta de alumnos',
+          trazo: ICONOS.graduacion,
+          secundaria: true,
+        },
+        {
+          to: RUTAS.altaDocenteAdmin,
+          etiqueta: 'Alta de docentes',
+          trazo: ICONOS.pizarra,
+          secundaria: true,
+        },
+        { to: RUTAS.clavesAdmin, etiqueta: 'Claves', trazo: ICONOS.escudo, secundaria: true },
+      ],
     },
   ];
+}
+
+/**
+ * Barra inferior del panel en el teléfono (L-01): los mismos destinos que la barra lateral, en el
+ * mismo orden. Las secundarias son las primeras que pasan a «Más» si no caben (`BarraPestanas`).
+ */
+export function pestanasDeRol(rol?: RolCuenta, pendientes?: number): Pestana[] {
+  return gruposDeRol(rol, pendientes).flatMap((g) => g.entradas);
 }
 
 /**

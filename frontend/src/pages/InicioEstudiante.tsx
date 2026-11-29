@@ -406,7 +406,7 @@ export const InicioEstudiante: React.FC = () => {
   return (
     <LayoutEstudiante
       dashboard
-      titulo="Área del estudiante"
+      titulo="Portal del estudiante"
       subtitulo={horario?.periodo ? `Periodo lectivo ${horario.periodo}` : undefined}
     >
       {/*
