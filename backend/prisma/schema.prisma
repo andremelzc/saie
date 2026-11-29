@@ -115,6 +115,8 @@ enum TipoArchivoImportacion {
 enum ResultadoImportacion {
   EXITOSA
   CON_ERRORES
+  // IM-06: la validación rechazó el archivo y no se guardó ninguna fila.
+  RECHAZADA
 }
 
 // Catálogo de software (Spec 08): deja de ser texto libre en `Espacio` y `Seccion`.

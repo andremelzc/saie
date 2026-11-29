@@ -288,7 +288,8 @@ export interface UltimaImportacionDTO {
   filasRecibidas: number;
   filasAceptadas: number;
   filasRechazadas: number;
-  resultado: 'EXITOSA' | 'CON_ERRORES';
+  /** IM-06: RECHAZADA, la validación rechazó el archivo y no se guardó ninguna fila. */
+  resultado: 'EXITOSA' | 'CON_ERRORES' | 'RECHAZADA';
 }
 
 /** GET /v1/admin/importaciones/ultima: `null` si ese tipo nunca se cargó. */

@@ -39,6 +39,11 @@ export interface DatosImportacion {
   errores: string[];
   /** F-04: cuentas creadas, cuyas credenciales iniciales se entregaron una sola vez. */
   cuentasCreadas?: number;
+  /**
+   * IM-06: la validación rechazó el archivo y no se guardó ninguna fila (Issue 1.16). Sin esta
+   * marca, los errores son de una carga que falló a medias y sí guardó las filas anteriores.
+   */
+  rechazado?: boolean;
 }
 
 /** Guarda el resultado de una importación. Cada entrada de `errores` es una fila rechazada. */
@@ -47,18 +52,20 @@ export async function registrarImportacion(
   datos: DatosImportacion,
 ): Promise<void> {
   const rechazadas = Math.min(datos.errores.length, datos.filasRecibidas);
+  // IM-06: si no se guardó nada, ninguna fila cuenta como aceptada.
+  const rechazado = datos.rechazado === true && datos.errores.length > 0;
+  let resultado: ResultadoImportacion = ResultadoImportacion.EXITOSA;
+  if (rechazado) resultado = ResultadoImportacion.RECHAZADA;
+  else if (datos.errores.length > 0) resultado = ResultadoImportacion.CON_ERRORES;
   await prisma.importacion.create({
     data: {
       tipo: TIPO_ARCHIVO[datos.tipo],
       cuentaId: datos.cuentaId,
       filasRecibidas: datos.filasRecibidas,
-      filasAceptadas: datos.filasRecibidas - rechazadas,
+      filasAceptadas: rechazado ? 0 : datos.filasRecibidas - rechazadas,
       filasRechazadas: rechazadas,
       cuentasCreadas: datos.cuentasCreadas ?? 0,
-      resultado:
-        datos.errores.length === 0
-          ? ResultadoImportacion.EXITOSA
-          : ResultadoImportacion.CON_ERRORES,
+      resultado,
     },
   });
 }

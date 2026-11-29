@@ -77,7 +77,8 @@ export interface UltimaImportacionDTO {
   filasRecibidas: number;
   filasAceptadas: number;
   filasRechazadas: number;
-  resultado: 'EXITOSA' | 'CON_ERRORES';
+  /** IM-06: RECHAZADA = no se guardó nada; CON_ERRORES = falló a medias. */
+  resultado: 'EXITOSA' | 'CON_ERRORES' | 'RECHAZADA';
 }
 
 /** La última importación de cada tipo; `null` si ese tipo nunca se cargó. */

@@ -146,6 +146,7 @@ export async function ejecutarImportacion(
       filasRecibidas: filas.length,
       errores,
       cuentasCreadas: clavesIniciales?.length ?? 0,
+      rechazado: validacion.errores.length > 0,
     });
   } catch (error: unknown) {
     logger.error(
