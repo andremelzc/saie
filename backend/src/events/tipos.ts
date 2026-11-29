@@ -48,6 +48,15 @@ export interface AccesibilidadResueltaEvento {
 }
 
 /**
+ * DO-12: le pasó algo a una clase de un solo día. `URGENTE` = pedida para una clase que empieza
+ * en menos de 2 horas; `REUBICADA` y `SIN_AULA` = una corrida le quitó el aula.
+ */
+export interface ClaseEnFechaEvento {
+  claseEnFechaId: string;
+  suceso: 'URGENTE' | 'APROBADA' | 'RECHAZADA' | 'ANULADA' | 'REUBICADA' | 'SIN_AULA';
+}
+
+/**
  * Issue 7.17 y DO-11: Coordinación aprobó dictar todo un grupo en un solo tipo de aula. Una de las
  * dos secciones se retiró y sus franjas pasaron a la otra, que ya se reasignó. Se avisa a los
  * alumnos de ambas.
@@ -71,6 +80,7 @@ export interface MapaEventos {
   'incidencia.registrada': IncidenciaRegistradaEvento;
   'accesibilidad.resuelta': AccesibilidadResueltaEvento;
   'seccion.fusionada': SeccionFusionadaEvento;
+  'clase.enFecha': ClaseEnFechaEvento;
 }
 
 export type NombreEvento = keyof MapaEventos;

@@ -17,6 +17,31 @@ export interface SesionDTO {
   horaFin: string;
   espacios: EspacioAsignadoDTO[];
   estadoAsignacion: EstadoAsignacionDTO;
+  /** DO-12: la próxima vez que se dicta no es en el aula habitual, o es una recuperación. */
+  cambioEnFecha?: CambioEnFechaDTO;
+}
+
+/** DO-12: una clase de un solo día, para las vistas que no parten de sesiones. */
+export interface ClasePublicaEnFechaDTO {
+  fecha: string;
+  diaSemana: DiaSemana;
+  horaInicio: string;
+  horaFin: string;
+  tipo: 'CAMBIO' | 'RECUPERACION';
+  sinAula: boolean;
+  espacios: EspacioAsignadoDTO[];
+}
+
+/** DO-12: una clase de un solo día aplicada a una sesión. */
+export interface CambioEnFechaDTO {
+  id: string;
+  /** `AAAA-MM-DD`. */
+  fecha: string;
+  tipo: 'CAMBIO' | 'RECUPERACION';
+  /** Ese día se quedó sin aula y Coordinación la está buscando. */
+  sinAula: boolean;
+  /** El aula de las demás semanas (vacío en una recuperación). */
+  espaciosHabituales: EspacioAsignadoDTO[];
 }
 
 export interface HorarioSemanalDTO {
@@ -44,6 +69,8 @@ export interface CursoMatriculadoDTO {
     horaInicio: string;
     horaFin: string;
     espacios: EspacioAsignadoDTO[];
+    /** DO-12: esa vez es en otra aula, o es una recuperación. */
+    cambioEnFecha?: CambioEnFechaDTO;
   } | null;
 }
 
