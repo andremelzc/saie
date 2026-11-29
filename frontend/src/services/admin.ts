@@ -602,6 +602,18 @@ export async function obtenerReporteAsignaciones(
   return data.data;
 }
 
+/**
+ * GET /v1/admin/reporte.pdf[?periodo=] (P-01): el Informe de salones como documento institucional,
+ * generado en el servidor. Llega como `Blob` porque se pide con el token.
+ */
+export async function descargarInformePdf(periodo?: string): Promise<Blob> {
+  const { data } = await api.get<Blob>('/v1/admin/reporte.pdf', {
+    params: periodo ? { periodo } : undefined,
+    responseType: 'blob',
+  });
+  return data;
+}
+
 /** POST /v1/admin/alumnos (Issue 4.17, solo Coordinación). 409 si el código ya existe. */
 export async function crearAlumno(campos: NuevoAlumnoDTO): Promise<UsuarioCreadoDTO> {
   const { data } = await api.post<Respuesta<UsuarioCreadoDTO>>('/v1/admin/alumnos', campos);

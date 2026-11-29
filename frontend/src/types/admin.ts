@@ -843,6 +843,9 @@ export interface ReporteSeccionDTO {
   seccionId?: string;
   codigoCurso: string;
   nombreCurso: string;
+  /** A-09 / P-01: ciclo del plan de estudios y créditos del curso; `null` si no se cargaron. */
+  ciclo?: number | null;
+  creditos?: number | null;
   codigoSeccion: string;
   tipoEspacioRequerido: string;
   docente: string | null;
