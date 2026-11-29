@@ -13,9 +13,12 @@ import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
 import type { FiltroActivo } from '../../components/ui/FiltrosActivos';
 import { CabeceraTabla, TablaDatos } from '../../components/ui/TablaDatos';
 import { Drawer } from '../../components/ui/Drawer';
+import { BotonFila, FilaClicable } from '../../components/ui/FilaClicable';
+import { navegacionDeLista } from '../../utils/navegacionDetalle';
 import { useAvisos } from '../../components/ui/useAvisos';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { RUTAS } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
 import { useCarga } from '../../hooks/useCarga';
@@ -147,7 +150,9 @@ function subtituloDrawer(
 const ListadoEspacios: React.FC<{
   espacios: EspacioAdminDTO[];
   onVer: (espacio: EspacioAdminDTO) => void;
-}> = ({ espacios, onVer }) => {
+  /** L-04: el espacio cuyo detalle está abierto. */
+  seleccionadoId?: string | null;
+}> = ({ espacios, onVer, seleccionadoId = null }) => {
   const tarjetas = (
     <ul
       className="m-0 flex list-none flex-col gap-3 p-0 lg:hidden"
@@ -199,24 +204,14 @@ const ListadoEspacios: React.FC<{
         />
         <tbody>
           {espacios.map((e) => (
-            // C-09: la fila entera abre el detalle; el botón del nombre la hace accesible.
-            <tr
+            // T-08 / C-09: la fila entera abre el detalle; el botón del nombre la hace accesible.
+            <FilaClicable
               key={e.id}
-              onClick={() => onVer(e)}
-              className="cursor-pointer border-t border-saie-divider hover:bg-saie-canvas"
+              onAbrir={() => onVer(e)}
+              seleccionada={e.id === seleccionadoId}
             >
-              <td className="px-4 py-3 font-semibold">
-                <button
-                  type="button"
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    onVer(e);
-                  }}
-                  className="text-left hover:underline"
-                >
-                  {e.identificador}
-                  <span className="sr-only">, ver detalle</span>
-                </button>
+              <td className="px-4 py-3">
+                <BotonFila onAbrir={() => onVer(e)}>{e.identificador}</BotonFila>
               </td>
               <td className="px-4 py-3">{etiquetaTipoEspacio(e.tipo)}</td>
               <td className="px-4 py-3">
@@ -237,7 +232,7 @@ const ListadoEspacios: React.FC<{
                   <path d={TRAZO_CHEVRON} />
                 </svg>
               </td>
-            </tr>
+            </FilaClicable>
           ))}
         </tbody>
       </TablaDatos>
@@ -458,6 +453,17 @@ export const EspaciosAdmin: React.FC = () => {
     setAlertas([]);
   }
 
+  /** L-04: pasar a otra fila sin cerrar el detalle (sin entrada nueva en el historial). */
+  const navegacion = navegacionDeLista(
+    espacios,
+    seleccionado,
+    (e) => e.id,
+    (e) => {
+      detalle.reemplazar(e.id);
+      setAlertas([]);
+    },
+  );
+
   function cerrarDetalle() {
     if (detalle.valor !== null) detalle.cerrar();
     setEditando(false);
@@ -524,7 +530,13 @@ export const EspaciosAdmin: React.FC = () => {
         />
       );
     }
-    return <ListadoEspacios espacios={espacios} onVer={abrirDetalle} />;
+    return (
+      <ListadoEspacios
+        espacios={espacios}
+        onVer={abrirDetalle}
+        seleccionadoId={seleccionado?.id ?? null}
+      />
+    );
   })();
 
   // El drawer muestra una de las tres vistas posibles: el alta, la edición o la consulta.
@@ -586,21 +598,21 @@ export const EspaciosAdmin: React.FC = () => {
       }
     >
       <section aria-label="Filtros de espacios" className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Campo etiqueta="Buscar espacio" className="col-span-2 lg:col-span-1">
+        <FilaFiltros etiqueta="Filtrar espacios">
+          <Campo etiqueta="Buscar espacio">
             <input
               type="search"
               placeholder="Ej. AULA-101"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             />
           </Campo>
-          <Campo etiqueta="Tipo de espacio" className="col-span-2 sm:col-span-1">
+          <Campo etiqueta="Tipo de espacio">
             <select
               value={filtro}
               onChange={(e) => setFiltro(e.target.value as Filtro)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             >
               {/* Los totales por tipo viven solo aquí, en el filtro (Issue 4.40, DEN-09). */}
               <option value="TODOS">Todos{datos ? ` (${base.length})` : ''}</option>
@@ -612,7 +624,7 @@ export const EspaciosAdmin: React.FC = () => {
             <select
               value={pabellon}
               onChange={(e) => setPabellon(e.target.value)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             >
               <option value="TODOS">Todos</option>
               {pabellones.map((p) => (
@@ -623,7 +635,11 @@ export const EspaciosAdmin: React.FC = () => {
             </select>
           </Campo>
           <Campo etiqueta="Piso">
-            <select value={piso} onChange={(e) => setPiso(e.target.value)} className={CLASE_CAMPO}>
+            <select
+              value={piso}
+              onChange={(e) => setPiso(e.target.value)}
+              className={CLASE_CAMPO_FILTRO}
+            >
               <option value="TODOS">Todos</option>
               {pisos.map((p) => (
                 <option key={p} value={String(p)}>
@@ -632,7 +648,7 @@ export const EspaciosAdmin: React.FC = () => {
               ))}
             </select>
           </Campo>
-        </div>
+        </FilaFiltros>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           {datos && (
@@ -690,6 +706,8 @@ export const EspaciosAdmin: React.FC = () => {
         insignia={seleccionado && !creando ? celdaEstado(seleccionado) : undefined}
         hayCambios={(creando || editando) && cambiosPendientes}
         vista={creando ? 'crear' : editando ? 'editar' : 'detalle'}
+        fijoEnPantallaAncha
+        navegacion={creando || editando ? undefined : navegacion}
       >
         {(seleccionado || creando) && (
           <div className="flex flex-col gap-4">

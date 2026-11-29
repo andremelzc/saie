@@ -17,10 +17,12 @@ import { ResumenErrores } from '../../components/ui/ResumenErrores';
 import { admiteVersionMinima } from '../../utils/catalogoSoftware';
 import { CabeceraTabla, TablaDatos } from '../../components/ui/TablaDatos';
 import { CLASE_PIE_DRAWER, Drawer } from '../../components/ui/Drawer';
+import { BotonFila, FilaClicable } from '../../components/ui/FilaClicable';
+import { navegacionDeLista } from '../../utils/navegacionDetalle';
 import { useAvisos } from '../../components/ui/useAvisos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO, CLASE_ETIQUETA } from '../../components/ui/campos';
+import { CLASE_CAMPO, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../components/ui/campos';
 import { useAccion } from '../../hooks/useAccion';
 import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
 import { useCarga } from '../../hooks/useCarga';
@@ -116,13 +118,15 @@ function EtiquetaEstado({ seccion }: { seccion: SeccionAdminDTO }): React.ReactN
 }
 
 /** La fila de una sección en la tabla de escritorio. */
-const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminDTO) => void }> = ({
-  seccion,
-  onVer,
-}) => (
-  <tr className="border-t border-saie-divider">
+/** T-08: toda la fila abre el detalle; el nombre es el botón para el teclado. */
+const FilaSeccion: React.FC<{
+  seccion: SeccionAdminDTO;
+  onVer: (s: SeccionAdminDTO) => void;
+  seleccionada?: boolean;
+}> = ({ seccion, onVer, seleccionada = false }) => (
+  <FilaClicable onAbrir={() => onVer(seccion)} seleccionada={seleccionada}>
     <td className="px-4 py-3">
-      <span className="block font-semibold text-saie-text">{formatearSeccion(seccion)}</span>
+      <BotonFila onAbrir={() => onVer(seccion)}>{formatearSeccion(seccion)}</BotonFila>
       <span className="saie-codigo block text-sm text-saie-muted">{seccion.codigoCurso}</span>
     </td>
     <td className="px-4 py-3">{etiquetaTipoEspacio(seccion.tipoEspacioRequerido)}</td>
@@ -146,12 +150,7 @@ const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminD
     <td className="px-4 py-3">
       <EtiquetaEstado seccion={seccion} />
     </td>
-    <td className="px-4 py-3">
-      <Boton variante="fantasma" tamano="sm" onClick={() => onVer(seccion)}>
-        Ver detalle <span className="sr-only">de {formatearSeccion(seccion)}</span>
-      </Boton>
-    </td>
-  </tr>
+  </FilaClicable>
 );
 
 /** La tarjeta de una sección en móvil (una tabla de siete columnas no cabe a 320 px). */
@@ -747,12 +746,15 @@ export const SeccionesAdmin: React.FC = () => {
       <>
         <div className="hidden lg:block">
           <TablaDatos etiqueta="Listado de secciones">
-            <CabeceraTabla
-              columnas={['Sección', 'Tipo', 'Aula', 'Docente', 'Alumnos', 'Estado', 'Detalle']}
-            />
+            <CabeceraTabla columnas={['Sección', 'Tipo', 'Aula', 'Docente', 'Alumnos', 'Estado']} />
             <tbody>
               {secciones.map((s) => (
-                <FilaSeccion key={s.id} seccion={s} onVer={abrirDetalle} />
+                <FilaSeccion
+                  key={s.id}
+                  seccion={s}
+                  onVer={abrirDetalle}
+                  seleccionada={s.id === seleccionadaId}
+                />
               ))}
             </tbody>
           </TablaDatos>
@@ -784,14 +786,14 @@ export const SeccionesAdmin: React.FC = () => {
               placeholder="Ej. 2020101 o Cálculo"
               value={texto}
               onChange={(e) => cambiarTexto(e.target.value)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             />
           </Campo>
           <Campo etiqueta="Tipo de espacio">
             <select
               value={tipo}
               onChange={(e) => cambiarTipo(e.target.value as 'TODOS' | TipoEspacio)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             >
               <option value="TODOS">Todos</option>
               <option value="AULA_TEORICA">Aulas teóricas</option>
@@ -802,7 +804,7 @@ export const SeccionesAdmin: React.FC = () => {
             <select
               value={estado}
               onChange={(e) => cambiarEstado(e.target.value as 'TODOS' | EstadoSeccion)}
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             >
               <option value="TODOS">Todos</option>
               {ESTADOS.map((e) => (
@@ -874,6 +876,20 @@ export const SeccionesAdmin: React.FC = () => {
         insignia={seleccionada && <EtiquetaEstado seccion={seleccionada} />}
         hayCambios={editando && cambiosPendientes}
         vista={editando ? 'editar' : 'detalle'}
+        fijoEnPantallaAncha
+        navegacion={
+          editando
+            ? undefined
+            : navegacionDeLista(
+                secciones,
+                seleccionada,
+                (s) => s.id,
+                (s) => {
+                  detalle.reemplazar(s.id);
+                  setAdvertencias([]);
+                },
+              )
+        }
       >
         {seleccionada && (
           <div className="flex flex-col gap-5">

@@ -118,6 +118,14 @@ select:not([multiple]) {
   padding-right: 2.75rem;
 }
 
+/* L-04: con el detalle fijo a la derecha (Drawer `fijoEnPantallaAncha`, desde 1440 px), el panel
+   deja libre esa franja: la lista se estrecha en lugar de quedar tapada. */
+@media (min-width: 1440px) {
+  body.saie-con-detalle .saie-panel {
+    padding-right: 30rem;
+  }
+}
+
 /* El foco se mueve al h1 al cambiar de pantalla (Issue 3.45): es un destino, no un control, y no
    necesita el aro de foco. */
 h1[tabindex='-1']:focus {
