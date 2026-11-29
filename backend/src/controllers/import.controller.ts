@@ -25,7 +25,13 @@ export async function importarDatos(req: Request, res: Response): Promise<void> 
     const tipo = tipoDeLaRuta(req);
     const filas = extraerFilas(tipo, req.body);
     // Issue 1.19: misma regla que la ruta en segundo plano (una importación por tipo a la vez).
-    const { terminado } = iniciarTrabajoImportacion(tipo, filas, prisma, req.auth?.sub ?? null);
+    const { terminado } = iniciarTrabajoImportacion(
+      tipo,
+      filas,
+      prisma,
+      req.auth?.sub ?? null,
+      asignarAlTerminar(req),
+    );
     const { id } = await terminado;
     // F-04: leerlo por `obtenerTrabajoImportacion` entrega las credenciales y las borra de memoria.
     const trabajo = obtenerTrabajoImportacion(id, req.auth?.sub ?? null);
@@ -58,7 +64,13 @@ export async function iniciarImportacion(req: Request, res: Response): Promise<v
   try {
     const tipo = tipoDeLaRuta(req);
     const filas = extraerFilas(tipo, req.body);
-    const { trabajo } = iniciarTrabajoImportacion(tipo, filas, prisma, req.auth?.sub ?? null);
+    const { trabajo } = iniciarTrabajoImportacion(
+      tipo,
+      filas,
+      prisma,
+      req.auth?.sub ?? null,
+      asignarAlTerminar(req),
+    );
     res.status(202).json({ success: true, data: trabajo });
   } catch (error: unknown) {
     responderError(res, error);
@@ -90,4 +102,9 @@ export async function consultarTrabajoImportacion(req: Request, res: Response): 
   } catch (error: unknown) {
     responderError(res, error);
   }
+}
+
+/** IM-04: `?asignar=false` carga el archivo sin asignar el periodo todavía. */
+function asignarAlTerminar(req: Request): boolean {
+  return req.query.asignar !== 'false';
 }

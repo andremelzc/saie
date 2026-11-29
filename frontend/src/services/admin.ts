@@ -221,11 +221,17 @@ export async function importarCsv(
   tipo: TipoImportacion,
   contenidoCsv: string,
   onProgreso?: (procesadas: number, total: number) => void,
+  /** IM-04: `false` para cargar el archivo sin asignar el periodo todavía. */
+  asignar = true,
 ): Promise<ResultadoImportacionDTO> {
   const { data } = await api.post<Respuesta<TrabajoImportacionDTO>>(
     `/v1/import/${tipo}/trabajos`,
     contenidoCsv,
-    { headers: { 'Content-Type': 'text/csv' }, timeout: 60000 },
+    {
+      headers: { 'Content-Type': 'text/csv' },
+      timeout: 60000,
+      ...(asignar ? {} : { params: { asignar: 'false' } }),
+    },
   );
   let trabajo = data.data;
   onProgreso?.(trabajo.procesadas, trabajo.total);

@@ -69,6 +69,8 @@ export function iniciarTrabajoImportacion(
   filas: unknown[],
   prisma: PrismaClient,
   cuentaId: string | null,
+  /** IM-04: asignar el periodo al terminar (por defecto, sí). */
+  asignar = true,
 ): { trabajo: TrabajoImportacionDTO; terminado: Promise<TrabajoImportacionDTO> } {
   const ahora = Date.now();
   limpiarAntiguos(ahora);
@@ -90,10 +92,17 @@ export function iniciarTrabajoImportacion(
   };
   trabajos.set(trabajo.id, trabajo);
 
-  const terminado = ejecutarImportacion(tipo, filas, prisma, cuentaId, (procesadas, total) => {
-    trabajo.procesadas = procesadas;
-    trabajo.total = total;
-  })
+  const terminado = ejecutarImportacion(
+    tipo,
+    filas,
+    prisma,
+    cuentaId,
+    (procesadas, total) => {
+      trabajo.procesadas = procesadas;
+      trabajo.total = total;
+    },
+    asignar,
+  )
     .then((resultado) => {
       trabajo.estado = 'TERMINADO';
       trabajo.procesadas = trabajo.total;

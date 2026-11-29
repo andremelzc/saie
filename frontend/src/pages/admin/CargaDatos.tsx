@@ -560,6 +560,8 @@ export const ZonaCarga: React.FC<{
     contenido: string;
     vista: VistaPreviaImportacionDTO;
   } | null>(null);
+  /** IM-04: cargar sin asignar para subir varios archivos antes de asignar. */
+  const [asignarAlTerminar, setAsignarAlTerminar] = useState(true);
   const idInput = `archivo-${tipo}`;
   const idAyuda = `ayuda-${tipo}`;
 
@@ -627,15 +629,22 @@ export const ZonaCarga: React.FC<{
       return;
     }
     setPrevia(salida.valor);
+    setAsignarAlTerminar(true);
     setEnviando(false);
   }
 
-  async function importar(contenido: string) {
+  async function importar(contenido: string, asignar = true) {
     setEnviando(true);
     setAvance(null);
     // El error se muestra en línea, junto a la zona de carga.
     const salida = await ejecutar(
-      () => importarCsv(tipo, contenido, (procesadas, total) => setAvance({ procesadas, total })),
+      () =>
+        importarCsv(
+          tipo,
+          contenido,
+          (procesadas, total) => setAvance({ procesadas, total }),
+          asignar,
+        ),
       { avisarError: false },
     );
     setAvance(null);
@@ -657,7 +666,7 @@ export const ZonaCarga: React.FC<{
     if (!previa) return;
     const { contenido } = previa;
     setPrevia(null);
-    void importar(contenido);
+    void importar(contenido, asignarAlTerminar);
   }
 
   function corregir() {
@@ -747,7 +756,32 @@ export const ZonaCarga: React.FC<{
       <DialogoConfirmacion
         abierto={previa !== null}
         titulo="¿Importar este archivo?"
-        descripcion={previa && <DescripcionVistaPrevia vista={previa.vista} />}
+        descripcion={
+          previa && (
+            <span className="flex flex-col gap-3">
+              <DescripcionVistaPrevia vista={previa.vista} />
+              {/* IM-04: la asignación del periodo se anuncia antes de confirmar. */}
+              {tipo !== 'docentes' && (
+                <span className="flex flex-col gap-2 rounded-lg bg-saie-canvas p-3">
+                  <span>
+                    {asignarAlTerminar
+                      ? 'Después se asignarán las aulas de todo el periodo, si ya tiene secciones, horarios y matrículas. Docentes y alumnos verán los cambios.'
+                      : 'No se asignarán aulas: hazlo desde el Inicio cuando termines de cargar los archivos.'}
+                  </span>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 accent-saie-primary"
+                      checked={asignarAlTerminar}
+                      onChange={(e) => setAsignarAlTerminar(e.target.checked)}
+                    />
+                    <span>Asignar las aulas del periodo al terminar</span>
+                  </label>
+                </span>
+              )}
+            </span>
+          )
+        }
         textoConfirmar="Confirmar e importar"
         variante={previa && previa.vista.retiros.length > 0 ? 'peligro' : 'primario'}
         onConfirmar={confirmarPrevia}

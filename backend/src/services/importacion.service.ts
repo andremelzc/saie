@@ -124,6 +124,8 @@ export async function ejecutarImportacion(
   prisma: PrismaClient,
   cuentaId: string | null = null,
   onProgreso?: ProgresoImportacion,
+  /** IM-04: `false` si Coordinación eligió cargar el archivo sin asignar todavía. */
+  asignar = true,
 ): Promise<ResultadoImportacionDTO> {
   // Issue 1.16 (riesgo R34 de la auditoría): todo o nada. Se valida el archivo completo antes de
   // escribir; si hay al menos un error, no se guarda ninguna fila.
@@ -155,8 +157,18 @@ export async function ejecutarImportacion(
     );
   }
 
+  // IM-04: la asignación del periodo se anuncia antes de confirmar y se puede dejar para después.
   const asignacion =
-    exitosa && tipo !== 'docentes' ? await dispararAsignacionSiPeriodoCompleto(prisma) : null;
+    exitosa && tipo !== 'docentes'
+      ? asignar
+        ? await dispararAsignacionSiPeriodoCompleto(prisma)
+        : {
+            disparada: false,
+            motivo:
+              'Elegiste no asignar todavía: asigna las aulas desde el Inicio cuando termines de cargar los archivos.',
+            resumen: null,
+          }
+      : null;
 
   return {
     tipo,
