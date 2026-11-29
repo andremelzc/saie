@@ -61,6 +61,7 @@ import {
   listarAuditoria,
   listarHistorialAsignaciones,
 } from '../services/auditoria.service';
+import { generarPdfInformeSalones } from '../services/informeSalonesPdf.service';
 import {
   AltaAlumnoSchema,
   AltaDocenteSchema,
@@ -695,20 +696,41 @@ export async function listarHistorial(req: Request, res: Response): Promise<void
   }
 }
 
+const ReportePeriodoQuerySchema = z.object({
+  periodo: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d+$/, 'El periodo debe tener formato AAAA-N (ej. 2026-1)')
+    .optional(),
+});
+
 /** Issue 4.33 — GET /api/v1/admin/reporte/asignaciones[?periodo=] */
 export async function consultarReporteAsignaciones(req: Request, res: Response): Promise<void> {
   try {
-    const { periodo } = z
-      .object({
-        periodo: z
-          .string()
-          .trim()
-          .regex(/^\d{4}-\d+$/, 'El periodo debe tener formato AAAA-N (ej. 2026-1)')
-          .optional(),
-      })
-      .parse(req.query);
+    const { periodo } = ReportePeriodoQuerySchema.parse(req.query);
     const data = await generarReporteAsignaciones(periodo, prisma);
     res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * P-01 — GET /api/v1/admin/reporte.pdf[?periodo=]: el Informe de salones como documento
+ * institucional, generado en el servidor. Lo pueden descargar los mismos roles que ven el Informe.
+ */
+export async function descargarReportePdf(req: Request, res: Response): Promise<void> {
+  try {
+    const { periodo } = ReportePeriodoQuerySchema.parse(req.query);
+    const reporte = await generarReporteAsignaciones(periodo, prisma);
+    const pdf = await generarPdfInformeSalones(reporte, req.auth!.rol);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="informe-salones-${reporte.periodo}.pdf"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(pdf);
   } catch (error: unknown) {
     responderError(res, error);
   }

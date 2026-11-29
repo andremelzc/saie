@@ -16,7 +16,8 @@ import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { useCarga } from '../../hooks/useCarga';
 import { usePeriodoFiltro } from '../../hooks/usePeriodoFiltro';
 import SelectorPeriodo from '../../components/admin/SelectorPeriodo';
-import { obtenerReporteAsignaciones } from '../../services/admin';
+import { descargarInformePdf, obtenerReporteAsignaciones } from '../../services/admin';
+import { mensajeDeError } from '../../services/errores';
 import type { ReporteSeccionDTO } from '../../types/admin';
 import type { DiaSemana, TipoEspacio } from '../../types/consulta';
 import { formatearFechaCorta } from '../../utils/fechas';
@@ -27,7 +28,29 @@ import CambiosDelInforme from '../../components/clases/CambiosDelInforme';
 
 type FiltroTipo = 'TODOS' | 'AULA_TEORICA' | 'LABORATORIO';
 type FiltroEstado = 'TODAS' | 'CON_AULA' | 'SIN_AULA';
-type Agrupacion = 'NINGUNA' | 'AULA' | 'CURSO';
+type Agrupacion = 'NINGUNA' | 'CICLO' | 'AULA' | 'CURSO';
+/** A-09: «TODOS», el número del ciclo o «SIN» (cursos sin ciclo cargado). */
+type FiltroCiclo = string;
+
+const SIN_CICLO = 'SIN';
+
+function etiquetaCiclo(ciclo: number | null | undefined): string {
+  return ciclo != null ? `Ciclo ${ciclo}` : 'Sin ciclo registrado';
+}
+
+/** P-01: guarda el PDF que generó el servidor con un nombre que dice qué es. */
+function guardarArchivo(blob: Blob, nombre: string): void {
+  if (typeof URL.createObjectURL !== 'function') return;
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  // Revocar en el siguiente ciclo: algunos navegadores cancelan la descarga si se revoca antes.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 const DIAS: DiaSemana[] = [
   'LUNES',
@@ -84,7 +107,11 @@ function agrupar(filas: ReporteSeccionDTO[], modo: Agrupacion): Grupo[] {
   for (const s of filas) {
     let clave: string;
     let titulo: string;
-    if (modo === 'AULA') {
+    if (modo === 'CICLO') {
+      // Como el reporte del SUM: ciclo 1, 2…; los cursos sin ciclo, al final.
+      clave = s.ciclo != null ? `ciclo-${String(s.ciclo).padStart(2, '0')}` : 'ciclo-zz';
+      titulo = etiquetaCiclo(s.ciclo);
+    } else if (modo === 'AULA') {
       clave = s.aula ? `${s.aula.pabellon}|${s.aula.identificador}` : '~sin-aula';
       titulo = s.aula ? `${formatearEspacio(s.aula)} · piso ${s.aula.piso}` : 'Sin aula asignada';
     } else {
@@ -143,10 +170,10 @@ const CeldaSoftware: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s })
 /**
  * Issue 4.33 — informe de salones.
  *
- * Es una vista imprimible: el mismo HTML sirve en pantalla y para generar el PDF con el
- * diálogo del navegador («Guardar como PDF»), sin dependencias nuevas ni maquetar un PDF a
- * mano. Las secciones sin aula aparecen marcadas: es justo lo que hay que revisar antes de
- * presentar el cuadro. A-09: se busca, se filtra y se agrupa; lo que se ve es lo que se imprime.
+ * Las secciones sin aula aparecen marcadas: es justo lo que hay que revisar antes de presentar
+ * el cuadro. A-09: se busca, se filtra (también por ciclo) y se agrupa. P-01: el documento que se
+ * entrega es el PDF que arma el servidor, con cabecera, una tabla por ciclo y número de página;
+ * los filtros de la pantalla no lo recortan.
  */
 export const ReporteSalones: React.FC = () => {
   const filtroPeriodo = usePeriodoFiltro();
@@ -155,7 +182,10 @@ export const ReporteSalones: React.FC = () => {
   const [tipo, setTipo] = useState<FiltroTipo>('TODOS');
   const [dia, setDia] = useState<DiaSemana | 'TODOS'>('TODOS');
   const [estado, setEstado] = useState<FiltroEstado>('TODAS');
+  const [ciclo, setCiclo] = useState<FiltroCiclo>('TODOS');
   const [agrupacion, setAgrupacion] = useState<Agrupacion>('NINGUNA');
+  const [descargando, setDescargando] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -190,6 +220,8 @@ export const ReporteSalones: React.FC = () => {
       if (dia !== 'TODOS' && !(s.dias ?? []).includes(dia)) return false;
       if (estado === 'SIN_AULA' && !s.sinAula) return false;
       if (estado === 'CON_AULA' && s.sinAula) return false;
+      if (ciclo === SIN_CICLO && s.ciclo != null) return false;
+      if (ciclo !== 'TODOS' && ciclo !== SIN_CICLO && String(s.ciclo ?? '') !== ciclo) return false;
       if (!buscado) return true;
       const pajar = normalizar(
         [
@@ -202,7 +234,17 @@ export const ReporteSalones: React.FC = () => {
       );
       return pajar.includes(buscado);
     });
-  }, [datos, texto, tipo, dia, estado]);
+  }, [datos, texto, tipo, dia, estado, ciclo]);
+  // A-09: los ciclos que hay en el periodo; el filtro solo aparece si algún curso lo tiene.
+  const ciclos = useMemo(() => {
+    const secciones = datos?.secciones ?? [];
+    const numeros = [...new Set(secciones.flatMap((s) => (s.ciclo != null ? [s.ciclo] : [])))];
+    return {
+      numeros: numeros.sort((a, b) => a - b),
+      haySinCiclo: secciones.some((s) => s.ciclo == null),
+    };
+  }, [datos]);
+  const conCiclos = ciclos.numeros.length > 0;
   const grupos = useMemo(() => agrupar(filas, agrupacion), [filas, agrupacion]);
   // A-10: la columna Software solo aparece si en lo que se ve hay laboratorios.
   const conSoftware = filas.some((s) => s.tipoEspacioRequerido === 'LABORATORIO');
@@ -254,9 +296,23 @@ export const ReporteSalones: React.FC = () => {
           },
         ]
       : []),
+    ...(ciclo !== 'TODOS'
+      ? [
+          {
+            id: 'ciclo',
+            etiqueta: 'Ciclo',
+            valor: ciclo === SIN_CICLO ? 'Sin ciclo registrado' : ciclo,
+            onQuitar: () => setCiclo('TODOS'),
+          },
+        ]
+      : []),
   ];
   const filtrado =
-    Boolean(texto.trim()) || tipo !== 'TODOS' || dia !== 'TODOS' || estado !== 'TODAS';
+    Boolean(texto.trim()) ||
+    tipo !== 'TODOS' ||
+    dia !== 'TODOS' ||
+    estado !== 'TODAS' ||
+    ciclo !== 'TODOS';
 
   function limpiarFiltros() {
     filtroPeriodo.restablecer();
@@ -264,11 +320,23 @@ export const ReporteSalones: React.FC = () => {
     setTipo('TODOS');
     setDia('TODOS');
     setEstado('TODAS');
+    setCiclo('TODOS');
   }
 
-  const imprimir = () => {
-    window.print();
-  };
+  /** P-01: el PDF institucional lo genera el servidor; aquí solo se descarga. */
+  async function descargarPdf() {
+    if (!datos) return;
+    setDescargando(true);
+    setErrorPdf(null);
+    try {
+      const pdf = await descargarInformePdf(datos.periodo);
+      guardarArchivo(pdf, `informe-salones-${datos.periodo}.pdf`);
+    } catch (e) {
+      setErrorPdf(`No se pudo descargar el PDF. ${mensajeDeError(e)}`);
+    } finally {
+      setDescargando(false);
+    }
+  }
 
   return (
     <LayoutAdmin
@@ -279,18 +347,26 @@ export const ReporteSalones: React.FC = () => {
         <div className="flex flex-wrap gap-2 saie-no-imprimir">
           <Boton
             variante="primario"
-            onClick={imprimir}
+            onClick={() => void descargarPdf()}
+            cargando={descargando}
             disabled={!datos || sinSecciones || (cargando && deOtraConsulta)}
           >
-            Imprimir o guardar como PDF
+            Descargar PDF
           </Boton>
         </div>
       }
     >
       <div className="flex flex-col gap-4">
+        {errorPdf && (
+          <div className="saie-no-imprimir">
+            <AvisoError mensaje={errorPdf} onReintentar={() => void descargarPdf()} />
+          </div>
+        )}
         <section
           aria-label="Filtros del informe"
-          className="saie-no-imprimir grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7"
+          className={`saie-no-imprimir grid grid-cols-2 gap-3 md:grid-cols-4 ${
+            conCiclos ? 'xl:grid-cols-8' : 'xl:grid-cols-7'
+          }`}
         >
           <SelectorPeriodo filtro={filtroPeriodo} className="col-span-2 md:col-span-1" />
           <Campo etiqueta="Buscar" className="col-span-2">
@@ -338,6 +414,23 @@ export const ReporteSalones: React.FC = () => {
               <option value="SIN_AULA">{ETIQUETA_ESTADO.SIN_AULA}</option>
             </select>
           </Campo>
+          {conCiclos && (
+            <Campo etiqueta="Ciclo">
+              <select
+                value={ciclo}
+                onChange={(e) => setCiclo(e.target.value)}
+                className={CLASE_CAMPO}
+              >
+                <option value="TODOS">Todos</option>
+                {ciclos.numeros.map((n) => (
+                  <option key={n} value={String(n)}>
+                    {etiquetaCiclo(n)}
+                  </option>
+                ))}
+                {ciclos.haySinCiclo && <option value={SIN_CICLO}>Sin ciclo registrado</option>}
+              </select>
+            </Campo>
+          )}
           <Campo etiqueta="Agrupar">
             <select
               value={agrupacion}
@@ -345,6 +438,7 @@ export const ReporteSalones: React.FC = () => {
               className={CLASE_CAMPO}
             >
               <option value="NINGUNA">Sin agrupar</option>
+              {conCiclos && <option value="CICLO">Por ciclo</option>}
               <option value="CURSO">Por curso</option>
               <option value="AULA">Por aula</option>
             </select>

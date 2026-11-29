@@ -291,6 +291,8 @@ export async function generarReporteAsignaciones(
       seccionId: s.id,
       codigoCurso: s.curso.codigo,
       nombreCurso: s.curso.nombre,
+      ciclo: s.curso.ciclo ?? null,
+      creditos: s.curso.creditos ?? null,
       codigoSeccion: s.codigoSeccion,
       tipoEspacioRequerido: s.tipoEspacioRequerido,
       docente: s.docente?.nombre ?? null,

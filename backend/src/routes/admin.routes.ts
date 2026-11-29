@@ -8,6 +8,7 @@ import {
   consultarUltimaCorrida,
   consultarMapaOcupacion,
   consultarReporteAsignaciones,
+  descargarReportePdf,
   editarEspacio,
   editarSeccion,
   listarAlertas,
@@ -238,6 +239,8 @@ router.get('/asignaciones/historial', listarHistorial);
 
 // Informe de salones para presentar (Issue 4.33): secciones con su aula asignada.
 router.get('/reporte/asignaciones', consultarReporteAsignaciones);
+// P-01: el mismo informe como PDF institucional, generado en el servidor.
+router.get('/reporte.pdf', descargarReportePdf);
 
 // Alta individual de usuarios: solo Coordinación Académica (Issues 4.17 y 4.18)
 router.post('/alumnos', soloCoordinacion, altaAlumno);
