@@ -20,6 +20,7 @@ import type {
   ListadoSoftwareDTO,
   ResultadoReubicacionDTO,
   SimulacionReubicacionDTO,
+  CandidatosSeccionDTO,
   UltimaCorridaDTO,
   TrabajoImportacionDTO,
   UltimasImportacionesDTO,
@@ -108,6 +109,14 @@ export async function reubicarSeccionesAlerta(
     `/v1/admin/alertas/${encodeURIComponent(id)}/reubicar`,
     dejarSinAula && dejarSinAula.length > 0 ? { dejarSinAula } : {},
     { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/** GET /v1/admin/secciones-escaladas/:id/candidatos (J-01): laboratorios que podrían recibirla. */
+export async function obtenerCandidatosSeccion(seccionId: string): Promise<CandidatosSeccionDTO> {
+  const { data } = await api.get<Respuesta<CandidatosSeccionDTO>>(
+    `/v1/admin/secciones-escaladas/${encodeURIComponent(seccionId)}/candidatos`,
   );
   return data.data;
 }

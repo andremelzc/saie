@@ -58,10 +58,30 @@ export async function listarSeccionesEscaladas(
     take: limite,
   });
 
+  // J-05: una sección puede escalar en varias corridas seguidas; espera desde la primera de ellas,
+  // es decir, desde la primera asignación sin aula posterior a la última que sí tuvo una.
+  const ids = asignaciones.map((a) => a.seccion.id);
+  const historial = ids.length
+    ? await prisma.asignacion.findMany({
+        where: { seccionId: { in: ids } },
+        select: { seccionId: true, fechaAsignacion: true, _count: { select: { espacios: true } } },
+        orderBy: { fechaAsignacion: 'desc' },
+      })
+    : [];
+  const esperaDesde = new Map<string, Date>();
+  const cerradas = new Set<string>();
+  for (const h of historial) {
+    if (cerradas.has(h.seccionId)) continue;
+    if (h._count.espacios > 0) cerradas.add(h.seccionId);
+    else esperaDesde.set(h.seccionId, h.fechaAsignacion);
+  }
+
   const secciones = asignaciones.map((a) => ({
     asignacionId: a.id,
     fechaEscalamiento: a.fechaAsignacion,
+    esperaDesde: esperaDesde.get(a.seccion.id) ?? a.fechaAsignacion,
     motivoEscalamiento: a.motivoEscalamiento,
+    motivoTipo: a.motivoEscalamiento?.match(/^\[([A-Z0-9_]+)\]/)?.[1] ?? null,
     ...(a.seccion.asignaciones?.[0] && {
       asignacionAnterior: a.seccion.asignaciones[0].espacios.map(({ espacio }) => ({
         identificador: espacio.identificador,
@@ -92,5 +112,7 @@ export async function listarSeccionesEscaladas(
     },
   }));
 
+  // J-05: la que lleva más tiempo esperando va primero.
+  secciones.sort((x, y) => x.esperaDesde.getTime() - y.esperaDesde.getTime());
   return { periodo, total: secciones.length, sinAsignar, secciones };
 }

@@ -6,7 +6,11 @@ import { SoftwareRequeridoDTO } from './software';
 export interface SeccionEscaladaDTO {
   asignacionId: string;
   fechaEscalamiento: Date;
+  /** J-05: desde cuándo está sin aula (el primer escalamiento desde que tuvo una). */
+  esperaDesde: Date;
   motivoEscalamiento: string | null;
+  /** B-08: el tipo de motivo (`SOFTWARE_FALTANTE`…), para que la pantalla lo redacte sin el texto crudo. */
+  motivoTipo: string | null;
   /** Dónde estaba antes de pasar a revisión; ausente si nunca tuvo aula (C-14). */
   asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
   seccion: {

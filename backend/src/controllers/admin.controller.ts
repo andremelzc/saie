@@ -13,6 +13,7 @@ import { responderError } from '../lib/http';
 import { filtrosDeMapa, MapaOcupacionQuerySchema } from '../lib/franja';
 import { obtenerOcupacionPorPiso } from '../services/ocupacion.service';
 import { listarSeccionesEscaladas } from '../services/revision.service';
+import { obtenerCandidatosSeccion } from '../services/candidatos.service';
 import {
   activarPeriodo,
   cerrarPeriodo,
@@ -305,6 +306,24 @@ export async function listarEscaladas(req: Request, res: Response): Promise<void
   try {
     const { periodo, pagina, limite } = EscaladasQuerySchema.parse(req.query ?? {});
     const data = await listarSeccionesEscaladas(periodo, prisma, { pagina, limite });
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const SeccionCandidatosParamSchema = z.object({
+  id: z.string().uuid('El id de la sección no es válido'),
+});
+
+/**
+ * J-01 / Coordinación §3.2 — GET /api/v1/admin/secciones-escaladas/:id/candidatos
+ * `:id` es el de la sección. Los laboratorios libres a su hora y los que tienen el software.
+ */
+export async function consultarCandidatosSeccion(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SeccionCandidatosParamSchema.parse(req.params);
+    const data = await obtenerCandidatosSeccion(id, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

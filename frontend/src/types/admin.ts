@@ -135,7 +135,11 @@ export interface NuevoEspacioDTO {
 export interface SeccionEscaladaDTO {
   asignacionId: string;
   fechaEscalamiento: string;
+  /** J-05: desde cuándo está sin aula. */
+  esperaDesde?: string;
   motivoEscalamiento: string | null;
+  /** B-08: el tipo de motivo, sin el texto crudo del motor. */
+  motivoTipo?: string | null;
   /** Dónde estaba antes de pasar a revisión; ausente si nunca tuvo aula (C-14). */
   asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
   seccion: {
@@ -147,9 +151,47 @@ export interface SeccionEscaladaDTO {
     docenteNombre: string | null;
     tipoEspacioRequerido: TipoEspacio;
     alumnosMatriculados: number;
+    /** B-08: lo que pide la sección (el backend lo envía desde 4.22). */
+    softwareRequerido?: { id: string; nombre: string; version: string }[];
     /** Franjas de la sección (el backend las envía desde 4.22; opcional para datos antiguos). */
     horarios?: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
   };
+}
+
+/** J-01: un laboratorio libre en todas las franjas de la sección. */
+export interface LaboratorioCandidatoDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  aforoReal: number;
+  alcanza: boolean;
+  faltan: string[];
+  faltanIds: string[];
+}
+
+/** J-01: un laboratorio con el software, pero ocupado a la hora de la sección. */
+export interface LaboratorioOcupadoDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  aforoReal: number;
+  ocupadoPor: {
+    seccionId: string;
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+  }[];
+}
+
+/** GET /v1/admin/secciones-escaladas/:id/candidatos (J-01, Coordinación §3.2). */
+export interface CandidatosSeccionDTO {
+  seccionId: string;
+  alumnosMatriculados: number;
+  programas: string[];
+  libres: LaboratorioCandidatoDTO[];
+  ocupadosConSoftware: LaboratorioOcupadoDTO[];
 }
 
 export interface SeccionesEscaladasDTO {

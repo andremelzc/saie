@@ -12,6 +12,7 @@ import {
   editarSeccion,
   listarAlertas,
   listarEscaladas,
+  consultarCandidatosSeccion,
   listarEspaciosAdmin,
   listarHistorial,
   listarIncidenciasReportadas,
@@ -83,6 +84,8 @@ router.get('/periodos', listarPeriodosAdmin);
 
 // GET /api/v1/admin/secciones-escaladas (Issue 4.22)
 router.get('/secciones-escaladas', listarEscaladas);
+// J-01 / Coordinación §3.2: laboratorios que podrían recibir una sección en revisión.
+router.get('/secciones-escaladas/:id/candidatos', consultarCandidatosSeccion);
 
 // GET /api/v1/admin/incidencias y PATCH /api/v1/admin/incidencias/:id/resolver (Issue 7.6)
 router.get('/incidencias', listarIncidenciasReportadas);

@@ -265,6 +265,62 @@ function textoFranjas(horarios: { diaSemana: DiaSemana; horaInicio: string; hora
     .join(' y ');
 }
 
+const unirConY = (partes: string[]) =>
+  partes.length < 2
+    ? (partes[0] ?? '')
+    : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
+
+/**
+ * B-08: el motivo de una sección en revisión en una sola frase legible, sin el texto del motor, sin
+ * corchetes ni el código interno: «Falta GNS3 y Wireshark en los laboratorios libres el sábado
+ * 10:00–12:00». Si el tipo es desconocido, devuelve la descripción del motor sin el código.
+ */
+export function fraseMotivoEscalamiento(escalada: {
+  motivoEscalamiento: string | null;
+  motivoTipo?: string | null;
+  seccion: {
+    alumnosMatriculados: number;
+    tipoEspacioRequerido: TipoEspacio;
+    softwareRequerido?: { nombre: string; version: string }[];
+    horarios?: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
+  };
+}): string {
+  const { codigo, descripcion } = describirMotivoEscalamiento(escalada.motivoEscalamiento);
+  const tipo = escalada.motivoTipo ?? codigo;
+  const horarios = escalada.seccion.horarios ?? [];
+  const cuando = horarios.length > 0 ? textoFranjas(horarios) : 'a la hora de la sección';
+  const n = escalada.seccion.alumnosMatriculados;
+  const alumnos = `${n} ${n === 1 ? 'alumno' : 'alumnos'}`;
+  const espacios =
+    escalada.seccion.tipoEspacioRequerido === 'LABORATORIO' ? 'laboratorios' : 'aulas';
+  const delMotivo = softwareFaltanteDeMotivo(escalada.motivoEscalamiento);
+  const programas = unirConY(
+    delMotivo.length > 0
+      ? delMotivo
+      : (escalada.seccion.softwareRequerido ?? []).map((s) => `${s.nombre} ${s.version}`.trim()),
+  );
+  switch (tipo) {
+    case 'SOFTWARE_FALTANTE':
+      // F-07: hay laboratorios con el software, pero no alcanzan.
+      if (descripcion.startsWith('Solo ')) {
+        return `Los laboratorios libres con ${programas || 'el software que pide'} no alcanzan para ${alumnos} ${cuando}: hace falta instalarlo en más laboratorios.`;
+      }
+      return `Falta ${programas || 'el software que pide la sección'} en los laboratorios libres ${cuando}.`;
+    case 'CAPACIDAD_INSUFICIENTE':
+      return `Ningún espacio libre ${cuando} alcanza para ${alumnos}.`;
+    case 'HORARIO_BLOQUEADO':
+      return `Todos los ${espacios} están ocupados ${cuando}.`;
+    case 'CONTIGUEDAD_NO_ALCANZADA':
+      return `Hay lugar libre ${cuando}, pero no en ${espacios} contiguos para ${alumnos}.`;
+    case 'SIN_HORARIOS_DEFINIDOS':
+      return 'La sección no tiene horario: cárgalo para que se le pueda asignar aula.';
+    case 'SIN_ESPACIOS_DISPONIBLES':
+      return `No hay ${espacios} registrados en el campus.`;
+    default:
+      return descripcion;
+  }
+}
+
 /**
  * Acción concreta para una sección escalada por software faltante: qué falta, a qué hora debe
  * estar libre el laboratorio y para cuántos alumnos. `null` si el motivo es de otro tipo.
