@@ -989,8 +989,7 @@ const InicioCoordinacion: React.FC = () => {
             {resultadoSeccion && (
               <Aviso tono="info" role="status">
                 <p className="m-0 font-semibold">
-                  Nuevo intento para {resultadoSeccion.seccion.seccion.codigoCurso} ·{' '}
-                  {resultadoSeccion.seccion.seccion.codigoSeccion}
+                  Nuevo intento para {rotuloSeccion(resultadoSeccion.seccion.seccion)}
                 </p>
                 <p className="m-0 mt-0.5 text-sm">
                   {textoResultadoSeccion(resultadoSeccion.resumen, resultadoSeccion.seccion)}

@@ -34,8 +34,9 @@ import {
   textoFranjas,
   tituloSolicitudLaboratorio,
 } from '../../utils/fusionLaboratorio';
-import { formatearEspacios } from '../../utils/etiquetas';
+import { formatearEspacios, formatearNombre } from '../../utils/etiquetas';
 import { ESTADO_SOLICITUD } from '../../utils/solicitudes';
+import { grupoYTipo } from '../../utils/etiquetas';
 
 const CLAVE = 'solicitudes-laboratorio';
 
@@ -45,13 +46,12 @@ function resumenResuelta(s: SolicitudLaboratorioDTO): string {
   const { destino } = seccionesDeSolicitud(s);
   const franjas = textoFranjas(destino.horarios);
   const resultado = s.resultado ? ` Resultado: ${s.resultado}.` : '';
-  return `${PEDIDO_SENTIDO[s.sentido]}. Sección ${destino.codigoSeccion}: ${franjas}.${resultado}`;
+  return `${PEDIDO_SENTIDO[s.sentido]}. ${grupoYTipo(destino)}: ${franjas}.${resultado}`;
 }
 
 /** DO-11: qué se pide y qué pasa al aprobar: lo que se retira, lo que recibe y lo que se libera. */
 const EfectoDeAprobar: React.FC<{ solicitud: SolicitudLaboratorioDTO }> = ({ solicitud: s }) => {
   const { origen, destino } = seccionesDeSolicitud(s);
-  const nombre = (esLab: boolean) => (esLab ? 'Laboratorio' : 'Teoría');
   const aTeoria = s.sentido === 'A_TEORIA';
   const software = aTeoria ? (origen.software ?? []) : [];
   return (
@@ -62,13 +62,13 @@ const EfectoDeAprobar: React.FC<{ solicitud: SolicitudLaboratorioDTO }> = ({ sol
       <dl className="m-0 grid grid-cols-1 gap-2 rounded-lg bg-saie-canvas p-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-xs font-semibold text-saie-muted">
-            {nombre(aTeoria)} (sección {origen.codigoSeccion}) — se retira
+            {grupoYTipo(origen)} — se retira
           </dt>
           <dd className="m-0">{textoFranjas(origen.horarios)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-saie-muted">
-            {nombre(!aTeoria)} (sección {destino.codigoSeccion}) — recibe todo
+            {grupoYTipo(destino)} — recibe todo
           </dt>
           <dd className="m-0">{textoFranjas([...destino.horarios, ...origen.horarios])}</dd>
         </div>
@@ -101,11 +101,14 @@ const TarjetaSolicitud: React.FC<{
         <div className="min-w-0">
           <h3 className="m-0 text-base font-bold text-saie-text">
             {tituloSolicitudLaboratorio(s)}
-            <span className="font-normal text-saie-muted"> · {s.curso.nombre}</span>
+            <span className="font-normal text-saie-muted">
+              {' '}
+              · {formatearNombre(s.curso.nombre)}
+            </span>
           </h3>
           <p className="m-0 text-sm text-saie-muted">
-            {s.docente.nombre} ({s.docente.codigoDocente}) · periodo {s.periodo} · la envió el{' '}
-            {formatearFechaCorta(s.fechaSolicitud)}
+            {formatearNombre(s.docente.nombre)} ({s.docente.codigoDocente}) · periodo {s.periodo} ·
+            la envió el {formatearFechaCorta(s.fechaSolicitud)}
           </p>
         </div>
         <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>

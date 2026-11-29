@@ -11,6 +11,7 @@ import { useAccion } from '../../hooks/useAccion';
 import { restablecerClave } from '../../services/admin';
 import type { ClaveRestablecidaDTO } from '../../types/admin';
 import { ROL } from '../../utils/diccionarios';
+import { formatearNombre } from '../../utils/etiquetas';
 
 /**
  * Clave recién generada. Se muestra una sola vez (el servidor no vuelve a entregarla ni la
@@ -41,17 +42,17 @@ const ClaveGenerada: React.FC<{ resultado: ClaveRestablecidaDTO; onListo: () => 
       className="flex flex-col gap-4 rounded-2xl border border-saie-success/30 bg-saie-success-soft p-5 text-saie-text outline-none focus-visible:ring-3 focus-visible:ring-saie-primary/30"
     >
       <h3 className="m-0 text-lg font-bold text-saie-success-strong">
-        Se restableció la clave de {resultado.nombre}
+        Se restableció la clave de {formatearNombre(resultado.nombre)}
       </h3>
       <dl className="m-0 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-sm">
         <dt className="font-semibold">Usuario</dt>
-        <dd className="m-0 break-all font-mono">{resultado.codigo}</dd>
+        <dd className="m-0 break-all saie-codigo">{resultado.codigo}</dd>
         <dt className="font-semibold">Rol</dt>
         <dd className="m-0">{ROL[resultado.rol]}</dd>
         <dt className="font-semibold">Clave inicial</dt>
         <dd className="m-0">
           <strong
-            className="break-all rounded-lg bg-white px-3 py-1.5 font-mono text-lg tracking-wide"
+            className="break-all rounded-lg bg-white px-3 py-1.5 saie-codigo text-lg tracking-wide"
             data-testid="clave-inicial"
           >
             {resultado.claveInicial}

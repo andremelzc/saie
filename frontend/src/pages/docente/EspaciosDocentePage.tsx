@@ -35,6 +35,7 @@ import { formatearFechaCorta } from '../../utils/fechas';
 import { DIAS_LECTIVOS, ETIQUETA_DIA, fechaActual, formatearRango } from '../../utils/horario';
 import { plural } from '../../utils/texto';
 import { formatearEspacio, nombrePabellon } from '../../utils/etiquetas';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 type SeccionPantalla = 'explorar' | 'laboratorio';
 
@@ -372,10 +373,7 @@ const DetalleLaboratorio: React.FC<{ estado: EstadoLaboratorioDocenteDTO }> = ({
                 className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-saie-divider bg-white p-4"
               >
                 <div className="min-w-0">
-                  <p className="m-0 font-semibold">
-                    {c.codigoCurso} · Sección {c.codigoSeccion}
-                  </p>
-                  <p className="m-0 text-sm text-saie-muted">{c.nombreCurso}</p>
+                  <p className="m-0 font-semibold">{formatearSeccion(c)}</p>
                   {!c.cumple && c.softwareFaltante.length > 0 && (
                     <p className="m-0 mt-1 text-sm text-saie-danger-strong">
                       Falta: {c.softwareFaltante.join(', ')}

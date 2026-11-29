@@ -29,11 +29,18 @@ import type {
 import { formatearFechaCorta } from '../../utils/fechas';
 import { etiquetaTipoIncidencia } from '../../utils/diccionarios';
 import type { IncidenciaAdminDTO } from '../../types/docente';
-import { compararEspacios, formatearEspacio, nombrePabellon, plural } from '../../utils/etiquetas';
+import {
+  compararEspacios,
+  formatearEspacio,
+  formatearNombre,
+  nombrePabellon,
+  plural,
+} from '../../utils/etiquetas';
 import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { useAvisoSalidaInterna } from '../../hooks/useAvisoSalidaInterna';
 import { type SoftwareDTO } from '../../types/admin';
 import { CATEGORIAS_SOFTWARE, etiquetaCategoria } from '../../utils/solicitudes';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 /**
  * Issue 4.19 — cambio de laboratorio (Jefatura). Software y PCs se editan en dos pestañas,
@@ -362,7 +369,7 @@ const PanelPcs: React.FC<{
 };
 
 const nombreSeccion = (s: { codigoCurso: string; codigoSeccion: string; nombreCurso: string }) =>
-  `${s.nombreCurso} (${s.codigoCurso} · ${s.codigoSeccion})`;
+  `${formatearSeccion(s)} (${s.codigoCurso})`;
 
 /**
  * J-16 / J-17: el detalle del motor es el mismo de las alertas («Capacidad real del bloque 1 < 14
@@ -427,7 +434,7 @@ const EfectoDelCambio: React.FC<{ simulacion: SimulacionCambioLaboratorioDTO }> 
       {podrianAsignarse.length > 0 && (
         <Aviso tono="info">
           Con este cambio se intentará asignar aquí:{' '}
-          {podrianAsignarse.map((s) => `${s.codigoCurso} · ${s.codigoSeccion}`).join(', ')}.
+          {podrianAsignarse.map((s) => formatearSeccion(s)).join(', ')}.
         </Aviso>
       )}
     </div>
@@ -441,7 +448,7 @@ function mensajeGuardado(partes: string[], r: ResultadoCambioLaboratorioDTO | un
   if (alertas > 0)
     frases.push(`Se ${alertas === 1 ? 'generó 1 alerta' : `generaron ${alertas} alertas`}.`);
   for (const s of r?.reasignadas ?? []) {
-    const nombre = `${s.codigoCurso} · ${s.codigoSeccion}`;
+    const nombre = formatearSeccion(s);
     if (s.estado === 'VIGENTE') {
       frases.push(`${nombre} quedó asignada a ${s.espacios.join(', ')}.`);
     } else {
@@ -494,7 +501,7 @@ const IncidenciasACerrar: React.FC<{
               <span>
                 <strong>{etiquetaTipoIncidencia(i.tipo)}</strong> · {i.descripcion}{' '}
                 <span className="text-saie-muted">
-                  ({i.docente.nombre}, {i.identificadorSeguimiento})
+                  ({formatearNombre(i.docente.nombre)}, {i.identificadorSeguimiento})
                 </span>
               </span>
             </label>

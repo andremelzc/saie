@@ -23,7 +23,7 @@ import {
   rotuloSeccion,
   softwareFaltanteDeMotivo,
 } from '../../utils/admin';
-import { formatearBloqueHorario, formatearEspacio } from '../../utils/etiquetas';
+import { formatearBloqueHorario, formatearEspacio, formatearNombre } from '../../utils/etiquetas';
 import { formatearDiaMes } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 import { fechaIsoEnLima, sumarDiasIso, textoDeFecha } from '../../utils/clasesEnFecha';
@@ -223,7 +223,7 @@ export const SeccionesEsperanSoftware: React.FC = () => {
               {/* J-05: quién dicta y desde cuándo espera; la más antigua va primero. */}
               <span className="text-saie-muted">
                 {s.seccion.codigoCurso}
-                {s.seccion.docenteNombre && ` · ${s.seccion.docenteNombre}`}
+                {s.seccion.docenteNombre && ` · ${formatearNombre(s.seccion.docenteNombre)}`}
                 {` · espera desde el ${formatearDiaMes(s.esperaDesde ?? s.fechaEscalamiento)}`}
               </span>
               <span>

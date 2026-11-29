@@ -25,6 +25,7 @@ import {
   tituloSolicitudLaboratorio,
 } from '../../utils/fusionLaboratorio';
 import { ESTADO_SOLICITUD } from '../../utils/solicitudes';
+import { formatearNombre, grupoYTipo } from '../../utils/etiquetas';
 
 const CLAVE = 'mis-solicitudes-laboratorio';
 const MIN_JUSTIFICACION = 10;
@@ -49,7 +50,7 @@ function detalleResolucion(s: SolicitudLaboratorioDTO): React.ReactNode {
     const resultado = s.resultado ? ` Resultado: ${s.resultado}.` : '';
     return (
       <Aviso tono="exito">
-        {`Ahora todo se dicta en la sección ${destino.codigoSeccion}: ${franjas}.${resultado}`}
+        {`Ahora todo se dicta en ${grupoYTipo(destino)}: ${franjas}.${resultado}`}
       </Aviso>
     );
   }
@@ -62,7 +63,7 @@ const FilaSolicitud: React.FC<{ s: SolicitudLaboratorioDTO }> = ({ s }) => (
       <h4 className="m-0 min-w-0 text-base font-bold">
         {tituloSolicitudLaboratorio(s)}
         <span className="block text-sm font-normal text-saie-muted">
-          {`${s.curso.nombre} · ${PEDIDO_SENTIDO[s.sentido]} · pedido el ${formatearFechaCorta(s.fechaSolicitud)}`}
+          {`${formatearNombre(s.curso.nombre)} · ${PEDIDO_SENTIDO[s.sentido]} · pedido el ${formatearFechaCorta(s.fechaSolicitud)}`}
         </span>
       </h4>
       <BadgeEstado tono={ESTADO_SOLICITUD[s.estado].tono}>
@@ -196,7 +197,8 @@ export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO } & PropsFor
               <option value="">Elige una sección…</option>
               {opciones.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.g.codigoCurso} · Grupo {o.g.grupo} · {o.tipo} — {o.g.nombreCurso}
+                  {o.g.codigoCurso} · Grupo {o.g.grupo} · {o.tipo} —{' '}
+                  {formatearNombre(o.g.nombreCurso)}
                 </option>
               ))}
             </select>

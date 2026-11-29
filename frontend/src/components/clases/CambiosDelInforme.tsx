@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ReporteAsignacionesDTO } from '../../types/admin';
 import { cuandoDeClase, lugarDe } from '../../utils/clasesEnFecha';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 /** DO-12: «Cambios por fecha», al final del Informe de salones. La tabla semanal no cambia. */
 export const CambiosDelInforme: React.FC<{
@@ -18,8 +19,7 @@ export const CambiosDelInforme: React.FC<{
             className="border-t border-saie-divider pt-1"
           >
             <strong className="font-semibold">{cuandoDeClase(c)}</strong> · {c.codigoCurso} sección{' '}
-            {c.codigoSeccion} ({c.nombreCurso}):{' '}
-            {c.tipo === 'RECUPERACION' ? 'recuperación en ' : 'en '}
+            {formatearSeccion(c)}: {c.tipo === 'RECUPERACION' ? 'recuperación en ' : 'en '}
             {c.sinAula ? 'sin aula' : lugarDe(c.espacios)}
           </li>
         ))}

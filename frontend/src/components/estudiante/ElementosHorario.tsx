@@ -71,7 +71,7 @@ export const UbicacionEspacios: React.FC<UbicacionEspaciosProps> = ({
         ))
       )}
       <MarcaCambio cambio={cambio} />
-      {estadoBadge && <EstadoAsignacion estado={estadoBadge} />}
+      {estadoBadge && <EstadoAsignacion estado={estadoBadge} audiencia="portal" />}
     </div>
   );
 };

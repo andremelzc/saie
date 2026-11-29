@@ -1,6 +1,6 @@
 import React from 'react';
 import BadgeEstado from './BadgeEstado';
-import { describirEstadoAsignacion } from '../../utils/diccionarios';
+import { describirEstadoAsignacion, type AudienciaEstado } from '../../utils/diccionarios';
 
 export interface EstadoAsignacionProps {
   /** Código del backend (VIGENTE, ESCALADA, PENDIENTE, HISTORICA). Sin asignación = null. */
@@ -13,6 +13,11 @@ export interface EstadoAsignacionProps {
   className?: string;
   conIcono?: boolean;
   tamano?: 'sm' | 'md';
+  /**
+   * T-04: el panel dice «Vigente / En revisión / Reemplazada»; los portales y la consulta pública
+   * dicen «Aula confirmada» en lugar de «Vigente». Por defecto, el panel.
+   */
+  audiencia?: AudienciaEstado;
 }
 
 /** Código que corresponde mostrar, según el estado y los espacios que realmente llegaron. */
@@ -35,9 +40,11 @@ export const EstadoAsignacion: React.FC<EstadoAsignacionProps> = ({
   className,
   conIcono,
   tamano,
+  audiencia = 'panel',
 }) => {
   const { etiqueta, tono } = describirEstadoAsignacion(
     codigoEstadoAsignacion(estado, cantidadEspacios),
+    audiencia,
   );
   return (
     <BadgeEstado tono={tono} className={className} conIcono={conIcono} tamano={tamano}>

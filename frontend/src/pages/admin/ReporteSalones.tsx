@@ -130,9 +130,7 @@ export const ReporteSalones: React.FC = () => {
             <article className="flex flex-col gap-5">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-saie-divider pb-4">
                 <div>
-                  <h2 className="m-0 font-serif text-2xl font-bold text-saie-text">
-                    Cuadro de asignación de aulas
-                  </h2>
+                  <h2 className="m-0 text-h2 text-saie-text">Cuadro de asignación de aulas</h2>
                   <p className="m-0 mt-1 text-sm text-saie-muted">
                     Periodo {datos.periodo} · generado el {formatearFechaCorta(datos.generadoEn)}
                   </p>
@@ -184,7 +182,7 @@ export const ReporteSalones: React.FC = () => {
                     className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4 text-sm"
                   >
                     <p className="m-0 font-semibold">
-                      <span className="font-mono text-sm">{s.codigoCurso}</span> · Sección{' '}
+                      <span className="saie-codigo text-sm">{s.codigoCurso}</span> · Sección{' '}
                       {s.codigoSeccion}
                       <span className="block text-sm font-normal text-saie-muted">
                         {s.nombreCurso}
@@ -249,7 +247,7 @@ export const ReporteSalones: React.FC = () => {
                         key={`${s.codigoCurso}-${s.codigoSeccion}`}
                         className="border-t border-saie-divider"
                       >
-                        <td className="px-3 py-2 font-mono text-sm">{s.codigoCurso}</td>
+                        <td className="px-3 py-2 saie-codigo text-sm">{s.codigoCurso}</td>
                         <td className="px-3 py-2">{s.nombreCurso}</td>
                         <td className="px-3 py-2 font-semibold">{s.codigoSeccion}</td>
                         <td className="px-3 py-2">

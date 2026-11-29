@@ -27,6 +27,7 @@ import {
   todasLasSesiones,
 } from '../../utils/horario';
 import { plural } from '../../utils/texto';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 type SeccionPantalla = 'horario' | 'asignaciones';
 
@@ -52,10 +53,7 @@ const TarjetaAsignacion: React.FC<{ a: AsignacionActivaDocenteDTO }> = ({ a }) =
   <li className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="m-0 text-base font-bold">
-          {a.codigoCurso} · Sección {a.codigoSeccion}
-        </h3>
-        <p className="m-0 text-sm text-saie-muted">{a.nombreCurso}</p>
+        <h3 className="m-0 text-base font-bold">{formatearSeccion(a)}</h3>
       </div>
       <span className="rounded-full bg-saie-canvas px-2.5 py-1 text-sm font-semibold tabular-nums">
         {plural(a.numeroAlumnos, 'alumno', 'alumnos')}

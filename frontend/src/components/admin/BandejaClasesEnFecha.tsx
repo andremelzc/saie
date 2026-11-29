@@ -23,6 +23,7 @@ import {
   PestanasBandeja,
 } from './Bandeja';
 import { listaDeBandeja, type EstadoBandeja } from './bandejaEstado';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> = ({
   clase,
@@ -32,8 +33,8 @@ const Tarjeta: React.FC<{ clase: ClaseEnFechaDTO; acciones: React.ReactNode }> =
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         <h4 className="m-0 text-base font-bold">
-          {clase.curso.codigo} · Sección {clase.codigoSeccion}
-          <span className="font-normal text-saie-muted"> · {clase.curso.nombre}</span>
+          {formatearSeccion({ nombreCurso: clase.curso.nombre, codigoSeccion: clase.codigoSeccion })}
+          <span className="saie-codigo text-sm font-normal text-saie-muted"> · {clase.curso.codigo}</span>
         </h4>
         <p className="m-0 text-sm text-saie-muted">
           {TIPO_CLASE_FECHA[clase.tipo]} · {clase.docente ?? 'Sin docente'} ·{' '}

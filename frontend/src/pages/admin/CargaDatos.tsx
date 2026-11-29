@@ -999,12 +999,12 @@ const TarjetaPlantilla: React.FC<{ plantilla: PlantillaCSV }> = ({ plantilla }) 
             <tbody>
               {plantilla.columnas.map((columna) => (
                 <tr key={columna.nombre} className="border-t border-saie-divider align-top">
-                  <td className="px-2 py-2 font-mono font-semibold text-saie-text">
+                  <td className="px-2 py-2 saie-codigo font-semibold text-saie-text">
                     {columna.nombre}
                   </td>
                   <td className="px-2 py-2 text-saie-muted">{columna.obligatorio ? 'Sí' : 'No'}</td>
                   <td className="px-2 py-2 text-saie-muted">{columna.descripcion}</td>
-                  <td className="px-2 py-2 font-mono text-saie-muted">{columna.ejemplo}</td>
+                  <td className="px-2 py-2 saie-codigo text-saie-muted">{columna.ejemplo}</td>
                 </tr>
               ))}
             </tbody>
@@ -1016,7 +1016,7 @@ const TarjetaPlantilla: React.FC<{ plantilla: PlantillaCSV }> = ({ plantilla }) 
               key={columna.nombre}
               className="rounded-lg border border-saie-divider bg-saie-canvas p-3"
             >
-              <dt className="font-mono font-semibold text-saie-text">
+              <dt className="saie-codigo font-semibold text-saie-text">
                 {columna.nombre}{' '}
                 <span className="font-sans text-sm font-normal text-saie-muted">
                   ({columna.obligatorio ? 'obligatoria' : 'opcional'})
@@ -1024,7 +1024,7 @@ const TarjetaPlantilla: React.FC<{ plantilla: PlantillaCSV }> = ({ plantilla }) 
               </dt>
               <dd className="m-0 mt-1 text-sm text-saie-text">
                 {columna.descripcion}
-                <span className="mt-1 block font-mono text-sm text-saie-muted">
+                <span className="mt-1 block saie-codigo text-sm text-saie-muted">
                   Ejemplo: {columna.ejemplo}
                 </span>
               </dd>

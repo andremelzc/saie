@@ -146,7 +146,7 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
         <div className="saie-no-imprimir flex flex-wrap items-start justify-between gap-3">
           {/* El título cede ancho (basis y flex-1) para que las acciones queden en su misma fila. */}
           <div className="min-w-0 flex-1 basis-48">
-            <h1 className="m-0 font-bold text-saie-text tracking-tight">{titulo}</h1>
+            <h1 className="m-0 text-h1 text-saie-text">{titulo}</h1>
             {subtitulo && <p className="m-0 mt-1 text-sm text-saie-muted">{subtitulo}</p>}
           </div>
           {acciones}

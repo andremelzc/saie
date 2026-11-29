@@ -26,6 +26,7 @@ import { EfectoAprobacion } from '../../components/admin/EfectoAprobacion';
 import type { ComparacionVersionSolicitud } from '../../services/solicitudesSoftware';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { ESTADO_SOLICITUD, etiquetaCategoria, nombreConVersion } from '../../utils/solicitudes';
+import { formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 
 const MAX_MOTIVO = 500;
 
@@ -52,7 +53,7 @@ const TarjetaSolicitud: React.FC<{
         <div>
           <dt className="text-sm text-saie-muted">Docente</dt>
           <dd className="m-0">
-            {s.docente.nombre}{' '}
+            {formatearNombre(s.docente.nombre)}{' '}
             <span className="text-sm text-saie-muted">({s.docente.codigoDocente})</span>
           </dd>
         </div>
@@ -60,7 +61,7 @@ const TarjetaSolicitud: React.FC<{
           <dt className="text-sm text-saie-muted">Sección</dt>
           <dd className="m-0">
             {s.seccion
-              ? `${s.seccion.codigoCurso} · ${s.seccion.codigoSeccion} — ${s.seccion.nombreCurso}`
+              ? `${formatearSeccion(s.seccion)} (${s.seccion.codigoCurso})`
               : 'No indica una sección'}
             {s.seccion && (
               <span className="block text-sm text-saie-muted">
@@ -128,7 +129,7 @@ function textoDocenteSeccion(
 ): string {
   if (!docenteSeccion) return 'Sección sin docente asignado';
   if (docenteSeccion.id === solicitanteId) return 'Sección del mismo docente';
-  return `Sección de otro docente: ${docenteSeccion.nombre}`;
+  return `Sección de otro docente: ${formatearNombre(docenteSeccion.nombre)}`;
 }
 
 /**
@@ -319,10 +320,7 @@ export const SolicitudesSoftwareAdminPage: React.FC = () => {
                 />
                 <span>
                   Añadirlo también a los requerimientos de la sección{' '}
-                  <strong>
-                    {aprobando.seccion.codigoCurso} · {aprobando.seccion.codigoSeccion}
-                  </strong>{' '}
-                  (
+                  <strong>{formatearSeccion(aprobando.seccion)}</strong> (
                   {textoDocenteSeccion(
                     aprobando.seccion.docenteSeccion,
                     aprobando.docente.id,

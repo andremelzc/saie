@@ -25,6 +25,7 @@ import {
 } from '../../utils/clasesEnFecha';
 import { ESTADO_CLASE_FECHA } from '../../utils/estadosClaseEnFecha';
 import { formatearBloqueHorario } from '../../utils/etiquetas';
+import { formatearSeccion } from '../../utils/etiquetas';
 
 type Modo = 'CAMBIO' | 'RECUPERACION';
 
@@ -71,7 +72,7 @@ const Formulario: React.FC<{
           <option value="">Elige una sección…</option>
           {secciones.map((s) => (
             <option key={s.seccionId} value={s.seccionId}>
-              {s.codigoCurso} · Sección {s.codigoSeccion} — {s.nombreCurso}
+              {formatearSeccion(s)}
             </option>
           ))}
         </select>
@@ -167,7 +168,10 @@ const FilaClase: React.FC<{ clase: ClaseEnFechaDTO; onRetirar: () => void }> = (
     <li className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0 min-w-0 text-base font-bold">
-          {clase.curso.codigo} · Sección {clase.codigoSeccion}
+          {formatearSeccion({
+            nombreCurso: clase.curso.nombre,
+            codigoSeccion: clase.codigoSeccion,
+          })}
           <span className="block text-sm font-normal text-saie-muted">
             {TIPO_CLASE_FECHA[clase.tipo]} · {cuandoDeClase(clase)}
           </span>

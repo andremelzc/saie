@@ -41,6 +41,8 @@ import { fraseDeRegistro, indexarEspacios, tieneDetalleTecnico } from '../../uti
 import type { EspaciosPorId } from '../../utils/textoMotor';
 import { formatearEspacios } from '../../utils/etiquetas';
 import { useSearchParams } from 'react-router-dom';
+import { formatearSeccion } from '../../utils/etiquetas';
+import { NombreSeccion } from '../../components/ui/NombreSeccion';
 
 /** Vuelve a pedir los datos cuando cambia `version` (botón «Actualizar»), sin tocar los filtros. */
 function useRecargarAl(version: number, recargar: () => void): void {
@@ -135,10 +137,10 @@ const DatosSeccion: React.FC<{ a: HistorialAsignacionDTO; onAbrir: () => void }>
       onClick={onAbrir}
       className="block min-h-6 text-left font-semibold text-saie-primary underline-offset-2 hover:underline"
     >
-      {a.codigoCurso} · {a.codigoSeccion}
+      {formatearSeccion(a)}
       <span className="sr-only">: ver su línea de tiempo</span>
     </button>
-    <span className="block text-sm text-saie-muted">{a.nombreCurso}</span>
+    <span className="saie-codigo block text-sm text-saie-muted">{a.codigoCurso}</span>
   </>
 );
 
@@ -540,7 +542,7 @@ const VistaAuditoria: React.FC<PropsVista & { espacios: EspaciosPorId }> = ({
                         <InsigniaEvento tipo={r.tipoEvento} />
                       </td>
                       <td className="px-4 py-3 text-sm">
-                        {r.seccion ? `${r.seccion.codigoCurso} · ${r.seccion.codigoSeccion}` : '—'}
+                        {r.seccion ? <NombreSeccion seccion={r.seccion} conCodigo apilado /> : '—'}
                       </td>
                       <td className="px-4 py-3">
                         <DetalleRegistro r={r} espacios={espacios} />
@@ -564,7 +566,7 @@ const VistaAuditoria: React.FC<PropsVista & { espacios: EspaciosPorId }> = ({
                   </div>
                   {r.seccion && (
                     <p className="m-0 text-sm font-semibold">
-                      {r.seccion.codigoCurso} · {r.seccion.codigoSeccion}
+                      <NombreSeccion seccion={r.seccion} conCodigo />
                     </p>
                   )}
                   <DetalleRegistro r={r} espacios={espacios} />
@@ -715,8 +717,8 @@ export const AuditoriaAdmin: React.FC = () => {
       <Drawer
         abierto={abierta !== null}
         onCerrar={() => setAbierta(null)}
-        titulo={abierta ? `${abierta.codigoCurso} · ${abierta.codigoSeccion}` : ''}
-        subtitulo={abierta ? `${abierta.nombreCurso} · periodo ${abierta.periodo}` : undefined}
+        titulo={abierta ? formatearSeccion(abierta) : ''}
+        subtitulo={abierta ? `${abierta.codigoCurso} · periodo ${abierta.periodo}` : undefined}
       >
         {abierta && <LineaTiempoSeccion seccionId={abierta.seccionId} />}
       </Drawer>

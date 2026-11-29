@@ -8,6 +8,7 @@ import { useTituloPagina } from '../hooks/useTituloPagina';
 import type { ResultadoConsulta } from '../types/consulta';
 import { agruparPorCurso, diaDeFecha, fechaActual, ordenarDesdeHoy } from '../utils/horario';
 import { plural } from '../utils/texto';
+import { formatearNombre } from '../utils/etiquetas';
 
 /** Fases de la consulta: la vista muestra solo una a la vez. */
 type Fase =
@@ -47,7 +48,7 @@ const Resultados: React.FC<{ resultado: ResultadoConsulta }> = ({ resultado }) =
     return (
       <section aria-labelledby="titulo-resultado" className="flex flex-col gap-3">
         <div>
-          <h2 id="titulo-resultado" className="m-0 font-serif text-xl font-bold" tabIndex={-1}>
+          <h2 id="titulo-resultado" className="m-0 text-h2" tabIndex={-1}>
             Tus clases
           </h2>
           <p role="status" className="m-0 mt-1 text-sm text-saie-muted">
@@ -62,11 +63,13 @@ const Resultados: React.FC<{ resultado: ResultadoConsulta }> = ({ resultado }) =
           {grupos.map((grupo) => (
             <li key={grupo.codigoCurso}>
               <section
-                aria-label={`Curso ${grupo.nombreCurso}`}
+                aria-label={`Curso ${formatearNombre(grupo.nombreCurso)}`}
                 className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-saie-canvas/40 p-4"
               >
                 <header className="flex flex-col gap-1">
-                  <h3 className="m-0 text-lg font-bold text-saie-text">{grupo.nombreCurso}</h3>
+                  <h3 className="m-0 text-lg font-bold text-saie-text">
+                    {formatearNombre(grupo.nombreCurso)}
+                  </h3>
                   <p className="m-0 text-sm text-saie-muted">
                     {`${grupo.codigoCurso} · ${grupo.secciones.length} ${
                       grupo.secciones.length === 1 ? 'sección' : 'secciones'
@@ -102,12 +105,8 @@ const Resultados: React.FC<{ resultado: ResultadoConsulta }> = ({ resultado }) =
   return (
     <section aria-labelledby="titulo-resultado" className="flex flex-col gap-3">
       <div>
-        <h2
-          id="titulo-resultado"
-          className="m-0 font-serif text-xl font-bold break-words"
-          tabIndex={-1}
-        >
-          {curso.codigo} · {curso.nombre}
+        <h2 id="titulo-resultado" className="m-0 text-h2 break-words" tabIndex={-1}>
+          {curso.codigo} · {formatearNombre(curso.nombre)}
         </h2>
         <p role="status" className="m-0 mt-1 text-sm text-saie-muted">
           {plural(secciones.length, 'sección encontrada', 'secciones encontradas')}.
@@ -237,9 +236,7 @@ export const Consulta: React.FC = () => {
             </svg>
             Consulta pública, sin iniciar sesión
           </p>
-          <h1 className="m-0 text-2xl sm:text-3xl font-bold tracking-tight">
-            Consulta de espacios
-          </h1>
+          <h1 className="m-0 text-h1 sm:text-display">Consulta de espacios</h1>
           <p className="m-0 mt-2 text-base text-saie-muted">
             Ingresa tu código de alumno o el código de un curso para ver dónde es la clase, en qué
             piso, con quién y a qué hora.

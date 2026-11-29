@@ -6,7 +6,8 @@ import { ETIQUETA_DIA, estadoAMostrar, formatearRango } from '../../utils/horari
 import { ICONOS } from '../ui/iconos';
 import { BadgeEstado } from '../ui/BadgeEstado';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, formatearNombre } from '../../utils/etiquetas';
+import { grupoYTipo } from '../../utils/etiquetas';
 
 export interface TarjetaResultadoProps {
   asignacion?: ItemConsultaAsignacion | null;
@@ -164,18 +165,20 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
                 {codigoCurso}
               </span>
             )}
-            <span className="text-sm font-medium text-saie-muted">Sección {codigoSeccion}</span>
+            <span className="text-sm font-medium text-saie-muted">
+              {grupoYTipo({ codigoSeccion })}
+            </span>
             {periodo && <span className="text-sm text-saie-muted">• {periodo}</span>}
           </div>
           {!ocultarCurso && (
             <h3 className="text-base sm:text-lg font-bold text-saie-text mt-1 leading-snug break-words">
-              {nombreCurso || 'Curso sin denominación'}
+              {nombreCurso ? formatearNombre(nombreCurso) : 'Curso sin denominación'}
             </h3>
           )}
         </div>
 
         <div className="self-start sm:self-auto shrink-0">
-          <EstadoAsignacion estado={estadoVisible} tamano="md" />
+          <EstadoAsignacion estado={estadoVisible} tamano="md" audiencia="portal" />
         </div>
       </header>
 
@@ -336,7 +339,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
                 {horarios.map((h, idx) => (
                   <li key={idx} className="font-semibold text-saie-text text-sm">
                     {ETIQUETA_DIA[h.diaSemana]}{' '}
-                    <span className="font-normal text-saie-muted font-mono">
+                    <span className="font-normal text-saie-muted saie-codigo">
                       {formatearRango(h.horaInicio, h.horaFin)}
                     </span>
                   </li>
@@ -372,7 +375,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
             <span className="text-sm font-semibold text-saie-muted block">Docente</span>
             {docenteNombre ? (
               <span className="font-semibold text-saie-text text-sm mt-0.5 block break-words">
-                {docenteNombre}
+                {formatearNombre(docenteNombre)}
               </span>
             ) : (
               /* Caso borde: Docente sin nombre registrado */

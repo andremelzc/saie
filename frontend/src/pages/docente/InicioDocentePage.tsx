@@ -37,6 +37,7 @@ import {
   sesionesDeDia,
 } from '../../utils/horario';
 import { plural } from '../../utils/texto';
+import { formatearNombre } from '../../utils/etiquetas';
 
 const UN_MINUTO_MS = 60_000;
 
@@ -47,7 +48,7 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
   if (!proxima) {
     return (
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 font-serif text-xl font-bold">No tienes clases programadas</h2>
+        <h2 className="m-0 text-h2">No tienes clases programadas</h2>
         <p className="m-0 text-sm text-white/85">
           Cuando se asignen aulas a tus secciones, tu próxima clase aparecerá aquí.
         </p>
@@ -66,7 +67,7 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
         </p>
         {esHoy && <BadgeEstadoClase estado={estado} />}
       </div>
-      <h2 className="m-0 font-serif text-2xl font-bold leading-8">{sesion.nombreCurso}</h2>
+      <h2 className="m-0 text-h1">{formatearNombre(sesion.nombreCurso)}</h2>
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-white/90">
         <li className="flex flex-wrap items-center gap-2">
           <span className="font-medium">

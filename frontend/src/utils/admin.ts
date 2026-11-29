@@ -5,7 +5,7 @@ import { RUTAS } from '../config/rutas';
 import type { RolCuenta } from '../types/auth';
 import { ROL } from './diccionarios';
 import { ICONOS } from '../components/ui/iconos';
-import { formatearSeccion } from './etiquetas';
+import { formatearSeccion, grupoYTipo } from './etiquetas';
 
 export interface MotivoEscalamientoInfo {
   codigo: string | null;
@@ -178,8 +178,9 @@ export function etiquetaRolCorta(rol?: RolCuenta): string {
   return etiquetaRol(rol);
 }
 
+/** T-01: el resultado de reubicar no trae el nombre del curso; código, grupo y tipo, sin «2-LAB». */
 const nombreSeccion = (s: { codigoCurso: string; codigoSeccion: string }) =>
-  `${s.codigoCurso} · ${s.codigoSeccion}`;
+  `${s.codigoCurso} · ${grupoYTipo(s)}`;
 
 /**
  * Resumen del resultado de reubicar: cuántas secciones cambiaron de espacio y cuántas escalaron.

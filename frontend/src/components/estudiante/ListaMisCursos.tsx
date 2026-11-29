@@ -9,6 +9,7 @@ import {
 } from '../../utils/horario';
 import type { ColorCurso } from '../../utils/horario';
 import { UbicacionEspacios } from './ElementosHorario';
+import { formatearNombre, grupoYTipo } from '../../utils/etiquetas';
 
 export interface ListaMisCursosProps {
   cursos: CursoMatriculadoDTO[];
@@ -22,11 +23,13 @@ const FichaSeccion: React.FC<{ seccion: CursoMatriculadoDTO }> = ({ seccion }) =
 
   return (
     <li className="rounded-xl border border-saie-divider bg-saie-canvas p-4">
-      <h4 className="m-0 text-sm font-bold text-saie-text">Sección {seccion.codigoSeccion}</h4>
+      <h4 className="m-0 text-sm font-bold text-saie-text">{grupoYTipo(seccion)}</h4>
       <dl className="m-0 mt-3 grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <dt className="text-xs font-medium text-saie-muted">Docente</dt>
-          <dd className="m-0 text-sm text-saie-text">{seccion.docenteNombre ?? 'Por asignar'}</dd>
+          <dd className="m-0 text-sm text-saie-text">
+            {seccion.docenteNombre ? formatearNombre(seccion.docenteNombre) : 'Por asignar'}
+          </dd>
         </div>
 
         <div className="flex flex-col gap-1">
@@ -112,7 +115,7 @@ export const ListaMisCursos: React.FC<ListaMisCursosProps> = ({
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: color.borde }}
                     />
-                    {grupo.nombreCurso}
+                    {formatearNombre(grupo.nombreCurso)}
                   </h3>
                   <p className="m-0 text-sm text-saie-muted">
                     {`${grupo.codigoCurso} · ${grupo.secciones.length} ${

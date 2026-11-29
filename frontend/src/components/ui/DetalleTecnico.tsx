@@ -12,7 +12,7 @@ export const DetalleTecnico: React.FC<{ texto: string; className?: string }> = (
     <summary className="inline-flex min-h-6 cursor-pointer items-center font-medium">
       Detalle técnico
     </summary>
-    <p className="m-0 mt-1 break-all rounded-md bg-saie-canvas px-2 py-1 font-mono">{texto}</p>
+    <p className="m-0 mt-1 break-all rounded-md bg-saie-canvas px-2 py-1 saie-codigo">{texto}</p>
   </details>
 );
 

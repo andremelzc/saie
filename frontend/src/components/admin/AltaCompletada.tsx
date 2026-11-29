@@ -5,6 +5,7 @@ import type { UsuarioCreadoDTO } from '../../types/admin';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { clasesBoton } from '../ui/clasesBoton';
+import { formatearNombre } from '../../utils/etiquetas';
 
 export interface AltaCompletadaProps {
   usuario: UsuarioCreadoDTO;
@@ -41,15 +42,16 @@ export const AltaCompletada: React.FC<AltaCompletadaProps> = ({ usuario, tipo, o
       className="flex flex-col gap-4 rounded-2xl border border-saie-success/30 bg-saie-success-soft p-5 text-saie-success-strong outline-none focus-visible:ring-3 focus-visible:ring-saie-primary/30"
     >
       <h2 className="m-0 text-lg font-bold">
-        Se dio de alta {tipo === 'alumno' ? 'al alumno' : 'al docente'} {usuario.nombre}
+        Se dio de alta {tipo === 'alumno' ? 'al alumno' : 'al docente'}{' '}
+        {formatearNombre(usuario.nombre)}
       </h2>
       <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-saie-text">
         <dt className="font-semibold">Usuario</dt>
-        <dd className="m-0 break-all font-mono">{usuario.codigo}</dd>
+        <dd className="m-0 break-all saie-codigo">{usuario.codigo}</dd>
         <dt className="font-semibold">Clave inicial</dt>
         <dd className="m-0">
           <strong
-            className="break-all rounded-lg bg-white px-3 py-1.5 font-mono text-lg tracking-wide"
+            className="break-all rounded-lg bg-white px-3 py-1.5 saie-codigo text-lg tracking-wide"
             data-testid="clave-inicial"
           >
             {usuario.claveInicial}
