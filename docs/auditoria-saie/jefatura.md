@@ -63,6 +63,8 @@ laboratorio a tu cargo; después, Coordinación debe pulsar «Reintentar» para 
 
 ### J-01 · Para elegir dónde instalar falta saber qué laboratorios están libres 🔴
 
+> ✅ **Resuelto en `88f2c03` y `427fac9`.**
+
 - **Dónde:** Inicio de Jefatura, tarjeta de cada sección que espera software.
 - **Qué pasa:** la tarjeta dice qué falta y a qué hora, pero no qué laboratorios están libres el sábado de 10:00 a 12:00, cuántos lugares tienen ni qué les falta a cada uno. Jefatura tiene que cruzar a mano la lista de Laboratorios (que solo muestra el estado «ahora») con el catálogo.
 - **Por qué importa:** si instala en un laboratorio ocupado a esa hora o con pocos lugares, la sección sigue sin aula y el trabajo se pierde.
@@ -73,6 +75,8 @@ laboratorio a tu cargo; después, Coordinación debe pulsar «Reintentar» para 
 - **Relacionado:** J-02, J-03, B-01 (la misma tarjeta en Coordinación).
 
 ### J-02 · «Instalar en un laboratorio» abre el formulario vacío 🔴
+
+> ✅ **Resuelto en `88f2c03` y `942c1b0`.**
 
 - **Dónde:** botón de la tarjeta (`InicioAdmin.tsx:394`) y «Cambio de laboratorio» (`pages/admin/CambioLaboratorio.tsx`).
 - **Qué pasa:** el botón lleva a `/admin/laboratorio` sin `?lab=` ni software marcado. Hay que elegir el laboratorio en un desplegable de 18 opciones y buscar los tres programas entre 47 casillas.
@@ -86,6 +90,8 @@ laboratorio a tu cargo; después, Coordinación debe pulsar «Reintentar» para 
 - **Relacionado:** J-01, J-03.
 
 ### J-03 · Después de instalar, la sección sigue sin aula hasta que Coordinación la reintente 🔴
+
+> ✅ **Resuelto en `942c1b0`.**
 
 - **Dónde:** el texto de la tarjeta y `PUT /admin/laboratorios/:id` (`laboratorio.service.ts`).
 - **Qué pasa:** la tarjeta pide que, después de instalar, Coordinación pulse «Reintentar». Nadie le avisa a Coordinación.
@@ -110,6 +116,8 @@ laboratorio a tu cargo; después, Coordinación debe pulsar «Reintentar» para 
 - **Relacionado:** T-01, T-05.
 
 ### J-05 · No se dice quién dicta ni desde cuándo espera la sección 🟡
+
+> ✅ **Resuelto en `88f2c03` y `427fac9`.**
 
 - **Dónde:** la misma tarjeta.
 - **Qué pasa:** no aparecen el docente ni la fecha en que la sección pasó a revisión.
@@ -206,6 +214,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 
 ### J-16 · Desmarcar un programa no advierte que lo usan secciones asignadas 🔴
 
+> ✅ **Resuelto en `942c1b0`.**
+
 - **Dónde:** lista de software de `CambioLaboratorio.tsx`.
 - **Qué pasa:** 47 casillas en orden alfabético, sin categorías. Desmarcar un programa no advierte que hay secciones asignadas a ese laboratorio que lo exigen; la alerta aparece después, en otra pantalla. Confirmado en la copia local el 28 nov.: no se advierte nada antes de guardar.
 - **Por qué importa:** un clic equivocado deja secciones asignadas sin el software que necesitan, y Jefatura no se entera.
@@ -218,6 +228,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Relacionado:** J-34, F-05.
 
 ### J-17 · Las PCs se reportan con un número, sin ver su efecto 🟠
+
+> ✅ **Resuelto en `942c1b0`.**
 
 - **Dónde:** campo «Número total de PCs fuera de servicio» (`CambioLaboratorio.tsx:187`).
 - **Qué pasa:** un solo número, sin decir cuáles ni por qué, y sin mostrar el efecto en el aforo.
@@ -238,6 +250,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Listo cuando:** desde el detalle o desde «Instalar aquí» no hay que elegir el laboratorio.
 
 ### AC-05 · «Cambio de laboratorio» guarda la mitad y rechaza la otra 🟠
+
+> ✅ **Resuelto en `942c1b0`.**
 
 - **Dónde:** *Cambio de laboratorio*; `CambioLaboratorio.tsx:332`.
 - **Qué pasa:** se desmarcó un programa y se escribieron 30 PCs malogradas en un laboratorio de 21. El campo no avisa; al guardar, el programa se quita (y genera una alerta) y las PCs se rechazan: «…excede el aforo nominal (21) de Aula 307 - Laboratorio 08 Los demás cambios sí se guardaron».
@@ -410,6 +424,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 ## 7. Software: catálogo y solicitudes
 
 ### J-19 · Jefatura no se entera del software que se aprueba 🟠
+
+> ✅ **Resuelto en `f4054dc` y `427fac9`.**
 
 - **Dónde:** solicitudes de software (`/admin/solicitudes-software`, `solicitudSoftware.service.ts`).
 - **Qué pasa:** solo las ve Coordinación. Al aprobarlas, el backend agrega el programa al catálogo y como requisito de la sección, pero no lo instala ni avisa a Jefatura (lo dice el comentario de `aprobarSolicitud`). Jefatura se entera cuando la sección queda en revisión.

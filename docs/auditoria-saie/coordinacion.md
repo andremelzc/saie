@@ -188,6 +188,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### IM-04 · Cargar 3 secciones asigna aulas a todo el periodo sin avisarlo 🟠
 
+> ✅ **Resuelto en `0d95016`.**
+
 - **Dónde:** diálogo «¿Importar este archivo?» y `importacion.service.ts` (`dispararAsignacionSiPeriodoCompleto`).
 - **Qué pasa:** el diálogo anuncia «Se creará 1 curso» y «Se agregarán 3 secciones». Al confirmar, además, se asignan **227 secciones** que no tenían aula.
 - **Por qué importa:** Coordinación no sabe que está asignando, y la asignación avisa y cambia lo que ven docentes y alumnos.
@@ -307,6 +309,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### B-03 · «Reintentar» no dice si algo cambió 🟡
 
+> ✅ **Resuelto en `88f2c03` y `427fac9`.**
+
 - **Dónde:** botón «Reintentar» de la tarjeta.
 - **Qué pasa:** se puede pulsar una y otra vez sin saber si cambió algo desde el último intento.
 - **Por qué importa:** Coordinación reintenta a ciegas, y cuando el reintento falla igual no sabe si debe esperar o hacer otra cosa.
@@ -317,6 +321,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### B-04 · Secciones no se puede filtrar por estado 🟠
 
+> ✅ **Resuelto en `012f851`.**
+
 - **Dónde:** Secciones (`pages/admin/SeccionesAdmin.tsx`; hoy filtra por búsqueda y tipo).
 - **Qué pasa:** para encontrar las secciones en revisión hay que recorrer la lista.
 - **Por qué importa:** el pendiente más importante de Coordinación (las secciones sin aula) no se puede listar; con 228 secciones, recorrerlas a mano es inviable.
@@ -326,6 +332,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### B-05 · El detalle de la sección no muestra el motivo ni las acciones 🟠
 
+> ✅ **Resuelto en `012f851`.**
+
 - **Dónde:** el cajón de detalle de Secciones (`SeccionesAdmin.tsx:749`).
 - **Qué pasa:** dice «Sin aula» y «Asignada el 25 nov.»; no muestra el motivo ni «Reintentar».
 - **Por qué importa:** quien abre una sección para entender por qué no tiene aula no encuentra la causa ni una forma de actuar, y tiene que volver al Inicio.
@@ -334,6 +342,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** C-14, §8.4.
 
 ### B-06 · «Ver secciones en revisión →» lleva a la lista de abajo 🟡
+
+> ✅ **Resuelto en `427fac9`.**
 
 - **Dónde:** Inicio de Coordinación.
 - **Qué pasa:** el enlace de la métrica baja a la lista que está justo debajo en la misma pantalla.
@@ -353,6 +363,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** T-09.
 
 ### B-08 · El texto crudo del motor y su código interno están a la vista 🟡
+
+> ✅ **Resuelto en `88f2c03` y `427fac9`.**
 
 - **Dónde:** la tarjeta; el texto sale de `backend/src/rules/escalamiento.ts:103`.
 - **Qué pasa:** «Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [Cisco Packet Tracer, GNS3, Wireshark]» y el código `SOFTWARE_FALTANTE`.
@@ -669,6 +681,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 ## 7. Las métricas del Inicio
 
 ### M-01 · Las métricas del Inicio no piden ninguna acción 🟠
+
+> ✅ **Resuelto en `427fac9`.**
 
 - **Dónde:** Inicio de Coordinación (`InicioAdmin.tsx`).
 - **Qué pasa:** de las cinco métricas, dos casi siempre muestran «—» y una lleva a una página que Coordinación no puede abrir (análisis abajo).
@@ -1102,6 +1116,8 @@ Probados en la copia local: lo que el sistema hace mal al ejecutar las acciones 
 - **Listo cuando:** las dos rutas dan el mismo motivo para la misma sección; QA lo cubre con un caso que compare los dos.
 
 ### F-08 · Aprobar software «para la sección» la deja sin laboratorio posible, sin avisar 🟠
+
+> ✅ **Resuelto en `f4054dc`.**
 
 - **Dónde:** Solicitudes de software (`SolicitudesSoftwareAdminPage.tsx`, `aprobarSolicitud`).
 - **Qué pasa:** el docente pide GNU Octave 9 para su sección y Coordinación lo aprueba con «Agregar a la sección». El software entra al catálogo y la sección lo exige como versión **EXACTA**. Ningún laboratorio lo tiene, así que en la siguiente asignación la sección queda en revisión. Nadie se lo dijo a Coordinación al aprobar, ni a Jefatura, que es quien debe instalarlo.
