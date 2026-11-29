@@ -92,6 +92,15 @@ enum TipoEventoAuditoria {
   CAMBIO_LABORATORIO
   // Issue 4.64: registro, activación y cierre de periodos por Coordinación.
   CAMBIO_PERIODO
+  // L-05: importaciones (y su «Deshacer») y cada decisión de Coordinación sobre un pedido.
+  IMPORTACION
+  IMPORTACION_DESHECHA
+  DECISION_PISO_1
+  DECISION_SOFTWARE
+  DECISION_TIPO_AULA
+  DECISION_CLASE_EN_FECHA
+  DECISION_INSTALACION
+  ASIGNACION_MANUAL
 }
 
 // Issue 4.64: ciclo de vida de un periodo. Solo uno puede estar VIGENTE a la vez.

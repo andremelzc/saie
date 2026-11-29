@@ -12,6 +12,10 @@ import { HttpError } from '../lib/http';
 import { TokenPayload } from '../types/auth';
 import { PedidoInstalacionDTO } from '../types/pedidoInstalacion';
 import { verificarAccesoEspacio } from './acceso.service';
+import { registrarDecision } from './auditoriaAcciones.service';
+import { formatearEspacio } from '../lib/formatoEspacio';
+import { formatearSeccion } from '../lib/formatoNombre';
+import { formatearSoftware } from '../lib/software';
 
 /**
  * B-01: Coordinación pide a Jefatura instalar en un laboratorio el software que le falta a una
@@ -115,7 +119,10 @@ export async function crearPedidoInstalacion(
 ): Promise<PedidoInstalacionDTO> {
   const seccion = await prisma.seccion.findUnique({
     where: { id: seccionId },
-    include: { asignaciones: { orderBy: { fechaAsignacion: 'desc' }, take: 1 } },
+    include: {
+      asignaciones: { orderBy: { fechaAsignacion: 'desc' }, take: 1 },
+      curso: { select: { nombre: true } },
+    },
   });
   if (!seccion) throw new HttpError(404, `La sección con ID '${seccionId}' no existe`);
   if (seccion.asignaciones[0]?.estado !== EstadoAsignacion.ESCALADA) {
@@ -145,7 +152,10 @@ export async function crearPedidoInstalacion(
     where: { seccionId, espacioId: lab.id, estado: EstadoPedidoInstalacion.PENDIENTE },
   });
   if (repetido) {
-    throw new HttpError(409, `Ya hay un pedido pendiente para esta sección en ${lab.identificador}`);
+    throw new HttpError(
+      409,
+      `Ya hay un pedido pendiente para esta sección en ${lab.identificador}`,
+    );
   }
 
   const pedido = await prisma.pedidoInstalacion.create({
@@ -159,7 +169,24 @@ export async function crearPedidoInstalacion(
     },
     include: INCLUIR_PEDIDO,
   });
-  return aPedidoDTO(pedido, await nombresSoftware(pedido.softwareIds, prisma));
+  const software = await nombresSoftware(pedido.softwareIds, prisma);
+  // L-05: pedir la instalación a Jefatura es una decisión de Coordinación.
+  await registrarDecision(prisma, {
+    tipoEvento: 'DECISION_INSTALACION',
+    cuentaId: auth.sub,
+    seccionId,
+    espaciosIds: [lab.id],
+    detalle: `Pedido de instalación a Jefatura: ${faltantes
+      .map((id) => software.get(id))
+      .filter((s): s is { nombre: string; version: string } => !!s)
+      .map(formatearSoftware)
+      .join(', ')} en ${formatearEspacio(lab, 'largo')} para ${formatearSeccion({
+      nombreCurso: seccion.curso.nombre,
+      codigoSeccion: seccion.codigoSeccion,
+      tipoEspacioRequerido: seccion.tipoEspacioRequerido,
+    })}`,
+  });
+  return aPedidoDTO(pedido, software);
 }
 
 /**

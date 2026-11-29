@@ -195,7 +195,7 @@ export async function asignarAMano(
     });
     await tx.registroAuditoria.create({
       data: {
-        tipoEvento: TipoEventoAuditoria.ASIGNACION,
+        tipoEvento: TipoEventoAuditoria.ASIGNACION_MANUAL,
         asignacionId: nueva.id,
         cuentaId: auth.sub,
         origen: 'MANUAL',

@@ -7,6 +7,7 @@ import type { TonoBadge } from '../components/ui/BadgeEstado';
 import { plural } from './texto';
 import { TEXTOS_ASIGNACION } from '../config/textos';
 import { formatearFechaCorta } from './fechas';
+import { describirEventoAuditoria } from './diccionarios';
 
 export interface GrupoCorrida {
   /** `null` agrupa las asignaciones que no vienen de una corrida (p. ej. el reintento de una sección). */
@@ -101,6 +102,25 @@ export function insigniaVeredicto(v: VeredictoCorridaDTO): { etiqueta: string; t
         etiqueta: `Comprobación con ${plural(v.incumplimientos, 'incumplimiento', 'incumplimientos')}`,
         tono: 'peligro',
       };
+}
+
+/**
+ * L-05: la insignia de una decisión de Coordinación dice qué se decidió: «Pedido de software
+ * aprobado» en verde, «… rechazado» o «… anulada» en ámbar. `null` si el asiento no es una decisión.
+ */
+export function insigniaDecision(
+  r: RegistroAuditoriaDTO,
+): { etiqueta: string; tono: TonoBadge } | null {
+  if (!r.tipoEvento.startsWith('DECISION_') || r.tipoEvento === 'DECISION_INSTALACION') {
+    return null;
+  }
+  const base = describirEventoAuditoria(r.tipoEvento).etiqueta;
+  if (/\baprobad[oa]\b/i.test(r.detalle)) return { etiqueta: `${base} aprobado`, tono: 'exito' };
+  if (/\brechazad[oa]\b/i.test(r.detalle)) {
+    return { etiqueta: `${base} rechazado`, tono: 'advertencia' };
+  }
+  if (/\banulad[oa]\b/i.test(r.detalle)) return { etiqueta: `${base} anulada`, tono: 'advertencia' };
+  return null;
 }
 
 /** L-05: el veredicto que deja el asiento de comprobación (`VERIFICACION`) en su texto. */

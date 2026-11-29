@@ -5,7 +5,6 @@ import {
   PrismaClient,
   SentidoFusion,
   TipoEspacio,
-  TipoEventoAuditoria,
 } from '@prisma/client';
 import { z } from 'zod';
 import { bus } from '../events/bus';
@@ -15,7 +14,7 @@ import { logger } from '../lib/logger';
 import { ResolverSolicitudInput, ResolverSolicitudSchema } from '../lib/resolucionSolicitud';
 import { TokenPayload } from '../types/auth';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
-import { registrarAccionDePersona } from './auditoriaAcciones.service';
+import { registrarDecision } from './auditoriaAcciones.service';
 import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { obtenerDocenteDeCuenta } from './docente.service';
 import { calcularAsignacionSeccion } from './motor.service';
@@ -426,13 +425,19 @@ export async function resolverSolicitudFusion(
   const resolucion = { resueltaPorId: auth.sub, fechaResolucion: new Date() };
 
   if (entrada.decision === 'RECHAZAR') {
-    return aSolicitudFusionDTO(
-      await prisma.solicitudFusionLaboratorio.update({
-        include: INCLUIR_FUSION,
-        where: { id },
-        data: { estado: EstadoSolicitud.RECHAZADA, motivoRechazo: entrada.motivo, ...resolucion },
-      }),
-    );
+    const rechazada = await prisma.solicitudFusionLaboratorio.update({
+      include: INCLUIR_FUSION,
+      where: { id },
+      data: { estado: EstadoSolicitud.RECHAZADA, motivoRechazo: entrada.motivo, ...resolucion },
+    });
+    // L-05: la decisión queda en el Historial.
+    await registrarDecision(prisma, {
+      tipoEvento: 'DECISION_TIPO_AULA',
+      cuentaId: auth.sub,
+      seccionId: solicitud.seccionTeoriaId,
+      detalle: `Pedido de dictar todo en ${DESTINO[solicitud.sentido]} rechazado (${solicitud.seccionTeoria.curso.codigo}). Motivo: ${entrada.motivo}`,
+    });
+    return aSolicitudFusionDTO(rechazada);
   }
 
   const preparada = await prepararFusion(solicitud, prisma);
@@ -486,23 +491,16 @@ export async function resolverSolicitudFusion(
       where: { id },
       data: { ...resolucion, estado: EstadoSolicitud.APROBADA },
     });
-    await registrarAccionDePersona(tx, {
-      tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
-      cuentaId: auth.sub,
-      seccionId: destino.id,
-      descripcion: `Sección ${nombreDestino} recibe las franjas de ${nombreOrigen} (dictar todo en ${DESTINO[sentido]})`,
-      cambios: [{ campo: 'horarios', anterior: franjasAntes, nuevo: franjasDespues }],
-    });
-    await registrarAccionDePersona(tx, {
-      tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
-      cuentaId: auth.sub,
-      seccionId: origen.id,
-      descripcion: `Sección ${nombreOrigen} retirada: se dicta todo en ${nombreDestino}`,
-      cambios: [{ campo: 'activa', anterior: true, nuevo: false }],
-    });
   });
 
   const { resultado, espacios } = await reasignarFusionada(destino.id, prisma);
+  // L-05: la aprobación se lee como un solo hecho, con sus cambios y su resultado.
+  await registrarDecision(prisma, {
+    tipoEvento: 'DECISION_TIPO_AULA',
+    cuentaId: auth.sub,
+    seccionId: destino.id,
+    detalle: `Pedido de dictar todo en ${DESTINO[sentido]} aprobado: ${nombreDestino} pasa de ${franjasAntes.join(', ')} a ${franjasDespues.join(', ')} y ${nombreOrigen} queda retirada. ${resultado}`,
+  });
   const aprobada = await prisma.solicitudFusionLaboratorio.update({
     where: { id },
     data: { resultado },

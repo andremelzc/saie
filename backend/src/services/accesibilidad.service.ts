@@ -10,6 +10,8 @@ import { TokenPayload } from '../types/auth';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
 import { conVerificacionUnica } from '../lib/verificacionUnica';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { registrarDecision } from './auditoriaAcciones.service';
+import { formatearNombre } from '../lib/formatoNombre';
 
 /**
  * Issue 3.60 (riesgos R12, R13 y R14): la declaración de accesibilidad del alumno («no puedo
@@ -419,6 +421,16 @@ export async function reasignarSecciones(
  * accesibilidad, Issue 3.59) y guarda el resultado. Si la declaró un alumno, en ambos casos se
  * emite `accesibilidad.resuelta` para avisarle por Telegram (los docentes no tienen vinculación).
  */
+/** L-05: quién pidió el piso 1, sin ningún dato de salud. */
+function solicitanteDe(s: {
+  alumno: { codigo: string; nombre: string } | null;
+  docente: { codigoDocente: string; nombre: string } | null;
+}): string {
+  if (s.alumno) return `alumno ${formatearNombre(s.alumno.nombre)}, ${s.alumno.codigo}`;
+  if (s.docente) return `docente ${formatearNombre(s.docente.nombre)}`;
+  return 'sin solicitante';
+}
+
 export async function resolverSolicitudAccesibilidad(
   id: string,
   auth: TokenPayload,
@@ -441,6 +453,11 @@ export async function resolverSolicitudAccesibilidad(
       data: { ...resolucion, estado: EstadoSolicitud.RECHAZADA, motivoRechazo: entrada.motivo },
       include: INCLUIR_SOLICITUD,
     });
+    await registrarDecision(prisma, {
+      tipoEvento: 'DECISION_PISO_1',
+      cuentaId: auth.sub,
+      detalle: `Pedido de piso 1 rechazado (${solicitanteDe(rechazada)}). Motivo: ${entrada.motivo}`,
+    });
     if (solicitud.alumnoId) {
       void bus.emitir('accesibilidad.resuelta', {
         alumnoId: solicitud.alumnoId,
@@ -461,6 +478,12 @@ export async function resolverSolicitudAccesibilidad(
   });
   const resultado = resumirResultado(aSeccionesDTO(leida, periodo));
   await prisma.solicitudAccesibilidad.update({ where: { id }, data: { resultado } });
+  // L-05: una aprobación se lee como un solo hecho, con su resultado, no como N comprobaciones.
+  await registrarDecision(prisma, {
+    tipoEvento: 'DECISION_PISO_1',
+    cuentaId: auth.sub,
+    detalle: `Pedido de piso 1 aprobado (${solicitanteDe(leida)}): ${resultado}`,
+  });
   if (solicitud.alumnoId) {
     void bus.emitir('accesibilidad.resuelta', {
       alumnoId: solicitud.alumnoId,

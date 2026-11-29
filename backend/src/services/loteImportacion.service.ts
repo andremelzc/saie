@@ -10,6 +10,7 @@ import {
   TipoArchivoImportacion,
 } from '@prisma/client';
 import { HttpError } from '../lib/http';
+import { registrarDecision } from './auditoriaAcciones.service';
 import { CuentaConNombreDTO, resolverCuentas } from '../lib/nombresCuenta';
 import { CambioAplicado, mismoSoftware, resumirCambios } from '../lib/registroCambios';
 import {
@@ -87,6 +88,61 @@ export function periodoDeLasFilas(filas: unknown[]): string | null {
     }
   }
   return mejor;
+}
+
+const TITULO_TIPO: Record<TipoImportacion, string> = {
+  'cursos-secciones': 'cursos y secciones',
+  horarios: 'horarios',
+  matriculas: 'matrículas',
+  docentes: 'docentes',
+};
+
+const ORIGEN_LLANO: Record<OrigenImportacionDTO, string> = {
+  csv: 'CSV',
+  xlsx: 'Excel',
+  texto: 'lista pegada',
+  json: 'sistema',
+  pdf: 'reporte del SUM',
+};
+
+/** L-05: «3 nuevos · 6 actualizados · 1 retirado», a partir de las cifras `entidad.accion`. */
+function cifrasLlanas(cifras: Record<string, number>): string {
+  let nuevos = 0;
+  let actualizados = 0;
+  let retirados = 0;
+  for (const [clave, n] of Object.entries(cifras)) {
+    const accion = clave.split('.')[1];
+    if (accion === 'crear') nuevos += n;
+    else if (accion === 'actualizar') actualizados += n;
+    else retirados += n;
+  }
+  const partes = [
+    nuevos > 0 ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : null,
+    actualizados > 0
+      ? `${actualizados} ${actualizados === 1 ? 'actualizado' : 'actualizados'}`
+      : null,
+    retirados > 0 ? `${retirados} ${retirados === 1 ? 'retirado' : 'retirados'}` : null,
+  ].filter(Boolean);
+  return partes.length > 0 ? partes.join(' · ') : 'sin cambios';
+}
+
+/** L-05: la importación guardada, como un hecho del Historial. */
+export async function registrarImportacionEnHistorial(
+  prisma: Pick<PrismaClient, 'registroAuditoria'>,
+  datos: {
+    tipo: TipoImportacion;
+    cuentaId: string | null;
+    contexto: ContextoImportacion;
+    periodo: string | null;
+    cambios: CambioAplicado[];
+  },
+): Promise<void> {
+  const archivo = datos.contexto.nombreArchivo ? ` «${datos.contexto.nombreArchivo}»` : '';
+  await registrarDecision(prisma, {
+    tipoEvento: 'IMPORTACION',
+    cuentaId: datos.cuentaId,
+    detalle: `Importación de ${TITULO_TIPO[datos.tipo]}${datos.periodo ? ` del periodo ${datos.periodo}` : ''} (${ORIGEN_LLANO[datos.contexto.origen]}${archivo}): ${cifrasLlanas(resumirCambios(datos.cambios))}`,
+  });
 }
 
 /** Guarda el detalle del lote de una importación ya registrada. */
@@ -640,6 +696,16 @@ export async function deshacerLote(
       await tx.loteImportacion.update({
         where: { importacionId: id },
         data: { deshacerOmitidos: r.omitidos },
+      });
+      // L-05: deshacer también queda en el Historial.
+      await registrarDecision(tx, {
+        tipoEvento: 'IMPORTACION_DESHECHA',
+        cuentaId,
+        detalle: `Importación de ${TITULO_TIPO[tipo]} del ${fila.fecha.toISOString().slice(0, 10)} deshecha: ${cifrasLlanas(r.revertidos)} revertidos${
+          r.omitidos.length > 0
+            ? `; ${r.omitidos.length} se dejaron como estaban porque cambiaron después`
+            : ''
+        }`,
       });
     },
     { timeout: 120_000, maxWait: 10_000 },

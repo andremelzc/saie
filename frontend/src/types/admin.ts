@@ -719,7 +719,16 @@ export type TipoEventoAuditoria =
   | 'EDICION_SECCION'
   | 'CAMBIO_LABORATORIO'
   // Issue 4.64: registro, activación y cierre de periodos
-  | 'CAMBIO_PERIODO';
+  | 'CAMBIO_PERIODO'
+  // L-05: importaciones y decisiones de Coordinación
+  | 'IMPORTACION'
+  | 'IMPORTACION_DESHECHA'
+  | 'DECISION_PISO_1'
+  | 'DECISION_SOFTWARE'
+  | 'DECISION_TIPO_AULA'
+  | 'DECISION_CLASE_EN_FECHA'
+  | 'DECISION_INSTALACION'
+  | 'ASIGNACION_MANUAL';
 
 /** Campos de una sección que el backend permite editar según el rol. */
 export type CampoSeccion = 'tipoEspacioRequerido' | 'docenteId' | 'softwareRequerido' | 'horarios';

@@ -28,6 +28,8 @@ import {
 } from '../types/solicitudSoftware';
 import { obtenerDocenteDeCuenta } from './docente.service';
 import { resolverSoftwarePorNombre } from './software.service';
+import { registrarDecision } from './auditoriaAcciones.service';
+import { formatearNombre, formatearSeccion } from '../lib/formatoNombre';
 
 type Db = Prisma.TransactionClient;
 
@@ -461,8 +463,35 @@ export async function aprobarSolicitud(
       include: incluirSolicitud,
     });
 
+    // L-05: la decisión queda en el Historial como un solo hecho.
+    await registrarDecision(tx, {
+      tipoEvento: 'DECISION_SOFTWARE',
+      cuentaId: auth.sub,
+      seccionId: solicitud.seccionId,
+      detalle: `Pedido de software aprobado: ${formatearSoftware(software)}${detalleSolicitud(resuelta)}${
+        agregadaASeccion ? '. Se agregó a la sección' : ''
+      }`,
+    });
+
     return { solicitud: aDTO(resuelta), agregadaASeccion };
   });
+}
+
+/** L-05: « (pedido de Ana Prueba para Redes · Grupo 1 · Laboratorio)». */
+function detalleSolicitud(
+  s: Prisma.SolicitudSoftwareGetPayload<{ include: typeof incluirSolicitud }>,
+) {
+  const partes = [
+    s.docente ? `de ${formatearNombre(s.docente.nombre)}` : null,
+    s.seccion
+      ? `para ${formatearSeccion({
+          nombreCurso: s.seccion.curso.nombre,
+          codigoSeccion: s.seccion.codigoSeccion,
+          tipoEspacioRequerido: s.seccion.tipoEspacioRequerido,
+        })}`
+      : null,
+  ].filter(Boolean);
+  return partes.length > 0 ? ` (pedido ${partes.join(' ')})` : '';
 }
 
 /** `PATCH /api/v1/admin/solicitudes-software/:id/rechazar`: exige motivo. */
@@ -490,6 +519,13 @@ export async function rechazarSolicitud(
         fechaResolucion: new Date(),
       },
       include: incluirSolicitud,
+    });
+
+    await registrarDecision(tx, {
+      tipoEvento: 'DECISION_SOFTWARE',
+      cuentaId: auth.sub,
+      seccionId: solicitud.seccionId,
+      detalle: `Pedido de software rechazado: ${formatearSoftware({ nombre: resuelta.nombre, version: resuelta.version })}${detalleSolicitud(resuelta)}. Motivo: ${entrada.motivoRechazo}`,
     });
 
     return aDTO(resuelta);

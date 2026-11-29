@@ -91,10 +91,12 @@ export function describirCambios(cambios: CambioCampo[]): string {
 }
 
 export interface AccionDePersona {
-  tipoEvento: Extract<
-    TipoEventoAuditoria,
-    'EDICION_ESPACIO' | 'EDICION_SECCION' | 'CAMBIO_LABORATORIO' | 'CAMBIO_PERIODO'
-  >;
+  tipoEvento:
+    | Extract<
+        TipoEventoAuditoria,
+        'EDICION_ESPACIO' | 'EDICION_SECCION' | 'CAMBIO_LABORATORIO' | 'CAMBIO_PERIODO'
+      >
+    | TipoDecision;
   /** Cuenta que hizo el cambio (`auth.sub`). */
   cuentaId: string;
   /** Qué se editó, en lenguaje llano («Espacio A-101 editado»). */
@@ -102,6 +104,44 @@ export interface AccionDePersona {
   cambios: CambioCampo[];
   espacioId?: string;
   seccionId?: string;
+}
+
+/** L-05: hechos de Coordinación que no son la edición de un dato: importar y decidir pedidos. */
+export type TipoDecision = Extract<
+  TipoEventoAuditoria,
+  | 'IMPORTACION'
+  | 'IMPORTACION_DESHECHA'
+  | 'DECISION_PISO_1'
+  | 'DECISION_SOFTWARE'
+  | 'DECISION_TIPO_AULA'
+  | 'DECISION_CLASE_EN_FECHA'
+  | 'DECISION_INSTALACION'
+>;
+
+/**
+ * L-05: registra una importación o una decisión de Coordinación como un solo hecho del Historial,
+ * con su resultado en lenguaje llano. No lleva datos de salud: un pedido de piso 1 dice quién lo
+ * pidió y qué se decidió, nunca el motivo médico.
+ */
+export async function registrarDecision(
+  db: Pick<PrismaClient, 'registroAuditoria'>,
+  decision: {
+    tipoEvento: TipoDecision;
+    cuentaId: string | null;
+    detalle: string;
+    seccionId?: string | null;
+    espaciosIds?: string[];
+  },
+): Promise<void> {
+  await db.registroAuditoria.create({
+    data: {
+      tipoEvento: decision.tipoEvento,
+      cuentaId: decision.cuentaId,
+      seccionId: decision.seccionId ?? null,
+      espaciosIds: decision.espaciosIds ?? [],
+      detalle: decision.detalle,
+    },
+  });
 }
 
 /**

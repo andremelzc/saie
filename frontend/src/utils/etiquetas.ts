@@ -13,7 +13,10 @@ import type { RolCuenta } from '../types/auth';
 import type { DiaSemana } from '../types/consulta';
 import type { EstadoAsignacionDTO } from '../types/horario';
 import { grupoDeSeccion, rotuloClase } from './horario';
-import { ESTADO_ASIGNACION as DICCIONARIO_ESTADO_ASIGNACION } from './diccionarios';
+import {
+  ESTADO_ASIGNACION as DICCIONARIO_ESTADO_ASIGNACION,
+  EVENTO_AUDITORIA as DICCIONARIO_EVENTO_AUDITORIA,
+} from './diccionarios';
 
 /**
  * Vocabulario único de la interfaz. Los valores internos del backend (enums, códigos) nunca se
@@ -82,16 +85,11 @@ export const ESTADO_CLASE_ASIGNADA: Record<EstadoAsignacionDTO, EstadoVisual> = 
   PENDIENTE: { etiqueta: 'Sin aula asignada', tono: 'neutro' },
 };
 
-export const EVENTO_AUDITORIA: Record<TipoEventoAuditoria, EstadoVisual> = {
-  ASIGNACION: { etiqueta: 'Asignación', tono: 'exito' },
-  ESCALAMIENTO: { etiqueta: 'Enviada a revisión', tono: 'advertencia' },
-  ALERTA: { etiqueta: 'Alerta resuelta', tono: 'exito' },
-  VERIFICACION: { etiqueta: 'Verificación', tono: 'info' },
-  EDICION_ESPACIO: { etiqueta: 'Espacio editado', tono: 'neutro' },
-  EDICION_SECCION: { etiqueta: 'Sección editada', tono: 'neutro' },
-  CAMBIO_LABORATORIO: { etiqueta: 'Laboratorio editado', tono: 'neutro' },
-  CAMBIO_PERIODO: { etiqueta: 'Periodo modificado', tono: 'info' },
-};
+/** L-05: un solo vocabulario de eventos: el de `utils/diccionarios.ts`. */
+export const EVENTO_AUDITORIA = DICCIONARIO_EVENTO_AUDITORIA as Record<
+  TipoEventoAuditoria,
+  EstadoVisual
+>;
 
 export const ETIQUETA_COMPARACION_VERSION: Record<ComparacionVersion, string> = {
   CUALQUIERA: 'Cualquier versión',

@@ -157,7 +157,13 @@ const INCLUIR_ASIGNACION = {
   // El asiento de la decisión del motor: de ahí salen el origen y el puntaje (Issue 4.48).
   auditorias: {
     where: {
-      tipoEvento: { in: [TipoEventoAuditoria.ASIGNACION, TipoEventoAuditoria.ESCALAMIENTO] },
+      tipoEvento: {
+        in: [
+          TipoEventoAuditoria.ASIGNACION,
+          TipoEventoAuditoria.ASIGNACION_MANUAL,
+          TipoEventoAuditoria.ESCALAMIENTO,
+        ],
+      },
     },
     orderBy: { fechaHora: 'desc' },
     take: 1,

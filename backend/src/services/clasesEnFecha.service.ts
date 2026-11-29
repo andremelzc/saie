@@ -49,7 +49,7 @@ import {
   ocupacionEnFecha,
   OcupacionEnFecha,
 } from './aulaEnFecha.service';
-import { registrarAccionDePersona } from './auditoriaAcciones.service';
+import { registrarAccionDePersona, registrarDecision } from './auditoriaAcciones.service';
 import { obtenerDocenteDeCuenta } from './docente.service';
 import { asegurarPeriodoEscribible, obtenerPeriodoVigente } from './periodo.service';
 import { mapearSoftwareInstalado, mapearSoftwareRequerido } from './software.service';
@@ -828,13 +828,15 @@ async function registrarCambio(
   pedido: Pedido,
   espacioIds: string[],
   contexto: Contexto,
+  /** L-05: al aprobar el pedido de un docente, el asiento es la decisión de Coordinación. */
+  aprobacion = false,
 ) {
   const nuevos = contexto.espacios.filter((e) => espacioIds.includes(e.id));
   await registrarAccionDePersona(tx, {
-    tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
+    tipoEvento: aprobacion ? 'DECISION_CLASE_EN_FECHA' : TipoEventoAuditoria.EDICION_SECCION,
     cuentaId,
     seccionId: pedido.seccion.id,
-    descripcion: `Clase de un solo día de ${nombreDeSeccion(pedido.seccion)}`,
+    descripcion: `${aprobacion ? 'Pedido de clase de un solo día aprobado' : 'Clase de un solo día'} de ${nombreDeSeccion(pedido.seccion)}`,
     cambios: [
       {
         campo: textoClase(pedido.fecha, pedido.horaInicio, pedido.horaFin),
@@ -880,6 +882,12 @@ export async function resolverClaseEnFecha(
           motivoRechazo: decision.motivo,
         },
       });
+      await registrarDecision(tx, {
+        tipoEvento: 'DECISION_CLASE_EN_FECHA',
+        cuentaId: auth.sub,
+        seccionId: clase.seccionId,
+        detalle: `Pedido de clase de un solo día rechazado: ${nombreDeSeccion(clase.seccion)}, ${textoClase(isoDeFechaDb(clase.fecha), franjaDeClase(clase).horaInicio, franjaDeClase(clase).horaFin)}. Motivo: ${decision.motivo}`,
+      });
       return;
     }
     if (clase.sinAula) {
@@ -906,7 +914,7 @@ export async function resolverClaseEnFecha(
       where: { id },
       data: { ...resolucion, estado: EstadoClaseEnFecha.APROBADA },
     });
-    await registrarCambio(tx, auth.sub, pedido, espacioIds, contexto);
+    await registrarCambio(tx, auth.sub, pedido, espacioIds, contexto, true);
   });
 
   void bus.emitir('clase.enFecha', {
@@ -944,10 +952,10 @@ export async function anularClaseEnFecha(
     });
     if (count === 0) throw new HttpError(409, 'La clase ya cambió: recarga la lista');
     await registrarAccionDePersona(tx, {
-      tipoEvento: TipoEventoAuditoria.EDICION_SECCION,
+      tipoEvento: 'DECISION_CLASE_EN_FECHA',
       cuentaId: auth.sub,
       seccionId: clase.seccionId,
-      descripcion: `Clase de un solo día anulada: ${nombreDeSeccion(clase.seccion)}`,
+      descripcion: `Clase de un solo día anulada: ${nombreDeSeccion(clase.seccion)}. Motivo: ${motivo}`,
       cambios: [
         {
           campo: textoClase(fecha, horaInicio, horaFin),

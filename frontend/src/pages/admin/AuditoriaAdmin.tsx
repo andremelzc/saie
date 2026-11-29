@@ -31,6 +31,7 @@ import { formatearFechaCorta } from '../../utils/fechas';
 import {
   agruparPorCorrida,
   agruparRegistrosPorCorrida,
+  insigniaDecision,
   insigniaVeredicto,
   plegarReemplazadas,
   tituloDeCorrida,
@@ -84,7 +85,7 @@ const InsigniaEvento: React.FC<{ registro: RegistroAuditoriaDTO }> = ({ registro
   const veredicto = veredictoDeRegistro(registro);
   const evento = veredicto
     ? insigniaVeredicto(veredicto)
-    : describirEventoAuditoria(registro.tipoEvento);
+    : (insigniaDecision(registro) ?? describirEventoAuditoria(registro.tipoEvento));
   return <BadgeEstado tono={evento.tono}>{evento.etiqueta}</BadgeEstado>;
 };
 
@@ -111,6 +112,14 @@ const EVENTOS_FILTRO: TipoEventoAuditoria[] = [
   'EDICION_SECCION',
   'CAMBIO_LABORATORIO',
   'CAMBIO_PERIODO',
+  'ASIGNACION_MANUAL',
+  'IMPORTACION',
+  'IMPORTACION_DESHECHA',
+  'DECISION_PISO_1',
+  'DECISION_SOFTWARE',
+  'DECISION_TIPO_AULA',
+  'DECISION_CLASE_EN_FECHA',
+  'DECISION_INSTALACION',
 ];
 
 /** Motivo de una escalada en lenguaje llano; null si la asignación no está en revisión. */

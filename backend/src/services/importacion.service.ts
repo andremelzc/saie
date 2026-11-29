@@ -16,7 +16,12 @@ import {
   ProgresoImportacion,
 } from '../types/importacion';
 import { CambioAplicado, OpcionesImportador } from '../lib/registroCambios';
-import { MODO_PRISMA, periodoDeLasFilas, registrarLote } from './loteImportacion.service';
+import {
+  MODO_PRISMA,
+  periodoDeLasFilas,
+  registrarImportacionEnHistorial,
+  registrarLote,
+} from './loteImportacion.service';
 import { guardarColumnas } from './mapeoColumnas.service';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
 import { registrarImportacion } from './importacionRegistro.service';
@@ -187,6 +192,16 @@ export async function ejecutarImportacion(
         periodo: periodoDeLasFilas(filas),
         cambios,
         errores,
+      });
+    }
+    // L-05: lo que se guardó también se lee en el Historial.
+    if (validacion.errores.length === 0 && (exitosa || parcial)) {
+      await registrarImportacionEnHistorial(prisma, {
+        tipo,
+        cuentaId,
+        contexto,
+        periodo: periodoDeLasFilas(filas),
+        cambios,
       });
     }
     // §8.6 B: la correspondencia de columnas del Excel se recuerda si el archivo se guardó.

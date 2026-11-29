@@ -87,6 +87,16 @@ export const EVENTO_AUDITORIA: Record<string, EntradaEstado> = {
   EDICION_SECCION: { etiqueta: 'Sección editada', tono: 'neutro' },
   CAMBIO_LABORATORIO: { etiqueta: 'Laboratorio editado', tono: 'neutro' },
   CAMBIO_PERIODO: { etiqueta: 'Periodo modificado', tono: 'info' },
+  // L-05: importaciones y decisiones de Coordinación. Las decisiones cambian de color según se
+  // aprueben o rechacen (`insigniaDecision` en utils/historial.ts).
+  IMPORTACION: { etiqueta: 'Importación', tono: 'info' },
+  IMPORTACION_DESHECHA: { etiqueta: 'Importación deshecha', tono: 'advertencia' },
+  DECISION_PISO_1: { etiqueta: 'Pedido de piso 1', tono: 'neutro' },
+  DECISION_SOFTWARE: { etiqueta: 'Pedido de software', tono: 'neutro' },
+  DECISION_TIPO_AULA: { etiqueta: 'Pedido de tipo de aula', tono: 'neutro' },
+  DECISION_CLASE_EN_FECHA: { etiqueta: 'Clase de un solo día', tono: 'neutro' },
+  DECISION_INSTALACION: { etiqueta: 'Pedido de instalación', tono: 'info' },
+  ASIGNACION_MANUAL: { etiqueta: 'Asignada a mano', tono: 'exito' },
 };
 
 export function describirEventoAuditoria(tipo: string | null | undefined): EntradaEstado {
