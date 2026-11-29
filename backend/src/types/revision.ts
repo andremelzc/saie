@@ -1,6 +1,7 @@
 import { TipoEspacio } from '@prisma/client';
 import { HorarioConsultaDTO } from './consulta';
 import { SoftwareRequeridoDTO } from './software';
+import { PedidoDeSeccionDTO } from './pedidoInstalacion';
 
 /** Sección que el motor no pudo asignar y espera revisión manual (Issue 4.22). */
 export interface SeccionEscaladaDTO {
@@ -13,6 +14,8 @@ export interface SeccionEscaladaDTO {
   motivoTipo: string | null;
   /** Dónde estaba antes de pasar a revisión; ausente si nunca tuvo aula (C-14). */
   asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
+  /** B-01: el último pedido de instalación (pendiente o atendido) hecho para esta sección. */
+  pedidoInstalacion?: PedidoDeSeccionDTO | null;
   seccion: {
     id: string;
     codigoCurso: string;

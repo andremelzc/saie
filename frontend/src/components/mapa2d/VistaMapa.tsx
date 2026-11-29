@@ -75,6 +75,8 @@ export interface VistaMapaProps {
   /** Si se da `onFranjaCambiada`, aparece el selector de día y hora. `null` es «ahora». */
   franja?: Franja | null;
   onFranjaCambiada?: (f: Franja | null) => void;
+  /** Filtro con el que abre (J-25: Jefatura ve sus laboratorios y el resto atenuado). */
+  filtroInicial?: FiltroMapa;
 }
 
 /**
@@ -95,11 +97,12 @@ export const VistaMapa: React.FC<VistaMapaProps> = ({
   onPisoCambiado,
   franja = null,
   onFranjaCambiada,
+  filtroInicial = FILTRO_TODO,
 }) => {
   const [vistaInterna, setVistaInterna] = useState<Vista>('2d');
   const [pisoInterno, setPisoInterno] = useState<Piso | undefined>(undefined);
   const [ampliado, setAmpliado] = useState(false);
-  const [filtro, setFiltro] = useState<FiltroMapa>(FILTRO_TODO);
+  const [filtro, setFiltro] = useState<FiltroMapa>(filtroInicial);
   // Panel de filtros (día y hora, estado y tipo): cerrado hasta que se pide.
   const [abiertoFiltros, setAbiertoFiltros] = useState(false);
   const idBase = useId();

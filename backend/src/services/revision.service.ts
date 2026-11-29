@@ -1,4 +1,4 @@
-import { EstadoAsignacion, PrismaClient } from '@prisma/client';
+import { EstadoAsignacion, EstadoPedidoInstalacion, PrismaClient } from '@prisma/client';
 import { SeccionesEscaladasDTO } from '../types/revision';
 import { obtenerPeriodoVigente } from './periodo.service';
 
@@ -43,6 +43,15 @@ export async function listarSeccionesEscaladas(
           horarios: true,
           _count: { select: { matriculas: true } },
           softwareRequerido: { include: { software: true } },
+          // B-01: el último pedido de instalación a Jefatura.
+          pedidosInstalacion: {
+            where: {
+              estado: { in: [EstadoPedidoInstalacion.PENDIENTE, EstadoPedidoInstalacion.ATENDIDO] },
+            },
+            orderBy: { creadoEn: 'desc' },
+            take: 1,
+            include: { espacio: { select: { identificador: true, pabellon: true, piso: true } } },
+          },
           // La última asignación que sí tuvo aula (C-14).
           asignaciones: {
             where: { estado: EstadoAsignacion.HISTORICA, espacios: { some: {} } },
@@ -76,6 +85,20 @@ export async function listarSeccionesEscaladas(
     else esperaDesde.set(h.seccionId, h.fechaAsignacion);
   }
 
+  // B-01: un pedido ya atendido solo cuenta si se atendió después de que la sección quedó en
+  // revisión; si no, es de una vez anterior (y el laboratorio pudo perder el programa después).
+  const pedidoVigente = (a: (typeof asignaciones)[number]) => {
+    const p = a.seccion.pedidosInstalacion[0];
+    if (!p) return null;
+    if (
+      p.estado === EstadoPedidoInstalacion.ATENDIDO &&
+      (p.fechaAtencion ?? p.creadoEn) < a.fechaAsignacion
+    ) {
+      return null;
+    }
+    return p;
+  };
+
   const secciones = asignaciones.map((a) => ({
     asignacionId: a.id,
     fechaEscalamiento: a.fechaAsignacion,
@@ -89,6 +112,16 @@ export async function listarSeccionesEscaladas(
         piso: espacio.piso,
       })),
     }),
+    pedidoInstalacion: ((p) =>
+      p
+        ? {
+            id: p.id,
+            estado: p.estado,
+            creadoEn: p.creadoEn,
+            fechaLimite: p.fechaLimite?.toISOString().slice(0, 10) ?? null,
+            espacio: p.espacio,
+          }
+        : null)(pedidoVigente(a)),
     seccion: {
       id: a.seccion.id,
       codigoCurso: a.seccion.curso.codigo,

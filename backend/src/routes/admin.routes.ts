@@ -13,6 +13,10 @@ import {
   listarAlertas,
   listarEscaladas,
   consultarCandidatosSeccion,
+  anularPedido,
+  listarPedidos,
+  pedirInstalacion,
+  consultarResumenPendientes,
   consultarDetalleLaboratorio,
   simularCambioLaboratorioAdmin,
   registrarCambioLaboratorioAdmin,
@@ -109,6 +113,11 @@ router.get('/periodos', listarPeriodosAdmin);
 router.get('/secciones-escaladas', listarEscaladas);
 // J-01 / Coordinación §3.2: laboratorios que podrían recibir una sección en revisión.
 router.get('/secciones-escaladas/:id/candidatos', consultarCandidatosSeccion);
+// B-01: pedidos de instalación de software a Jefatura.
+router.get('/pedidos-instalacion', listarPedidos);
+// J-06 / J-23: cuánto queda pendiente, para el menú y el Inicio.
+router.get('/pendientes/resumen', consultarResumenPendientes);
+router.patch('/pedidos-instalacion/:id/anular', anularPedido);
 
 // GET /api/v1/admin/incidencias y PATCH /api/v1/admin/incidencias/:id/resolver (Issue 7.6)
 router.get('/incidencias', listarIncidenciasReportadas);
@@ -120,6 +129,8 @@ const soloCoordinacion = roleGuard(RolCuenta.COORDINACION_ACADEMICA);
 
 // POST /api/v1/admin/alertas/:id/reubicar (Issue 2.22). Reasignar es una acción de Coordinación.
 router.post('/alertas/:id/reubicar', soloCoordinacion, reubicarSeccionesAlerta);
+// B-01: Coordinación pide a Jefatura instalar lo que le falta a una sección en revisión.
+router.post('/secciones-escaladas/:id/pedido-instalacion', soloCoordinacion, pedirInstalacion);
 // F-09: vista previa de la reubicación, sin guardar.
 router.get('/alertas/:id/reubicar/simulacion', soloCoordinacion, simularReubicacionAlerta);
 

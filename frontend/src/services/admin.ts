@@ -10,6 +10,8 @@ import type {
 import type { CierreIncidenciaDTO, FiltrosIncidencias, IncidenciaAdminDTO } from '../types/docente';
 import type {
   AlertaDTO,
+  NuevoPedidoInstalacion,
+  PedidoInstalacionDTO,
   ClaveRestablecidaDTO,
   CambiosEspacio,
   CambiosSeccion,
@@ -123,6 +125,29 @@ export async function obtenerCandidatosSeccion(seccionId: string): Promise<Candi
     `/v1/admin/secciones-escaladas/${encodeURIComponent(seccionId)}/candidatos`,
   );
   return data.data;
+}
+
+/** B-01 — POST /v1/admin/secciones-escaladas/:id/pedido-instalacion (Coordinación). */
+export async function crearPedidoInstalacion(
+  seccionId: string,
+  pedido: NuevoPedidoInstalacion,
+): Promise<PedidoInstalacionDTO> {
+  const { data } = await api.post<Respuesta<PedidoInstalacionDTO>>(
+    `/v1/admin/secciones-escaladas/${encodeURIComponent(seccionId)}/pedido-instalacion`,
+    pedido,
+  );
+  return data.data;
+}
+
+/** B-01 — GET /v1/admin/pedidos-instalacion: los pendientes (Jefatura, solo de sus laboratorios). */
+export async function obtenerPedidosInstalacion(): Promise<PedidoInstalacionDTO[]> {
+  const { data } = await api.get<Respuesta<PedidoInstalacionDTO[]>>('/v1/admin/pedidos-instalacion');
+  return data.data;
+}
+
+/** B-01 — PATCH /v1/admin/pedidos-instalacion/:id/anular. */
+export async function anularPedidoInstalacion(id: string): Promise<void> {
+  await api.patch(`/v1/admin/pedidos-instalacion/${encodeURIComponent(id)}/anular`);
 }
 
 /** GET /v1/admin/laboratorios/:id (J-11): horario, software, PCs, incidencias e historial. */

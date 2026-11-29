@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import {
+  CLAVE_RESUMEN_PENDIENTES,
+  obtenerResumenPendientes,
+} from '../../services/pendientes';
 import { Link } from 'react-router-dom';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { VeredictoVerificacion } from '../../components/admin/VeredictoVerificacion';
@@ -23,7 +27,6 @@ import {
   CLAVE_LABORATORIOS_ESTADO,
   obtenerAlertas,
   obtenerEscaladas,
-  obtenerIncidencias,
   obtenerLaboratoriosConEstado,
   obtenerMapaOcupacionAdmin,
   obtenerUltimaCorrida,
@@ -36,6 +39,7 @@ import { EstadoError } from '../../components/ui/EstadoError';
 import { useOcupacionMapa } from '../../hooks/useOcupacionMapa';
 import type {
   ResumenAsignacionDTO,
+  PedidoDeSeccionDTO,
   ResultadoVerificacionDTO,
   SeccionEscaladaDTO,
   UltimaCorridaDTO,
@@ -45,7 +49,6 @@ import {
   fraseMotivoEscalamiento,
   rotuloSeccion,
   separarDatosIncompletos,
-  softwareFaltanteDeMotivo,
 } from '../../utils/admin';
 import {
   formatearBloqueHorario,
@@ -62,7 +65,11 @@ import { Metrica, TiraMetricas } from '../../components/admin/Metrica';
 import ReorganizacionPrioridad from '../../components/admin/ReorganizacionPrioridad';
 import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { CandidatosSeccion } from '../../components/admin/CandidatosSeccion';
-import { obtenerSoftwarePorInstalar, obtenerSolicitudes } from '../../services/solicitudesSoftware';
+import { obtenerSolicitudes } from '../../services/solicitudesSoftware';
+import { PedirInstalacion } from '../../components/admin/PedirInstalacion';
+import { textoDeFecha } from '../../utils/clasesEnFecha';
+import { DetalleLaboratorio } from '../../components/admin/DetalleLaboratorio';
+import { TODOS_LOS_ESTADOS, type FiltroMapa } from '../../components/mapa2d/filtros';
 
 /**
  * Issue 4.20 — inicio de Coordinación Académica.
@@ -72,76 +79,12 @@ import { obtenerSoftwarePorInstalar, obtenerSolicitudes } from '../../services/s
  * interno y el resto son tarjetas fijas.
  */
 
-/** Incidencias de los docentes que Jefatura aún no cerró (Issue 4.60). */
-const obtenerIncidenciasPendientes = () => obtenerIncidencias({ estado: 'PENDIENTE' });
 /** M-01: cuántas secciones hay en cada estado (basta una fila: las cifras vienen aparte). */
 const cargarConteosSecciones = async () => (await obtenerSecciones({ limite: 1 })).conteos ?? null;
 /** M-01: cuántos pedidos de software esperan respuesta. */
 const cargarPedidosPendientes = async () => (await obtenerSolicitudes('PENDIENTE')).total;
 /** A-01: `async` para que un fallo llegue como error de carga y no rompa el Inicio. */
 const cargarUltimaCorrida = async () => obtenerUltimaCorrida();
-
-/**
- * Cifra de incidencias pendientes en el inicio de Jefatura (Issue 4.60, F-02): una
- * incidencia de prioridad alta no debe esperar a que alguien entre a buscarla.
- */
-const MetricaIncidencias: React.FC = () => {
-  const incidencias = useCarga(obtenerIncidenciasPendientes, { clave: 'incidencias:pendientes' });
-  const total = incidencias.datos?.length ?? null;
-  // Rojo si alguna pendiente es de prioridad alta; ámbar si solo hay de prioridad media o baja.
-  const altas = incidencias.datos?.filter((i) => i.prioridad === 'ALTA').length ?? 0;
-  return (
-    <Metrica
-      etiqueta="Incidencias pendientes"
-      valor={total}
-      cargando={incidencias.cargando && !incidencias.datos}
-      sinDato={incidencias.error ? 'no disponible' : undefined}
-      tono={altas > 0 ? 'peligro' : total ? 'advertencia' : 'neutro'}
-      icono={ICONOS.portapapeles}
-      to={RUTAS.incidenciasAdmin}
-      textoEnlace="Ver incidencias"
-    />
-  );
-};
-
-/**
- * Enlace de acceso a una pantalla del panel. El nombre accesible es el contenido visible
- * (título, descripción y «Abrir»): un `aria-label` propio se descarta en la cola y además
- * incumple la regla «label-content-name-mismatch» de axe (WCAG 2.5.3), que exige que el texto
- * visible forme parte del nombre accesible.
- */
-const Acceso: React.FC<{ to: string; titulo: string; descripcion: string; trazo: string }> = ({
-  to,
-  titulo,
-  descripcion,
-  trazo,
-}) => (
-  <Link
-    to={to}
-    className="group flex items-start gap-3 rounded-xl border border-saie-divider bg-white p-3 no-underline transition-colors hover:border-saie-primary"
-  >
-    <span
-      aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-saie-primary/10 text-saie-primary"
-    >
-      <svg
-        className="h-4 w-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        viewBox="0 0 24 24"
-      >
-        <path d={trazo} />
-      </svg>
-    </span>
-    <span className="min-w-0 flex-1">
-      <span className="block text-sm font-bold text-saie-text">{titulo}</span>
-      <span className="block text-sm text-saie-muted">{descripcion}</span>
-    </span>
-  </Link>
-);
 
 /** Acceso compacto del tablero: solo icono y título; la descripción vive en la pestaña. */
 const Atajo: React.FC<{ to: string; titulo: string; trazo: string }> = ({ to, titulo, trazo }) => (
@@ -229,13 +172,19 @@ const FilaEscalada: React.FC<{
   reintentando: boolean;
   deshabilitado: boolean;
   onReintentar: (seccion: SeccionEscaladaDTO) => void;
-}> = ({ seccion, reintentando, deshabilitado, onReintentar }) => {
+  onPedido: () => void;
+}> = ({ seccion, reintentando, deshabilitado, onReintentar, onPedido }) => {
   const motivo = describirMotivoEscalamiento(seccion.motivoEscalamiento);
   const alumnos = seccion.seccion.alumnosMatriculados;
   const horarios = seccion.seccion.horarios ?? [];
   const esLaboratorio = seccion.seccion.tipoEspacioRequerido === 'LABORATORIO';
+  const faltaSoftware = esLaboratorio && motivo.codigo === 'SOFTWARE_FALTANTE';
   // Con los laboratorios candidatos a la vista, «Revisar laboratorios» (Espacios sin filtro) sobra.
-  const accion = esLaboratorio && motivo.codigo === 'SOFTWARE_FALTANTE' ? null : motivo.accion;
+  const accion = faltaSoftware ? null : motivo.accion;
+  // B-01: el pedido a Jefatura queda registrado; mientras siga pendiente no se repite.
+  const pedido = seccion.pedidoInstalacion ?? null;
+  const puedePedir = faltaSoftware && pedido?.estado !== 'PENDIENTE';
+  const [pidiendo, setPidiendo] = useState(false);
 
   return (
     <li className="flex flex-col gap-3 border-b border-saie-divider py-2.5 last:border-b-0">
@@ -274,6 +223,7 @@ const FilaEscalada: React.FC<{
             Historial
           </Link>
         </p>
+        {pedido && faltaSoftware && <LineaPedido pedido={pedido} />}
         {/* §3.2: qué laboratorios lo tienen (y quién los ocupa) y cuáles están libres. */}
         {esLaboratorio && (
           <div className="rounded-lg bg-saie-canvas p-2">
@@ -302,8 +252,36 @@ const FilaEscalada: React.FC<{
             {accion.etiqueta}
           </BotonEnlace>
         )}
+        {puedePedir && (
+          <Boton tamano="sm" onClick={() => setPidiendo(true)} disabled={deshabilitado}>
+            Pedir instalación
+          </Boton>
+        )}
       </GrupoAcciones>
+      {pidiendo && (
+        <PedirInstalacion
+          seccion={seccion}
+          onCerrar={() => setPidiendo(false)}
+          onPedido={onPedido}
+        />
+      )}
     </li>
+  );
+};
+
+/** B-01: «Pedido a Jefatura el 27 nov. para LAB-2 · pendiente, hasta el viernes 4 dic.». */
+const LineaPedido: React.FC<{ pedido: PedidoDeSeccionDTO }> = ({ pedido }) => {
+  const estado =
+    pedido.estado === 'PENDIENTE'
+      ? `pendiente${pedido.fechaLimite ? `, hasta el ${textoDeFecha(pedido.fechaLimite)}` : ''}`
+      : 'instalado: reintenta si no se asignó sola';
+  return (
+    <p
+      className={`m-0 text-sm ${pedido.estado === 'ATENDIDO' ? 'font-semibold text-saie-success-strong' : 'text-saie-text'}`}
+    >
+      Pedido a Jefatura el {formatearDiaMes(pedido.creadoEn)} para {formatearEspacio(pedido.espacio)} ·{' '}
+      {estado}
+    </p>
   );
 };
 
@@ -365,6 +343,8 @@ const ListaEscaladas: React.FC<{
   sinAsignar?: number;
   onAsignar: () => void;
   asignando: boolean;
+  /** B-01: tras pedir una instalación, la lista se recarga para mostrar el pedido. */
+  onPedido: () => void;
 }> = ({
   secciones,
   cargando,
@@ -374,6 +354,7 @@ const ListaEscaladas: React.FC<{
   sinAsignar = 0,
   onAsignar,
   asignando,
+  onPedido,
 }) => {
   if (cargando) return <EsqueletoCarga texto="Cargando secciones pendientes…" />;
 
@@ -422,134 +403,37 @@ const ListaEscaladas: React.FC<{
           reintentando={reintentando === s.seccion.id}
           deshabilitado={reintentando !== null && reintentando !== s.seccion.id}
           onReintentar={onReintentar}
+          onPedido={onPedido}
         />
       ))}
     </ul>
   );
 };
 
-/**
- * Secciones que el motor escaló porque ningún laboratorio libre tiene el software que piden.
- * Quien instala el software es Jefatura, así que se le muestran aquí (sin alertas: una alerta
- * exige un espacio y estas secciones no tienen ninguno). Si no hay, el bloque no aparece.
- */
-/**
- * J-19: lo que Coordinación aprobó para una sección y ningún laboratorio tiene. Sale solo en cuanto
- * un laboratorio lo tiene; cada pedido trae los laboratorios libres a la hora de la sección.
- */
-const SoftwarePorInstalar: React.FC = () => {
-  const porInstalar = useCarga(obtenerSoftwarePorInstalar, { clave: 'software-por-instalar' });
-  const items = porInstalar.datos ?? [];
-  if (items.length === 0) return null;
-  return (
-    <section
-      aria-labelledby="titulo-por-instalar"
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id="titulo-por-instalar" className="m-0 text-base font-bold">
-          Por instalar ({items.length})
-        </h2>
-        <p className="m-0 text-sm text-saie-muted">
-          Coordinación aprobó estos programas para una sección y ningún laboratorio los tiene. Sin
-          ellos, la sección quedará en revisión en la próxima asignación.
-        </p>
-      </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {items.map((p) => (
-          <li
-            key={p.solicitudId}
-            className="flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2 text-sm"
-          >
-            <span className="font-semibold text-saie-text">{p.software}</span>
-            <span className="text-saie-muted">
-              Para {rotuloSeccion({ ...p.seccion, tipoEspacioRequerido: 'LABORATORIO' })} ·{' '}
-              {p.seccion.codigoCurso} · {p.docente}
-              {p.fechaAprobacion && ` · aprobado el ${formatearDiaMes(p.fechaAprobacion)}`}
-            </span>
-            <div className="mt-1">
-              <CandidatosSeccion seccionId={p.seccion.id} conInstalar />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
+/** J-25: en el mapa de Jefatura, sus laboratorios a la vista y las aulas atenuadas. */
+const FILTRO_LABORATORIOS: FiltroMapa = { estados: TODOS_LOS_ESTADOS, tipos: ['LABORATORIO'] };
 
-const SeccionesEsperanSoftware: React.FC = () => {
-  const escaladas = useCarga(obtenerEscaladas, { clave: 'escaladas' });
-  const secciones = (escaladas.datos?.secciones ?? []).filter(
-    (s) => describirMotivoEscalamiento(s.motivoEscalamiento).codigo === 'SOFTWARE_FALTANTE',
-  );
-  if (secciones.length === 0) return null;
-
-  return (
-    <section
-      aria-labelledby="titulo-esperan-software"
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id="titulo-esperan-software" className="m-0 text-base font-bold">
-          Secciones que esperan software ({secciones.length})
-        </h2>
-        <p className="m-0 text-sm text-saie-muted">
-          Ningún laboratorio libre a su hora tiene el software que piden. Elige dónde instalarlo: al
-          guardar, la sección se asigna sola a ese laboratorio.
-        </p>
-      </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {secciones.map((s) => {
-          const falta = softwareFaltanteDeMotivo(s.motivoEscalamiento);
-          const horarios = s.seccion.horarios ?? [];
-          return (
-            <li
-              key={s.asignacionId}
-              className="flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2 text-sm"
-            >
-              <span className="font-semibold text-saie-text">{rotuloSeccion(s.seccion)}</span>
-              {/* J-05: quién dicta y desde cuándo espera; la más antigua va primero. */}
-              <span className="text-saie-muted">
-                {s.seccion.codigoCurso}
-                {s.seccion.docenteNombre && ` · ${s.seccion.docenteNombre}`}
-                {` · espera desde el ${formatearDiaMes(s.esperaDesde ?? s.fechaEscalamiento)}`}
-              </span>
-              <span>
-                <span className="text-saie-muted">Falta: </span>
-                {falta.length > 0 ? falta.join(', ') : 'software requerido por la sección'}
-              </span>
-              <span className="text-saie-muted">
-                {horarios.length > 0 &&
-                  `${horarios.map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)).join(' · ')} · `}
-                {plural(
-                  s.seccion.alumnosMatriculados,
-                  'alumno matriculado',
-                  'alumnos matriculados',
-                )}
-              </span>
-              {/* J-01 / J-02: dónde instalar, con el laboratorio y los programas ya elegidos. */}
-              <div className="mt-1">
-                <CandidatosSeccion seccionId={s.seccion.id} conInstalar />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-};
+const HORA_LIMA = new Intl.DateTimeFormat('es-PE', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'America/Lima',
+});
 
 /**
- * Inicio de Jefatura de Laboratorios (Issue 4.16): alertas e incidencias pendientes, PCs fuera
- * de servicio, la alerta más reciente, accesos y el mapa de ocupación con sus laboratorios
- * resaltados (componente del mapa de los Issues 4.13 y 4.14).
+ * Inicio de Jefatura de Laboratorios (Issue 4.16). J-23: las cuatro cifras son lo que tiene
+ * pendiente (secciones sin software, incidencias, alertas y PCs fuera de servicio) y llevan a
+ * «Pendientes». J-24: sin la lista de accesos, que repetía el menú. J-25: el mapa dice a qué hora
+ * es la ocupación, atenúa las aulas y abre el detalle del laboratorio que se pulsa.
  */
 const InicioJefatura: React.FC = () => {
   const alertas = useCarga(obtenerAlertas, { clave: 'alertas' });
+  const resumen = useCarga(obtenerResumenPendientes, { clave: CLAVE_RESUMEN_PENDIENTES });
   const labs = useCarga(obtenerLaboratoriosConEstado, { clave: CLAVE_LABORATORIOS_ESTADO });
   const mapa = useOcupacionMapa(obtenerMapaOcupacionAdmin, 'admin', null);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
   const [pisoElegido, setPisoElegido] = useState<number | 'todos' | null>(null);
+  const [detalle, setDetalle] = useState<{ id: string; nombre: string } | null>(null);
 
   const pendientes = (alertas.datos ?? []).filter((a) => a.estado === 'PENDIENTE');
   // `obtenerAlertas` ya las devuelve de la más reciente a la más antigua.
@@ -559,31 +443,67 @@ const InicioJefatura: React.FC = () => {
   const inoperativas = activos.reduce((t, l) => t + (l.pcsMalogradas ?? 0), 0);
   const totalPcs = inoperativas + activos.reduce((t, l) => t + l.capacidadReal, 0);
   const conPcsFueraDeServicio = activos.filter((l) => (l.pcsMalogradas ?? 0) > 0);
-  const resaltados = laboratorios
-    .map((l) => ENLACE_PLANOS.idDeEspacio(l.pabellon, l.identificador))
-    .filter((id): id is string => id !== null);
+  const enPlano = laboratorios.map((l) => ({
+    lab: l,
+    figura: ENLACE_PLANOS.idDeEspacio(l.pabellon, l.identificador),
+  }));
+  const resaltados = enPlano.map((e) => e.figura).filter((id): id is string => id !== null);
   const pisoInicial = laboratorios.length > 0 ? Math.min(...laboratorios.map((l) => l.piso)) : 1;
-  const error = alertas.error ?? labs.error;
+  const error = alertas.error ?? labs.error ?? resumen.error;
   const reintentar = () => {
     alertas.recargar();
     labs.recargar();
+    resumen.recargar();
   };
   const cargandoTodo = (alertas.cargando && !alertas.datos) || (labs.cargando && !labs.datos);
+  const r = resumen.datos;
+  const cargandoResumen = resumen.cargando && !r;
+
+  // J-25: pulsar uno de sus laboratorios abre su detalle; las aulas solo se seleccionan.
+  const seleccionar = (id: string | null) => {
+    setSeleccionado(id);
+    const elegido = enPlano.find((e) => e.figura === id)?.lab;
+    if (elegido) setDetalle({ id: elegido.id, nombre: formatearEspacio(elegido) });
+  };
 
   return (
     <LayoutAdmin titulo="Inicio" subtitulo="Jefatura de Laboratorios">
-      <TiraMetricas etiqueta="Resumen de laboratorios" className="grid-cols-2 lg:grid-cols-3">
+      <TiraMetricas etiqueta="Lo que tienes pendiente" className="grid-cols-2 lg:grid-cols-4">
         <Metrica
-          etiqueta="Alertas pendientes"
-          valor={pendientes.length}
-          cargando={alertas.cargando && !alertas.datos}
-          tono={pendientes.length > 0 ? 'peligro' : 'neutro'}
-          icono={ICONOS.alerta}
-          to={RUTAS.alertasAdmin}
-          textoEnlace="Ver alertas"
-          principal={pendientes.length > 0}
+          etiqueta="Secciones sin software"
+          valor={r?.seccionesSinSoftware ?? null}
+          cargando={cargandoResumen}
+          sinDato={resumen.error ? 'no disponible' : undefined}
+          tono={r?.seccionesSinSoftware ? 'peligro' : 'neutro'}
+          icono={ICONOS.libro}
+          to={RUTAS.pendientesAdmin}
+          textoEnlace="Ver secciones"
+          principal={Boolean(r?.seccionesSinSoftware)}
         />
-        <MetricaIncidencias />
+        <Metrica
+          etiqueta={
+            r?.incidenciasUrgentes
+              ? `Incidencias pendientes · ${r.incidenciasUrgentes} urgentes`
+              : 'Incidencias pendientes'
+          }
+          valor={r?.incidencias ?? null}
+          cargando={cargandoResumen}
+          sinDato={resumen.error ? 'no disponible' : undefined}
+          tono={r?.incidenciasUrgentes ? 'peligro' : r?.incidencias ? 'advertencia' : 'neutro'}
+          icono={ICONOS.portapapeles}
+          to={`${RUTAS.pendientesAdmin}?pestana=incidencias`}
+          textoEnlace="Ver incidencias"
+        />
+        <Metrica
+          etiqueta="Alertas por cambios"
+          valor={r?.alertas ?? null}
+          cargando={cargandoResumen}
+          sinDato={resumen.error ? 'no disponible' : undefined}
+          tono={r?.alertas ? 'advertencia' : 'neutro'}
+          icono={ICONOS.alerta}
+          to={`${RUTAS.pendientesAdmin}?pestana=alertas`}
+          textoEnlace="Ver alertas"
+        />
         <Metrica
           etiqueta="PCs fuera de servicio"
           valor={`${inoperativas} de ${totalPcs}`}
@@ -592,7 +512,6 @@ const InicioJefatura: React.FC = () => {
           icono={inoperativas > 0 ? ICONOS.errorCirculo : ICONOS.checkCirculo}
           to={RUTAS.laboratoriosAdmin}
           textoEnlace="Ver laboratorios"
-          className="col-span-2 lg:col-span-1"
         />
       </TiraMetricas>
 
@@ -610,94 +529,67 @@ const InicioJefatura: React.FC = () => {
         <EsqueletoCarga texto="Cargando resumen…" />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-            <section
-              aria-labelledby="titulo-alerta-destacada"
-              className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4"
-            >
-              <h2 id="titulo-alerta-destacada" className="m-0 text-base font-bold">
-                Alerta más reciente
-              </h2>
-              {destacada ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <BadgeEstado tono="advertencia">
-                      {ETIQUETA_TIPO_ALERTA[destacada.tipo]}
-                    </BadgeEstado>
-                    <span className="text-sm font-semibold">
-                      {formatearEspacio(destacada.espacio)}
-                    </span>
-                    <span className="text-sm text-saie-muted">
-                      {formatearFechaCorta(destacada.fechaDeteccion)}
-                    </span>
-                  </div>
-                  <p className="m-0 text-sm">
-                    {fraseDeAlerta(
-                      destacada.tipo,
-                      destacada.espacio,
-                      destacada.asignacionesAfectadas,
-                    )}
-                  </p>
-                  <BotonEnlace
-                    to={RUTAS.alertasAdmin}
-                    variante="fantasma"
-                    tamano="sm"
-                    className="self-start"
-                  >
-                    Ver todas las alertas →
-                  </BotonEnlace>
-                </>
-              ) : (
-                <p className="m-0 text-sm text-saie-muted">
-                  No hay alertas pendientes en tus laboratorios.
+          <section
+            aria-labelledby="titulo-alerta-destacada"
+            className="flex flex-col gap-2 self-start rounded-xl border border-saie-divider bg-white p-4 lg:col-span-4"
+          >
+            <h2 id="titulo-alerta-destacada" className="m-0 text-base font-bold">
+              Alerta más reciente
+            </h2>
+            {destacada ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <BadgeEstado tono="advertencia">{ETIQUETA_TIPO_ALERTA[destacada.tipo]}</BadgeEstado>
+                  <span className="text-sm font-semibold">{formatearEspacio(destacada.espacio)}</span>
+                  <span className="text-sm text-saie-muted">
+                    {formatearFechaCorta(destacada.fechaDeteccion)}
+                  </span>
+                </div>
+                <p className="m-0 text-sm">
+                  {fraseDeAlerta(destacada.tipo, destacada.espacio, destacada.asignacionesAfectadas)}
                 </p>
-              )}
-            </section>
-
-            <SeccionesEsperanSoftware />
-            <SoftwarePorInstalar />
-
-            <nav aria-label="Accesos de Jefatura" className="grid gap-3">
-              <Acceso
-                to={RUTAS.laboratoriosAdmin}
-                titulo="Ver todos mis laboratorios"
-                descripcion="Búsqueda y filtros por piso y estado, con aforo real."
-                trazo={ICONOS.monitor}
-              />
-              <Acceso
-                to={RUTAS.alertasAdmin}
-                titulo="Alertas de mis laboratorios"
-                descripcion="Revisa y marca como resueltas las alertas."
-                trazo={ICONOS.alerta}
-              />
-              <Acceso
-                to={RUTAS.cambioLaboratorio}
-                titulo="Reportar cambio de laboratorio"
-                descripcion="Software instalado y PCs malogradas o reparadas."
-                trazo={ICONOS.ajustes}
-              />
-              <Acceso
-                to={RUTAS.softwareAdmin}
-                titulo="Catálogo de software"
-                descripcion="Consulta qué software pueden tener los laboratorios."
-                trazo={ICONOS.libro}
-              />
-              <Acceso
-                to={RUTAS.clavesAdmin}
-                titulo="Cambiar mi clave"
-                descripcion="Actualiza la clave de acceso a tu cuenta."
-                trazo={ICONOS.escudo}
-              />
-            </nav>
-          </div>
+                <BotonEnlace
+                  to={`${RUTAS.pendientesAdmin}?pestana=alertas`}
+                  variante="fantasma"
+                  tamano="sm"
+                  className="self-start"
+                >
+                  Ver todas las alertas →
+                </BotonEnlace>
+              </>
+            ) : (
+              <p className="m-0 text-sm text-saie-muted">
+                No hay alertas pendientes en tus laboratorios.
+              </p>
+            )}
+          </section>
 
           <section
             aria-labelledby="titulo-vista-mapa"
-            className="flex min-w-0 flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 lg:col-span-7"
+            className="flex min-w-0 flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 lg:col-span-8"
           >
-            <h2 id="titulo-vista-mapa" className="m-0 text-base font-bold">
-              Tus laboratorios en el mapa de ocupación
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col">
+                <h2 id="titulo-vista-mapa" className="m-0 text-base font-bold">
+                  Tus laboratorios en el mapa
+                </h2>
+                {mapa.datos && (
+                  <p className="m-0 text-sm text-saie-muted">
+                    Ocupación a las {HORA_LIMA.format(new Date())}. Pulsa un laboratorio para ver su
+                    detalle.
+                  </p>
+                )}
+              </div>
+              <Boton
+                variante="fantasma"
+                tamano="sm"
+                onClick={mapa.recargar}
+                cargando={mapa.cargando && Boolean(mapa.datos)}
+                textoCargando="Actualizando…"
+              >
+                Actualizar
+              </Boton>
+            </div>
             {mapa.error ? (
               <EstadoError mensaje={mapa.error} onReintentar={mapa.recargar} />
             ) : !mapa.datos ? (
@@ -706,8 +598,9 @@ const InicioJefatura: React.FC = () => {
               <VistaMapa
                 espacios={mapa.datos.espacios}
                 seleccionado={seleccionado}
-                onSeleccionar={setSeleccionado}
+                onSeleccionar={seleccionar}
                 resaltados={resaltados}
+                filtroInicial={FILTRO_LABORATORIOS}
                 piso={pisoElegido ?? pisoInicial}
                 onPisoCambiado={setPisoElegido}
               />
@@ -715,6 +608,15 @@ const InicioJefatura: React.FC = () => {
           </section>
         </div>
       )}
+
+      <Drawer
+        abierto={detalle !== null}
+        onCerrar={() => setDetalle(null)}
+        titulo={detalle?.nombre ?? 'Laboratorio'}
+        tamano="lg"
+      >
+        {detalle && <DetalleLaboratorio laboratorioId={detalle.id} puedeEditar />}
+      </Drawer>
     </LayoutAdmin>
   );
 };
@@ -1090,6 +992,7 @@ const InicioCoordinacion: React.FC = () => {
                 sinAsignar={escaladas.datos?.sinAsignar}
                 onAsignar={() => setConfirmandoCorrida(true)}
                 asignando={corriendo || otraCorrida}
+                onPedido={escaladas.recargar}
               />
             </div>
             <DatosIncompletos secciones={datosIncompletos} />

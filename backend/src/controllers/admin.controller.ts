@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import {
   EstadoIncidencia,
+  EstadoPedidoInstalacion,
   PrioridadIncidencia,
   TipoAlerta,
   TipoEspacio,
@@ -15,6 +16,13 @@ import { obtenerOcupacionPorPiso } from '../services/ocupacion.service';
 import { listarSeccionesEscaladas } from '../services/revision.service';
 import { obtenerCandidatosSeccion } from '../services/candidatos.service';
 import { obtenerDetalleLaboratorio } from '../services/laboratorioDetalle.service';
+import { resumenPendientes } from '../services/pendientes.service';
+import {
+  anularPedidoInstalacion,
+  crearPedidoInstalacion,
+  listarPedidosInstalacion,
+  PedidoInstalacionSchema,
+} from '../services/pedidoInstalacion.service';
 import {
   registrarCambioLaboratorio,
   simularCambioLaboratorio,
@@ -383,6 +391,58 @@ export async function consultarCandidatosSeccion(req: Request, res: Response): P
   try {
     const { id } = SeccionCandidatosParamSchema.parse(req.params);
     const data = await obtenerCandidatosSeccion(id, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** B-01 — POST /api/v1/admin/secciones-escaladas/:id/pedido-instalacion */
+export async function pedirInstalacion(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SeccionCandidatosParamSchema.parse(req.params);
+    const entrada = PedidoInstalacionSchema.parse(req.body ?? {});
+    const data = await crearPedidoInstalacion(id, entrada, req.auth!, prisma);
+    res.status(201).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const PedidosQuerySchema = z
+  .object({
+    estado: z.enum(EstadoPedidoInstalacion, { error: 'El estado no es válido' }).optional(),
+  })
+  .strict();
+
+/** B-01 — GET /api/v1/admin/pedidos-instalacion[?estado=] */
+export async function listarPedidos(req: Request, res: Response): Promise<void> {
+  try {
+    const { estado } = PedidosQuerySchema.parse(req.query ?? {});
+    const data = await listarPedidosInstalacion(estado, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const PedidoParamSchema = z.object({ id: z.string().uuid('El pedido indicado no es válido') });
+
+/** B-01 — PATCH /api/v1/admin/pedidos-instalacion/:id/anular */
+export async function anularPedido(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = PedidoParamSchema.parse(req.params);
+    await anularPedidoInstalacion(id, req.auth!, prisma);
+    res.status(200).json({ success: true, data: { id } });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** J-06 / J-23 — GET /api/v1/admin/pendientes/resumen */
+export async function consultarResumenPendientes(req: Request, res: Response): Promise<void> {
+  try {
+    const data = await resumenPendientes(req.auth!, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

@@ -14,6 +14,7 @@ export interface EnlaceMas {
   to: string;
   etiqueta: string;
   trazo: string;
+  contador?: number;
 }
 
 export const MenuMas: React.FC<{
@@ -126,6 +127,12 @@ export const MenuMas: React.FC<{
                   <path d={p.trazo} />
                 </svg>
                 {p.etiqueta}
+                {p.contador ? (
+                  <span className="rounded-full bg-saie-danger px-1.5 text-xs font-bold leading-5 text-white">
+                    {p.contador}
+                    <span className="sr-only"> pendientes</span>
+                  </span>
+                ) : null}
               </NavLink>
             </li>
           ))}

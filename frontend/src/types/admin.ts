@@ -188,6 +188,8 @@ export interface SeccionEscaladaDTO {
   motivoTipo?: string | null;
   /** Dónde estaba antes de pasar a revisión; ausente si nunca tuvo aula (C-14). */
   asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
+  /** B-01: el último pedido de instalación hecho a Jefatura para esta sección. */
+  pedidoInstalacion?: PedidoDeSeccionDTO | null;
   seccion: {
     id: string;
     codigoCurso: string;
@@ -232,6 +234,56 @@ export interface LaboratorioOcupadoDTO {
 }
 
 /** GET /v1/admin/secciones-escaladas/:id/candidatos (J-01, Coordinación §3.2). */
+/** J-06 / J-23: cuánto tiene pendiente Jefatura (GET /v1/admin/pendientes/resumen). */
+export interface ResumenPendientesDTO {
+  seccionesSinSoftware: number;
+  pedidosInstalacion: number;
+  incidencias: number;
+  incidenciasUrgentes: number;
+  alertas: number;
+  total: number;
+}
+
+export type EstadoPedidoInstalacion = 'PENDIENTE' | 'ATENDIDO' | 'ANULADO';
+
+/** B-01: resumen del último pedido de una sección en revisión. */
+export interface PedidoDeSeccionDTO {
+  id: string;
+  estado: EstadoPedidoInstalacion;
+  creadoEn: string;
+  /** AAAA-MM-DD. */
+  fechaLimite: string | null;
+  espacio: { identificador: string; pabellon: string; piso: number };
+}
+
+/** B-01: pedido de Coordinación a Jefatura para instalar software en un laboratorio. */
+export interface PedidoInstalacionDTO {
+  id: string;
+  estado: EstadoPedidoInstalacion;
+  creadoEn: string;
+  fechaLimite: string | null;
+  fechaAtencion: string | null;
+  nota: string | null;
+  espacio: { id: string; identificador: string; pabellon: string; piso: number };
+  seccion: {
+    id: string;
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+    alumnosMatriculados: number;
+    horarios: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
+    enRevision: boolean;
+  };
+  software: { id: string; nombre: string; version: string; instalado: boolean }[];
+}
+
+export interface NuevoPedidoInstalacion {
+  espacioId: string;
+  softwareIds: string[];
+  fechaLimite?: string;
+  nota?: string;
+}
+
 export interface CandidatosSeccionDTO {
   seccionId: string;
   alumnosMatriculados: number;

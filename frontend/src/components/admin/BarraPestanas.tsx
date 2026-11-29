@@ -87,7 +87,15 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
             >
               <path d={p.trazo} />
             </svg>
-            {p.etiqueta}
+            <span className="flex items-center gap-1">
+              {p.etiqueta}
+              {p.contador ? (
+              <span className="rounded-full bg-saie-danger px-1.5 text-xs font-bold leading-5 text-white">
+                {p.contador}
+                <span className="sr-only"> pendientes</span>
+              </span>
+            ) : null}
+            </span>
           </NavLink>
         </li>
       ))}

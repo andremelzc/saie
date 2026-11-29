@@ -94,16 +94,20 @@ export interface Pestana {
    * última a la primera); después siguen las principales, de la última a la primera.
    */
   secundaria?: boolean;
+  /** Cuántas cosas esperan en esa pantalla (J-06); sin cifra o en 0 no se muestra. */
+  contador?: number;
 }
 
-export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
+export function pestanasDeRol(rol?: RolCuenta, pendientes?: number): Pestana[] {
+  // `pendientes`: lo que espera a Jefatura (J-06) o las solicitudes que esperan a Coordinación (D-06).
   if (rol === 'JEFATURA_LABORATORIOS') {
     return [
       { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
-      { to: RUTAS.alertasAdmin, etiqueta: 'Alertas', trazo: T_ALERTA },
-      // Issue 7.11: bandeja de incidencias que reportan los docentes.
-      { to: RUTAS.incidenciasAdmin, etiqueta: 'Incidencias', trazo: T_AUDITORIA },
+      // J-06: secciones sin software, incidencias y alertas en una sola entrada, con su cifra.
+      { to: RUTAS.pendientesAdmin, etiqueta: 'Pendientes', trazo: T_ALERTA, contador: pendientes },
       { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB },
+      // J-24 / J-26: el catálogo solo se alcanzaba desde los accesos del Inicio.
+      { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: T_SECCIONES, secundaria: true },
       // DO-12: cuando un aula no sirve un día, Jefatura lleva sus clases a otra.
       {
         to: RUTAS.moverClasesAdmin,

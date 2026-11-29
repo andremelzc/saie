@@ -1,5 +1,6 @@
 import { EstadoAsignacion, EstadoIncidencia, PrismaClient, TipoEspacio } from '@prisma/client';
 import { emitirAlertasCreadas } from '../events/emisores';
+import { atenderPedidosCubiertos } from './pedidoInstalacion.service';
 import { HttpError } from '../lib/http';
 import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
 import { cumpleRequerimiento, validarSoftwareLaboratorio } from '../rules/validarSoftware';
@@ -262,9 +263,32 @@ export async function registrarCambioLaboratorio(
     const hechos = [];
     if (cambio.softwareIds !== undefined) {
       hechos.push(await aplicarCambioSoftware(laboratorioId, cambio.softwareIds, auth, tx));
+      // B-01: los pedidos de instalación que este software ya cubre quedan atendidos.
+      await atenderPedidosCubiertos(laboratorioId, tx);
     }
     if (cambio.pcsMalogradas !== undefined) {
       hechos.push(await aplicarCambioPcs(laboratorioId, cambio.pcsMalogradas, auth, tx));
+    }
+    const cierre = cambio.cerrarIncidencias;
+    if (cierre && cierre.ids.length > 0) {
+      const { count } = await tx.incidencia.updateMany({
+        where: {
+          id: { in: cierre.ids },
+          espacioId: laboratorioId,
+          estado: EstadoIncidencia.PENDIENTE,
+        },
+        data: {
+          estado: EstadoIncidencia.RESUELTA,
+          comentarioCierre: cierre.comentario,
+          fechaCierre: new Date(),
+        },
+      });
+      if (count !== new Set(cierre.ids).size) {
+        throw new HttpError(
+          409,
+          'Alguna incidencia ya se cerró o no es de este laboratorio: recarga y vuelve a intentarlo. No se guardó ningún cambio.',
+        );
+      }
     }
     return hechos;
   });

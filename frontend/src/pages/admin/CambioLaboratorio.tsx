@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CLAVE_RESUMEN_PENDIENTES } from '../../services/pendientes';
 import { useSearchParams } from 'react-router-dom';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga } from '../../components/ui/EstadosCarga';
@@ -721,6 +722,10 @@ export const CambioLaboratorio: React.FC = () => {
       setMensaje({ tipo: 'exito', texto: mensajeGuardado(partes, respuesta) + cerradas });
       setCerrarIds(new Set());
       invalidarCacheCarga('incidencias');
+      // B-01 / J-06: un pedido de instalación pudo quedar atendido y las cifras de Pendientes cambian.
+      invalidarCacheCarga('pedidos-instalacion');
+      invalidarCacheCarga('escaladas');
+      invalidarCacheCarga(CLAVE_RESUMEN_PENDIENTES);
       incidencias.recargar();
       setUltimaGuardado(new Date().toISOString());
       setSeleccion(null);

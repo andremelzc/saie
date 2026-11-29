@@ -37,6 +37,12 @@ const FORMATO_ISO_LIMA = new Intl.DateTimeFormat('en-CA', {
 /** La fecha de un instante en Lima, `AAAA-MM-DD`. */
 export const fechaIsoEnLima = (instante: Date): string => FORMATO_ISO_LIMA.format(instante);
 
+/** La fecha `AAAA-MM-DD` que cae `dias` después (o antes, si es negativo). */
+export function sumarDiasIso(iso: string, dias: number): string {
+  const [anio, mes, dia] = iso.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
 /** La próxima fecha de cada día de la semana a partir de un instante (hoy incluido). */
 export function fechasDeLaSemana(desde: Date): Record<DiaSemana, string> {
   const fechas = {} as Record<DiaSemana, string>;

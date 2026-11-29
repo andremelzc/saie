@@ -1,9 +1,17 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { ContextoIncrustado } from './contextoIncrustado';
 import BotonCerrarSesion from '../auth/BotonCerrarSesion';
 import logoBlanco from '../../assets/logo-blanco.svg';
 import { useAuth } from '../../context/useAuth';
 import { useTituloPagina } from '../../hooks/useTituloPagina';
 import { pestanasDeRol } from '../../utils/admin';
+import { Link } from 'react-router-dom';
+import { useCarga } from '../../hooks/useCarga';
+import {
+  CLAVE_RESUMEN_PENDIENTES,
+  obtenerResumenPendientes,
+} from '../../services/pendientes';
+import { RUTAS } from '../../config/rutas';
 
 import { Contenedor } from '../ui/Contenedor';
 import { BotonEnlace } from '../ui/BotonEnlace';
@@ -54,8 +62,27 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
   children,
 }) => {
   const { sesion } = useAuth();
-  const pestanas = pestanasDeRol(sesion?.rol);
-  useTituloPagina(titulo);
+  const incrustado = useContext(ContextoIncrustado);
+  // J-06: la cifra de «Pendientes» de Jefatura, en una sola petición (y en caché entre pantallas).
+  const resumen = useCarga(obtenerResumenPendientes, {
+    clave: CLAVE_RESUMEN_PENDIENTES,
+    habilitado: sesion?.rol === 'JEFATURA_LABORATORIOS' && !incrustado,
+  });
+  const pestanas = pestanasDeRol(
+    sesion?.rol,
+    sesion?.rol === 'JEFATURA_LABORATORIOS' ? resumen.datos?.total : undefined,
+  );
+  // Incrustada, el título y el foco son de la pantalla que la contiene.
+  useTituloPagina(titulo, !incrustado);
+
+  if (incrustado) {
+    return (
+      <div className="flex flex-col gap-4">
+        {acciones && <div className="flex flex-wrap justify-end gap-3">{acciones}</div>}
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -70,10 +97,19 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
             <img src={logoBlanco} alt="SAIE" className="h-9 w-auto shrink-0" />
             <RolEnCabecera rol={sesion?.rol} />
           </div>
-          <BotonCerrarSesion
-            compacto
-            className="shrink-0 whitespace-nowrap border-white/30! bg-white/10! text-white! hover:bg-white/20!"
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            {/* J-24: el cambio de clave, junto a la cuenta (antes solo desde el Inicio). */}
+            <Link
+              to={RUTAS.clavesAdmin}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white underline-offset-2 hover:underline"
+            >
+              Claves
+            </Link>
+            <BotonCerrarSesion
+              compacto
+              className="shrink-0 whitespace-nowrap border-white/30! bg-white/10! text-white! hover:bg-white/20!"
+            />
+          </div>
         </Contenedor>
       </header>
 

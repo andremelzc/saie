@@ -34,6 +34,7 @@ const SolicitudesDocentePage = lazy(() => import('./pages/docente/SolicitudesDoc
 const MoverClasesPage = lazy(() => import('./pages/admin/MoverClasesPage'));
 const InicioAdmin = lazy(() => import('./pages/admin/InicioAdmin'));
 const AlertasAdmin = lazy(() => import('./pages/admin/AlertasAdmin'));
+const PendientesAdminPage = lazy(() => import('./pages/admin/PendientesAdminPage'));
 const CargaDatos = lazy(() => import('./pages/admin/CargaDatos'));
 const PeriodosAdmin = lazy(() => import('./pages/admin/PeriodosAdmin'));
 const EspaciosAdmin = lazy(() => import('./pages/admin/EspaciosAdmin'));
@@ -217,6 +218,18 @@ export const AppRoutes: React.FC = () => {
             element={
               <RutaProtegida rolesPermitidos={ROLES_ADMIN} rutaLogin={RUTAS.loginAdmin}>
                 <InicioAdmin />
+              </RutaProtegida>
+            }
+          />
+          {/* J-06: la bandeja de Jefatura (secciones sin software, incidencias y alertas). */}
+          <Route
+            path={RUTAS.pendientesAdmin}
+            element={
+              <RutaProtegida
+                rolesPermitidos={['JEFATURA_LABORATORIOS']}
+                rutaLogin={RUTAS.loginAdmin}
+              >
+                <PendientesAdminPage />
               </RutaProtegida>
             }
           />
