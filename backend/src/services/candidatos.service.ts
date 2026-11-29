@@ -94,7 +94,7 @@ export async function obtenerCandidatosSeccion(
 
   const [laboratorios, vigentes] = await Promise.all([
     prisma.espacio.findMany({
-      where: { tipo: TipoEspacio.LABORATORIO, habilitado: true },
+      where: { tipo: TipoEspacio.LABORATORIO, habilitado: true, aforoNominal: { gt: 0 } },
       include: { softwareInstaladoCatalogo: { include: { software: true } } },
       orderBy: [{ pabellon: 'asc' }, { identificador: 'asc' }],
     }),

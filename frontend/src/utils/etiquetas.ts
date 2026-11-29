@@ -207,6 +207,20 @@ export function formatearEspacio(e: EspacioConUbicacion, forma: FormaEspacio = '
   return `${nombre}${ubicacion(e, forma)}${aula}`;
 }
 
+/**
+ * C-11: el único orden de los espacios en todo el panel: pabellón, piso y número. Con nombres
+ * repetidos entre pabellones («Laboratorio 01» en los dos), ordenar solo por nombre los mezcla.
+ * Los laboratorios se ordenan por su número de laboratorio («Lab 01, Lab 02…»), no por su aula.
+ */
+export function compararEspacios(a: EspacioConUbicacion, b: EspacioConUbicacion): number {
+  const nombre = (e: EspacioConUbicacion) => partesDelNombre(e.identificador).nombre;
+  return (
+    (a.pabellon ?? '').localeCompare(b.pabellon ?? '', 'es') ||
+    (a.piso ?? 0) - (b.piso ?? 0) ||
+    nombre(a).localeCompare(nombre(b), 'es', { numeric: true })
+  );
+}
+
 function unirConY(partes: string[]): string {
   return partes.length < 2
     ? (partes[0] ?? '')

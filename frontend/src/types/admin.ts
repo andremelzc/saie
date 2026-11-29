@@ -75,6 +75,8 @@ export interface EspacioAdminDTO {
   softwareInstalado: SoftwareResumenDTO[] | null;
   pcsMalogradas: number | null;
   habilitado: boolean;
+  /** C-07: `false` si no recibe clases (aforo nominal 0, como el Data center). */
+  asignable?: boolean;
   descripcionUso: string | null;
   /** Ids de los espacios contiguos (siempre del mismo tipo). */
   contiguos: string[];
@@ -737,4 +739,55 @@ export interface ClaveRestablecidaDTO {
   rol: RolCuenta;
   claveInicial: string;
   debeCambiarClave: true;
+}
+
+/** J-11: una clase semanal que se dicta en el laboratorio. */
+export interface ClaseDelLaboratorioDTO {
+  diaSemana: DiaSemana;
+  horaInicio: string;
+  horaFin: string;
+  seccionId: string;
+  codigoCurso: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  docente: string | null;
+  alumnos: number;
+}
+
+export interface IncidenciaDelLaboratorioDTO {
+  id: string;
+  identificadorSeguimiento: string;
+  tipo: 'EQUIPO_NO_OPERATIVO' | 'SOFTWARE_FALTANTE' | 'OTRO';
+  prioridad: 'BAJA' | 'MEDIA' | 'ALTA';
+  estado: 'PENDIENTE' | 'RESUELTA' | 'DESCARTADA';
+  descripcion: string;
+  fechaReporte: string;
+  fechaCierre: string | null;
+  comentarioCierre: string | null;
+  docente: string;
+}
+
+/** J-11 — GET /v1/admin/laboratorios/:id. */
+export interface DetalleLaboratorioDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  aforoNominal: number;
+  pcsMalogradas: number | null;
+  aforoReal: number;
+  habilitado: boolean;
+  asignable: boolean;
+  periodo: string | null;
+  software: { id: string; nombre: string; version: string; categoria: string }[];
+  horario: ClaseDelLaboratorioDTO[];
+  incidencias: IncidenciaDelLaboratorioDTO[];
+  historial: {
+    id: string;
+    campo: 'SOFTWARE' | 'PCS_MALOGRADAS';
+    valorAnterior: string | null;
+    valorNuevo: string;
+    fecha: string;
+    quien: string;
+  }[];
 }

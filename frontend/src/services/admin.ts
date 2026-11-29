@@ -21,6 +21,7 @@ import type {
   ResultadoReubicacionDTO,
   SimulacionReubicacionDTO,
   CandidatosSeccionDTO,
+  DetalleLaboratorioDTO,
   EstadoSeccion,
   ResultadoCambioLaboratorioDTO,
   SimulacionCambioLaboratorioDTO,
@@ -120,6 +121,14 @@ export async function reubicarSeccionesAlerta(
 export async function obtenerCandidatosSeccion(seccionId: string): Promise<CandidatosSeccionDTO> {
   const { data } = await api.get<Respuesta<CandidatosSeccionDTO>>(
     `/v1/admin/secciones-escaladas/${encodeURIComponent(seccionId)}/candidatos`,
+  );
+  return data.data;
+}
+
+/** GET /v1/admin/laboratorios/:id (J-11): horario, software, PCs, incidencias e historial. */
+export async function obtenerDetalleLaboratorio(id: string): Promise<DetalleLaboratorioDTO> {
+  const { data } = await api.get<Respuesta<DetalleLaboratorioDTO>>(
+    `/v1/admin/laboratorios/${encodeURIComponent(id)}`,
   );
   return data.data;
 }

@@ -4,7 +4,6 @@ import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import type { TonoBadge } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
-import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { Campo } from '../../components/ui/Campo';
 import { CLASE_CAMPO } from '../../components/ui/campos';
 import { ICONOS } from '../../components/ui/iconos';
@@ -19,7 +18,15 @@ import type { EstadoOcupacionEspacio } from '../../types/mapa';
 import { formatearHora } from '../../utils/horario';
 import { plural } from '../../utils/texto';
 import { fraseDeAlerta } from '../../utils/alertas';
-import { formatearEspacio, formatearSeccion, formatearNombre } from '../../utils/etiquetas';
+import {
+  compararEspacios,
+  formatearEspacio,
+  formatearNombre,
+  formatearSeccion,
+  nombrePabellon,
+} from '../../utils/etiquetas';
+import { Drawer } from '../../components/ui/Drawer';
+import { DetalleLaboratorio } from '../../components/admin/DetalleLaboratorio';
 
 type FiltroEstado = 'TODOS' | 'ALERTA_ACTIVA' | 'DISPONIBLE' | 'OCUPADO' | 'DESHABILITADO';
 
@@ -53,25 +60,36 @@ const TONO_ESTADO: Record<EstadoOcupacionEspacio, TonoBadge> = {
   DESHABILITADO: 'neutro',
 };
 
-/** Tarjeta de un laboratorio: estado ahora, aforo real frente al nominal, PCs y software. */
-const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: boolean }> = ({
+/**
+ * Tarjeta de un laboratorio: estado ahora, PCs y software. Toda la tarjeta abre el detalle (J-11).
+ * J-13 / C-08: la barra de aforo solo aparece si hay PCs fuera de servicio.
+ */
+const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; onAbrir: () => void }> = ({
   lab,
-  esJefatura,
+  onAbrir,
 }) => {
   const inoperativas = lab.pcsMalogradas ?? 0;
+  const reducido = lab.aforoNominal > 0 && lab.capacidadReal < lab.aforoNominal;
   const porcentaje =
     lab.aforoNominal > 0 ? Math.round((lab.capacidadReal / lab.aforoNominal) * 100) : 0;
   const software = lab.softwareInstalado ?? [];
   return (
     <article
       aria-label={formatearEspacio(lab)}
-      className="flex w-full flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
+      className="relative flex w-full flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 transition-colors hover:border-saie-primary"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 text-base font-bold">{formatearEspacio(lab)}</h3>
-          <p className="m-0 text-sm text-saie-muted">Piso {lab.piso}</p>
-        </div>
+        <h3 className="m-0 min-w-0 text-base font-bold">
+          {/* El botón cubre toda la tarjeta: se abre el detalle desde cualquier parte. */}
+          <button
+            type="button"
+            onClick={onAbrir}
+            className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-saie-primary"
+          >
+            {formatearEspacio(lab)}
+            <span className="sr-only">: ver el detalle</span>
+          </button>
+        </h3>
         {lab.estado && (
           <BadgeEstado
             tono={TONO_ESTADO[lab.estado]}
@@ -85,41 +103,33 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
 
       <div className="flex flex-col gap-1">
         <p className="m-0 text-sm">
-          Aforo real <strong className="font-semibold tabular-nums">{lab.capacidadReal}</strong> de{' '}
-          <span className="tabular-nums">{lab.aforoNominal}</span> nominal
-          {porcentaje < 80 && lab.aforoNominal > 0 && (
-            <span className="font-semibold text-saie-warning-strong"> · aforo reducido</span>
-          )}
+          <strong className="font-semibold tabular-nums">{lab.aforoNominal}</strong> PCs
+          {reducido && (
+            <span className="font-semibold text-saie-warning-strong">
+              {' '}
+              · {inoperativas} fuera de servicio · aforo real {lab.capacidadReal}
+            </span>
+          )}{' '}
+          <span className="text-saie-muted">
+            · {plural(software.length, 'programa', 'programas')}
+          </span>
         </p>
-        <div
-          role="meter"
-          aria-label={`Aforo real de ${formatearEspacio(lab)}`}
-          aria-valuemin={0}
-          aria-valuemax={lab.aforoNominal}
-          aria-valuenow={lab.capacidadReal}
-          className="h-2 overflow-hidden rounded-full bg-saie-canvas-dark"
-        >
+        {reducido && (
           <div
-            className={`h-full rounded-full ${porcentaje < 80 ? 'bg-saie-warning-strong' : 'bg-saie-success-strong'}`}
-            style={{ width: `${porcentaje}%` }}
-          />
-        </div>
-      </div>
-
-      <dl className="m-0 grid grid-cols-2 gap-2 text-sm">
-        <div>
-          <dt className="text-sm text-saie-muted">PCs inoperativas</dt>
-          <dd
-            className={`m-0 font-semibold tabular-nums ${inoperativas > 0 ? 'text-saie-danger-strong' : ''}`}
+            role="meter"
+            aria-label={`Aforo real de ${formatearEspacio(lab)}`}
+            aria-valuemin={0}
+            aria-valuemax={lab.aforoNominal}
+            aria-valuenow={lab.capacidadReal}
+            className="h-2 overflow-hidden rounded-full bg-saie-canvas-dark"
           >
-            {lab.pcsMalogradas === null ? 'Sin registrar' : inoperativas}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-saie-muted">Software</dt>
-          <dd className="m-0 font-semibold">{plural(software.length, 'programa', 'programas')}</dd>
-        </div>
-      </dl>
+            <div
+              className="h-full rounded-full bg-saie-warning-strong"
+              style={{ width: `${porcentaje}%` }}
+            />
+          </div>
+        )}
+      </div>
 
       {lab.asignacion && (
         <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm">
@@ -136,21 +146,42 @@ const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; esJefatura: b
           {fraseDeAlerta(lab.alertas[0].tipo, lab, lab.alertas[0].asignacionesAfectadas)}
         </p>
       )}
-
-      {esJefatura && (
-        <div className="mt-auto flex flex-wrap gap-2">
-          <BotonEnlace
-            to={`${RUTAS.cambioLaboratorio}?lab=${encodeURIComponent(lab.id)}`}
-            variante="secundario"
-            tamano="sm"
-          >
-            Reportar cambio <span className="sr-only">de {formatearEspacio(lab)}</span>
-          </BotonEnlace>
-        </div>
-      )}
     </article>
   );
 };
+
+/** J-12: los laboratorios de un pabellón y piso, bajo su encabezado. */
+const GrupoLaboratorios: React.FC<{
+  titulo: string;
+  laboratorios: LaboratorioConEstadoDTO[];
+  onAbrir: (lab: LaboratorioConEstadoDTO) => void;
+}> = ({ titulo, laboratorios, onAbrir }) => (
+  <section aria-label={titulo} className="flex flex-col gap-2">
+    <h2 className="m-0 text-sm font-semibold text-saie-muted">{titulo}</h2>
+    <ul className="saie-stagger m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      {laboratorios.map((lab) => (
+        <li key={lab.id} className="flex">
+          <TarjetaLaboratorio lab={lab} onAbrir={() => onAbrir(lab)} />
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
+/** Agrupa por pabellón y piso, ya en el orden de `compararEspacios`. */
+function agrupar(laboratorios: LaboratorioConEstadoDTO[]) {
+  const grupos = new Map<string, { titulo: string; laboratorios: LaboratorioConEstadoDTO[] }>();
+  for (const lab of laboratorios) {
+    const clave = `${lab.pabellon}|${lab.piso}`;
+    const grupo = grupos.get(clave) ?? {
+      titulo: `${nombrePabellon(lab.pabellon)} · Piso ${lab.piso}`,
+      laboratorios: [],
+    };
+    grupo.laboratorios.push(lab);
+    grupos.set(clave, grupo);
+  }
+  return [...grupos.values()];
+}
 
 /**
  * Listado de laboratorios (Issue 4.16): búsqueda y filtros por piso y por estado ahora (con
@@ -165,6 +196,7 @@ export const LaboratoriosAdminPage: React.FC = () => {
   const [texto, setTexto] = useState('');
   const [piso, setPiso] = useState('TODOS');
   const [estado, setEstado] = useState<FiltroEstado>('TODOS');
+  const [abierto, setAbierto] = useState<LaboratorioConEstadoDTO | null>(null);
   const textoDiferido = useValorDiferido(texto);
 
   const todos = datos ?? [];
@@ -174,7 +206,10 @@ export const LaboratoriosAdminPage: React.FC = () => {
     .filter((l) => !busqueda || normalizar(l.identificador).includes(busqueda))
     .filter((l) => piso === 'TODOS' || String(l.piso) === piso)
     .filter((l) => estado === 'TODOS' || l.estado === estado)
-    .sort((a, b) => a.identificador.localeCompare(b.identificador, 'es', { numeric: true }));
+    .sort(compararEspacios);
+  // C-07: los que no reciben clases (aforo 0, como el Data center) van aparte, plegados.
+  const asignables = laboratorios.filter((l) => l.asignable !== false);
+  const otros = laboratorios.filter((l) => l.asignable === false);
   const hayFiltros = texto !== '' || piso !== 'TODOS' || estado !== 'TODOS';
 
   const limpiar = () => {
@@ -275,18 +310,46 @@ export const LaboratoriosAdminPage: React.FC = () => {
             }
           />
         ) : (
-          <ul
-            aria-label="Laboratorios"
-            className="saie-stagger m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {laboratorios.map((lab) => (
-              <li key={lab.id} className="flex">
-                <TarjetaLaboratorio lab={lab} esJefatura={esJefatura} />
-              </li>
+          <div className="flex flex-col gap-5">
+            {agrupar(asignables).map((g) => (
+              <GrupoLaboratorios
+                key={g.titulo}
+                titulo={g.titulo}
+                laboratorios={g.laboratorios}
+                onAbrir={setAbierto}
+              />
             ))}
-          </ul>
+            {otros.length > 0 && (
+              <details className="rounded-xl border border-saie-divider bg-white p-4">
+                <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
+                  {plural(
+                    otros.length,
+                    'espacio que no recibe clases',
+                    'espacios que no reciben clases',
+                  )}
+                </summary>
+                <div className="mt-3">
+                  <GrupoLaboratorios
+                    titulo="No se asignan a clases"
+                    laboratorios={otros}
+                    onAbrir={setAbierto}
+                  />
+                </div>
+              </details>
+            )}
+          </div>
         )}
       </ZonaActualizable>
+
+      <Drawer
+        abierto={abierto !== null}
+        onCerrar={() => setAbierto(null)}
+        titulo={abierto ? formatearEspacio(abierto) : ''}
+        subtitulo={abierto ? formatearEspacio(abierto, 'largo') : undefined}
+        tamano="lg"
+      >
+        {abierto && <DetalleLaboratorio laboratorioId={abierto.id} puedeEditar={esJefatura} />}
+      </Drawer>
     </LayoutAdmin>
   );
 };

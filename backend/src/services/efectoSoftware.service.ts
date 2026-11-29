@@ -63,7 +63,7 @@ export async function efectoDeAprobar(
         : formatearSoftware(solicitud);
 
   const laboratorios = await prisma.espacio.findMany({
-    where: { tipo: TipoEspacio.LABORATORIO, habilitado: true },
+    where: { tipo: TipoEspacio.LABORATORIO, habilitado: true, aforoNominal: { gt: 0 } },
     include: { softwareInstaladoCatalogo: { include: { software: true } } },
     orderBy: [{ pabellon: 'asc' }, { identificador: 'asc' }],
   });
@@ -150,7 +150,7 @@ export async function listarSoftwarePorInstalar(
 
   const instalados = (
     await prisma.espacio.findMany({
-      where: { tipo: TipoEspacio.LABORATORIO, habilitado: true },
+      where: { tipo: TipoEspacio.LABORATORIO, habilitado: true, aforoNominal: { gt: 0 } },
       include: { softwareInstaladoCatalogo: { include: { software: true } } },
     })
   ).map((lab) => mapearSoftwareInstalado(lab.softwareInstaladoCatalogo));

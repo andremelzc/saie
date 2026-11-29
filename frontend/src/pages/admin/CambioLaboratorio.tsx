@@ -25,7 +25,7 @@ import type {
   SimulacionCambioLaboratorioDTO,
 } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { formatearEspacio, plural } from '../../utils/etiquetas';
+import { compararEspacios, formatearEspacio, nombrePabellon, plural } from '../../utils/etiquetas';
 import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { useAvisoSalidaInterna } from '../../hooks/useAvisoSalidaInterna';
 import { type SoftwareDTO } from '../../types/admin';
@@ -453,6 +453,11 @@ export const CambioLaboratorio: React.FC = () => {
   const [urlAplicada, setUrlAplicada] = useState(false);
   const catalogo = useCarga(obtenerCatalogoActivo);
   const [labId, setLabId] = useState('');
+  // C-07: un espacio de aforo 0 (el Data center) no recibe clases; sigue disponible por enlace.
+  const labsOrdenados = (labs.datos ?? [])
+    .filter((l) => l.aforoNominal > 0 || l.id === labId)
+    .sort(compararEspacios);
+  const pabellones = [...new Set(labsOrdenados.map((l) => l.pabellon))];
   const [pestana, setPestana] = useState<Pestana>('software');
   const [seleccion, setSeleccion] = useState<Set<string> | null>(null);
   const [pcs, setPcs] = useState('');
@@ -660,10 +665,17 @@ export const CambioLaboratorio: React.FC = () => {
           className={CLASE_CAMPO}
         >
           <option value="">{labs.cargando ? 'Cargando…' : 'Selecciona un laboratorio'}</option>
-          {labs.datos?.map((l) => (
-            <option key={l.id} value={l.id}>
-              {formatearEspacio(l, 'largo')}
-            </option>
+          {/* J-18 / C-11: agrupados por pabellón, en el orden de todo el panel; sin el Data center. */}
+          {pabellones.map((pabellon) => (
+            <optgroup key={pabellon} label={nombrePabellon(pabellon)}>
+              {labsOrdenados
+                .filter((l) => l.pabellon === pabellon)
+                .map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {formatearEspacio(l)} · piso {l.piso}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
         {enlaceInvalido && (

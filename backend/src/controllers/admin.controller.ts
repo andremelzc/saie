@@ -14,6 +14,7 @@ import { filtrosDeMapa, MapaOcupacionQuerySchema } from '../lib/franja';
 import { obtenerOcupacionPorPiso } from '../services/ocupacion.service';
 import { listarSeccionesEscaladas } from '../services/revision.service';
 import { obtenerCandidatosSeccion } from '../services/candidatos.service';
+import { obtenerDetalleLaboratorio } from '../services/laboratorioDetalle.service';
 import {
   registrarCambioLaboratorio,
   simularCambioLaboratorio,
@@ -168,6 +169,17 @@ export async function registrarCambioLaboratorioAdmin(req: Request, res: Respons
     const { id } = LaboratorioParamSchema.parse(req.params);
     const cambio = CambioLaboratorioSchema.parse(req.body ?? {});
     const data = await registrarCambioLaboratorio(id, cambio, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** J-11 — GET /api/v1/admin/laboratorios/:id: el detalle del laboratorio (Jefatura, solo los suyos). */
+export async function consultarDetalleLaboratorio(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = LaboratorioParamSchema.parse(req.params);
+    const data = await obtenerDetalleLaboratorio(id, req.auth!, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

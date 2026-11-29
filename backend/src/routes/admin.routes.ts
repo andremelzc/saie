@@ -13,6 +13,7 @@ import {
   listarAlertas,
   listarEscaladas,
   consultarCandidatosSeccion,
+  consultarDetalleLaboratorio,
   simularCambioLaboratorioAdmin,
   registrarCambioLaboratorioAdmin,
   listarEspaciosAdmin,
@@ -83,6 +84,8 @@ router.use(authGuard, roleGuard(RolCuenta.COORDINACION_ACADEMICA, RolCuenta.JEFA
 router.post('/laboratorios/:id/software', registrarSoftwareLaboratorio);
 
 // AC-05 / J-03: software y PCs juntos, y reasignación de lo que el laboratorio ahora cubre.
+// J-11: el detalle del laboratorio (horario, software, PCs, incidencias e historial).
+router.get('/laboratorios/:id', consultarDetalleLaboratorio);
 router.put('/laboratorios/:id', registrarCambioLaboratorioAdmin);
 // J-16 / J-17: el efecto del cambio antes de guardarlo.
 router.post('/laboratorios/:id/simular', simularCambioLaboratorioAdmin);

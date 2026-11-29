@@ -23,7 +23,7 @@ import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
 import { obtenerEspacios } from '../../services/admin';
 import type { EspacioAdminDTO, ResultadoEdicionEspacioDTO, TipoEspacio } from '../../types/admin';
 import { etiquetaCampoEspacio, etiquetaTipoEspacio } from '../../utils/diccionarios';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { compararEspacios, formatearEspacio } from '../../utils/etiquetas';
 
 type Filtro = 'TODOS' | TipoEspacio;
 
@@ -373,7 +373,7 @@ export const EspaciosAdmin: React.FC = () => {
     .filter((e) => piso === 'TODOS' || String(e.piso) === piso)
     .filter((e) => !soloDeshabilitados || !e.habilitado)
     .filter((e) => e.identificador.toLowerCase().includes(texto.trim().toLowerCase()))
-    .sort((a, b) => a.identificador.localeCompare(b.identificador, 'es', { numeric: true }));
+    .sort(compararEspacios);
 
   const nombreTipo: Record<Exclude<Filtro, 'TODOS'>, string> = {
     AULA_TEORICA: 'Aulas teóricas',

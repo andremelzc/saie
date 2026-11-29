@@ -181,6 +181,7 @@ async function aEspacioDTO(
       : null,
     pcsMalogradas: esLab ? espacio.pcsMalogradas : null,
     habilitado: espacio.habilitado,
+    asignable: espacio.aforoNominal > 0,
     descripcionUso: espacio.descripcionUso,
     contiguos: await contiguosDe(espacio.id, db),
     camposEditables: camposEditables(rol, espacio.tipo),

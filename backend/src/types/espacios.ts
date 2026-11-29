@@ -25,6 +25,8 @@ export interface EspacioAdminDTO {
   pcsMalogradas: number | null;
   /** `false` = fuera de servicio: el motor no lo asigna. */
   habilitado: boolean;
+  /** C-07: `false` si no recibe clases (aforo nominal 0, como el Data center). */
+  asignable: boolean;
   /** Rótulo visual opcional (ej. "Sala de investigación"). */
   descripcionUso: string | null;
   /** Ids de los espacios contiguos (siempre del mismo tipo). */

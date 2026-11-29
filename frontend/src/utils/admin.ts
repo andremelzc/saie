@@ -111,13 +111,8 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
         trazo: ICONOS.calendario,
         secundaria: true,
       },
-      // El reporte de cambios también sale de cada tarjeta de «Laboratorios».
-      {
-        to: RUTAS.cambioLaboratorio,
-        etiqueta: 'Cambio de laboratorio',
-        trazo: ICONOS.ajustes,
-        secundaria: true,
-      },
+      // J-15 / C-12: el software y las PCs se editan desde el detalle de cada laboratorio; la ruta
+      // `/admin/laboratorio?lab=` sigue como acceso directo (y desde «Instalar aquí»).
       // J-36: Jefatura puede leer el historial; sin la entrada solo llegaba quien escribía la URL.
       {
         to: RUTAS.auditoriaAdmin,
