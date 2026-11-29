@@ -86,6 +86,10 @@ export function clasificarMotivoEscalamiento(
   }
 
   // 3. Evaluar software requerido si es laboratorio
+  // F-07: los pasos 4 y 5 solo cuentan los laboratorios que tienen el software; si no, un
+  // laboratorio con el software pero sin puestos, sumado a otros sin el software, daba como causa
+  // la contigüidad cuando lo que falta es el software en más laboratorios.
+  let candidatos = disponiblesTipo;
   if (
     seccion.tipoEspacioRequerido === TipoEspacio.LABORATORIO &&
     softwareRequerido &&
@@ -96,6 +100,25 @@ export function clasificarMotivoEscalamiento(
       const res = validarSoftwareLaboratorio(lab.softwareInstalado, softwareRequerido);
       return res.cumple;
     });
+    candidatos = labsConSoftware;
+
+    const capacidadConSoftware = labsConSoftware.reduce(
+      (sum, esp) => sum + calcularCapacidadReal(esp),
+      0,
+    );
+    if (labsConSoftware.length > 0 && capacidadConSoftware < seccion.alumnosMatriculados) {
+      const nombres = labsConSoftware.map((l) => l.identificador).join(', ');
+      return {
+        tipo: MotivoEscalamientoTipo.SOFTWARE_FALTANTE,
+        descripcion: `Solo ${nombres} ${labsConSoftware.length === 1 ? 'tiene' : 'tienen'} libre el software requerido [${softwareRequerido.map(formatearSoftware).join(', ')}] y ${labsConSoftware.length === 1 ? 'tiene' : 'suman'} ${capacidadConSoftware} vacantes para ${seccion.alumnosMatriculados} alumnos: hace falta instalarlo en más laboratorios.`,
+        detallesTecnicos: {
+          softwareRequerido: softwareRequerido.map(formatearSoftware),
+          laboratoriosConSoftware: labsConSoftware.map((l) => l.identificador),
+          capacidadConSoftware,
+          alumnosMatriculados: seccion.alumnosMatriculados,
+        },
+      };
+    }
 
     if (labsConSoftware.length === 0) {
       return {
@@ -109,8 +132,8 @@ export function clasificarMotivoEscalamiento(
     }
   }
 
-  // 4. Evaluar capacidad de los disponibles
-  const capacidadDisponibleTotal = disponiblesTipo.reduce(
+  // 4. Evaluar capacidad de los disponibles (con el software, si la sección lo exige)
+  const capacidadDisponibleTotal = candidatos.reduce(
     (sum, esp) => sum + calcularCapacidadReal(esp),
     0,
   );
@@ -133,7 +156,7 @@ export function clasificarMotivoEscalamiento(
     detallesTecnicos: {
       alumnosMatriculados: seccion.alumnosMatriculados,
       capacidadDisponibleTotal,
-      espaciosDisponibles: disponiblesTipo.map((e) => e.identificador),
+      espaciosDisponibles: candidatos.map((e) => e.identificador),
     },
   };
 }
