@@ -16,7 +16,13 @@
  *
  * Variables de entorno opcionales:
  *   SEED_ARCHIVO=ruta/al/archivo.xlsx   → usa otro Excel
- *   SEED_SOLO_VALIDAR=1                 → lee y valida el Excel sin conectarse a la base
+ *   SEED_SOLO_VALIDAR=1 (o --validar,   → lee y valida el Excel sin conectarse a la base
+ *   como en npm run seed:validar)
+ *                                         (sin el Excel, valida solo los CSV de software)
+ *
+ * F-12: el software de los laboratorios y el que pide cada sección sale de
+ * `prisma/data/software-laboratorios.csv` y `software-secciones.csv` (versionados; sacados de la
+ * base real, sin datos personales), no de las columnas de software del Excel.
  */
 
 import fs from 'fs';
@@ -27,6 +33,7 @@ import {
   calcularAnonimos,
   cargarPlantilla,
   leerPlantilla,
+  validarCsvSoftware,
 } from '../src/services/plantilla.seed';
 import { vincularJefaturaConLaboratorios } from '../src/services/responsables.service';
 
@@ -35,7 +42,12 @@ const prisma = new PrismaClient();
 const RUTA_EXCEL = process.env.SEED_ARCHIVO
   ? path.resolve(process.env.SEED_ARCHIVO)
   : path.resolve(__dirname, 'data', 'seed-plantilla.xlsx');
-const SOLO_VALIDAR = process.env.SEED_SOLO_VALIDAR === '1';
+const SOLO_VALIDAR =
+  process.env.SEED_SOLO_VALIDAR === '1' || process.argv.includes('--validar');
+const ARCHIVOS_SOFTWARE = {
+  laboratorios: path.resolve(__dirname, 'data', 'software-laboratorios.csv'),
+  secciones: path.resolve(__dirname, 'data', 'software-secciones.csv'),
+};
 const RUTA_CREDENCIALES = path.resolve(__dirname, '..', 'credenciales-demo.csv');
 
 /** F-04: CSV con las claves iniciales de las cuentas nuevas (mismo mecanismo que producción). */
@@ -72,8 +84,20 @@ async function main() {
   console.log(`Archivo: ${RUTA_EXCEL}`);
   console.log('');
 
+  // F-12: la CI no tiene el Excel (no está en git); ahí se validan solo los CSV de software.
+  if (SOLO_VALIDAR && !fs.existsSync(RUTA_EXCEL)) {
+    console.warn('  ⚠️  No está el Excel: se validan solo los CSV de software.');
+    const erroresCsv = validarCsvSoftware(ARCHIVOS_SOFTWARE);
+    for (const e of erroresCsv) console.error(`  ❌ ${e}`);
+    if (erroresCsv.length > 0) process.exit(1);
+    console.log('✅ CSV de software correctos (no se tocó la base).');
+    return;
+  }
+
   // PASO 0: leer y validar el Excel (no toca la base)
-  const { datos, errores, avisos } = await leerPlantilla(RUTA_EXCEL);
+  const { datos, errores, avisos } = await leerPlantilla(RUTA_EXCEL, {
+    software: ARCHIVOS_SOFTWARE,
+  });
 
   for (const a of avisos) console.warn(`  ⚠️  ${a}`);
   if (avisos.length > 0) console.log('');

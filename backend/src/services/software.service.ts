@@ -361,6 +361,8 @@ export async function resolverSoftwareIds(
 export async function sembrarCatalogoSoftware(
   prisma: Pick<PrismaClient, 'software'>,
   textos: string[],
+  /** F-12: categoría por nombre normalizado; sin ella, las filas nuevas quedan en OTRO. */
+  categorias?: Map<string, CategoriaSoftware>,
 ): Promise<Map<string, string>> {
   const resueltos = new Map<string, string>();
 
@@ -368,6 +370,7 @@ export async function sembrarCatalogoSoftware(
     a.localeCompare(b),
   )) {
     const parseado = parsearNombreVersion(texto);
+    const categoria = categorias?.get(parseado.nombreNormalizado);
     const fila = await prisma.software.upsert({
       where: {
         nombreNormalizado_version: {
@@ -375,12 +378,12 @@ export async function sembrarCatalogoSoftware(
           version: parseado.version,
         },
       },
-      update: {},
+      update: categoria ? { categoria } : {},
       create: {
         nombre: parseado.nombre,
         nombreNormalizado: parseado.nombreNormalizado,
         version: parseado.version,
-        categoria: CategoriaSoftware.OTRO,
+        categoria: categoria ?? CategoriaSoftware.OTRO,
       },
       select: { id: true },
     });

@@ -56,6 +56,10 @@ jobs:
         working-directory: frontend
         run: npx tsc -b
 
+      - name: Validar los datos del seed (F-12)
+        working-directory: backend
+        run: npm run seed:validar
+
       - name: Ejecutar linter (ESLint)
         run: npm run lint
 

@@ -17,6 +17,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts",
+    "seed:validar": "tsx prisma/seed.ts --validar",
     "prisma:backfill-software": "tsx prisma/backfill-software.ts",
     "prisma:vincular-jefatura": "tsx prisma/vincular-jefatura.ts",
     "prisma:cargar-catalogo-software": "tsx prisma/cargar-catalogo-software.ts",

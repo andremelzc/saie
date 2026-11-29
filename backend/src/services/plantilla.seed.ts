@@ -1,7 +1,9 @@
 import type { CredencialInicialDTO } from '../importers/docentes.importer';
+import fs from 'fs';
 import ExcelJS from 'exceljs';
+import { parse as parseCsv } from 'csv-parse/sync';
 import { z } from 'zod';
-import { DiaSemana, PrismaClient, TipoEspacio } from '@prisma/client';
+import { CategoriaSoftware, DiaSemana, PrismaClient, TipoEspacio } from '@prisma/client';
 import {
   importarCursosYSecciones,
   CursoSeccionSchema,
@@ -10,6 +12,7 @@ import { importarDocentes, DocenteSchema } from '../importers/docentes.importer'
 import { importarHorarios, HorarioSchema } from '../importers/horarios.importer';
 import { importarMatriculas, MatriculaSchema } from '../importers/matriculas.importer';
 import { normalizarNombreSoftware } from '../rules/validarSoftware';
+import { parsearNombreVersion } from '../lib/software';
 import {
   EspacioSeedData,
   ParContiguoSeed,
@@ -42,6 +45,21 @@ export interface DatosPlantilla {
     codigoSeccion: string;
     periodo: string;
   }>;
+  /** F-12: categoría de cada software (por nombre normalizado), según el CSV de laboratorios. */
+  categoriasSoftware: Map<string, CategoriaSoftware>;
+}
+
+/** F-12: CSV versionados con el software de los laboratorios y el que pide cada sección. */
+export interface ArchivosSoftware {
+  /** pabellon,laboratorio,software,version,categoria */
+  laboratorios: string;
+  /** codigo_curso,codigo_seccion,periodo,software,version,comparacion */
+  secciones: string;
+}
+
+export interface OpcionesLectura {
+  /** Si se dan, reemplazan las columnas de software del Excel. */
+  software?: ArchivosSoftware;
 }
 
 export interface ResultadoLectura {
@@ -148,7 +166,10 @@ const sinAcentosMayus = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, ''
 // Lectura y validación completa de la plantilla (no toca la base de datos)
 // ---------------------------------------------------------------------------
 
-export async function leerPlantilla(ruta: string): Promise<ResultadoLectura> {
+export async function leerPlantilla(
+  ruta: string,
+  opciones: OpcionesLectura = {},
+): Promise<ResultadoLectura> {
   const errores: string[] = [];
   const avisos: string[] = [];
   const datos: DatosPlantilla = {
@@ -159,6 +180,7 @@ export async function leerPlantilla(ruta: string): Promise<ResultadoLectura> {
     horarios: [],
     alumnos: [],
     matriculas: [],
+    categoriasSoftware: new Map(),
   };
 
   const wb = new ExcelJS.Workbook();
@@ -496,6 +518,9 @@ export async function leerPlantilla(ruta: string): Promise<ResultadoLectura> {
     }
   }
 
+  // ---- F-12: software de los CSV versionados (el Excel no está en git)
+  if (opciones.software) aplicarSoftwareDeCsv(datos, opciones.software, errores, avisos);
+
   // ---- Software requerido que ningún laboratorio habilitado tiene
   const instalado = new Set(
     datos.espacios
@@ -518,6 +543,153 @@ export async function leerPlantilla(ruta: string): Promise<ResultadoLectura> {
   }
 
   return { datos, errores, avisos };
+}
+
+// ---------------------------------------------------------------------------
+// F-12: software desde CSV versionados
+// ---------------------------------------------------------------------------
+
+function leerCsv(ruta: string, columnas: string[], errores: string[]): Record<string, string>[] {
+  let filas: Record<string, string>[];
+  try {
+    filas = parseCsv(fs.readFileSync(ruta, 'utf-8'), {
+      columns: true,
+      skip_empty_lines: true,
+      trim: true,
+      bom: true,
+    }) as Record<string, string>[];
+  } catch (e) {
+    errores.push(`No se pudo leer '${ruta}': ${e instanceof Error ? e.message : String(e)}`);
+    return [];
+  }
+  const faltan = columnas.filter((c) => filas.length > 0 && !(c in filas[0]));
+  if (faltan.length > 0) {
+    errores.push(`'${ruta}': faltan las columnas ${faltan.join(', ')}`);
+    return [];
+  }
+  return filas;
+}
+
+const textoSoftware = (f: Record<string, string>) =>
+  f.version ? `${f.software} ${f.version}` : f.software;
+
+/**
+ * F-12: revisa los CSV de software por sí solos (columnas, categorías, filas repetidas), sin el
+ * Excel. Es lo que la CI puede validar, porque el Excel no está en git.
+ */
+export function validarCsvSoftware(archivos: ArchivosSoftware): string[] {
+  const errores: string[] = [];
+  const categorias = new Set<string>(Object.values(CategoriaSoftware));
+  const revisar = (
+    nombre: string,
+    filas: Record<string, string>[],
+    clave: (f: Record<string, string>) => string,
+    obligatorias: string[],
+  ) => {
+    const vistas = new Set<string>();
+    filas.forEach((f, i) => {
+      const ref = `${nombre} fila ${i + 2}`;
+      const vacias = obligatorias.filter((c) => !f[c]);
+      if (vacias.length > 0) errores.push(`${ref}: falta ${vacias.join(', ')}`);
+      if ('categoria' in f && !categorias.has(f.categoria)) {
+        errores.push(`${ref}: categoría '${f.categoria}' no válida`);
+      }
+      const k = clave(f);
+      if (vistas.has(k)) errores.push(`${ref}: fila repetida`);
+      vistas.add(k);
+    });
+  };
+  const sinTilde = (t: string) => normalizarNombreSoftware(t);
+  revisar(
+    'software-laboratorios.csv',
+    leerCsv(
+      archivos.laboratorios,
+      ['pabellon', 'laboratorio', 'software', 'version', 'categoria'],
+      errores,
+    ),
+    (f) => `${f.pabellon}|${f.laboratorio}|${sinTilde(f.software)}|${f.version}`,
+    ['pabellon', 'laboratorio', 'software', 'categoria'],
+  );
+  revisar(
+    'software-secciones.csv',
+    leerCsv(
+      archivos.secciones,
+      ['codigo_curso', 'codigo_seccion', 'periodo', 'software', 'version'],
+      errores,
+    ),
+    (f) =>
+      `${f.codigo_curso}|${f.codigo_seccion}|${f.periodo}|${sinTilde(f.software)}|${f.version}`,
+    ['codigo_curso', 'codigo_seccion', 'periodo', 'software'],
+  );
+  return errores;
+}
+
+/**
+ * F-12: el software de los laboratorios y el que pide cada sección sale de dos CSV versionados
+ * (sacados de la base real; no tienen datos personales), no del Excel, que no está en git. Así la
+ * demo y la CI siembran el mismo software. Reemplaza las columnas de software del Excel.
+ */
+export function aplicarSoftwareDeCsv(
+  datos: DatosPlantilla,
+  archivos: ArchivosSoftware,
+  errores: string[],
+  avisos: string[],
+): void {
+  const categorias = new Set<string>(Object.values(CategoriaSoftware));
+
+  const labs = leerCsv(
+    archivos.laboratorios,
+    ['pabellon', 'laboratorio', 'software', 'version', 'categoria'],
+    errores,
+  );
+  const espacios = new Map(
+    datos.espacios
+      .filter((e) => e.tipo === TipoEspacio.LABORATORIO)
+      .map((e) => [`${e.pabellon}::${e.identificador}`, e]),
+  );
+  const porLab = new Map<string, string[]>();
+  labs.forEach((f, i) => {
+    const ref = `software-laboratorios.csv fila ${i + 2}`;
+    const clave = `${f.pabellon}::${f.laboratorio}`;
+    if (!f.software) return errores.push(`${ref}: falta el software`);
+    if (!espacios.has(clave)) {
+      return errores.push(`${ref}: no hay un laboratorio '${f.laboratorio}' en '${f.pabellon}'`);
+    }
+    if (!categorias.has(f.categoria)) {
+      return errores.push(`${ref}: categoría '${f.categoria}' no válida`);
+    }
+    porLab.set(clave, [...(porLab.get(clave) ?? []), textoSoftware(f)]);
+    datos.categoriasSoftware.set(
+      parsearNombreVersion(textoSoftware(f)).nombreNormalizado,
+      f.categoria as CategoriaSoftware,
+    );
+  });
+  for (const [clave, espacio] of espacios) espacio.softwareInstalado = porLab.get(clave) ?? [];
+
+  const pedidos = leerCsv(
+    archivos.secciones,
+    ['codigo_curso', 'codigo_seccion', 'periodo', 'software', 'version'],
+    errores,
+  );
+  const secciones = new Map(
+    datos.secciones.map((s) => [`${s.codigoCurso}|${s.codigoSeccion}|${s.periodo}`, s]),
+  );
+  const porSeccion = new Map<string, string[]>();
+  pedidos.forEach((f, i) => {
+    const ref = `software-secciones.csv fila ${i + 2}`;
+    const clave = `${f.codigo_curso}|${f.codigo_seccion}|${f.periodo}`;
+    if (!f.software) return errores.push(`${ref}: falta el software`);
+    if (!secciones.has(clave)) {
+      // La CSV puede traer secciones de otro periodo o que el Excel ya no tiene.
+      return avisos.push(
+        `${ref}: la sección ${f.codigo_curso} / ${f.codigo_seccion} (${f.periodo}) no está en el Excel; se ignora`,
+      );
+    }
+    porSeccion.set(clave, [...(porSeccion.get(clave) ?? []), textoSoftware(f)]);
+  });
+  for (const [clave, seccion] of secciones) {
+    seccion.stackSoftwareRequerido = porSeccion.get(clave) ?? [];
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -639,9 +811,14 @@ export async function cargarPlantilla(
   log('[3/6] Cursos, secciones y horarios...');
   // Issue 4.28: el importador resuelve los nombres de software contra el catálogo, así que las
   // filas del catálogo deben existir antes (las de los espacios las crea el paso 1).
+  // F-12: también el de los laboratorios, para dejar la categoría del CSV en el catálogo.
   await sembrarCatalogoSoftware(
     prisma,
-    datos.secciones.flatMap((s) => s.stackSoftwareRequerido),
+    [
+      ...datos.espacios.flatMap((e) => e.softwareInstalado ?? []),
+      ...datos.secciones.flatMap((s) => s.stackSoftwareRequerido),
+    ],
+    datos.categoriasSoftware,
   );
   await registrarPeriodosDeLaPlantilla(
     prisma,
@@ -761,6 +938,9 @@ export async function cargarPlantilla(
     alumnosAnonimos: anonimos.length,
     matriculasAnonimas: filasMatricula.length,
     erroresImportadores,
-    credenciales: [...(resDocentes.clavesIniciales ?? []), ...(resMatriculas.clavesIniciales ?? [])],
+    credenciales: [
+      ...(resDocentes.clavesIniciales ?? []),
+      ...(resMatriculas.clavesIniciales ?? []),
+    ],
   };
 }
