@@ -32,6 +32,10 @@ export interface HorarioDiaProps {
   hoy: DiaSemana;
   /** Hora actual en minutos desde las 00:00. */
   ahoraEnMinutos: number;
+  /** ES-02: en el portal del alumno, un bloque dice «siéntate en cualquiera». */
+  explicarBloque?: boolean;
+  /** DO-05: en el portal del docente no se repite su propio nombre en cada clase. */
+  mostrarDocente?: boolean;
   className?: string;
 }
 
@@ -54,6 +58,8 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
   onCambiarDia,
   hoy,
   ahoraEnMinutos,
+  explicarBloque = false,
+  mostrarDocente = true,
   className = '',
 }) => {
   const sesiones = sesionesDeDia(horario, dia);
@@ -165,12 +171,16 @@ export const HorarioDia: React.FC<HorarioDiaProps> = ({
                             </h5>
                             {estadoClase && <BadgeEstadoClase estado={estadoClase} />}
                           </div>
-                          <p className="m-0 text-sm text-saie-text">
-                            {`Docente: ${sesion.docenteNombre ?? 'Por asignar'}`}
-                          </p>
+                          {mostrarDocente && (
+                            <p className="m-0 text-sm text-saie-text">
+                              {`Docente: ${sesion.docenteNombre ?? 'Por asignar'}`}
+                            </p>
+                          )}
                           <UbicacionEspacios
                             espacios={sesion.espacios}
+                            cambio={sesion.cambioEnFecha}
                             estado={sesion.estadoAsignacion}
+                            explicarBloque={explicarBloque}
                           />
                           {estadoClase === 'EN_CURSO' && (
                             <BarraProgresoClase valor={progresoClase(sesion, ahoraEnMinutos)} />

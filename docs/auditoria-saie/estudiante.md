@@ -42,6 +42,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### ES-02 · En un bloque de varios laboratorios, el alumno no sabe a cuál entrar 🟠
 
+> ✅ **Resuelto en `e7eb399`.**
+
 - **Dónde:** Inicio, Horario y Ruta del alumno.
 - **Qué pasa:** 4 de las 14 clases del alumno de prueba están en bloques de 2 o 3 laboratorios contiguos («Aula 307 - Laboratorio 08, Aula 303 - Laboratorio 04, Aula 305 - Laboratorio 06»). Ninguna pantalla dice en cuál le toca. La Ruta lo lleva por los tres como pasos 4, 5 y 6 («Acceder a la sala contigua del bloque»).
 - **Por qué importa:** el alumno ve tres aulas para una sola clase y no sabe si está mal asignado. La ruta le hace recorrer salones que no necesita.
@@ -68,6 +70,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 - **Relacionado:** L-01, F-19.
 
 ### ES-04 · La ruta del backend y la de la pantalla dicen cosas distintas ⚪
+
+> ✅ **Resuelto en `e7eb399`.** Los pasos intermedios del recorrido se siguen calculando en la pantalla, porque dependen del plano y del punto de partida.
 
 - **Dónde:** `backend/src/services/rutaReferencia.service.ts:169` y `frontend/src/components/ruta/rutaEjemplo.ts:84`.
 - **Qué pasa:** el backend dice «Ingresar por la puerta principal del Nuevo Pabellón». La pantalla dice que la única entrada desde la calle está en el pabellón antiguo y agrega «Pasa al pabellón nuevo por el pasadizo». La pantalla es la correcta.
@@ -121,6 +125,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### ES-06 · La ficha médica no cumple su propósito y guarda datos de salud sin uso 🟠
 
+> ✅ **Resuelto en `13eac90`.** La migración `20261205000000_accesibilidad_sin_ficha` elimina la tabla `fichas_medicas`.
+
 - **Dónde:** Perfil del alumno, bloque «Ficha médica» (`pages/PerfilAlumno.tsx:267`); modelo `FichaMedica` en `schema.prisma`.
 - **Qué pasa:** la ficha dice «Información que ayuda a atenderte en una emergencia» y, a la vez, «Solo tú la ves, dentro de tu sesión» (la Ayuda lo confirma). En una emergencia nadie del personal puede consultarla. Pide tipo de sangre, alergias, condición especial y contacto de emergencia.
 - **Por qué importa:** son datos sensibles que SAIE guarda sin usarlos. Guardarlos es un riesgo sin ningún beneficio.
@@ -133,6 +139,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### ES-07 · El pedido de piso 1 está escondido en la ficha médica y no muestra el resultado 🟡
 
+> ✅ **Resuelto en `13eac90`.** El resultado clase por clase es solo del alumno.
+
 - **Dónde:** Perfil del alumno (`pages/PerfilAlumno.tsx`, campos `condicionAccesible` y `condicionAccesibleHasta`).
 - **Qué pasa:** el pedido está dentro de la ficha médica, bajo el aviso «Solo tú la ves», aunque ese dato sí va a Coordinación (el formulario lo aclara más abajo). Después de aprobado, el alumno no sabe qué cambió. En la prueba quedaron 9 de 14 clases en el piso 1, y los laboratorios siguieron en el piso 3 porque solo hay dos laboratorios en el piso 1.
 - **Por qué importa:** el alumno no sabe si su pedido sirvió ni por qué algunas clases siguen arriba.
@@ -144,6 +152,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 - **Relacionado:** ES-06.
 
 ### AC-07 · El alumno no se entera de que cambiaron sus aulas 🟠
+
+> ✅ **Resuelto en `13eac90`.**
 
 - **Dónde:** Inicio, Horario y Perfil del estudiante.
 - **Qué pasa:** al aprobar su pedido de piso 1, dos de sus teorías pasaron del Aula 210 al 101 y otra del Aula Magna a las aulas 106 y 107. Solo 9 de 16 clases quedaron en el piso 1. El portal no muestra ningún aviso; el perfil dice «el sistema prioriza el piso 1 para tus clases», sin decir cuáles siguen arriba. El docente sí tiene el bloque «Cambio de aula». Telegram no se pudo probar.

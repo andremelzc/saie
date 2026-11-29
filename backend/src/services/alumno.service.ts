@@ -18,12 +18,12 @@ import {
 } from '../types/portal';
 import { obtenerPeriodoVigente } from './periodo.service';
 import {
-  aEstadoAccesibilidadDTO,
-  aFechaISO,
-  declararAccesibilidad,
-  ultimaSolicitudAccesibilidad,
-} from './accesibilidad.service';
-import { aFechaFin, FechaFinCondicionSchema } from '../lib/fechaFinCondicion';
+  aplicarClasesEnFecha,
+  cargarClasesEnFecha,
+  franjaDeClase,
+  proximaSesionConFechas,
+} from './aulaEnFecha.service';
+import { isoEnLima, sumarDias, yaTermino } from '../lib/fechaClase';
 import { construirGrafoContiguedad } from './contiguedad.service';
 import { calcularRutaReferencia } from './rutaReferencia.service';
 import {
@@ -70,7 +70,12 @@ export async function obtenerHorarioAlumno(
   const periodo = await obtenerPeriodoVigente(prisma);
 
   const secciones = periodo ? await cargarSeccionesMatriculadas(alumno.id, periodo, prisma) : [];
-  const sesiones = construirSesiones(secciones);
+  // DO-12: las clases de un solo día van sobre el horario semanal.
+  const sesiones = await aplicarClasesEnFecha(
+    construirSesiones(secciones),
+    secciones.map((s) => s.id),
+    prisma,
+  );
 
   return {
     periodo,
@@ -96,6 +101,12 @@ export async function listarCursosAlumno(
   }
 
   const secciones = await cargarSeccionesMatriculadas(alumno.id, periodo, prisma);
+  const hoy = isoEnLima(ahora);
+  const clases = await cargarClasesEnFecha(prisma, {
+    desde: hoy,
+    hasta: sumarDias(hoy, 7),
+    seccionIds: secciones.map((s) => s.id),
+  });
 
   const cursos = secciones
     .map((seccion): CursoMatriculadoDTO => {
@@ -105,7 +116,12 @@ export async function listarCursosAlumno(
         horaFin: h.horaFin,
       }));
       const espacios = mapearEspacios(seccion);
-      const proxima = proximaSesion(horarios, ahora);
+      const semanal = proximaSesion(horarios, ahora);
+      const proxima = proximaSesionConFechas(
+        semanal && { ...semanal, espacios },
+        clases.filter((c) => c.seccionId === seccion.id),
+        ahora,
+      );
 
       return {
         asignacionId: seccion.asignaciones[0]?.id ?? null,
@@ -117,7 +133,7 @@ export async function listarCursosAlumno(
         horarios,
         estadoAsignacion: estadoDeSeccion(seccion),
         espacios,
-        proximaSesion: proxima ? { ...proxima, espacios } : null,
+        proximaSesion: proxima,
       };
     })
     .sort((a, b) => a.codigoCurso.localeCompare(b.codigoCurso));
@@ -126,10 +142,8 @@ export async function listarCursosAlumno(
 }
 
 // ---------------------------------------------------------------------------
-// Issue 3.12 — Datos personales y ficha médica (datos sensibles, Ley 29733)
+// Issue 3.12 — Datos personales. ES-06: SAIE ya no pide ni guarda datos de salud.
 // ---------------------------------------------------------------------------
-
-const TIPOS_SANGRE = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
 const textoOpcional = (max: number) => z.string().trim().max(max).nullable().optional();
 
@@ -167,55 +181,21 @@ export const ActualizarPerfilSchema = z
       })
       .strict()
       .optional(),
-    fichaMedica: z
-      .object({
-        tipoSangre: z
-          .enum(TIPOS_SANGRE, { error: 'Tipo de sangre no válido' })
-          .nullable()
-          .optional(),
-        alergias: textoOpcional(500),
-        condicionEspecial: textoOpcional(500),
-        contactoEmergencia: textoOpcional(200),
-        /**
-         * Declaración propia del alumno: tiene una condición que le impide subir a pisos
-         * superiores o usar escaleras. Es un requisito de acceso al espacio, no un
-         * diagnóstico: el campo de texto libre sigue siendo el lugar de la información clínica.
-         */
-        condicionAccesible: z
-          .boolean({ error: 'condicionAccesible debe ser verdadero o falso' })
-          .optional(),
-        /** Issue 3.61 (R16): último día de una condición temporal; `null` = no vence. */
-        condicionAccesibleHasta: FechaFinCondicionSchema.optional(),
-      })
-      .strict()
-      .optional(),
   })
   .strict();
 
 export type ActualizarPerfilInput = z.infer<typeof ActualizarPerfilSchema>;
 
-function armarPerfil(
-  alumno: {
-    codigo: string;
-    nombre: string;
-    correo: string;
-    dni: string | null;
-    fechaNacimiento: Date | null;
-    telefono: string | null;
-    direccion: string | null;
-  },
-  ficha: {
-    tipoSangre: string | null;
-    alergias: string | null;
-    condicionEspecial: string | null;
-    contactoEmergencia: string | null;
-    condicionAccesible: boolean;
-    condicionAccesibleHasta: Date | null;
-  } | null,
-  solicitud: Parameters<typeof aEstadoAccesibilidadDTO>[0] | null,
-): PerfilAlumnoDTO {
+function armarPerfil(alumno: {
+  codigo: string;
+  nombre: string;
+  correo: string;
+  dni: string | null;
+  fechaNacimiento: Date | null;
+  telefono: string | null;
+  direccion: string | null;
+}): PerfilAlumnoDTO {
   return {
-    accesibilidad: solicitud ? aEstadoAccesibilidadDTO(solicitud) : null,
     alumno: {
       codigo: alumno.codigo,
       nombre: alumno.nombre,
@@ -227,16 +207,6 @@ function armarPerfil(
       telefono: alumno.telefono,
       direccion: alumno.direccion,
     },
-    fichaMedica: ficha
-      ? {
-          tipoSangre: ficha.tipoSangre,
-          alergias: ficha.alergias,
-          condicionEspecial: ficha.condicionEspecial,
-          contactoEmergencia: ficha.contactoEmergencia,
-          condicionAccesible: ficha.condicionAccesible,
-          condicionAccesibleHasta: aFechaISO(ficha.condicionAccesibleHasta),
-        }
-      : null,
   };
 }
 
@@ -245,24 +215,13 @@ export async function obtenerPerfilAlumno(
   cuentaId: string,
   prisma: PrismaClient,
 ): Promise<PerfilAlumnoDTO> {
-  const alumno = await prisma.alumno.findUnique({
-    where: { cuentaId },
-    include: { fichaMedica: true },
-  });
-  if (!alumno) {
-    throw new HttpError(404, 'No hay un alumno asociado a esta cuenta');
-  }
-  return armarPerfil(
-    alumno,
-    alumno.fichaMedica,
-    await ultimaSolicitudAccesibilidad(alumno.id, prisma),
-  );
+  return armarPerfil(await obtenerAlumnoDeCuenta(cuentaId, prisma));
 }
 
 /**
  * Edición del perfil del propio alumno. Solo se pueden modificar los campos del esquema
- * (DNI, fecha de nacimiento, teléfono, dirección y ficha médica); `strict()` rechaza el resto.
- * Un `null` borra el dato; un campo ausente no se toca.
+ * (DNI, fecha de nacimiento, teléfono y dirección); `strict()` rechaza el resto. Un `null` borra
+ * el dato; un campo ausente no se toca. El pedido de piso 1 va aparte (ES-07).
  */
 export async function actualizarPerfilAlumno(
   cuentaId: string,
@@ -270,55 +229,23 @@ export async function actualizarPerfilAlumno(
   prisma: PrismaClient,
 ): Promise<PerfilAlumnoDTO> {
   const alumno = await obtenerAlumnoDeCuenta(cuentaId, prisma);
-  const { datosPersonales, fichaMedica } = entrada;
+  const { datosPersonales } = entrada;
+  if (!datosPersonales) return armarPerfil(alumno);
 
-  return prisma.$transaction(async (tx) => {
-    const alumnoActualizado = datosPersonales
-      ? await tx.alumno.update({
-          where: { id: alumno.id },
-          data: {
-            ...(datosPersonales.dni !== undefined && { dni: datosPersonales.dni }),
-            ...(datosPersonales.telefono !== undefined && { telefono: datosPersonales.telefono }),
-            ...(datosPersonales.direccion !== undefined && {
-              direccion: datosPersonales.direccion,
-            }),
-            ...(datosPersonales.fechaNacimiento !== undefined && {
-              fechaNacimiento: datosPersonales.fechaNacimiento
-                ? new Date(`${datosPersonales.fechaNacimiento}T00:00:00.000Z`)
-                : null,
-            }),
-          },
-        })
-      : alumno;
-
-    // La ficha anterior se lee antes del `upsert`: dice si la condición ya estaba aprobada.
-    const fichaPrevia = await tx.fichaMedica.findUnique({ where: { alumnoId: alumno.id } });
-
-    // Issue 3.60 (R12): la casilla no marca la condición; crea o retira una solicitud que
-    // Coordinación confirma. `condicionAccesible` solo cambia al aprobarla (o al desmarcarla).
-    const {
-      condicionAccesible: declarado,
-      condicionAccesibleHasta: hasta,
-      ...datosFicha
-    } = fichaMedica ?? {};
-    if (fichaMedica && Object.keys(datosFicha).length > 0) {
-      await tx.fichaMedica.upsert({
-        where: { alumnoId: alumno.id },
-        create: { alumnoId: alumno.id, ...datosFicha },
-        update: datosFicha,
-      });
-    }
-    await declararAccesibilidad(
-      alumno.id,
-      declarado,
-      fichaPrevia?.condicionAccesible === true,
-      tx,
-      aFechaFin(hasta),
-    );
-
-    const ficha = await tx.fichaMedica.findUnique({ where: { alumnoId: alumno.id } });
-    return armarPerfil(alumnoActualizado, ficha, await ultimaSolicitudAccesibilidad(alumno.id, tx));
+  const actualizado = await prisma.alumno.update({
+    where: { id: alumno.id },
+    data: {
+      ...(datosPersonales.dni !== undefined && { dni: datosPersonales.dni }),
+      ...(datosPersonales.telefono !== undefined && { telefono: datosPersonales.telefono }),
+      ...(datosPersonales.direccion !== undefined && { direccion: datosPersonales.direccion }),
+      ...(datosPersonales.fechaNacimiento !== undefined && {
+        fechaNacimiento: datosPersonales.fechaNacimiento
+          ? new Date(`${datosPersonales.fechaNacimiento}T00:00:00.000Z`)
+          : null,
+      }),
+    },
   });
+  return armarPerfil(actualizado);
 }
 
 /**
@@ -378,12 +305,24 @@ export async function obtenerRutaAlumnoPorAsignacionId(
     (contiguosDb || []).map((c) => ({ idA: c.espacioIdA, idB: c.espacioIdB })),
   );
 
-  const espaciosParaRuta = asignacion.espacios.map((ae) => ({
+  // DO-12: si hoy la próxima clase de la sección es en otra aula, la ruta va a esa.
+  const ahora = new Date();
+  const hoy = isoEnLima(ahora);
+  const deHoy = (
+    await cargarClasesEnFecha(prisma, {
+      desde: hoy,
+      hasta: hoy,
+      seccionIds: [asignacion.seccionId],
+    })
+  ).find((c) => c.espacios.length > 0 && !yaTermino(hoy, franjaDeClase(c).horaFin, ahora));
+
+  const espaciosParaRuta = (deHoy ?? asignacion).espacios.map((ae) => ({
     id: ae.espacio.id,
     identificador: ae.espacio.identificador,
     pabellon: ae.espacio.pabellon,
     piso: ae.espacio.piso,
     tipo: ae.espacio.tipo,
+    distanciaAscensor: ae.espacio.distanciaAscensor,
   }));
 
   return calcularRutaReferencia({

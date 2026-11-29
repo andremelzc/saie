@@ -135,13 +135,12 @@ export async function importarMatriculas(
           correo,
           ...(cuentaId ? { cuentaId } : {}),
         },
-        include: { fichaMedica: { select: { condicionAccesible: true } } },
       });
       alumnos.add(codigoAlumno);
 
       // Issue 3.59 (riesgo R11 de la auditoría): la importación nunca borra la movilidad reducida
-      // que el alumno declaró en su ficha. La matrícula la lleva si lo indica el CSV o la ficha.
-      const movilidadFinal = movilidadReducida || alumno.fichaMedica?.condicionAccesible === true;
+      // aprobada del alumno. La matrícula la lleva si lo indica el CSV o su condición.
+      const movilidadFinal = movilidadReducida || alumno.condicionAccesible === true;
 
       // 3. Buscar Sección
       const curso = await prisma.curso.findUnique({

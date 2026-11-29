@@ -12,7 +12,16 @@ import {
   REGLAS_VERIFICACION,
   ResultadoVerificacion,
   verificarCorrida,
+  ViolacionVerificacion,
 } from '../rules/verificadorCorrida';
+import {
+  cargarClasesEnFecha,
+  ESTADOS_CON_RESERVA,
+  franjaDeClase,
+  nombreDeSeccion,
+  ocupacionEnFecha,
+} from './aulaEnFecha.service';
+import { isoDeFechaDb, isoEnLima, seCruzanHoras, textoFecha } from '../lib/fechaClase';
 import { AlertaRegistradaDTO } from '../types/alertas';
 import {
   reevaluarAlertasDeEspacio,
@@ -76,6 +85,7 @@ export async function verificarCorridaPeriodo(
     asignaciones,
     espacios: contexto.todosLosEspacios,
     obtenerVecinosContiguos: contexto.obtenerVecinos,
+    porFecha: await revisarClasesEnFecha(periodo, prisma),
   });
 
   await registrarVerificacionEnAuditoria(verificacion, prisma, corridaId);
@@ -83,6 +93,43 @@ export async function verificarCorridaPeriodo(
   await cerrarAlertasSinCausa(prisma);
 
   return verificacion;
+}
+
+/**
+ * DO-12: ningún espacio con dos clases la misma fecha y hora. Revisa cada clase de un solo día por
+ * delante contra lo que se dicta ese día; sin ninguna, la regla no aparece.
+ */
+async function revisarClasesEnFecha(periodo: string, prisma: PrismaClient) {
+  const clases = (
+    await cargarClasesEnFecha(prisma, {
+      desde: isoEnLima(new Date()),
+      estados: ESTADOS_CON_RESERVA,
+    })
+  ).filter((c) => c.seccion.periodo === periodo && !c.sinAula);
+  if (clases.length === 0) return undefined;
+
+  const violaciones: ViolacionVerificacion[] = [];
+  for (const clase of clases) {
+    const fecha = isoDeFechaDb(clase.fecha);
+    const franja = franjaDeClase(clase);
+    const usos = await ocupacionEnFecha(prisma, fecha, periodo, { excluirClaseIds: [clase.id] });
+    const choque = usos.find(
+      (u) =>
+        // Su propia franja semanal es la que se mueve.
+        !(!u.claseEnFecha && u.horarioId === clase.horarioId) &&
+        seCruzanHoras(u, franja) &&
+        clase.espacios.some((e) => u.espacioIds.includes(e.espacioId)),
+    );
+    if (!choque) continue;
+    violaciones.push({
+      regla: REGLAS_VERIFICACION.SIN_CHOQUES_POR_FECHA,
+      asignacionId: choque.asignacionId ?? clase.id,
+      seccionId: clase.seccionId,
+      codigoSeccion: clase.seccion.codigoSeccion,
+      detalle: `La clase del ${textoFecha(fecha)} de ${nombreDeSeccion(clase.seccion)} comparte espacio con ${choque.nombre}.`,
+    });
+  }
+  return { revisadas: clases.length, violaciones };
 }
 
 /**

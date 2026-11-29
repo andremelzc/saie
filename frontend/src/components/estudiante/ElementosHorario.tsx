@@ -5,7 +5,9 @@ import { estadoAMostrar } from '../../utils/horario';
 import type { EstadoClase } from '../../utils/horario';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
 import { Icono } from '../ui/Icono';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, fraseBloque } from '../../utils/etiquetas';
+import MarcaCambio from '../clases/MarcaCambio';
+import type { CambioEnFechaDTO } from '../../types/clasesEnFecha';
 
 // Se reexportan para no romper las importaciones del portal del alumno y del docente.
 export { Icono } from '../ui/Icono';
@@ -34,6 +36,10 @@ export const BadgeEstadoClase: React.FC<{ estado: EstadoClase }> = ({ estado }) 
 export interface UbicacionEspaciosProps {
   espacios: EspacioAsignadoDTO[];
   estado: EstadoAsignacionDTO;
+  /** ES-02: en el portal del alumno, un bloque se explica en una frase («siéntate en cualquiera»). */
+  explicarBloque?: boolean;
+  /** DO-12: esa vez la clase es distinta. */
+  cambio?: CambioEnFechaDTO;
   className?: string;
 }
 
@@ -41,20 +47,30 @@ export interface UbicacionEspaciosProps {
 export const UbicacionEspacios: React.FC<UbicacionEspaciosProps> = ({
   espacios,
   estado,
+  explicarBloque = false,
+  cambio,
   className = '',
 }) => {
   const estadoBadge = estadoAMostrar(estado, espacios.length);
 
   return (
     <div className={`flex flex-col items-start gap-1.5 ${className}`}>
-      {espacios.map((espacio) => (
-        <p key={espacio.id} className="m-0 flex items-start gap-1.5 text-sm text-saie-text">
+      {explicarBloque && espacios.length > 1 ? (
+        <p className="m-0 flex items-start gap-1.5 text-sm text-saie-text">
           <Icono trazo={TRAZO_PIN} className="mt-0.5 h-4 w-4 shrink-0 text-saie-primary" />
-          <span>
-            <strong className="font-semibold">{formatearEspacio(espacio, 'largo')}</strong>
-          </span>
+          <span>{fraseBloque(espacios)}</span>
         </p>
-      ))}
+      ) : (
+        espacios.map((espacio) => (
+          <p key={espacio.id} className="m-0 flex items-start gap-1.5 text-sm text-saie-text">
+            <Icono trazo={TRAZO_PIN} className="mt-0.5 h-4 w-4 shrink-0 text-saie-primary" />
+            <span>
+              <strong className="font-semibold">{formatearEspacio(espacio, 'largo')}</strong>
+            </span>
+          </p>
+        ))
+      )}
+      <MarcaCambio cambio={cambio} />
       {estadoBadge && <EstadoAsignacion estado={estadoBadge} />}
     </div>
   );

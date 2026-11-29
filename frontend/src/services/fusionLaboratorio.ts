@@ -1,6 +1,7 @@
 import api from './api';
 import type {
   DecisionLaboratorio,
+  SentidoFusion,
   SolicitudesLaboratorioAdminDTO,
   SimulacionLaboratorioDTO,
   SolicitudLaboratorioDTO,
@@ -21,7 +22,8 @@ export async function obtenerMisSolicitudesLaboratorio(): Promise<SolicitudLabor
 
 /** POST /v1/docente/solicitudes-laboratorio (Issue 7.17). */
 export async function crearSolicitudLaboratorio(entrada: {
-  seccionTeoriaId: string;
+  seccionId: string;
+  sentido: SentidoFusion;
   justificacion: string;
 }): Promise<SolicitudLaboratorioDTO> {
   const { data } = await api.post<Respuesta<SolicitudLaboratorioDTO>>(

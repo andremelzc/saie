@@ -1,4 +1,10 @@
-import { EstadoAsignacion, Prisma, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
+import {
+  EstadoAsignacion,
+  Prisma,
+  PrismaClient,
+  TipoEventoAuditoria,
+  EstadoClaseEnFecha,
+} from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { resolverCuentas } from '../lib/nombresCuenta';
 import { formatearSoftware } from '../lib/software';
@@ -16,6 +22,7 @@ import {
 } from '../types/auditoria';
 import { obtenerPeriodoVigente } from './periodo.service';
 import { formatearBloqueHorario } from '../lib/horario';
+import { aClasePublica, INCLUIR_CLASE_EN_FECHA } from './aulaEnFecha.service';
 
 /**
  * Issue 4.32 — auditoría e historial de asignaciones.
@@ -215,7 +222,7 @@ export async function listarHistorialAsignaciones(
  */
 export async function generarReporteAsignaciones(
   periodoSolicitado: string | undefined,
-  prisma: Pick<PrismaClient, 'seccion' | 'espacio' | 'periodo'>,
+  prisma: Pick<PrismaClient, 'seccion' | 'espacio' | 'periodo' | 'claseEnFecha'>,
 ): Promise<ReporteAsignacionesDTO> {
   const periodo = periodoSolicitado ?? (await obtenerPeriodoVigente(prisma));
   if (!periodo) {
@@ -265,10 +272,26 @@ export async function generarReporteAsignaciones(
     filas.filter((f) => f.aula).map((f) => `${f.aula!.pabellon}|${f.aula!.identificador}`),
   ).size;
 
+  // DO-12: los cambios de un solo día aprobados del periodo, aparte de la tabla semanal.
+  const porFecha =
+    (await prisma.claseEnFecha?.findMany({
+      where: { estado: EstadoClaseEnFecha.APROBADA, seccion: { periodo } },
+      include: INCLUIR_CLASE_EN_FECHA,
+      orderBy: [{ fecha: 'asc' }, { creadaEn: 'asc' }],
+    })) ?? [];
+
   return {
     periodo,
     generadoEn: new Date().toISOString(),
     secciones: filas,
+    ...(porFecha.length > 0 && {
+      cambiosPorFecha: porFecha.map((clase) => ({
+        ...aClasePublica(clase),
+        codigoCurso: clase.seccion.curso.codigo,
+        nombreCurso: clase.seccion.curso.nombre,
+        codigoSeccion: clase.seccion.codigoSeccion,
+      })),
+    }),
     totales: {
       secciones: filas.length,
       asignadas: filas.filter((f) => !f.sinAula).length,

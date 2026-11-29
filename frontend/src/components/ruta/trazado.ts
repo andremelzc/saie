@@ -205,6 +205,10 @@ const FIN = 'fin';
 /**
  * Dibuja una ruta de referencia sobre los planos, desde `origen` hasta el espacio asignado.
  *
+ * ES-02: si el destino es un bloque, la ruta llega a **uno solo** de sus espacios: el de recorrido
+ * más corto desde donde se está (con movilidad reducida, subiendo por ascensor). Estando ya en
+ * uno del bloque no hay recorrido.
+ *
  * El recorrido **sigue los pasillos** (ver `mapa2d/pasillos.ts`): el pasillo es el espacio entre
  * las aulas y las puertas dan a él. Se busca el camino más corto **entre todos los pisos y
  * pabellones**: se puede cambiar de piso por cualquier escalera o ascensor (con movilidad
@@ -218,13 +222,40 @@ export function calcularTrazado(
   planos: Record<number, string>,
   origen: OrigenRuta = ORIGEN_ENTRADA,
 ): Trazado {
-  const vacio: Trazado = {
-    capa: {},
-    pasos: [],
-    destinos: [],
-    conector: null,
-    tiempoDelServidor: false,
-  };
+  const bloque = ruta.tramos.find((t) => t.alternativas && t.alternativas.length > 1);
+  if (!bloque?.alternativas) return trazarHasta(ruta, planos, origen).trazado;
+  const yaDentro =
+    origen.tipo === 'espacio' && bloque.alternativas.some((a) => a.espacioId === origen.id);
+  const candidatos = bloque.alternativas
+    .filter((a) => a.espacioId)
+    .map((destino) =>
+      trazarHasta(
+        {
+          ...ruta,
+          tramos: ruta.tramos.map((t) =>
+            t === bloque ? { ...t, ...destino, alternativas: undefined } : t,
+          ),
+        },
+        planos,
+        origen,
+      ),
+    )
+    .sort((a, b) => a.costo - b.costo);
+  if (yaDentro || candidatos.length === 0) return trazadoVacio();
+  return candidatos[0].trazado;
+}
+
+function trazadoVacio(): Trazado {
+  return { capa: {}, pasos: [], destinos: [], conector: null, tiempoDelServidor: false };
+}
+
+/** El recorrido hasta el único destino de la ruta y su costo en el grafo (para comparar). */
+function trazarHasta(
+  ruta: RutaReferencia,
+  planos: Record<number, string>,
+  origen: OrigenRuta,
+): { trazado: Trazado; costo: number } {
+  const vacio = { trazado: trazadoVacio(), costo: Infinity };
   if (ruta.estado !== 'DISPONIBLE' || ruta.tramos.length === 0) return vacio;
 
   const indice = indiceFiguras(planos);
@@ -380,6 +411,8 @@ export function calcularTrazado(
   ): Parada => ({ piso, figura, centro: centroDe(figura), marca, paso });
 
   const paradas: Parada[] = [];
+  // ES-04: el texto de la entrada es el que manda el servidor.
+  const entradaDelServidor = ruta.tramos.find((t) => t.tipo === 'ENTRADA_PABELLON');
   paradas.push(
     parada(
       pisoOrigen,
@@ -388,9 +421,8 @@ export function calcularTrazado(
       origen.tipo === 'entrada'
         ? {
             tipo: 'ORIGEN',
-            titulo: 'Entras por la entrada principal',
-            descripcion:
-              'Es la única entrada a la facultad desde la calle y está en el pabellón antiguo.',
+            titulo: entradaDelServidor?.titulo ?? 'Entrada principal',
+            descripcion: entradaDelServidor?.descripcion ?? '',
           }
         : {
             tipo: 'ORIGEN',
@@ -440,7 +472,7 @@ export function calcularTrazado(
     i = j + 1;
   }
 
-  // Los espacios asignados, en el orden del servidor (un bloque de salas contiguas).
+  // El espacio al que se llega (en un bloque, solo el elegido).
   for (const tramo of destinosTramos) {
     const entrada = indice.get(tramo.espacioId as string) as EntradaIndice;
     const figura = leido(entrada.piso)?.plano.figuras.find((f) => f.id === entrada.figura.id);
@@ -578,12 +610,17 @@ export function calcularTrazado(
   const pabellonOrigen = pabellonDeFigura(figuraOrigen);
   const pabellonDestino = pabellonDeFigura(figuraDestino);
   return {
-    capa,
-    pasos,
-    destinos: destinosTramos.map((t) => t.espacioId as string),
-    conector: conectorUsado,
-    tiempoDelServidor:
-      origen.tipo === 'entrada' && pabellonOrigen === pabellonDestino && pabellonDestino === 'ANT',
+    costo: costo.get(FIN) as number,
+    trazado: {
+      capa,
+      pasos,
+      destinos: destinosTramos.map((t) => t.espacioId as string),
+      conector: conectorUsado,
+      tiempoDelServidor:
+        origen.tipo === 'entrada' &&
+        pabellonOrigen === pabellonDestino &&
+        pabellonDestino === 'ANT',
+    },
   };
 }
 

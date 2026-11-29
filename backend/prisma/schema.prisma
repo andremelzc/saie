@@ -173,6 +173,7 @@ model Espacio {
   responsables         EspacioResponsable[]
   // Software del catálogo instalado en este espacio (solo LABORATORIO).
   softwareInstaladoCatalogo EspacioSoftware[]
+  clasesEnFecha             ClaseEnFechaEspacio[]
 
   @@unique([pabellon, identificador])
   @@map("espacios")
@@ -239,6 +240,8 @@ model Seccion {
   // Issue 7.17: solicitudes de «dictar todo en laboratorio» (la de teoría y su laboratorio).
   fusionesComoTeoria      SolicitudFusionLaboratorio[] @relation("FusionTeoria")
   fusionesComoLaboratorio SolicitudFusionLaboratorio[] @relation("FusionLaboratorio")
+  // DO-12: cambios de aula por fecha y recuperaciones.
+  clasesEnFecha           ClaseEnFecha[]
 
   @@unique([cursoId, codigoSeccion, periodo])
   @@map("secciones")
@@ -252,6 +255,7 @@ model Horario {
   horaFin    String    @map("hora_fin")    // Formato "HH:mm" (ej. "10:00")
 
   seccion    Seccion   @relation(fields: [seccionId], references: [id], onDelete: Cascade)
+  clasesEnFecha ClaseEnFecha[]
 
   @@unique([seccionId, diaSemana, horaInicio])
   @@map("horarios")
@@ -284,35 +288,20 @@ model Alumno {
   telefono        String?
   direccion       String?
   cuentaId        String?      @unique @map("cuenta_id")
+  // Issue 3.59: el alumno no puede subir a pisos superiores. Solo se marca al aprobar Coordinación
+  // su pedido (SolicitudAccesibilidad); el motor lo lee de `Matricula.movilidadReducida`.
+  condicionAccesible      Boolean   @default(false) @map("condicion_accesible")
+  // Issue 3.61 (R16): día en que vence una condición temporal; `null` = no vence.
+  condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
 
   // Relaciones
   cuenta      Cuenta?      @relation(fields: [cuentaId], references: [id])
-  fichaMedica FichaMedica?
   matriculas  Matricula[]
   solicitudesAccesibilidad SolicitudAccesibilidad[]
   vinculacionTelegram VinculacionTelegram?
   codigoTelegram           CodigoVinculacionTelegram?
 
   @@map("alumnos")
-}
-
-model FichaMedica {
-  alumnoId           String  @id @map("alumno_id")
-  tipoSangre         String? @map("tipo_sangre")
-  alergias           String?
-  condicionEspecial  String? @map("condicion_especial")
-  contactoEmergencia String? @map("contacto_emergencia")
-  // El propio alumno declara si tiene una condición que le impide subir a pisos superiores.
-  // Al activarlo se propaga a `Matricula.movilidadReducida` para que el motor priorice las
-  // aulas del Piso 1 (Spec 03 §2.2). No es una etiqueta de discapacidad: describe un
-  // requisito de acceso al espacio, no un diagnóstico.
-  condicionAccesible Boolean @default(false) @map("condicion_accesible")
-  // Issue 3.61 (R16): día en que vence una condición temporal; `null` = no vence.
-  condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
-
-  alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
-
-  @@map("fichas_medicas")
 }
 
 model Docente {
@@ -334,6 +323,7 @@ model Docente {
   solicitudesSoftware SolicitudSoftware[]
   solicitudesAccesibilidad SolicitudAccesibilidad[]
   solicitudesFusion   SolicitudFusionLaboratorio[]
+  clasesEnFecha       ClaseEnFecha[]
 
   @@map("docentes")
 }
@@ -356,6 +346,8 @@ model Cuenta {
   solicitudesResueltas SolicitudSoftware[]
   accesibilidadResuelta SolicitudAccesibilidad[]
   fusionesResueltas     SolicitudFusionLaboratorio[]
+  clasesEnFechaCreadas   ClaseEnFecha[] @relation("ClaseEnFechaCreada")
+  clasesEnFechaResueltas ClaseEnFecha[] @relation("ClaseEnFechaResuelta")
 
   @@map("cuentas")
 }
@@ -671,7 +663,7 @@ model SolicitudSoftware {
 
 // Issue 3.60 (riesgos R12 a R14): el alumno declara en su perfil que no puede subir a pisos
 // superiores y Coordinación Académica confirma o rechaza la declaración. Solo al aprobarla se
-// marca `FichaMedica.condicionAccesible` y la movilidad reducida de sus matrículas. No guarda
+// marca `Alumno.condicionAccesible` y la movilidad reducida de sus matrículas. No guarda
 // diagnósticos: es un requisito de acceso al espacio.
 model SolicitudAccesibilidad {
   id              String          @id @default(uuid())
@@ -687,6 +679,8 @@ model SolicitudAccesibilidad {
   motivoRechazo   String?         @map("motivo_rechazo") // Obligatorio si estado = RECHAZADA
   // Al aprobarla: cuántas secciones del alumno quedaron en el piso 1 tras reasignarlas.
   resultado       String?
+  // ES-07: comentario opcional de quien lo pide.
+  comentario      String?
 
   alumno      Alumno?  @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
   docente     Docente? @relation(fields: [docenteId], references: [id], onDelete: Cascade)
@@ -698,16 +692,77 @@ model SolicitudAccesibilidad {
   @@map("solicitudes_accesibilidad")
 }
 
+// DO-12: «esta fecha, otra aula». RETIRADA la quita quien la pidió antes de aprobarse; ANULADA
+// deshace una ya aprobada.
+enum EstadoClaseEnFecha {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  RETIRADA
+  ANULADA
+}
+
+// DO-12: una clase de un solo día. Con `horarioId` es un cambio de aula (la franja semanal pasa a
+// otro espacio esa fecha, con su misma hora); sin él es una recuperación y lleva su propia hora.
+// Una pendiente ya reserva sus espacios.
+model ClaseEnFecha {
+  id              String             @id @default(uuid())
+  seccionId       String             @map("seccion_id")
+  horarioId       String?            @map("horario_id")
+  fecha           DateTime           @db.Date
+  horaInicio      String?            @map("hora_inicio") // Obligatoria si horarioId es null
+  horaFin         String?            @map("hora_fin")
+  motivo          String
+  estado          EstadoClaseEnFecha @default(PENDIENTE)
+  docenteId       String?            @map("docente_id") // Si lo pidió un docente
+  creadaPorId     String?            @map("creada_por_id")
+  creadaEn        DateTime           @default(now()) @map("creada_en")
+  resueltaPorId   String?            @map("resuelta_por_id")
+  fechaResolucion DateTime?          @map("fecha_resolucion")
+  motivoRechazo   String?            @map("motivo_rechazo") // Motivo del rechazo o de la anulación
+  // Una corrida le quitó el aula y no se encontró otra: no reserva ningún espacio.
+  sinAula         Boolean            @default(false) @map("sin_aula")
+
+  seccion     Seccion               @relation(fields: [seccionId], references: [id], onDelete: Cascade)
+  horario     Horario?              @relation(fields: [horarioId], references: [id], onDelete: Cascade)
+  docente     Docente?              @relation(fields: [docenteId], references: [id], onDelete: SetNull)
+  creadaPor   Cuenta?               @relation("ClaseEnFechaCreada", fields: [creadaPorId], references: [id], onDelete: SetNull)
+  resueltaPor Cuenta?               @relation("ClaseEnFechaResuelta", fields: [resueltaPorId], references: [id], onDelete: SetNull)
+  espacios    ClaseEnFechaEspacio[]
+
+  @@index([fecha])
+  @@index([seccionId])
+  @@map("clases_en_fecha")
+}
+
+model ClaseEnFechaEspacio {
+  claseEnFechaId String @map("clase_en_fecha_id")
+  espacioId      String @map("espacio_id")
+
+  claseEnFecha ClaseEnFecha @relation(fields: [claseEnFechaId], references: [id], onDelete: Cascade)
+  espacio      Espacio      @relation(fields: [espacioId], references: [id], onDelete: Cascade)
+
+  @@id([claseEnFechaId, espacioId])
+  @@map("clases_en_fecha_espacios")
+}
+
+// DO-11: hacia dónde se junta el grupo. Dice cuál de las dos secciones sobrevive.
+enum SentidoFusion {
+  A_LABORATORIO
+  A_TEORIA
+}
+
 // Issue 7.17 (riesgo R22): el docente pide «dictar todo en laboratorio» para su sección de teoría
 // (p. ej. `2`) y Coordinación Académica la aprueba o rechaza con motivo. Al aprobarla, las franjas
 // de la teoría pasan a su laboratorio (`2-LAB`), la teoría se retira (`activa = false`, conserva
 // su historial) y el laboratorio se reasigna: una sola sección, un mismo laboratorio en todas sus
-// franjas.
+// franjas. DO-11: con `sentido = A_TEORIA` es al revés (se retira el laboratorio).
 model SolicitudFusionLaboratorio {
   id                   String          @id @default(uuid())
   docenteId            String          @map("docente_id")
   seccionTeoriaId      String          @map("seccion_teoria_id")
   seccionLaboratorioId String          @map("seccion_laboratorio_id")
+  sentido              SentidoFusion   @default(A_LABORATORIO)
   justificacion        String
   estado               EstadoSolicitud @default(PENDIENTE)
   fechaSolicitud       DateTime        @default(now()) @map("fecha_solicitud")

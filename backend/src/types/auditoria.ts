@@ -1,3 +1,4 @@
+import type { ClasePublicaEnFechaDTO } from './portal';
 import { EstadoAsignacion, TipoEventoAuditoria } from '@prisma/client';
 import { CuentaConNombreDTO } from '../lib/nombresCuenta';
 
@@ -127,6 +128,12 @@ export interface ReporteAsignacionesDTO {
   periodo: string;
   generadoEn: string;
   secciones: ReporteSeccionDTO[];
+  /** DO-12: cambios de aula y recuperaciones aprobados; la tabla semanal no cambia. */
+  cambiosPorFecha?: (ClasePublicaEnFechaDTO & {
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+  })[];
   totales: {
     secciones: number;
     asignadas: number;

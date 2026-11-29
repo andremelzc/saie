@@ -121,6 +121,7 @@ npm run dev:frontend                    # http://localhost:5173
 | `PORT`, `NODE_ENV`, `CORS_ORIGIN` | Sí | Puerto, entorno y origen permitido del frontend. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME` | No | Necesarias para el bot de Telegram y sus avisos (configuración en [Arquitectura §8](arquitectura.md#8-configuración-y-secretos-del-canal-de-telegram)). |
 | `TELEGRAM_CHAT_JEFATURA` | No | Chat que recibe incidencias de prioridad Alta y alertas nuevas de capacidad y software. |
+| `TELEGRAM_CHAT_COORDINACION` | No | Chat de Coordinación: pedidos urgentes de clases de un solo día y clases que se quedan sin aula. |
 | `RESUMEN_DIARIO_TOKEN`, `ASIGNACION_PROGRAMADA_TOKEN` | No | Tokens de servicio de las tareas programadas (§8). |
 | `REORGANIZACION_SEMANAS` | No | Semanas desde el inicio del periodo en que se permite «Reorganizar con prioridad» (por defecto 2). |
 | `RATE_LIMIT_*`, `TRUST_PROXY` | No | Límites de intentos de login y de la consulta pública. `RATE_LIMIT_DISABLED=true` los apaga (solo desarrollo y k6). |

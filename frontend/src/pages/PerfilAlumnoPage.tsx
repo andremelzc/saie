@@ -2,6 +2,7 @@ import React from 'react';
 import { useCarga } from '../hooks/useCarga';
 import { guardarPerfil, obtenerPerfil } from '../services/estudiante';
 import PerfilAlumno from './PerfilAlumno';
+import AccesibilidadAlumno from '../components/estudiante/AccesibilidadAlumno';
 
 /**
  * Ruta «Mi perfil»: lee el perfil real del alumno autenticado (GET /v1/estudiante/perfil) y
@@ -17,6 +18,7 @@ export const PerfilAlumnoPage: React.FC = () => {
       error={error}
       onReintentar={recargar}
       onGuardar={guardarPerfil}
+      accesibilidad={<AccesibilidadAlumno />}
     />
   );
 };

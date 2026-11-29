@@ -10,6 +10,8 @@ import {
 } from '../types/ocupacion';
 import { haySolapamientoHorario } from './disponibilidad.service';
 import { afectadasDeAlerta, INCLUIR_ALERTA } from './detalleAlerta';
+import { cargarClasesEnFecha, franjaDeClase } from './aulaEnFecha.service';
+import { isoEnLima } from '../lib/fechaClase';
 
 export interface FiltrosOcupacion {
   pabellon: string;
@@ -18,7 +20,10 @@ export interface FiltrosOcupacion {
   franja?: FranjaOcupacionDTO;
 }
 
-type DbOcupacion = Pick<PrismaClient, 'espacio' | 'asignacion' | 'alerta' | 'periodo'>;
+type DbOcupacion = Pick<
+  PrismaClient,
+  'espacio' | 'asignacion' | 'alerta' | 'periodo' | 'claseEnFecha'
+>;
 
 function franjaActual(ahora: Date): FranjaOcupacionDTO {
   const { dia, minutos } = diaYMinutosEnLima(ahora);
@@ -90,12 +95,25 @@ export async function obtenerOcupacionPorPiso(
           }),
         ]);
 
+  // DO-12: «ahora» muestra el aula de hoy: la del cambio ocupada y la habitual libre. Una franja
+  // elegida a mano es la semana tipo.
+  const hoy = isoEnLima(ahora);
+  const deHoy =
+    filtros.franja || !periodoVigente
+      ? []
+      : (await cargarClasesEnFecha(prisma, { desde: hoy, hasta: hoy })).filter(
+          (c) => c.seccion.periodo === periodoVigente,
+        );
+  const movidas = new Set(deHoy.map((c) => c.horarioId).filter(Boolean));
+
   const resultado: EspacioOcupacionDTO[] = espacios.map((espacio) => {
     let ocupacion: EspacioOcupacionDTO['asignacion'] = null;
 
     for (const a of asignaciones) {
       if (!a.espacios.some((ae) => ae.espacioId === espacio.id)) continue;
-      const bloque = a.seccion.horarios.find((h) => haySolapamientoHorario(h, franja));
+      const bloque = a.seccion.horarios.find(
+        (h) => !movidas.has(h.id) && haySolapamientoHorario(h, franja),
+      );
       if (!bloque) continue;
       ocupacion = {
         asignacionId: a.id,
@@ -108,6 +126,22 @@ export async function obtenerOcupacionPorPiso(
         horaFin: bloque.horaFin,
       };
       break;
+    }
+
+    for (const c of deHoy) {
+      const bloque = franjaDeClase(c);
+      if (!c.espacios.some((e) => e.espacioId === espacio.id)) continue;
+      if (!haySolapamientoHorario(bloque, franja)) continue;
+      ocupacion = {
+        asignacionId: c.id,
+        codigoCurso: c.seccion.curso.codigo,
+        nombreCurso: c.seccion.curso.nombre,
+        codigoSeccion: c.seccion.codigoSeccion,
+        docenteNombre: c.seccion.docente?.nombre ?? null,
+        alumnosMatriculados: c.seccion._count.matriculas,
+        horaInicio: bloque.horaInicio,
+        horaFin: bloque.horaFin,
+      };
     }
 
     const alertasEspacio = alertas

@@ -1,3 +1,4 @@
+import type { ClasePublicaEnFechaDTO } from './clasesEnFecha';
 export type DiaSemana =
   'LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO' | 'DOMINGO';
 
@@ -18,6 +19,8 @@ export interface EspacioAsignadoDTO {
 }
 
 export interface AsignacionConsultaItemDTO {
+  /** DO-12: cambios de aula y recuperaciones de los próximos días. */
+  cambios?: ClasePublicaEnFechaDTO[];
   asignacionId?: string;
   codigoCurso: string;
   nombreCurso: string;
@@ -39,6 +42,8 @@ export interface ConsultaAlumnoResponseDTO {
 }
 
 export interface SeccionCursoConsultaDTO {
+  /** DO-12: cambios de aula y recuperaciones de los próximos días. */
+  cambios?: ClasePublicaEnFechaDTO[];
   seccionId: string;
   codigoSeccion: string;
   periodo: string;

@@ -2,6 +2,7 @@
  * Declaraciones de accesibilidad de los alumnos (Issue 3.60). Contrato de
  * backend/src/services/accesibilidad.service.ts.
  */
+import type { SesionDTO } from './horario';
 
 export type EstadoDeclaracion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 
@@ -13,6 +14,8 @@ export interface EstadoAccesibilidadDTO {
   motivoRechazo: string | null;
   /** Issue 3.61 (R16): último día de una condición temporal (`AAAA-MM-DD`); `null` = no vence. */
   fechaFin?: string | null;
+  /** ES-07: comentario opcional de quien lo pide. */
+  comentario?: string | null;
 }
 
 export interface SeccionAccesibilidadDTO {
@@ -39,6 +42,8 @@ export interface SolicitudAccesibilidadAdminDTO {
   tipo?: 'ALUMNO' | 'DOCENTE';
   /** Issue 3.61 (R16): último día de la condición (`AAAA-MM-DD`); `null` si no vence. */
   fechaFin?: string | null;
+  /** ES-07: comentario opcional de quien lo pide. */
+  comentario?: string | null;
   alumno: { codigo: string; nombre: string };
   secciones: SeccionAccesibilidadDTO[];
 }
@@ -54,11 +59,26 @@ export interface AccesibilidadAdminDTO {
 export type DecisionAccesibilidad =
   { decision: 'APROBAR' } | { decision: 'RECHAZAR'; motivo: string };
 
-/** Issue 3.61 (R15) — GET/PUT /v1/docente/accesibilidad: la declaración del docente. */
-export interface AccesibilidadDocenteDTO {
-  /** La condición está aprobada: el motor prioriza el piso 1 en sus secciones. */
+/** ES-07: una clase de la semana frente al pedido de piso 1. */
+export interface ClasePiso1DTO extends SesionDTO {
+  /** Tiene aula y todos sus espacios están en el piso 1. */
+  enPiso1: boolean;
+}
+
+/** Lo que se envía desde el bloque «Accesibilidad» (alumno y docente). */
+export interface DeclaracionAccesibilidad {
+  declarado: boolean;
+  fechaFin?: string | null;
+  comentario?: string | null;
+}
+
+/** GET/PUT /v1/{estudiante|docente}/accesibilidad: el pedido propio. */
+export interface EstadoPersonalAccesibilidadDTO {
+  /** La condición está aprobada: el motor prioriza el piso 1. */
   aprobada: boolean;
   /** Último día de la condición aprobada (`AAAA-MM-DD`); `null` si no vence. */
   vigenteHasta: string | null;
   solicitud: EstadoAccesibilidadDTO | null;
+  /** Solo para el alumno con la condición aprobada: dónde quedó cada clase. */
+  clases?: ClasePiso1DTO[];
 }

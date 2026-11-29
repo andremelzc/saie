@@ -21,6 +21,7 @@ import {
 import { asegurarPeriodoEscribible, obtenerPeriodoVigente } from './periodo.service';
 import { verificarCorridaPeriodo } from './verificador.service';
 import { guardarResumenCorrida } from './ultimaCorrida.service';
+import { reubicarClasesEnChoque } from './clasesEnFecha.service';
 
 // Issue 2.15 & 5.33 (R28): una corrida no debe pisarse con otra, ni en este proceso ni entre
 // instancias. El candado (memoria + advisory lock en una sesión propia, segura con el pooler de
@@ -112,6 +113,7 @@ export async function ejecutarReorganizacionConPrioridad(
     const batch = await procesarCorridaBatchPeriodo(periodo, prisma, 'DEMANDA', {
       priorizarEscaladas: true,
     });
+    await reubicarClasesEnChoque(periodo, prisma); // DO-12
     const verificacion = await verificarCorridaPeriodo(periodo, prisma, batch.corridaId);
     return resumir('periodo', periodo, batch.corridaId, batch.resultados, verificacion);
   } finally {
@@ -162,6 +164,7 @@ export async function ejecutarAsignacionADemanda(
       if (opciones.conservar !== false && opciones.simular !== true) {
         // Reintentar de siempre (conserva si sigue sirviendo; F-21: mejora si cabe en menos).
         const resultado = await procesarAsignacionSeccionIndividual(seccionId, prisma);
+        await reubicarClasesEnChoque(seccion.periodo, prisma); // DO-12
         const verificacion = await verificarCorridaPeriodo(seccion.periodo, prisma);
         return resumir('seccion', seccion.periodo, null, [resultado], verificacion);
       }
@@ -171,6 +174,7 @@ export async function ejecutarAsignacionADemanda(
       // Issue 2.17: la verificación cubre el periodo completo para detectar dobles reservas
       // cruzadas con otras secciones, además de revisar la asignación recién recalculada. Una
       // simulación no guardó nada: no hay qué verificar.
+      if (!simulada) await reubicarClasesEnChoque(seccion.periodo, prisma); // DO-12
       const verificacion = simulada ? null : await verificarCorridaPeriodo(seccion.periodo, prisma);
       const resumen = resumir('seccion', seccion.periodo, null, [calculo.resultado], verificacion);
       return opciones.conservar === false
@@ -195,6 +199,7 @@ export async function ejecutarAsignacionADemanda(
     }
 
     const batch = await procesarCorridaBatchPeriodo(periodo, prisma, origen);
+    await reubicarClasesEnChoque(periodo, prisma); // DO-12
     const verificacion = await verificarCorridaPeriodo(periodo, prisma, batch.corridaId);
     const resumen = resumir('periodo', periodo, batch.corridaId, batch.resultados, verificacion);
     // A-01 / F-10: el Inicio muestra la última corrida al recargar, también la automática.

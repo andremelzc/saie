@@ -10,6 +10,7 @@ import {
   listarMisIncidencias,
   obtenerEstadoLaboratorioDocente,
   obtenerHorarioDocente,
+  obtenerHorarioEspacio,
   registrarIncidencia,
 } from '../services/docente.service';
 
@@ -88,6 +89,17 @@ export async function explorarEspaciosDocente(req: Request, res: Response): Prom
       },
       prisma,
     );
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** DO-07 — GET /api/v1/docente/espacios/:espacioId/horario */
+export async function consultarHorarioEspacio(req: Request, res: Response): Promise<void> {
+  try {
+    const { espacioId } = z.object({ espacioId: z.string().min(1) }).parse(req.params);
+    const data = await obtenerHorarioEspacio(espacioId, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

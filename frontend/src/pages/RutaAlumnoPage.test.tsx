@@ -59,8 +59,9 @@ const rutaDe = (esp: EspacioBd, asignacionId: string) => ({
     {
       orden: 1,
       tipo: 'ENTRADA_PABELLON',
-      titulo: 'Acceso Principal',
-      descripcion: 'Entra.',
+      titulo: 'Entras por la entrada principal',
+      descripcion:
+        'Es la única entrada a la facultad desde la calle y está en el pabellón antiguo.',
       tiempoEstimadoSegundos: 45,
       esAccesible: true,
       pabellon: esp.pabellon,

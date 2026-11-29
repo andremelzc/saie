@@ -3,7 +3,6 @@ import PaginaDocente from '../../components/docente/PaginaDocente';
 import AvisosCambioAula from '../../components/docente/AvisosCambioAula';
 import GridHorarioSemanal from '../../components/estudiante/GridHorarioSemanal';
 import HorarioDia from '../../components/estudiante/HorarioDia';
-import DictarEnLaboratorio from '../../components/docente/DictarEnLaboratorio';
 import SelectorSegmentado from '../../components/ui/SelectorSegmentado';
 import type { OpcionSegmentada } from '../../components/ui/SelectorSegmentado';
 import { EsqueletoCarga, EstadoVacio } from '../../components/estudiante/ElementosHorario';
@@ -20,25 +19,25 @@ import {
   asignarColoresCursos,
   diaDeFecha,
   diaLectivoInicial,
+  ETIQUETA_DIA,
+  proximoDiaConClases,
+  sesionesDeDia,
   fechaActual,
   minutosDeFecha,
   todasLasSesiones,
 } from '../../utils/horario';
 import { plural } from '../../utils/texto';
 
-type SeccionPantalla = 'horario' | 'asignaciones' | 'laboratorio';
+type SeccionPantalla = 'horario' | 'asignaciones';
 
 const OPCIONES_SECCION: OpcionSegmentada<SeccionPantalla>[] = [
   { valor: 'horario', etiqueta: 'Horario' },
   { valor: 'asignaciones', etiqueta: 'Asignaciones' },
-  // Issue 7.17: pedir dictar todo en laboratorio.
-  { valor: 'laboratorio', etiqueta: 'Laboratorio' },
 ];
 
 const TITULO_SECCION: Record<SeccionPantalla, string> = {
   horario: 'Mi horario',
   asignaciones: 'Mis asignaciones',
-  laboratorio: 'Dictar en laboratorio',
 };
 
 const OPCIONES_VISTA: OpcionSegmentada<VistaHorario>[] = [
@@ -112,7 +111,8 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const [referencia, setReferencia] = useState<Date>(ahora ?? fechaActual);
   const [seccion, setSeccion] = useState<SeccionPantalla>('horario');
   const [vista, setVista] = useState<VistaHorario>('dia');
-  const [dia, setDia] = useState<DiaSemana>(() => diaLectivoInicial(referencia));
+  // DO-05: mientras no elija otro, se muestra hoy o, si hoy no hay clases, el próximo día con ellas.
+  const [diaElegido, setDia] = useState<DiaSemana | null>(null);
 
   useEffect(() => {
     if (ahora) return undefined;
@@ -133,8 +133,6 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
       );
     }
     if (!datos) return null;
-
-    if (seccion === 'laboratorio') return <DictarEnLaboratorio horario={datos} />;
 
     if (seccion === 'asignaciones') {
       return datos.asignacionesActivas.length === 0 ? (
@@ -161,6 +159,11 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
       );
     }
 
+    const hoy = diaDeFecha(referencia);
+    const siguiente =
+      sesionesDeDia(datos, hoy).length === 0 ? proximoDiaConClases(datos, hoy) : null;
+    const dia = diaElegido ?? siguiente?.dia ?? diaLectivoInicial(referencia);
+
     return (
       <div className="flex flex-col gap-5">
         <SelectorSegmentado
@@ -170,13 +173,19 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
           etiquetaGrupo="Tipo de vista del horario"
           className="self-start"
         />
+        {vista === 'dia' && siguiente && diaElegido === null && (
+          <p role="status" className="m-0 text-sm font-medium text-saie-text">
+            Hoy no tienes clases; la próxima es el {ETIQUETA_DIA[siguiente.dia].toLowerCase()}.
+          </p>
+        )}
         {vista === 'dia' ? (
           <HorarioDia
+            mostrarDocente={false}
             horario={datos}
             colores={colores}
             dia={dia}
             onCambiarDia={setDia}
-            hoy={diaDeFecha(referencia)}
+            hoy={hoy}
             ahoraEnMinutos={minutosDeFecha(referencia)}
           />
         ) : (

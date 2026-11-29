@@ -47,7 +47,7 @@ const GRUPOS: GrupoPreguntas[] = [
     titulo: 'Mis datos y mi privacidad',
     preguntas: [
       {
-        pregunta: '¿Cómo actualizo mi teléfono, mi dirección o mi ficha médica?',
+        pregunta: '¿Cómo actualizo mi teléfono o mi dirección?',
         respuesta: (
           <>
             Entra a <Link to={RUTAS.perfilAlumno || '/estudiante/perfil'}>Mi perfil</Link>, pulsa
@@ -56,9 +56,18 @@ const GRUPOS: GrupoPreguntas[] = [
         ),
       },
       {
-        pregunta: '¿Quién puede ver mi ficha médica?',
+        pregunta: '¿Cómo pido que mis clases sean en el piso 1?',
+        respuesta: (
+          <>
+            En tu perfil, en «Accesibilidad», puedes pedirlo para siempre o hasta una fecha.
+            Coordinación Académica lo aprueba y ahí mismo ves qué clases quedaron en el piso 1.
+          </>
+        ),
+      },
+      {
+        pregunta: '¿SAIE guarda datos de mi salud?',
         respuesta:
-          'Solo tú, dentro de tu sesión. Es información sensible y no se comparte con otros alumnos.',
+          'No. Si pides aulas en el piso 1, Coordinación Académica ve tu pedido, la fecha de fin y tu comentario, si escribes uno. No hace falta contar tu condición.',
       },
       {
         pregunta: '¿Cómo corrijo mi nombre, código o correo institucional?',

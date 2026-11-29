@@ -7,6 +7,7 @@ import {
   ETIQUETA_DIA,
   PALETA_CURSOS,
   etiquetaTipoClase,
+  fechaActual,
   formatearRango,
   horasDeRango,
   posicionBloque,
@@ -18,7 +19,9 @@ import {
 import type { ColorCurso } from '../../utils/horario';
 import { Drawer } from '../ui/Drawer';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, fraseBloque } from '../../utils/etiquetas';
+import MarcaCambio from '../clases/MarcaCambio';
+import { fechasDeLaSemana, textoDeFecha } from '../../utils/clasesEnFecha';
 
 export interface GridHorarioSemanalProps {
   horario: HorarioSemanalDTO;
@@ -26,6 +29,8 @@ export interface GridHorarioSemanalProps {
   colores: Record<string, ColorCurso>;
   /** Día actual, para resaltar su columna. */
   hoy?: DiaSemana;
+  /** ES-02: en el portal del alumno, el detalle de un bloque dice «siéntate en cualquiera». */
+  explicarBloque?: boolean;
   className?: string;
 }
 
@@ -38,7 +43,10 @@ function etiquetaHora(hora: number): string {
 }
 
 /** Todos los datos de una clase, en el drawer que abre su bloque. */
-const DetalleSesion: React.FC<{ sesion: SesionDTO }> = ({ sesion }) => (
+const DetalleSesion: React.FC<{ sesion: SesionDTO; explicarBloque: boolean }> = ({
+  sesion,
+  explicarBloque,
+}) => (
   <dl className="m-0 flex flex-col gap-4 text-base">
     <div>
       <dt className="text-sm text-saie-muted">Curso</dt>
@@ -65,9 +73,12 @@ const DetalleSesion: React.FC<{ sesion: SesionDTO }> = ({ sesion }) => (
       <dd className="m-0 flex flex-col gap-1">
         {sesion.espacios.length === 0 ? (
           <span>Por asignar</span>
+        ) : explicarBloque && sesion.espacios.length > 1 ? (
+          <span>{fraseBloque(sesion.espacios)}</span>
         ) : (
           sesion.espacios.map((e) => <span key={e.id}>{formatearEspacio(e, 'largo')}</span>)
         )}
+        <MarcaCambio cambio={sesion.cambioEnFecha} />
         <span>
           <EstadoAsignacion
             estado={sesion.estadoAsignacion}
@@ -89,12 +100,15 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
   horario,
   colores,
   hoy,
+  explicarBloque = false,
   className = '',
 }) => {
   const [abierta, setAbierta] = useState<SesionDTO | null>(null);
   const rango = rangoDeHorario(horario);
   const horas = horasDeRango(rango);
   const altoTotal = horas.length * ALTO_HORA_PX;
+  // DO-12: cada columna es la próxima vez que llega ese día, contando desde hoy.
+  const fechas = fechasDeLaSemana(fechaActual());
 
   return (
     <>
@@ -119,6 +133,9 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                   }`}
                 >
                   <span>{ETIQUETA_DIA[dia]}</span>
+                  <span className="block text-xs font-normal text-saie-muted">
+                    {textoDeFecha(fechas[dia]).replace(/^\S+ /, '')}
+                  </span>
                   {esHoy && <span className="block text-sm font-medium">Hoy</span>}
                 </div>
               );
@@ -192,6 +209,13 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                           <span className="block truncate text-xs leading-4 text-saie-muted">
                             {resumenUbicacion(sesion.espacios)}
                           </span>
+                          {sesion.cambioEnFecha && (
+                            <span className="block truncate text-xs font-bold leading-4 text-saie-primary">
+                              {sesion.cambioEnFecha.tipo === 'RECUPERACION'
+                                ? 'Recuperación'
+                                : 'Solo este día'}
+                            </span>
+                          )}
                           <span className="sr-only">
                             {`: ${sesion.nombreCurso}, ${rotuloClase(sesion)}. Ver detalle de la clase`}
                           </span>
@@ -212,7 +236,7 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
         titulo={abierta?.nombreCurso ?? ''}
         tamano="sm"
       >
-        {abierta && <DetalleSesion sesion={abierta} />}
+        {abierta && <DetalleSesion sesion={abierta} explicarBloque={explicarBloque} />}
       </Drawer>
     </>
   );

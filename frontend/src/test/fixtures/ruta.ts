@@ -1,6 +1,6 @@
-import type { Pabellon } from '../mapa2d/plano';
-import { PABELLON_TEXTO } from '../mapa2d/etiquetas';
-import type { RutaReferencia, TramoRuta } from './tipos';
+import type { Pabellon } from '../../components/mapa2d/plano';
+import { PABELLON_TEXTO } from '../../components/mapa2d/etiquetas';
+import type { RutaReferencia, TramoRuta } from '../../components/ruta/tipos';
 
 /** Mismas constantes que `TIEMPO_CAMINATA_CONFIG` del backend (`rutaReferencia.service.ts`). */
 export const TIEMPOS = {
@@ -8,7 +8,7 @@ export const TIEMPOS = {
   porPisoEscalera: 60,
   porPisoAscensor: 50,
   transito: 30,
-  entreContiguos: 15,
+  pasadizo: 30,
 } as const;
 
 export interface AsignacionEjemplo {
@@ -56,9 +56,9 @@ export const ASIGNACIONES_EJEMPLO: AsignacionEjemplo[] = [
 ];
 
 /**
- * Ruta de ejemplo con la misma forma y las mismas reglas que `calcularRutaReferencia` del
- * backend: entrada del pabellón, cambio de piso (ascensor si hay movilidad reducida) y una sala
- * por tramo. Se sustituye por la respuesta real al conectar la pantalla (Issue 3.20).
+ * Respuesta de `GET /api/v1/estudiante/ruta/:asignacionId` para las pruebas, con la forma que arma
+ * `calcularRutaReferencia` en el backend: entrada principal, pasadizo si es el pabellón nuevo,
+ * cambio de piso (ascensor con movilidad reducida) y un solo destino (ES-02).
  */
 export function rutaDeEjemplo(a: AsignacionEjemplo, movilidadReducida: boolean): RutaReferencia {
   if (a.espacios.length === 0) {
@@ -80,13 +80,27 @@ export function rutaDeEjemplo(a: AsignacionEjemplo, movilidadReducida: boolean):
   tramos.push({
     orden: orden++,
     tipo: 'ENTRADA_PABELLON',
-    titulo: `Acceso principal — ${pabellon}`,
-    descripcion: `Ingresar por la puerta principal del ${pabellon} (piso 1) hacia el vestíbulo central.`,
+    titulo: 'Entras por la entrada principal',
+    descripcion: 'Es la única entrada a la facultad desde la calle y está en el pabellón antiguo.',
     tiempoEstimadoSegundos: TIEMPOS.entrada,
     esAccesible: true,
-    pabellon,
+    pabellon: PABELLON_TEXTO.ANT,
     piso: 1,
   });
+
+  if (a.pabellon === 'NUE') {
+    total += TIEMPOS.pasadizo;
+    tramos.push({
+      orden: orden++,
+      tipo: 'PUERTA',
+      titulo: 'Pasa al pabellón nuevo por el pasadizo',
+      descripcion: 'Sigue por el pasadizo interior que une los dos pabellones.',
+      tiempoEstimadoSegundos: TIEMPOS.pasadizo,
+      esAccesible: true,
+      pabellon,
+      piso: 1,
+    });
+  }
 
   if (a.piso > 1) {
     const pisos = a.piso - 1;
@@ -106,27 +120,23 @@ export function rutaDeEjemplo(a: AsignacionEjemplo, movilidadReducida: boolean):
     });
   }
 
-  a.espacios.forEach((e, i) => {
-    const tiempo = i === 0 ? TIEMPOS.transito : TIEMPOS.entreContiguos;
-    total += tiempo;
-    tramos.push({
-      orden: orden++,
-      tipo: 'ESPACIO_ASIGNADO',
-      titulo: `${e.laboratorio ? 'Laboratorio' : 'Aula'}: ${e.nombre}`,
-      descripcion:
-        a.espacios.length > 1
-          ? i === 0
-            ? `Desplazarse por el pasillo del piso ${a.piso} hasta la primera sala del bloque asignado: ${e.nombre}.`
-            : `Acceder a la sala contigua del bloque: ${e.nombre} (puerta con puerta).`
-          : `Desplazarse por el pasillo del piso ${a.piso} hasta la entrada de ${e.nombre}.`,
-      tiempoEstimadoSegundos: tiempo,
-      esAccesible: true,
-      espacioId: e.id,
-      identificador: e.id.split('-').slice(1).join('-'),
-      tipoEspacio: e.laboratorio ? 'LABORATORIO' : 'AULA_TEORICA',
-      pabellon,
-      piso: a.piso,
-    });
+  total += TIEMPOS.transito;
+  const destinos = a.espacios.map((e) => ({
+    espacioId: e.id,
+    identificador: e.id.split('-').slice(1).join('-'),
+    pabellon,
+    titulo: `${e.laboratorio ? 'Laboratorio' : 'Aula'}: ${e.nombre}`,
+    descripcion: `Desplazarse por el pasillo del Piso ${a.piso} hasta la entrada de ${e.nombre}.`,
+  }));
+  tramos.push({
+    orden,
+    tipo: 'ESPACIO_ASIGNADO',
+    ...destinos[0],
+    tiempoEstimadoSegundos: TIEMPOS.transito,
+    esAccesible: true,
+    tipoEspacio: a.espacios[0].laboratorio ? 'LABORATORIO' : 'AULA_TEORICA',
+    piso: a.piso,
+    ...(destinos.length > 1 && { alternativas: destinos }),
   });
 
   return {

@@ -19,6 +19,7 @@ export const RUTAS = {
   inicioDocente: '/docente',
   horarioDocente: '/docente/horario',
   espaciosDocente: '/docente/espacios',
+  solicitudesDocente: '/docente/solicitudes',
   incidenciasDocente: '/docente/incidencias',
   solicitudesSoftwareDocente: '/docente/solicitudes-software',
   inicioAdmin: '/admin',
@@ -41,6 +42,7 @@ export const RUTAS = {
   incidenciasAdmin: '/admin/incidencias',
   accesibilidadAdmin: '/admin/accesibilidad',
   solicitudesLaboratorioAdmin: '/admin/dictar-en-laboratorio',
+  moverClasesAdmin: '/admin/mover-clases',
 } as const;
 
 /** Parámetros de `/admin/secciones` que abren una sección ya buscada y en edición. */

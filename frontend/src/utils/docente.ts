@@ -151,3 +151,22 @@ export function describirCambioLaboratorio(cambio: CambioHistorialLaboratorioDTO
   }
   return describirCambioSoftware(cambio.valorAnterior, cambio.valorNuevo);
 }
+
+/** DO-07: los espacios por pabellón y piso, en el orden en que llegan. */
+export function agruparPorUbicacion<T extends { pabellon: string; piso: number }>(
+  espacios: T[],
+): { clave: string; pabellon: string; piso: number; espacios: T[] }[] {
+  const grupos = new Map<
+    string,
+    { clave: string; pabellon: string; piso: number; espacios: T[] }
+  >();
+  for (const e of espacios) {
+    const clave = `${e.pabellon}|${e.piso}`;
+    const grupo = grupos.get(clave) ?? { clave, pabellon: e.pabellon, piso: e.piso, espacios: [] };
+    grupo.espacios.push(e);
+    grupos.set(clave, grupo);
+  }
+  return [...grupos.values()].sort(
+    (a, b) => a.pabellon.localeCompare(b.pabellon) || a.piso - b.piso,
+  );
+}

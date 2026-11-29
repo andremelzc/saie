@@ -104,6 +104,13 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
       // Issue 7.11: bandeja de incidencias que reportan los docentes.
       { to: RUTAS.incidenciasAdmin, etiqueta: 'Incidencias', trazo: T_AUDITORIA },
       { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB },
+      // DO-12: cuando un aula no sirve un día, Jefatura lleva sus clases a otra.
+      {
+        to: RUTAS.moverClasesAdmin,
+        etiqueta: 'Mover clases',
+        trazo: ICONOS.calendario,
+        secundaria: true,
+      },
       // El reporte de cambios también sale de cada tarjeta de «Laboratorios».
       {
         to: RUTAS.cambioLaboratorio,
@@ -140,7 +147,7 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
     // Issue 7.17: solicitudes de los docentes para dictar todo en laboratorio.
     {
       to: RUTAS.solicitudesLaboratorioAdmin,
-      etiqueta: 'Dictar en laboratorio',
+      etiqueta: 'Solicitudes de aula',
       trazo: T_LAB,
       secundaria: true,
     },

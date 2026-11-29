@@ -4,15 +4,12 @@ import {
   aplicarCambios,
   aValorOpcional,
   cambiosDatosPersonales,
-  cambiosFichaMedica,
   esFechaNacimientoValida,
   formatearFecha,
   iniciales,
   validarDatosPersonales,
   validarFechaFinCondicion,
-  validarFichaMedica,
   valoresDatosPersonales,
-  valoresFichaMedica,
 } from './perfil';
 
 const HOY = new Date('2026-10-14T12:00:00Z');
@@ -91,28 +88,6 @@ describe('validarDatosPersonales', () => {
   });
 });
 
-describe('validarFichaMedica', () => {
-  it('acepta una ficha vacía o completa', () => {
-    expect(validarFichaMedica({})).toEqual({});
-    expect(validarFichaMedica(valoresFichaMedica(PERFIL_FIXTURE.fichaMedica))).toEqual({});
-  });
-
-  it('rechaza un tipo de sangre fuera de la lista y textos demasiado largos', () => {
-    const errores = validarFichaMedica({
-      tipoSangre: 'Z+',
-      alergias: 'a'.repeat(501),
-      condicionEspecial: 'b'.repeat(501),
-      contactoEmergencia: 'c'.repeat(201),
-    });
-    expect(Object.keys(errores).sort()).toEqual([
-      'alergias',
-      'condicionEspecial',
-      'contactoEmergencia',
-      'tipoSangre',
-    ]);
-  });
-});
-
 describe('conversión entre perfil y formularios', () => {
   it('convierte null en texto vacío y viceversa', () => {
     expect(valoresDatosPersonales(PERFIL_VACIO_FIXTURE.alumno)).toEqual({
@@ -121,7 +96,6 @@ describe('conversión entre perfil y formularios', () => {
       telefono: '',
       direccion: '',
     });
-    expect(valoresFichaMedica(null).tipoSangre).toBe('');
     expect(aValorOpcional('   ')).toBeNull();
     expect(aValorOpcional('  Lima ')).toBe('Lima');
     expect(aValorOpcional(undefined)).toBeNull();
@@ -137,11 +111,6 @@ describe('conversión entre perfil y formularios', () => {
         direccion: 'Lima',
       },
     });
-    expect(datos.fichaMedica).toBeUndefined();
-
-    const ficha = cambiosFichaMedica({ tipoSangre: 'A+' });
-    expect(ficha.fichaMedica?.tipoSangre).toBe('A+');
-    expect(ficha.datosPersonales).toBeUndefined();
   });
 });
 
@@ -157,20 +126,6 @@ describe('aplicarCambios', () => {
     });
     expect(nuevo.alumno.dni).toBe('11111111');
     expect(nuevo.alumno.nombre).toBe(PERFIL_FIXTURE.alumno.nombre);
-    expect(nuevo.fichaMedica).toEqual(PERFIL_FIXTURE.fichaMedica);
-  });
-
-  it('crea la ficha médica si no existía', () => {
-    const nuevo = aplicarCambios(PERFIL_VACIO_FIXTURE, {
-      fichaMedica: {
-        tipoSangre: 'B+',
-        alergias: null,
-        condicionEspecial: null,
-        contactoEmergencia: null,
-        condicionAccesible: false,
-      },
-    });
-    expect(nuevo.fichaMedica?.tipoSangre).toBe('B+');
   });
 });
 
@@ -183,38 +138,5 @@ describe('fecha de fin de la condición accesible (Issue 3.61)', () => {
     expect(validarFechaFinCondicion('2026-12-20', HOY)).toBeNull();
     expect(validarFechaFinCondicion('2026-11-23', HOY)).toContain('ya pasó');
     expect(validarFechaFinCondicion('2026-02-30', HOY)).toBe('Ingresa una fecha válida.');
-  });
-
-  it('solo se envía junto con la declaración', () => {
-    expect(
-      cambiosFichaMedica({ condicionAccesible: 'true', condicionAccesibleHasta: '2026-12-20' })
-        .fichaMedica,
-    ).toMatchObject({ condicionAccesible: true, condicionAccesibleHasta: '2026-12-20' });
-    expect(
-      cambiosFichaMedica({ condicionAccesible: '', condicionAccesibleHasta: '2026-12-20' })
-        .fichaMedica,
-    ).not.toHaveProperty('condicionAccesibleHasta');
-  });
-
-  it('el formulario muestra el fin de la condición aprobada o de la pendiente', () => {
-    expect(
-      valoresFichaMedica({
-        tipoSangre: null,
-        alergias: null,
-        condicionEspecial: null,
-        contactoEmergencia: null,
-        condicionAccesible: true,
-        condicionAccesibleHasta: '2026-12-20',
-      }).condicionAccesibleHasta,
-    ).toBe('2026-12-20');
-    expect(
-      valoresFichaMedica(null, {
-        estado: 'PENDIENTE',
-        fechaSolicitud: '2026-11-20T15:00:00Z',
-        fechaResolucion: null,
-        motivoRechazo: null,
-        fechaFin: '2027-01-10',
-      }).condicionAccesibleHasta,
-    ).toBe('2027-01-10');
   });
 });

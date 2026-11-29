@@ -1,3 +1,4 @@
+import type { CambioEnFechaDTO } from './clasesEnFecha';
 import type { DiaSemana, EspacioAsignadoDTO, HorarioConsultaDTO, TipoEspacio } from './consulta';
 
 /** Contrato del portal del alumno (backend/src/types/portal.ts, Issues 3.10 a 3.12). */
@@ -19,6 +20,8 @@ export interface SesionDTO {
   horaFin: string;
   espacios: EspacioAsignadoDTO[];
   estadoAsignacion: EstadoAsignacionDTO;
+  /** DO-12: la próxima vez es en otra aula, o es una recuperación. */
+  cambioEnFecha?: CambioEnFechaDTO;
 }
 
 export interface HorarioSemanalDTO {
@@ -44,5 +47,6 @@ export interface CursoMatriculadoDTO {
     horaInicio: string;
     horaFin: string;
     espacios: EspacioAsignadoDTO[];
+    cambioEnFecha?: CambioEnFechaDTO;
   } | null;
 }

@@ -1,0 +1,255 @@
+import React, { useState } from 'react';
+import { Aviso } from '../ui/Aviso';
+import { Boton } from '../ui/Boton';
+import { Campo } from '../ui/Campo';
+import { CLASE_CAMPO } from '../ui/campos';
+import { EstadoError } from '../ui/EstadoError';
+import { useAccion } from '../../hooks/useAccion';
+import { useCarga } from '../../hooks/useCarga';
+import type {
+  ClasePiso1DTO,
+  DeclaracionAccesibilidad,
+  EstadoPersonalAccesibilidadDTO,
+} from '../../types/accesibilidad';
+import { formatearBloqueHorario, formatearEspacios } from '../../utils/etiquetas';
+import { formatearFechaCivil, formatearFechaCorta } from '../../utils/fechas';
+import { rotuloClase } from '../../utils/horario';
+import { validarFechaFinCondicion } from '../../utils/perfil';
+
+const MAX_COMENTARIO = 300;
+
+/** « hasta el 20 de diciembre de 2026» o vacío si no vence. */
+function textoHasta(fecha: string | null | undefined): string {
+  return fecha ? ` hasta el ${formatearFechaCivil(fecha) ?? fecha}` : '';
+}
+
+/** En qué quedó el último pedido. */
+export function EstadoPedido({ datos }: { datos: EstadoPersonalAccesibilidadDTO }) {
+  const s = datos.solicitud;
+  if (datos.aprobada) {
+    return (
+      <Aviso tono="exito" role="status">
+        <strong className="font-semibold">Aprobada.</strong> El sistema prioriza aulas del piso 1
+        para tus clases{textoHasta(datos.vigenteHasta)}.
+      </Aviso>
+    );
+  }
+  if (s?.estado === 'PENDIENTE') {
+    return (
+      <Aviso tono="advertencia" role="status">
+        <strong className="font-semibold">Pendiente.</strong> Coordinación Académica la está
+        revisando (la enviaste el {formatearFechaCorta(s.fechaSolicitud)}
+        {s.fechaFin ? `, la pediste${textoHasta(s.fechaFin)}` : ''}). Mientras tanto tus aulas no
+        cambian.
+      </Aviso>
+    );
+  }
+  if (s?.estado === 'RECHAZADA') {
+    return (
+      <Aviso tono="error" role="status">
+        <strong className="font-semibold">No aprobada.</strong>{' '}
+        {s.motivoRechazo ?? 'Coordinación Académica no la aprobó.'} Si tu situación cambió, puedes
+        volver a pedirla.
+      </Aviso>
+    );
+  }
+  return null;
+}
+
+/** ES-07 y AC-07: cuántas clases quedaron en el piso 1 y, una por una, las que siguen arriba. */
+export function ResultadoPiso1({
+  clases,
+  notaRuta = false,
+}: {
+  clases: ClasePiso1DTO[];
+  notaRuta?: boolean;
+}) {
+  if (clases.length === 0) return null;
+  const fuera = clases.filter((c) => !c.enPiso1);
+  const dentro = clases.length - fuera.length;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-sm font-semibold text-saie-text">
+        {dentro} de tus {clases.length} clases de la semana {dentro === 1 ? 'quedó' : 'quedaron'} en
+        el piso 1.
+      </p>
+      {fuera.length > 0 && (
+        <>
+          <p className="m-0 text-sm text-saie-muted">
+            Estas siguen fuera del piso 1{notaRuta ? '; la ruta te lleva por el ascensor' : ''}:
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {fuera.map((c) => (
+              <li
+                key={`${c.seccionId}-${c.diaSemana}-${c.horaInicio}`}
+                className="rounded-xl border border-saie-divider p-3 text-sm"
+              >
+                <span className="block font-semibold">
+                  {c.nombreCurso} · {rotuloClase(c)}
+                </span>
+                <span className="block text-saie-muted">
+                  {formatearBloqueHorario(c.diaSemana, c.horaInicio, c.horaFin)}
+                </span>
+                <span className="block">
+                  {c.espacios.length > 0
+                    ? formatearEspacios(c.espacios, 'largo')
+                    : 'Sin aula por ahora'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+export interface BloqueAccesibilidadProps {
+  /** Clave de la caché de carga; distinta por portal. */
+  clave: string;
+  obtener: () => Promise<EstadoPersonalAccesibilidadDTO>;
+  declarar: (entrada: DeclaracionAccesibilidad) => Promise<EstadoPersonalAccesibilidadDTO>;
+  /** En el portal del alumno, el resultado recuerda que la ruta va por el ascensor. */
+  notaRuta?: boolean;
+}
+
+/**
+ * ES-07: el bloque «Accesibilidad», igual para alumnos y docentes. Pide aulas en el piso 1,
+ * permanente o hasta una fecha, con un comentario opcional y sin pedir diagnósticos; Coordinación
+ * lo aprueba (Issues 3.60 y 3.61).
+ */
+export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
+  clave,
+  obtener,
+  declarar,
+  notaRuta,
+}) => {
+  const { datos, error, recargar } = useCarga(obtener, { clave });
+  const accion = useAccion();
+  const [fechaFin, setFechaFin] = useState('');
+  const [comentario, setComentario] = useState('');
+  const [errorFecha, setErrorFecha] = useState<string | null>(null);
+
+  const declarada = datos?.aprobada === true || datos?.solicitud?.estado === 'PENDIENTE';
+  const idTitulo = `titulo-${clave.replace(/[^a-z0-9]+/gi, '-')}`;
+
+  async function enviar(declarado: boolean) {
+    if (declarado) {
+      const errorEncontrado = validarFechaFinCondicion(fechaFin);
+      setErrorFecha(errorEncontrado);
+      if (errorEncontrado) return;
+    }
+    const nota = comentario.trim();
+    const resultado = await accion.ejecutar(
+      () =>
+        declarar(
+          declarado
+            ? { declarado, fechaFin: fechaFin || null, ...(nota && { comentario: nota }) }
+            : { declarado },
+        ),
+      {
+        exito: declarado
+          ? 'Solicitud enviada. Coordinación la revisará.'
+          : 'Listo: ya no pides aulas en el piso 1.',
+      },
+    );
+    if (resultado?.ok) {
+      setFechaFin('');
+      setComentario('');
+      recargar();
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby={idTitulo}
+      className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-white p-5"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id={idTitulo} className="m-0 text-base font-bold">
+          Accesibilidad
+        </h2>
+        <p className="m-0 text-sm font-semibold text-saie-text">
+          ¿Necesitas que tus clases sean en el piso 1?
+        </p>
+        <p className="m-0 text-sm text-saie-muted">
+          Pídelo aquí: cuando Coordinación Académica lo apruebe, el sistema prioriza aulas del piso
+          1 para tus clases. No hace falta que expliques tu condición ni que envíes diagnósticos.
+        </p>
+      </div>
+
+      {error && <EstadoError mensaje={error} onReintentar={recargar} />}
+      {datos && <EstadoPedido datos={datos} />}
+      {datos?.aprobada && datos.clases && (
+        <ResultadoPiso1 clases={datos.clases} notaRuta={notaRuta} />
+      )}
+
+      {datos && !declarada && (
+        <div className="flex flex-col gap-3">
+          <div className="flex min-w-56 max-w-sm flex-col gap-1">
+            <Campo
+              etiqueta="¿Hasta cuándo? (solo si es temporal)"
+              ayuda="Déjala vacía si no tiene fin."
+            >
+              <input
+                type="date"
+                value={fechaFin}
+                onChange={(e) => {
+                  setFechaFin(e.target.value);
+                  setErrorFecha(null);
+                }}
+                aria-invalid={errorFecha ? true : undefined}
+                aria-describedby={errorFecha ? `${idTitulo}-error-fin` : undefined}
+                className={CLASE_CAMPO}
+              />
+            </Campo>
+            {errorFecha && (
+              <p
+                id={`${idTitulo}-error-fin`}
+                role="alert"
+                className="m-0 text-sm text-saie-danger-strong"
+              >
+                {errorFecha}
+              </p>
+            )}
+          </div>
+          <Campo
+            etiqueta="Comentario (opcional)"
+            ayuda="Algo que ayude a ubicarte mejor, por ejemplo «evitar escaleras». Sin diagnósticos."
+          >
+            <textarea
+              value={comentario}
+              maxLength={MAX_COMENTARIO}
+              rows={2}
+              onChange={(e) => setComentario(e.target.value)}
+              className={CLASE_CAMPO}
+            />
+          </Campo>
+          <Boton
+            claseContenedor="self-start"
+            onClick={() => enviar(true)}
+            cargando={accion.cargando}
+            textoCargando="Enviando…"
+          >
+            Pedir aulas en el piso 1
+          </Boton>
+        </div>
+      )}
+
+      {datos && declarada && (
+        <Boton
+          variante="secundario"
+          tamano="sm"
+          claseContenedor="self-start"
+          onClick={() => enviar(false)}
+          cargando={accion.cargando}
+          textoCargando="Guardando…"
+        >
+          {datos.aprobada ? 'Ya no lo necesito' : 'Retirar la solicitud'}
+        </Boton>
+      )}
+    </section>
+  );
+};
+
+export default BloqueAccesibilidad;

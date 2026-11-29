@@ -62,6 +62,17 @@ import {
 
 import { verImagenIncidenciaAdmin } from '../controllers/imagenIncidencia.controller';
 
+import {
+  anularClase,
+  clasesDeEspacio,
+  clasesParaCoordinacion,
+  crearClase,
+  espaciosParaMover,
+  opcionesDeClase,
+  resolverClase,
+  seccionesParaClase,
+} from '../controllers/clasesEnFecha.controller';
+
 const router = Router();
 
 // Todo el panel exige JWT válido de Coordinación Académica o Jefatura (Issue 4.8).
@@ -144,6 +155,17 @@ router.patch(
   soloCoordinacion,
   resolverSolicitudLaboratorioAdmin,
 );
+
+// Clases de un solo día (DO-12). La bandeja es de Coordinación; los cambios directos («Mover
+// clases de este día») también de Jefatura.
+router.get('/clases-en-fecha', soloCoordinacion, clasesParaCoordinacion);
+router.patch('/clases-en-fecha/:id/resolver', soloCoordinacion, resolverClase);
+router.patch('/clases-en-fecha/:id/anular', soloCoordinacion, anularClase);
+router.get('/clases-en-fecha/secciones', seccionesParaClase);
+router.get('/clases-en-fecha/espacios', espaciosParaMover);
+router.post('/clases-en-fecha/opciones', opcionesDeClase);
+router.post('/clases-en-fecha', crearClase);
+router.get('/espacios/:espacioId/clases', clasesDeEspacio);
 
 // Solicitudes de software (Issue 4.29): Coordinación las revisa, aprueba o rechaza.
 router.get('/solicitudes-software', listarSolicitudesSoftware);

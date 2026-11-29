@@ -68,3 +68,34 @@ export function formatearEspacios(
   }
   return unirConY(espacios.map((e) => formatearEspacio(e, forma)));
 }
+
+/**
+ * ES-02: el bloque de espacios de una sección, dicho al alumno: «Tu sección usa 3 laboratorios
+ * contiguos: Lab 08 (Aula 307), Lab 04 (Aula 303) y Lab 06 (Aula 305), piso 3 del Nuevo
+ * Pabellón. Siéntate en cualquiera.»
+ */
+export function fraseBloque(
+  espacios: readonly (EspacioConUbicacion & { tipo?: string | null })[],
+): string {
+  const sonLaboratorios = espacios.every(
+    (e) => e.tipo === 'LABORATORIO' || /laboratorio/i.test(e.identificador),
+  );
+  const clase = sonLaboratorios ? 'laboratorios contiguos' : 'aulas contiguas';
+  const [primero] = espacios;
+  const mismoLugar = espacios.every(
+    (e) => e.pabellon === primero.pabellon && e.piso === primero.piso,
+  );
+  // Si no comparten pabellón y piso, cada uno lleva su ubicación.
+  const lista = unirConY(
+    espacios.map((e) => {
+      if (!mismoLugar) return formatearEspacio(e, 'largo');
+      const { nombre, aula } = partesDelNombre(e.identificador);
+      return `${nombre}${aula}`;
+    }),
+  );
+  const lugar =
+    mismoLugar && primero.pabellon && primero.piso != null
+      ? `, piso ${primero.piso} del ${nombrePabellon(primero.pabellon)}`
+      : '';
+  return `Tu sección usa ${espacios.length} ${clase}: ${lista}${lugar}. Siéntate en cualquiera.`;
+}

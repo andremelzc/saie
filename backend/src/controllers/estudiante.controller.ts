@@ -53,7 +53,7 @@ export async function listarCursos(req: Request, res: Response): Promise<void> {
   }
 }
 
-// Datos sensibles (DNI, ficha médica): nunca deben quedar en cachés intermedias.
+// Datos sensibles (DNI): nunca deben quedar en cachés intermedias.
 function sinCache(res: Response): void {
   res.setHeader('Cache-Control', 'no-store');
 }

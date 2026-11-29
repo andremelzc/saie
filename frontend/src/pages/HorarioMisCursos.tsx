@@ -48,6 +48,8 @@ export interface HorarioMisCursosProps {
   /** Mensaje de error de carga; muestra el botón «Reintentar» si hay `onReintentar`. */
   error?: string | null;
   onReintentar?: () => void;
+  /** AC-07: avisos que van arriba de la pantalla (cambios de aula). */
+  avisos?: React.ReactNode;
 }
 
 /**
@@ -61,6 +63,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
   cargando = false,
   error = null,
   onReintentar,
+  avisos = null,
 }) => {
   const [referencia, setReferencia] = useState<Date>(ahora ?? fechaActual);
   const [seccion, setSeccion] = useState<SeccionPantalla>('horario');
@@ -123,6 +126,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
       <div className="flex flex-col gap-5">
         {vista === 'dia' ? (
           <HorarioDia
+            explicarBloque
             horario={horario}
             colores={colores}
             dia={dia}
@@ -131,7 +135,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
             ahoraEnMinutos={ahoraEnMinutos}
           />
         ) : (
-          <GridHorarioSemanal horario={horario} colores={colores} hoy={hoy} />
+          <GridHorarioSemanal explicarBloque horario={horario} colores={colores} hoy={hoy} />
         )}
       </div>
     );
@@ -142,6 +146,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
       titulo="Mi horario y mis cursos"
       subtitulo={horario.periodo ? `Periodo ${horario.periodo}` : 'Periodo académico sin definir'}
     >
+      {avisos}
       {/* Los dos selectores comparten fila: la sección a la izquierda y, si hay horario, día o semana. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SelectorSegmentado

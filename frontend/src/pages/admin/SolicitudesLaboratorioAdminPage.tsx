@@ -10,6 +10,7 @@ import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { useAccion } from '../../hooks/useAccion';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import DialogoRechazoSolicitud from '../../components/admin/DialogoRechazoSolicitud';
+import BandejaClasesEnFecha from '../../components/admin/BandejaClasesEnFecha';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
@@ -24,7 +25,13 @@ import type {
   SolicitudLaboratorioDTO,
 } from '../../types/fusionLaboratorio';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { textoFranjas, tituloSolicitudLaboratorio } from '../../utils/fusionLaboratorio';
+import {
+  PEDIDO_SENTIDO,
+  seccionesDeSolicitud,
+  textoFranjas,
+  tituloSolicitudLaboratorio,
+} from '../../utils/fusionLaboratorio';
+import { formatearEspacios } from '../../utils/etiquetas';
 import { ESTADO_SOLICITUD } from '../../utils/solicitudes';
 
 type Vista = 'pendientes' | 'resueltas';
@@ -34,10 +41,51 @@ const CLAVE = 'solicitudes-laboratorio';
 /** Cómo quedó una solicitud resuelta: el horario y resultado, o el motivo del rechazo. */
 function resumenResuelta(s: SolicitudLaboratorioDTO): string {
   if (s.estado !== 'APROBADA') return `Motivo del rechazo: ${s.motivoRechazo ?? '—'}`;
-  const franjas = textoFranjas(s.seccionLaboratorio.horarios);
+  const { destino } = seccionesDeSolicitud(s);
+  const franjas = textoFranjas(destino.horarios);
   const resultado = s.resultado ? ` Resultado: ${s.resultado}.` : '';
-  return `Sección ${s.seccionLaboratorio.codigoSeccion}: ${franjas}.${resultado}`;
+  return `${PEDIDO_SENTIDO[s.sentido]}. Sección ${destino.codigoSeccion}: ${franjas}.${resultado}`;
 }
+
+/** DO-11: qué se pide y qué pasa al aprobar: lo que se retira, lo que recibe y lo que se libera. */
+const EfectoDeAprobar: React.FC<{ solicitud: SolicitudLaboratorioDTO }> = ({ solicitud: s }) => {
+  const { origen, destino } = seccionesDeSolicitud(s);
+  const nombre = (esLab: boolean) => (esLab ? 'Laboratorio' : 'Teoría');
+  const aTeoria = s.sentido === 'A_TEORIA';
+  const software = aTeoria ? (origen.software ?? []) : [];
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-sm">
+        <span className="font-semibold">Pedido:</span> {PEDIDO_SENTIDO[s.sentido]}
+      </p>
+      <dl className="m-0 grid grid-cols-1 gap-2 rounded-lg bg-saie-canvas p-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-xs font-semibold text-saie-muted">
+            {nombre(aTeoria)} (sección {origen.codigoSeccion}) — se retira
+          </dt>
+          <dd className="m-0">{textoFranjas(origen.horarios)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold text-saie-muted">
+            {nombre(!aTeoria)} (sección {destino.codigoSeccion}) — recibe todo
+          </dt>
+          <dd className="m-0">{textoFranjas([...destino.horarios, ...origen.horarios])}</dd>
+        </div>
+      </dl>
+      {(origen.espacios?.length ?? 0) > 0 && (
+        <p className="m-0 text-sm">
+          <span className="font-semibold">Libera:</span>{' '}
+          {formatearEspacios(origen.espacios ?? [], 'largo')} ({textoFranjas(origen.horarios)}).
+        </p>
+      )}
+      {software.length > 0 && (
+        <Aviso tono="advertencia">
+          El curso pide {software.join(', ')}; en un aula teórica no habrá PCs.
+        </Aviso>
+      )}
+    </div>
+  );
+};
 
 const TarjetaSolicitud: React.FC<{
   solicitud: SolicitudLaboratorioDTO;
@@ -67,22 +115,7 @@ const TarjetaSolicitud: React.FC<{
       <p className="m-0 text-sm text-saie-text">{s.justificacion}</p>
 
       {pendiente ? (
-        <dl className="m-0 grid grid-cols-1 gap-2 rounded-lg bg-saie-canvas p-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-semibold text-saie-muted">
-              Teoría (sección {s.seccionTeoria.codigoSeccion}) — se retira
-            </dt>
-            <dd className="m-0">{textoFranjas(s.seccionTeoria.horarios)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold text-saie-muted">
-              Laboratorio (sección {s.seccionLaboratorio.codigoSeccion}) — recibe todo
-            </dt>
-            <dd className="m-0">
-              {textoFranjas([...s.seccionLaboratorio.horarios, ...s.seccionTeoria.horarios])}
-            </dd>
-          </div>
-        </dl>
+        <EfectoDeAprobar solicitud={s} />
       ) : (
         <p className="m-0 text-sm text-saie-text">{resumenResuelta(s)}</p>
       )}
@@ -102,10 +135,11 @@ const TarjetaSolicitud: React.FC<{
 };
 
 /**
- * «Dictar todo en laboratorio» (Issue 7.17, riesgo R22). Los docentes piden juntar su sección de
- * teoría con su laboratorio cuando dictan todas las horas en laboratorio. Al aprobarlo, las franjas
- * de la teoría pasan al laboratorio, la teoría se retira y libera su aula, y el laboratorio se
- * reasigna con un mismo espacio en todas sus franjas. Se avisa a los alumnos por Telegram.
+ * «Solicitudes de aula» (Issue 7.17, DO-11 y DO-12): las clases de un solo día y los cambios de
+ * tipo de aula. Los docentes piden juntar la teoría y el laboratorio
+ * de un grupo en un solo tipo de aula. Al aprobarlo, las franjas de una sección pasan a la otra, la
+ * primera se retira y libera su espacio, y la otra se reasigna con un mismo espacio en todas sus
+ * franjas. Se avisa a los alumnos por Telegram.
  */
 export const SolicitudesLaboratorioAdminPage: React.FC = () => {
   const { datos, cargando, error, recargar } = useCarga(obtenerSolicitudesLaboratorio, {
@@ -189,7 +223,7 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
           icono={ICONOS.monitor}
           descripcion={
             vista === 'pendientes'
-              ? 'Cuando un docente pida dictar todo en laboratorio, aparecerá aquí.'
+              ? 'Cuando un docente pida cambiar el tipo de aula, aparecerá aquí.'
               : 'Las solicitudes que apruebes o rechaces aparecerán aquí.'
           }
         />
@@ -211,8 +245,8 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      titulo="Dictar en laboratorio"
-      subtitulo="Docentes que piden dictar todas las horas de un curso en laboratorio"
+      titulo="Solicitudes de aula"
+      subtitulo="Docentes que piden cambiar el aula de sus clases"
       acciones={
         <Boton
           onClick={recargar}
@@ -224,6 +258,9 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
         </Boton>
       }
     >
+      <BandejaClasesEnFecha />
+
+      <h2 className="m-0 text-lg font-bold">Cambios de tipo de aula</h2>
       <SelectorSegmentado
         etiquetaGrupo="Estado de las solicitudes"
         className="self-start"
@@ -237,13 +274,14 @@ export const SolicitudesLaboratorioAdminPage: React.FC = () => {
 
       <DialogoConfirmacion
         abierto={aprobando !== null}
-        titulo={`¿Aprobar dictar todo en laboratorio para ${aprobando ? tituloSolicitudLaboratorio(aprobando) : ''}?`}
+        titulo={`¿Aprobar «${aprobando ? PEDIDO_SENTIDO[aprobando.sentido].toLowerCase() : ''}» para ${aprobando ? tituloSolicitudLaboratorio(aprobando) : ''}?`}
         descripcion={
           <div className="flex flex-col gap-3">
             <p className="m-0">
-              Las franjas de la teoría pasarán a su laboratorio, la teoría se retirará y liberará su
-              aula, y el laboratorio se reasignará con un mismo espacio en todas sus franjas. Se
-              avisará a los alumnos.
+              {aprobando?.sentido === 'A_TEORIA'
+                ? 'Las franjas del laboratorio pasarán a su teoría, el laboratorio se retirará y quedará libre, y la teoría se reasignará con una misma aula en todas sus franjas.'
+                : 'Las franjas de la teoría pasarán a su laboratorio, la teoría se retirará y liberará su aula, y el laboratorio se reasignará con un mismo espacio en todas sus franjas.'}{' '}
+              Se avisará a los alumnos.
             </p>
             {simulacion?.estado === 'cargando' && (
               <p className="m-0 text-saie-muted" role="status">

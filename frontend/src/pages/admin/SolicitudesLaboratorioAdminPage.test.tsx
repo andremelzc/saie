@@ -13,6 +13,8 @@ import { solicitudLaboratorio } from '../../test/fixtures/fusionLaboratorio';
 vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ sesion: { rol: 'COORDINACION_ACADEMICA' }, cerrarSesion: vi.fn() }),
 }));
+// DO-12: la bandeja de clases de un solo día comparte la pantalla.
+vi.mock('../../components/admin/BandejaClasesEnFecha', () => ({ default: () => null }));
 vi.mock('../../services/fusionLaboratorio', () => ({
   obtenerSolicitudesLaboratorio: vi.fn(),
   resolverSolicitudLaboratorio: vi.fn(),

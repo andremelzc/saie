@@ -158,13 +158,23 @@ export function rutaConIdsDePlano(
   planos: Record<number, string>,
 ): RutaReferencia {
   const ids = new Set(indiceFiguras(planos).keys());
+  const enPlano = <T extends { espacioId?: string; pabellon?: string; identificador?: string }>(
+    t: T,
+  ): T => {
+    if (!t.espacioId || ids.has(t.espacioId)) return t;
+    const id =
+      t.pabellon && t.identificador ? enlace.idDeEspacio(t.pabellon, t.identificador) : null;
+    return { ...t, espacioId: id ?? undefined };
+  };
   return {
     ...ruta,
     tramos: ruta.tramos.map((t) => {
-      if (t.tipo !== 'ESPACIO_ASIGNADO' || !t.espacioId || ids.has(t.espacioId)) return t;
-      const id =
-        t.pabellon && t.identificador ? enlace.idDeEspacio(t.pabellon, t.identificador) : null;
-      return { ...t, espacioId: id ?? undefined };
+      if (t.tipo !== 'ESPACIO_ASIGNADO') return t;
+      // ES-02: en un bloque, cada alternativa también se traduce al id del plano.
+      const traducido = enPlano(t);
+      return t.alternativas
+        ? { ...traducido, alternativas: t.alternativas.map(enPlano) }
+        : traducido;
     }),
   };
 }

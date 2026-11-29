@@ -14,6 +14,8 @@ export const REGLAS_VERIFICACION = {
   SOFTWARE_COMPLETO: 'SOFTWARE_COMPLETO',
   ESCALADA_CON_MOTIVO: 'ESCALADA_CON_MOTIVO',
   UNA_VIGENTE_POR_SECCION: 'UNA_VIGENTE_POR_SECCION',
+  // DO-12: solo se informa cuando hay clases de un solo día por delante.
+  SIN_CHOQUES_POR_FECHA: 'SIN_CHOQUES_POR_FECHA',
 } as const;
 
 export type ReglaVerificacion = (typeof REGLAS_VERIFICACION)[keyof typeof REGLAS_VERIFICACION];
@@ -31,6 +33,7 @@ const DESCRIPCIONES: Record<ReglaVerificacion, string> = {
     'Cada laboratorio del bloque tiene instalado todo el software requerido por la sección.',
   ESCALADA_CON_MOTIVO: 'Toda sección escalada declara el motivo del escalamiento.',
   UNA_VIGENTE_POR_SECCION: 'Cada sección tiene como máximo una asignación vigente.',
+  SIN_CHOQUES_POR_FECHA: 'Ningún espacio tiene dos clases la misma fecha y hora.',
 };
 
 /** Orden estable en que se devuelven las reglas, para una salida determinista. */
@@ -88,6 +91,8 @@ export interface VerificarCorridaInput {
   asignaciones: AsignacionVerificable[];
   espacios: EspacioConexo[];
   obtenerVecinosContiguos: (espacioId: string) => string[];
+  /** DO-12: las clases de un solo día por delante y las que comparten espacio ese día. */
+  porFecha?: { revisadas: number; violaciones: ViolacionVerificacion[] };
 }
 
 interface AcumuladorRegla {
@@ -354,6 +359,18 @@ export function verificarCorrida(input: VerificarCorridaInput): ResultadoVerific
       violaciones: acumulador.violaciones,
     };
   });
+
+  // 8) DO-12: las clases de un solo día. Su unidad es la clase, no la asignación.
+  if (input.porFecha) {
+    const { revisadas, violaciones } = input.porFecha;
+    reglas.push({
+      regla: REGLAS_VERIFICACION.SIN_CHOQUES_POR_FECHA,
+      descripcion: DESCRIPCIONES.SIN_CHOQUES_POR_FECHA,
+      revisadas,
+      cumplen: revisadas - violaciones.length,
+      violaciones,
+    });
+  }
 
   const totalViolaciones = reglas.reduce((total, r) => total + r.violaciones.length, 0);
 

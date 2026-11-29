@@ -84,7 +84,10 @@ export const RutaAlumnoPage: React.FC = () => {
   const yEstasAlli =
     desde !== VALOR_ENTRADA &&
     (rutaVigente?.tramos ?? []).some(
-      (t) => t.tipo === 'ESPACIO_ASIGNADO' && t.espacioId === leerOrigen(desde).id,
+      (t) =>
+        t.tipo === 'ESPACIO_ASIGNADO' &&
+        // ES-02: estar en cualquier espacio del bloque es haber llegado.
+        [t, ...(t.alternativas ?? [])].some((d) => d.espacioId === leerOrigen(desde).id),
     );
 
   return (

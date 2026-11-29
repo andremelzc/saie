@@ -73,6 +73,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### DO-05 · La vista de día abre en un día sin clases y repite el nombre del docente ⚪
 
+> ✅ **Resuelto en `2df0d8b`.**
+
 - **Dónde:** Horario del docente (`pages/docente/HorarioDocentePage.tsx`, que usa `components/estudiante/HorarioDia.tsx`).
 - **Qué pasa:** la vista de día abre en «hoy», que puede no tener clases («Hoy no tienes clases programadas»), en lugar del próximo día con clases. Cada clase repite «Docente: [el propio docente]» (`HorarioDia.tsx:169`).
 - **Por qué importa:** el docente tiene que avanzar día por día para encontrar su próxima clase, y lee su propio nombre en cada tarjeta.
@@ -100,6 +102,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### DO-07 · El explorador de espacios no se puede recorrer ni abrir 🟡
 
+> ✅ **Resuelto en `2df0d8b`.**
+
 - **Dónde:** Espacios del docente (`pages/docente/EspaciosDocentePage.tsx`).
 - **Qué pasa:** una lista de 49 tarjetas sin agrupar que no abren nada. No se ve cuándo se libera un espacio ocupado ni su horario de la semana.
 - **Por qué importa:** el docente que busca dónde dar una clase extra o dónde hay un laboratorio libre tiene que recorrer las 49 tarjetas, y aun así no sabe a qué hora estará libre.
@@ -112,6 +116,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Relacionado:** DO-12.
 
 ### DO-08 · Un curso que no pide software aparece como «Software completo» ⚪
+
+> ✅ **Resuelto en `2df0d8b`.**
 
 - **Dónde:** «Mi laboratorio» en Espacios del docente (`EspaciosDocentePage.tsx:270` y `:308`).
 - **Qué pasa:** si la sección no exige software, la tarjeta dice «Software completo», y el laboratorio dice «No hay software registrado».
@@ -244,6 +250,8 @@ Consulta del Maintainer (27 nov.): hoy el docente puede pedir **«Dictar en labo
 
 ### DO-11 · Dictar todo en aula teórica 🟡
 
+> ✅ **Resuelto en `4fd96ec`.**
+
 - **Dónde:** «Dictar en laboratorio» del docente (`components/docente/DictarEnLaboratorio.tsx`), su bandeja en Coordinación (`pages/admin/SolicitudesLaboratorioAdminPage.tsx`) y `fusionLaboratorio.service.ts`.
 - **Qué pasa:** un docente que no usa las PCs en sus horas de laboratorio ocupa un laboratorio que otra sección podría necesitar, y no tiene cómo devolverlo. Solo existe el sentido inverso: fusionar la teoría en el laboratorio.
 - **Por qué importa:** los laboratorios son el recurso escaso; las secciones que esperan software o aforo se quedan sin aula mientras otro laboratorio se usa como aula teórica.
@@ -307,6 +315,8 @@ Se conserva el nombre de la tabla para no hacer una migración de renombre. Desp
 **Recomendación:** hacerla con la etapa 7. Libera laboratorios, que son el recurso escaso.
 
 ### DO-12 · Clases de un solo día: cambiar el aula o recuperar una clase ⚪
+
+> ✅ **Resuelto en `20da4b3`, `8ea3f58` y `7f8ea7e`.** El docente ve los avisos en el portal (solo los alumnos vinculan Telegram), una recuperación se cambia anulándola y creándola de nuevo, y la reubicación automática corre tras las asignaciones del motor.
 
 - **Dónde:** no existe; es una función nueva para el docente («Mis solicitudes»), Coordinación (su bandeja) y Jefatura (detalle del espacio).
 - **Qué pasa:** a veces una clase necesita otra aula un día puntual (un examen práctico en laboratorio, un aula en reparación, un evento) o una clase de recuperación. SAIE asigna por semana: cada sección tiene franjas semanales (`Horario.diaSemana`, usado en 28 archivos del backend y 20 del frontend) y un aula para todo el periodo. No existe «esta fecha, otra aula».

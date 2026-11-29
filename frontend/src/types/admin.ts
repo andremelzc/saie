@@ -1,3 +1,4 @@
+import type { ClasePublicaEnFechaDTO } from './clasesEnFecha';
 import type { DiaSemana } from './consulta';
 import type { RolCuenta } from './auth';
 import { type CategoriaSoftware } from './solicitudesSoftware';
@@ -253,7 +254,8 @@ export type ReglaVerificacion =
   | 'BLOQUE_CONTIGUO'
   | 'SOFTWARE_COMPLETO'
   | 'ESCALADA_CON_MOTIVO'
-  | 'UNA_VIGENTE_POR_SECCION';
+  | 'UNA_VIGENTE_POR_SECCION'
+  | 'SIN_CHOQUES_POR_FECHA';
 
 export interface ViolacionVerificacionDTO {
   regla: ReglaVerificacion;
@@ -683,6 +685,12 @@ export interface ReporteAsignacionesDTO {
   periodo: string;
   generadoEn: string;
   secciones: ReporteSeccionDTO[];
+  /** DO-12: cambios de aula y recuperaciones aprobados. */
+  cambiosPorFecha?: (ClasePublicaEnFechaDTO & {
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+  })[];
   totales: {
     secciones: number;
     asignadas: number;

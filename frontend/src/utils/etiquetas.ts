@@ -107,6 +107,7 @@ export const ETIQUETA_REGLA_VERIFICACION: Record<ReglaVerificacion, string> = {
   SOFTWARE_COMPLETO: 'Software completo',
   ESCALADA_CON_MOTIVO: 'Secciones en revisión con motivo',
   UNA_VIGENTE_POR_SECCION: 'Una asignación vigente por sección',
+  SIN_CHOQUES_POR_FECHA: 'Sin choques en las clases de un solo día',
 };
 
 const DIA_CORTO: Record<DiaSemana, string> = {
@@ -229,6 +230,37 @@ export function formatearEspacios(
     return `${unirConY(nombres)}${[...lugares][0]}`;
   }
   return unirConY(espacios.map((e) => formatearEspacio(e, forma)));
+}
+
+/**
+ * ES-02: el bloque de espacios de una sección, dicho al alumno: «Tu sección usa 3 laboratorios
+ * contiguos: Lab 08 (Aula 307), Lab 04 (Aula 303) y Lab 06 (Aula 305), piso 3 del Nuevo
+ * Pabellón. Siéntate en cualquiera.» El backend arma la misma frase para la ruta.
+ */
+export function fraseBloque(
+  espacios: readonly (EspacioConUbicacion & { tipo?: TipoEspacio })[],
+): string {
+  const sonLaboratorios = espacios.every(
+    (e) => e.tipo === 'LABORATORIO' || /laboratorio/i.test(e.identificador),
+  );
+  const clase = sonLaboratorios ? 'laboratorios contiguos' : 'aulas contiguas';
+  const [primero] = espacios;
+  const mismoLugar = espacios.every(
+    (e) => e.pabellon === primero.pabellon && e.piso === primero.piso,
+  );
+  // Si no comparten pabellón y piso, cada uno lleva su ubicación.
+  const lista = unirConY(
+    espacios.map((e) => {
+      if (!mismoLugar) return formatearEspacio(e, 'largo');
+      const { nombre, aula } = partesDelNombre(e.identificador);
+      return `${nombre}${aula}`;
+    }),
+  );
+  const lugar =
+    mismoLugar && primero.pabellon && primero.piso != null
+      ? `, piso ${primero.piso} del ${nombrePabellon(primero.pabellon)}`
+      : '';
+  return `Tu sección usa ${espacios.length} ${clase}: ${lista}${lugar}. Siéntate en cualquiera.`;
 }
 
 /** Palabras que van en minúscula dentro de un nombre («Bases de Datos», «Redes y Transmisión»). */
