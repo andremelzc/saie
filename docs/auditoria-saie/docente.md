@@ -24,6 +24,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### DO-01 · El login de docente muestra un ejemplo de código que no existe 🟡
 
+> ✅ **Resuelto en `256c204`.**
+
 - **Dónde:** login del docente (`pages/LoginDocente.tsx:42`).
 - **Qué pasa:** el campo de código muestra «Ej. D001». Los códigos reales tienen otra forma: de 6 a 8 caracteres, con dígitos y a veces letras.
 - **Por qué importa:** un docente que entra por primera vez duda de cuál es su código y puede escribirlo con el formato del ejemplo.
@@ -31,6 +33,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Listo cuando:** el login no muestra un ejemplo con forma distinta a los códigos reales.
 
 ### DO-02 · La próxima clase repite «Teoría» y no dice el pabellón 🟠
+
+> ✅ **Resuelto en `83df815`.**
 
 - **Dónde:** tarjeta «Próxima clase» del Inicio del docente (`pages/docente/InicioDocentePage.tsx`).
 - **Qué pasa:** la tarjeta dice «Grupo 1 · Teoría · Teoría Aula 201». Repite «Teoría» y no dice el pabellón, aunque hay un Aula 201 en cada uno.
@@ -41,6 +45,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Relacionado:** ES-01, C-05.
 
 ### DO-03 · «28 alumnos a cargo» cuenta dos veces a los mismos alumnos 🟡
+
+> ✅ **Resuelto en `256c204`.**
 
 - **Dónde:** métricas del Inicio del docente (`pages/docente/InicioDocentePage.tsx:92`).
 - **Qué pasa:** la cifra suma los alumnos de cada sección activa. La teoría (14) y el laboratorio (14) del mismo grupo tienen los mismos alumnos, así que se cuentan dos veces.
@@ -115,6 +121,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### AC-14 · El explorador del docente no parte del momento actual 🟡
 
+> ✅ **Resuelto en `113fa6b`.**
+
 - **Dónde:** portal del docente → *Espacios*.
 - **Qué pasa:** «Consultar otro día u hora» empieza en lunes 08:00–10:00 un sábado; «Mi laboratorio» abre el primero de la lista y no el de la clase en curso; «0 PCs inoperativas» va en rojo.
 - **Solución:** partir de hoy y de la clase en curso o siguiente; usar el color neutro cuando es cero.
@@ -142,6 +150,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### DO-10 · El formulario de incidencias promete que Jefatura las atiende, también en aulas teóricas 🟡
 
+> ✅ **Resuelto en `75af5a5`.**
+
 - **Dónde:** Incidencias del docente (`pages/docente/IncidenciasDocentePage.tsx:465`).
 - **Qué pasa:** el formulario dice «Jefatura de Laboratorios la atenderá», también para aulas teóricas, que hoy Jefatura no ve (F-02).
 - **Por qué importa:** el docente cree que alguien atenderá su reporte, y nadie lo ve.
@@ -152,6 +162,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### UI-05 · El reporte de incidencia preselecciona otra clase 🟠
 
+> ✅ **Resuelto en `6d232a0`.**
+
 - **Dónde:** portal del docente → *Incidencias*, «Clase afectada».
 - **Qué pasa:** con 202SW0806, grupo 2, en curso en el Aula 102, el formulario propone 202SW0207, sección 4, en el Aula 210 (la primera de la lista).
 - **Por qué importa:** quien reporta con prisa puede enviar la incidencia de otra aula.
@@ -159,6 +171,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Listo cuando:** durante una clase, el formulario abre con su aula.
 
 ### AC-11 · El enlace de evidencia acepta cualquier texto 🟡
+
+> ✅ **Resuelto en `113fa6b`.** Las evidencias ya guardadas que no son enlaces se siguen mostrando como texto.
 
 - **Dónde:** reporte de incidencia del docente.
 - **Qué pasa:** «esto no es un enlace» se guarda y Jefatura lo ve como «Evidencia».

@@ -25,6 +25,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### ES-01 · El Inicio y la Ruta no dicen en qué pabellón es la clase 🔴
 
+> ✅ **Resuelto en `83df815`.**
+
 - **Dónde:** Inicio del alumno (`pages/InicioEstudiante.tsx`) y selector de clase de la Ruta (`pages/RutaAlumnoPage.tsx`, `components/ruta/clases.ts`).
 - **Qué pasa:** las tarjetas dicen «Teoría Aula 201» o «Lab. Aula 304 - Laboratorio 01», y el selector de la Ruta, «· Aula 102». Hay un Aula 201 en cada pabellón y un «Laboratorio 01» en cada uno. El Horario sí lo dice («Aula 201 · Nuevo Pabellón, piso 2»), así que el dato llega al frontend.
 - **Por qué importa:** el Inicio es la pantalla que el alumno abre camino a clase. Si solo mira ahí, puede ir al pabellón equivocado y llegar tarde.
@@ -76,6 +78,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### UI-08 · El resto del día del alumno se lee en una columna angosta 🟡
 
+> ✅ **Resuelto en `093db83`.** Sin comprobar en pantalla.
+
 - **Dónde:** Inicio del estudiante a 390 px, «El resto de tu día».
 - **Qué pasa:** la hora, el curso y la etiqueta comparten fila; «Lab. Aula 306 - Laboratorio 07, Lab. Aula 304 - Laboratorio 05» ocupa cinco líneas.
 - **Solución:** la hora arriba, el contenido a todo el ancho y cada laboratorio en una línea.
@@ -83,6 +87,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 - **Relacionado:** ES-01, ES-02.
 
 ### AC-17 · Con «Texto grande», el Inicio del estudiante se desplaza de lado ⚪
+
+> ✅ **Resuelto en `093db83`.** Sin comprobar en pantalla.
 
 - **Dónde:** Inicio del estudiante con el ajuste activo, en un marco de 360 px.
 - **Qué pasa:** la página mide 368 px sobre 348 disponibles, y el rol se corta en «Estu».
@@ -179,6 +185,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
   - QA cubre los tres casos.
 
 ### UI-02 · La consulta pública rechaza los códigos de curso reales 🔴
+
+> ✅ **Resuelto en `6d232a0`.** Se aceptan los códigos reales; la búsqueda por nombre de curso no se agregó.
 
 - **Dónde:** `/consulta`; `frontend/src/utils/consulta.ts:29-31`.
 - **Qué pasa:** `202SW0104` y `202sw0806` dan «Ingresa 8 dígitos (alumno) o un código de curso como CC-101». `GET /api/v1/consulta/curso/202SW0104` responde 200 con sus secciones.
