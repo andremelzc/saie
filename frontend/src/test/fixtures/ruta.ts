@@ -129,7 +129,7 @@ export function rutaDeEjemplo(a: AsignacionEjemplo, movilidadReducida: boolean):
     descripcion: `Desplazarse por el pasillo del Piso ${a.piso} hasta la entrada de ${e.nombre}.`,
   }));
   tramos.push({
-    orden: orden++,
+    orden,
     tipo: 'ESPACIO_ASIGNADO',
     ...destinos[0],
     tiempoEstimadoSegundos: TIEMPOS.transito,
