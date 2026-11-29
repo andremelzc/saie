@@ -138,6 +138,17 @@ export async function ejecutarReorganizacion(): Promise<ResumenAsignacionDTO> {
   return data.data;
 }
 
+/**
+ * GET /v1/admin/asignaciones/ultima (A-01 / F-10): la última corrida del periodo vigente, también
+ * la automática de cada noche; `null` si el periodo nunca se asignó.
+ */
+export async function obtenerUltimaCorrida(): Promise<UltimaCorridaDTO | null> {
+  const { data } = await api.get<Respuesta<UltimaCorridaDTO | null>>(
+    '/v1/admin/asignaciones/ultima',
+  );
+  return data.data;
+}
+
 export async function ejecutarCorrida(): Promise<ResumenAsignacionDTO> {
   const { data } = await api.post<Respuesta<ResumenAsignacionDTO>>(
     '/v1/asignaciones/batch',

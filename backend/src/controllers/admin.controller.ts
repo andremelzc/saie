@@ -19,10 +19,12 @@ import {
   CerrarPeriodoSchema,
   listarPeriodos,
   NuevoPeriodoSchema,
+  obtenerPeriodoVigente,
   registrarPeriodo,
 } from '../services/periodo.service';
 import { periodoSchema } from '../lib/periodo';
 import { obtenerUltimasImportaciones } from '../services/importacionRegistro.service';
+import { obtenerUltimaCorrida } from '../services/ultimaCorrida.service';
 import { TIPOS_IMPORTACION } from '../types/importacion';
 import {
   actualizarEspacio,
@@ -214,6 +216,22 @@ const UltimaImportacionQuerySchema = z
   .strict();
 
 /** Issue 4.54 — GET /api/v1/admin/importaciones/ultima[?tipo=cursos-secciones] */
+/**
+ * A-01 / F-10 — GET /api/v1/admin/asignaciones/ultima[?periodo=] (solo Coordinación)
+ * La última corrida del periodo (por defecto, el vigente), con su fecha, origen, totales y
+ * veredicto; `null` si nunca se asignó.
+ */
+export async function consultarUltimaCorrida(req: Request, res: Response): Promise<void> {
+  try {
+    const { periodo } = z.object({ periodo: periodoSchema.optional() }).parse(req.query ?? {});
+    const objetivo = periodo ?? (await obtenerPeriodoVigente(prisma));
+    const data = objetivo ? await obtenerUltimaCorrida(objetivo, prisma) : null;
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
 export async function consultarUltimasImportaciones(req: Request, res: Response): Promise<void> {
   try {
     const { tipo } = UltimaImportacionQuerySchema.parse(req.query ?? {});

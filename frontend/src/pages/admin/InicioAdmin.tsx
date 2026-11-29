@@ -21,6 +21,7 @@ import {
   obtenerIncidencias,
   obtenerLaboratoriosConEstado,
   obtenerMapaOcupacionAdmin,
+  obtenerUltimaCorrida,
   reintentarSeccion,
 } from '../../services/admin';
 import VistaMapa from '../../components/mapa2d/VistaMapa';
@@ -31,6 +32,7 @@ import type {
   ResumenAsignacionDTO,
   ResultadoVerificacionDTO,
   SeccionEscaladaDTO,
+  UltimaCorridaDTO,
 } from '../../types/admin';
 import {
   describirMotivoEscalamiento,
@@ -64,6 +66,8 @@ import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 
 /** Incidencias de los docentes que Jefatura aún no cerró (Issue 4.60). */
 const obtenerIncidenciasPendientes = () => obtenerIncidencias({ estado: 'PENDIENTE' });
+/** A-01: `async` para que un fallo llegue como error de carga y no rompa el Inicio. */
+const cargarUltimaCorrida = async () => obtenerUltimaCorrida();
 
 /**
  * Cifra de incidencias pendientes en el inicio de Jefatura (Issue 4.60, F-02): una
@@ -169,6 +173,18 @@ function claseVerificador(verificacion: ResultadoVerificacionDTO | null): string
   if (!verificacion) return 'bg-white/15 text-white';
   if (verificacion.conforme) return 'bg-saie-success-soft text-saie-success-strong';
   return 'bg-saie-danger-soft text-saie-danger-strong';
+}
+
+/** A-01 / F-10: «Última asignación: 28 nov., 02:00 · automática · 228 secciones revisadas». */
+function textoUltimaCorrida(u: UltimaCorridaDTO): string {
+  const partes = [
+    `Última asignación: ${formatearFechaCorta(u.fecha)}`,
+    u.origen === 'TIEMPO' ? 'automática' : 'pedida por Coordinación',
+  ];
+  if (u.totalSecciones !== null) {
+    partes.push(plural(u.totalSecciones, 'sección revisada', 'secciones revisadas'));
+  }
+  return `${partes.join(' · ')}.`;
 }
 
 /** Resultado de reintentar una sección: sigue en revisión, se le asignó aula o conserva la suya. */
@@ -635,6 +651,8 @@ const InicioJefatura: React.FC = () => {
 const InicioCoordinacion: React.FC = () => {
   const escaladas = useCarga(obtenerEscaladas, { clave: 'escaladas' });
   const alertas = useCarga(obtenerAlertas, { clave: 'alertas' });
+  // A-01 / F-10: la última corrida guardada, para no olvidarla al recargar (ni la automática).
+  const ultima = useCarga(cargarUltimaCorrida, { clave: 'asignaciones:ultima' });
   const accionCorrida = useAccion();
   const accionSeccion = useAccion();
   const [corriendo, setCorrida] = useState(false);
@@ -660,7 +678,17 @@ const InicioCoordinacion: React.FC = () => {
   const pendientes = alertas.datos?.filter((a) => a.estado === 'PENDIENTE').length ?? 0;
   const delta = (campo: 'asignadas' | 'mantenidas' | 'escaladas') =>
     resumenCorrida && resumenAnterior ? resumenCorrida[campo] - resumenAnterior[campo] : null;
-  const periodo = escaladas.datos?.periodo ?? resumenCorrida?.periodo ?? '—';
+  const periodo =
+    escaladas.datos?.periodo ?? resumenCorrida?.periodo ?? ultima.datos?.periodo ?? '—';
+  /** Lo que muestran las tarjetas: la corrida de esta sesión o, si no hubo, la guardada. */
+  const asignadas = resumenCorrida?.asignadas ?? ultima.datos?.asignadas ?? null;
+  const mantenidas = resumenCorrida?.mantenidas ?? ultima.datos?.mantenidas ?? null;
+  const hayCorrida = Boolean(resumenCorrida || ultima.datos);
+  const verificacion = resumenCorrida
+    ? resumenCorrida.verificacion
+    : (ultima.datos?.verificacion ?? null);
+  /** Corridas anteriores a A-01: sin detalle guardado, solo se sabe si salió conforme. */
+  const soloVeredicto = !resumenCorrida && !verificacion && ultima.datos ? ultima.datos : null;
   // Issue 2.25: las secciones sin horarios van aparte, como «datos incompletos».
   const { enRevision: secciones, datosIncompletos } = separarDatosIncompletos(
     escaladas.datos?.secciones ?? [],
@@ -672,6 +700,7 @@ const InicioCoordinacion: React.FC = () => {
     setErrorAccion(null);
     escaladas.recargar();
     alertas.recargar();
+    ultima.recargar();
   }
 
   async function correr() {
@@ -689,6 +718,7 @@ const InicioCoordinacion: React.FC = () => {
         // La corrida crea y resuelve alertas: hay que volver a pedirlas, no solo las escaladas.
         escaladas.recargar();
         alertas.recargar();
+        ultima.recargar();
       },
       // El error se muestra en línea, con su «Reintentar».
       { avisarError: false },
@@ -780,7 +810,7 @@ const InicioCoordinacion: React.FC = () => {
           {/* F-02: las incidencias las atiende Jefatura; Coordinación no las cuenta ni las abre. */}
           <Metrica
             etiqueta="Con aula nueva"
-            valor={resumenCorrida?.asignadas ?? null}
+            valor={asignadas}
             delta={delta('asignadas')}
             sinDato="tras asignar"
             tono="exito"
@@ -790,7 +820,7 @@ const InicioCoordinacion: React.FC = () => {
           />
           <Metrica
             etiqueta="Conservan la suya"
-            valor={resumenCorrida?.mantenidas ?? null}
+            valor={mantenidas}
             delta={delta('mantenidas')}
             sinDato="tras asignar"
             icono={ICONOS.edificio}
@@ -816,12 +846,23 @@ const InicioCoordinacion: React.FC = () => {
               <p role="status" aria-live="polite" className="m-0 mt-0.5 text-sm">
                 {resumenCorrida
                   ? `Asignación terminada: se revisaron ${plural(resumenCorrida.totalSecciones, 'sección', 'secciones')} del periodo.`
-                  : 'Asigna las aulas del periodo para ver cuántas secciones cambian o conservan su aula.'}
+                  : ultima.datos
+                    ? textoUltimaCorrida(ultima.datos)
+                    : 'Asigna las aulas del periodo para ver cuántas secciones cambian o conservan su aula.'}
               </p>
-              {ultimaCorrida && (
+              {ultimaCorrida ? (
                 <p className="m-0 mt-1 text-sm text-white/75">
                   Última actualización: {formatearFechaCorta(ultimaCorrida)}
                 </p>
+              ) : (
+                ultima.datos && (
+                  <Link
+                    to={RUTAS.auditoriaAdmin}
+                    className="mt-1 inline-flex min-h-11 items-center text-sm text-white underline"
+                  >
+                    Ver en el Historial
+                  </Link>
+                )
               )}
             </div>
 
@@ -855,18 +896,32 @@ const InicioCoordinacion: React.FC = () => {
             <h2 className="m-0 text-base font-bold text-saie-text">
               {TEXTOS_ASIGNACION.tituloComprobacion}
             </h2>
-            {resumenCorrida ? (
+            {hayCorrida ? (
               <>
                 <p className="m-0 text-sm text-saie-muted">
-                  {resumenCorrida.verificacion
-                    ? `${resumenCorrida.verificacion.totalRevisadas} asignaciones revisadas contra las 7 reglas de asignación.`
-                    : 'Esta asignación no dejó resultados que comprobar.'}
+                  {verificacion
+                    ? `${verificacion.totalRevisadas} asignaciones revisadas contra las 7 reglas de asignación.`
+                    : soloVeredicto
+                      ? 'Veredicto de la última asignación; su detalle está en el Historial.'
+                      : 'Esta asignación no dejó resultados que comprobar.'}
                 </p>
-                <span
-                  className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${claseVerificador(resumenCorrida.verificacion)}`}
-                >
-                  {textoVerificador(resumenCorrida.verificacion)}
-                </span>
+                {soloVeredicto ? (
+                  <span
+                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${
+                      soloVeredicto.conforme
+                        ? 'bg-saie-success-soft text-saie-success-strong'
+                        : 'bg-saie-danger-soft text-saie-danger-strong'
+                    }`}
+                  >
+                    {soloVeredicto.conforme ? 'Conforme' : 'No conforme'}
+                  </span>
+                ) : (
+                  <span
+                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${claseVerificador(verificacion)}`}
+                  >
+                    {textoVerificador(verificacion)}
+                  </span>
+                )}
                 {/* El detalle de las siete reglas abre un drawer: el tablero no crece y no se
                     esconde tras un scroll dentro de la tarjeta. Se muestra también sin
                     verificación para explicar que no hubo nada que revisar. */}
@@ -1000,7 +1055,7 @@ const InicioCoordinacion: React.FC = () => {
         onCerrar={() => setDetalleAbierto(false)}
         titulo={TEXTOS_ASIGNACION.tituloComprobacion}
       >
-        <VeredictoVerificacion verificacion={resumenCorrida?.verificacion ?? null} ocultarTitulo />
+        <VeredictoVerificacion verificacion={verificacion} ocultarTitulo />
       </Drawer>
     </LayoutAdmin>
   );

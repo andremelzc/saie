@@ -5,6 +5,7 @@ import {
   altaDocente,
   altaEspacio,
   consultarUltimasImportaciones,
+  consultarUltimaCorrida,
   consultarMapaOcupacion,
   consultarReporteAsignaciones,
   editarEspacio,
@@ -103,6 +104,8 @@ router.post('/periodos/:codigo/cerrar', soloCoordinacion, cerrarPeriodoAdmin);
 
 // Última carga de datos maestros por tipo (Issue 4.54). Solo Coordinación carga archivos.
 router.get('/importaciones/ultima', soloCoordinacion, consultarUltimasImportaciones);
+// A-01 / F-10: la última corrida del periodo, para el Inicio.
+router.get('/asignaciones/ultima', soloCoordinacion, consultarUltimaCorrida);
 
 // Catálogo de software (Issue 4.28). Lectura para Coordinación y Jefatura; alta, edición y
 // baja lógica solo para Coordinación.

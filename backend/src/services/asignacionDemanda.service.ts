@@ -20,6 +20,7 @@ import {
 } from './motor.service';
 import { asegurarPeriodoEscribible, obtenerPeriodoVigente } from './periodo.service';
 import { verificarCorridaPeriodo } from './verificador.service';
+import { guardarResumenCorrida } from './ultimaCorrida.service';
 
 // Issue 2.15 & 5.33 (R28): una corrida no debe pisarse con otra, ni en este proceso ni entre
 // instancias. El candado (memoria + advisory lock en una sesión propia, segura con el pooler de
@@ -195,7 +196,10 @@ export async function ejecutarAsignacionADemanda(
 
     const batch = await procesarCorridaBatchPeriodo(periodo, prisma, origen);
     const verificacion = await verificarCorridaPeriodo(periodo, prisma, batch.corridaId);
-    return resumir('periodo', periodo, batch.corridaId, batch.resultados, verificacion);
+    const resumen = resumir('periodo', periodo, batch.corridaId, batch.resultados, verificacion);
+    // A-01 / F-10: el Inicio muestra la última corrida al recargar, también la automática.
+    await guardarResumenCorrida(resumen, origen, prisma);
+    return resumen;
   } finally {
     await liberarCandado();
   }
