@@ -10,18 +10,21 @@ import { CLASE_CAMPO } from '../../components/ui/campos';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { ICONOS } from '../../components/ui/iconos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
+import { Drawer } from '../../components/ui/Drawer';
 import { useCarga } from '../../hooks/useCarga';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
 import {
   CLAVE_HORARIO_DOCENTE,
   explorarEspacios,
   obtenerEstadoLaboratorio,
+  obtenerHorarioEspacio,
   obtenerHorarioDocente,
 } from '../../services/docente';
 import type { DiaSemana, TipoEspacio } from '../../types/consulta';
 import type { EspacioExploradorDTO, EstadoLaboratorioDocenteDTO } from '../../types/docente';
 import { etiquetaTipoEspacio } from '../../utils/diccionarios';
 import {
+  agruparPorUbicacion,
   describirCambioLaboratorio,
   franjaInicial,
   laboratorioActual,
@@ -31,7 +34,7 @@ import {
 import { formatearFechaCorta } from '../../utils/fechas';
 import { DIAS_LECTIVOS, ETIQUETA_DIA, fechaActual, formatearRango } from '../../utils/horario';
 import { plural } from '../../utils/texto';
-import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearEspacio, nombrePabellon } from '../../utils/etiquetas';
 
 type SeccionPantalla = 'explorar' | 'laboratorio';
 
@@ -42,28 +45,72 @@ const OPCIONES_SECCION: OpcionSegmentada<SeccionPantalla>[] = [
 
 const PISOS = [1, 2, 3];
 
-/** Fila de un espacio del explorador: identificación, capacidad y disponibilidad. */
-const FilaEspacio: React.FC<{ e: EspacioExploradorDTO }> = ({ e }) => (
-  <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-saie-divider bg-white p-4">
-    <div className="min-w-0">
-      <h3 className="m-0 text-base font-bold">{formatearEspacio(e)}</h3>
-      <p className="m-0 text-sm text-saie-muted">
-        {etiquetaTipoEspacio(e.tipo)} · Piso {e.piso}
-      </p>
-    </div>
-    <div className="flex flex-wrap items-center gap-3">
-      <span className="text-sm tabular-nums">
-        <strong className="font-semibold">{e.capacidadReal}</strong>
-        {e.tipo === 'LABORATORIO' && e.capacidadReal !== e.aforoNominal
-          ? ` de ${e.aforoNominal} puestos`
-          : ' puestos'}
+/** Fila de un espacio del explorador; al pulsarla se abre su horario de la semana (DO-07). */
+const FilaEspacio: React.FC<{ e: EspacioExploradorDTO; onAbrir: () => void }> = ({
+  e,
+  onAbrir,
+}) => (
+  <li>
+    <button
+      type="button"
+      onClick={onAbrir}
+      className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-saie-divider bg-white p-4 text-left hover:bg-saie-primary/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-saie-primary"
+    >
+      <span className="min-w-0">
+        <span className="block text-base font-bold">{formatearEspacio(e)}</span>
+        <span className="block text-sm text-saie-muted">{etiquetaTipoEspacio(e.tipo)}</span>
+        <span className="sr-only">Ver su horario de la semana</span>
       </span>
-      <BadgeEstado tono={e.disponible ? 'exito' : 'peligro'}>
-        {e.disponible ? 'Disponible' : 'Ocupado'}
-      </BadgeEstado>
-    </div>
+      <span className="flex flex-wrap items-center gap-3">
+        <span className="text-sm tabular-nums">
+          <strong className="font-semibold">{e.capacidadReal}</strong>
+          {e.tipo === 'LABORATORIO' && e.capacidadReal !== e.aforoNominal
+            ? ` de ${e.aforoNominal} puestos`
+            : ' puestos'}
+        </span>
+        <BadgeEstado tono={e.disponible ? 'exito' : 'peligro'}>
+          {e.disponible ? 'Disponible' : 'Ocupado'}
+        </BadgeEstado>
+        {e.libreDesde && (
+          <span className="text-sm text-saie-muted">Libre desde las {e.libreDesde}</span>
+        )}
+      </span>
+    </button>
   </li>
 );
+
+/** DO-07: las horas ocupadas de un espacio, día por día. */
+const HorarioDeEspacio: React.FC<{ espacioId: string }> = ({ espacioId }) => {
+  const cargar = useCallback(() => obtenerHorarioEspacio(espacioId), [espacioId]);
+  const { datos, error, recargar } = useCarga(cargar, {
+    clave: `docente:espacio-horario:${espacioId}`,
+  });
+  if (error) return <EstadoError mensaje={error} onReintentar={recargar} />;
+  if (!datos || datos.espacio.id !== espacioId) {
+    return <EsqueletoCarga texto="Cargando su horario…" />;
+  }
+  return (
+    <dl className="m-0 flex flex-col gap-3">
+      {DIAS_LECTIVOS.map((d) => {
+        const ocupado = datos.ocupado.filter((f) => f.diaSemana === d);
+        return (
+          <div key={d} className="rounded-xl border border-saie-divider p-3">
+            <dt className="text-sm font-bold">{ETIQUETA_DIA[d]}</dt>
+            <dd className="m-0 text-sm">
+              {ocupado.length === 0 ? (
+                <span className="text-saie-muted">Libre todo el día</span>
+              ) : (
+                <>
+                  Ocupado: {ocupado.map((f) => formatearRango(f.horaInicio, f.horaFin)).join(', ')}
+                </>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+};
 
 /** Explorador de aulas y laboratorios con su disponibilidad en una franja (Issue 7.9). */
 const ExploradorEspacios: React.FC<{ ahora?: Date }> = ({ ahora }) => {
@@ -75,6 +122,7 @@ const ExploradorEspacios: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   // AC-14: «otro día u hora» parte de hoy y de la clase en curso o siguiente.
   const horario = useCarga(obtenerHorarioDocente, { clave: CLAVE_HORARIO_DOCENTE });
   const [elegida, setElegida] = useState<Franja | null>(null);
+  const [abierto, setAbierto] = useState<EspacioExploradorDTO | null>(null);
   const { dia, horaInicio, horaFin } =
     elegida ?? franjaInicial(horario.datos ?? null, ahora ?? fechaActual());
   const cambiarFranja = (cambio: Partial<Franja>) =>
@@ -118,9 +166,18 @@ const ExploradorEspacios: React.FC<{ ahora?: Date }> = ({ ahora }) => {
       );
     }
     return (
-      <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Espacios encontrados">
-        {espacios.map((e) => (
-          <FilaEspacio key={e.id} e={e} />
+      <ul className="m-0 flex list-none flex-col gap-5 p-0" aria-label="Espacios encontrados">
+        {agruparPorUbicacion(espacios).map((grupo) => (
+          <li key={grupo.clave} className="flex flex-col gap-3">
+            <h3 className="m-0 text-sm font-bold text-saie-muted">
+              {nombrePabellon(grupo.pabellon)} · Piso {grupo.piso}
+            </h3>
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+              {grupo.espacios.map((e) => (
+                <FilaEspacio key={e.id} e={e} onAbrir={() => setAbierto(e)} />
+              ))}
+            </ul>
+          </li>
         ))}
       </ul>
     );
@@ -172,7 +229,7 @@ const ExploradorEspacios: React.FC<{ ahora?: Date }> = ({ ahora }) => {
               checked={soloDisponibles}
               onChange={(e) => setSoloDisponibles(e.target.checked)}
             />
-            Solo disponibles
+            {enOtraFranja ? 'Solo libres en esa franja' : 'Solo libres ahora'}
           </label>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input
@@ -240,6 +297,16 @@ const ExploradorEspacios: React.FC<{ ahora?: Date }> = ({ ahora }) => {
 
       {error && <EstadoError mensaje={error} onReintentar={recargar} />}
       <ZonaActualizable actualizando={cargando && datos !== null}>{renderLista()}</ZonaActualizable>
+
+      <Drawer
+        abierto={abierto !== null}
+        onCerrar={() => setAbierto(null)}
+        titulo={abierto ? formatearEspacio(abierto, 'largo') : ''}
+        subtitulo="Horario de la semana"
+        tamano="sm"
+      >
+        {abierto && <HorarioDeEspacio espacioId={abierto.id} />}
+      </Drawer>
     </div>
   );
 };
@@ -315,9 +382,14 @@ const DetalleLaboratorio: React.FC<{ estado: EstadoLaboratorioDocenteDTO }> = ({
                     </p>
                   )}
                 </div>
-                <BadgeEstado tono={c.cumple ? 'exito' : 'peligro'}>
-                  {c.cumple ? 'Software completo' : 'Falta software'}
-                </BadgeEstado>
+                {/* DO-08: sin requisitos no hay nada «completo» que anunciar. */}
+                {c.softwareRequerido.length === 0 ? (
+                  <BadgeEstado tono="neutro">Tu curso no pide software</BadgeEstado>
+                ) : (
+                  <BadgeEstado tono={c.cumple ? 'exito' : 'peligro'}>
+                    {c.cumple ? 'Software completo' : 'Falta software'}
+                  </BadgeEstado>
+                )}
               </li>
             ))}
           </ul>

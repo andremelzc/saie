@@ -119,6 +119,15 @@ export interface EspacioExploradorDTO {
   aforoNominal: number;
   capacidadReal: number;
   disponible: boolean;
+  /** DO-07: si está ocupado en la franja, la hora de ese día en que queda libre. */
+  libreDesde?: string;
+}
+
+/** DO-07: las horas en que un espacio está ocupado cada semana. */
+export interface HorarioEspacioDTO {
+  periodo: string | null;
+  espacio: Pick<EspacioExploradorDTO, 'id' | 'identificador' | 'tipo' | 'pabellon' | 'piso'>;
+  ocupado: HorarioConsultaDTO[];
 }
 
 export interface ExploradorEspaciosDTO {

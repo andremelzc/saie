@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { RolCuenta } from '@prisma/client';
 import {
   crearIncidencia,
+  consultarHorarioEspacio,
   explorarEspaciosDocente,
   listarIncidenciasDocente,
   obtenerEstadoLaboratorio,
@@ -33,6 +34,7 @@ router.use(authGuard, roleGuard(RolCuenta.DOCENTE));
 
 router.get('/horario', obtenerHorario); // Issue 7.2
 router.get('/espacios/explorador', explorarEspaciosDocente); // Issue 7.3
+router.get('/espacios/:espacioId/horario', consultarHorarioEspacio); // DO-07
 router.get('/laboratorio-estado/:espacioId', obtenerEstadoLaboratorio); // Issue 7.4
 router.post('/incidencias', crearIncidencia); // Issue 7.5
 router.get('/incidencias', listarIncidenciasDocente); // Issue 7.14

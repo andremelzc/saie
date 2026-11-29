@@ -3,6 +3,7 @@ import type {
   CrearIncidenciaDTO,
   EstadoLaboratorioDocenteDTO,
   ExploradorEspaciosDTO,
+  HorarioEspacioDTO,
   FiltrosExplorador,
   HorarioDocenteDTO,
   IncidenciaDocenteDTO,
@@ -51,6 +52,14 @@ export async function explorarEspacios(
   const { data } = await api.get<Respuesta<ExploradorEspaciosDTO>>(
     '/v1/docente/espacios/explorador',
     { params },
+  );
+  return data.data;
+}
+
+/** GET /v1/docente/espacios/:espacioId/horario (DO-07): sus horas ocupadas cada semana. */
+export async function obtenerHorarioEspacio(espacioId: string): Promise<HorarioEspacioDTO> {
+  const { data } = await api.get<Respuesta<HorarioEspacioDTO>>(
+    `/v1/docente/espacios/${encodeURIComponent(espacioId)}/horario`,
   );
   return data.data;
 }

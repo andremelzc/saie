@@ -57,6 +57,8 @@ export interface EspacioExploradorDTO {
   aforoNominal: number;
   capacidadReal: number;
   disponible: boolean;
+  /** DO-07: si está ocupado, la hora de ese día en que queda libre. */
+  libreDesde?: string;
 }
 
 export interface ExploradorEspaciosDTO {
@@ -168,4 +170,11 @@ export interface FiltrosIncidencias {
 export interface CierreIncidenciaDTO {
   estado: 'RESUELTA' | 'DESCARTADA';
   comentario: string;
+}
+
+/** DO-07 — GET /v1/docente/espacios/:id/horario. */
+export interface HorarioEspacioDTO {
+  periodo: string | null;
+  espacio: Pick<EspacioExploradorDTO, 'id' | 'identificador' | 'tipo' | 'pabellon' | 'piso'>;
+  ocupado: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
 }

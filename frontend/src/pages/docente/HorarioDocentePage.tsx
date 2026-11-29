@@ -20,6 +20,9 @@ import {
   asignarColoresCursos,
   diaDeFecha,
   diaLectivoInicial,
+  ETIQUETA_DIA,
+  proximoDiaConClases,
+  sesionesDeDia,
   fechaActual,
   minutosDeFecha,
   todasLasSesiones,
@@ -112,7 +115,8 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const [referencia, setReferencia] = useState<Date>(ahora ?? fechaActual);
   const [seccion, setSeccion] = useState<SeccionPantalla>('horario');
   const [vista, setVista] = useState<VistaHorario>('dia');
-  const [dia, setDia] = useState<DiaSemana>(() => diaLectivoInicial(referencia));
+  // DO-05: mientras no elija otro, se muestra hoy o, si hoy no hay clases, el próximo día con ellas.
+  const [diaElegido, setDia] = useState<DiaSemana | null>(null);
 
   useEffect(() => {
     if (ahora) return undefined;
@@ -161,6 +165,11 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
       );
     }
 
+    const hoy = diaDeFecha(referencia);
+    const siguiente =
+      sesionesDeDia(datos, hoy).length === 0 ? proximoDiaConClases(datos, hoy) : null;
+    const dia = diaElegido ?? siguiente?.dia ?? diaLectivoInicial(referencia);
+
     return (
       <div className="flex flex-col gap-5">
         <SelectorSegmentado
@@ -170,13 +179,19 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
           etiquetaGrupo="Tipo de vista del horario"
           className="self-start"
         />
+        {vista === 'dia' && siguiente && diaElegido === null && (
+          <p role="status" className="m-0 text-sm font-medium text-saie-text">
+            Hoy no tienes clases; la próxima es el {ETIQUETA_DIA[siguiente.dia].toLowerCase()}.
+          </p>
+        )}
         {vista === 'dia' ? (
           <HorarioDia
+            mostrarDocente={false}
             horario={datos}
             colores={colores}
             dia={dia}
             onCambiarDia={setDia}
-            hoy={diaDeFecha(referencia)}
+            hoy={hoy}
             ahoraEnMinutos={minutosDeFecha(referencia)}
           />
         ) : (

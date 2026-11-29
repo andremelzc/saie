@@ -27,6 +27,7 @@ import {
   AsignacionOcupacionInput,
   calcularEspaciosDisponibles,
   HorarioSlot,
+  libreDesde,
 } from './disponibilidad.service';
 import { obtenerPeriodoVigente } from './periodo.service';
 import { IncidenciaDocenteDTO } from '../types/incidencias';
@@ -37,6 +38,7 @@ import {
   EstadoLaboratorioDocenteDTO,
   EspacioExploradorDTO,
   ExploradorEspaciosDTO,
+  HorarioEspacioDTO,
   HorarioDocenteDTO,
 } from '../types/portal';
 
@@ -268,22 +270,77 @@ export async function explorarEspacios(
   }
 
   const resultado: EspacioExploradorDTO[] = espacios
-    .map((e) => ({
-      id: e.id,
-      identificador: e.identificador,
-      tipo: e.tipo,
-      pabellon: e.pabellon,
-      piso: e.piso,
-      aforoNominal: e.aforoNominal,
-      capacidadReal: calcularCapacidadReal(e),
-      disponible: idsDisponibles.has(e.id),
-    }))
+    .map((e) => {
+      const disponible = idsDisponibles.has(e.id);
+      const hasta = disponible
+        ? null
+        : libreDesde(
+            franja,
+            ocupacion.filter((o) => o.espacioIds.includes(e.id)).flatMap((o) => o.horarios),
+          );
+      return {
+        id: e.id,
+        identificador: e.identificador,
+        tipo: e.tipo,
+        pabellon: e.pabellon,
+        piso: e.piso,
+        aforoNominal: e.aforoNominal,
+        capacidadReal: calcularCapacidadReal(e),
+        disponible,
+        ...(hasta && { libreDesde: hasta }),
+      };
+    })
     .filter(
       (e) => filtros.capacidadMinima === undefined || e.capacidadReal >= filtros.capacidadMinima,
     )
     .filter((e) => !filtros.soloDisponibles || e.disponible);
 
   return { franja, espacios: resultado };
+}
+
+/**
+ * DO-07: el horario semanal de un espacio: solo las horas ocupadas por asignaciones vigentes del
+ * periodo (sin curso ni docente: para buscar un hueco basta saber cuándo está libre).
+ */
+export async function obtenerHorarioEspacio(
+  espacioId: string,
+  prisma: Pick<PrismaClient, 'espacio' | 'asignacion' | 'periodo'>,
+): Promise<HorarioEspacioDTO> {
+  const espacio = await prisma.espacio.findUnique({ where: { id: espacioId } });
+  if (!espacio || !espacio.habilitado) throw new HttpError(404, 'El espacio no existe');
+  const periodo = await obtenerPeriodoVigente(prisma);
+  const asignaciones = periodo
+    ? await prisma.asignacion.findMany({
+        where: {
+          estado: EstadoAsignacion.VIGENTE,
+          seccion: { periodo, activa: true },
+          espacios: { some: { espacioId } },
+        },
+        include: { seccion: { include: { horarios: true } } },
+      })
+    : [];
+  const franjas = new Map<string, HorarioSlot>();
+  for (const { seccion } of asignaciones) {
+    for (const { diaSemana, horaInicio, horaFin } of seccion.horarios) {
+      franjas.set(`${diaSemana}-${horaInicio}-${horaFin}`, { diaSemana, horaInicio, horaFin });
+    }
+  }
+  const orden = Object.values(DiaSemana);
+  return {
+    periodo,
+    espacio: {
+      id: espacio.id,
+      identificador: espacio.identificador,
+      tipo: espacio.tipo,
+      pabellon: espacio.pabellon,
+      piso: espacio.piso,
+    },
+    ocupado: [...franjas.values()].sort(
+      (a, b) =>
+        orden.indexOf(a.diaSemana) - orden.indexOf(b.diaSemana) ||
+        a.horaInicio.localeCompare(b.horaInicio),
+    ),
+  };
 }
 
 // ---------------------------------------------------------------------------
