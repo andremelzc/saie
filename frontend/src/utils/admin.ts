@@ -178,8 +178,16 @@ export function etiquetaRolCorta(rol?: RolCuenta): string {
   return etiquetaRol(rol);
 }
 
-/** Resumen del resultado de reubicar: cuántas secciones cambiaron de espacio y cuántas escalaron. */
+const nombreSeccion = (s: { codigoCurso: string; codigoSeccion: string }) =>
+  `${s.codigoCurso} · ${s.codigoSeccion}`;
+
+/**
+ * Resumen del resultado de reubicar: cuántas secciones cambiaron de espacio y cuántas escalaron.
+ * F-09: nombra las que quedaron sin aula y las que conservan su espacio por falta de alternativa.
+ */
 export function resumirReubicacion(r: ResultadoReubicacionDTO): string {
+  const sinAula = r.sinAula ?? [];
+  const conservadas = r.conservadas ?? [];
   const enRevision = r.secciones.filter((s) => s.estado === 'ESCALADA').length;
   const sinCambios = r.secciones.filter((s) => s.estado !== 'ESCALADA' && s.conservada).length;
   const reubicadas = r.secciones.length - enRevision - sinCambios;
@@ -188,7 +196,16 @@ export function resumirReubicacion(r: ResultadoReubicacionDTO): string {
   ];
   if (sinCambios > 0) partes.push(`${sinCambios} sin cambios (su aula sigue sirviendo)`);
   if (enRevision > 0) partes.push(`${enRevision} en revisión en el inicio`);
-  return `Alerta resuelta: ${partes.join(', ')}.`;
+  const inicio = r.alertaResuelta ? 'Alerta resuelta' : 'La alerta sigue abierta';
+  const frases = [`${inicio}: ${partes.join(', ')}.`];
+  if (sinAula.length > 0)
+    frases.push(`Quedaron sin aula: ${sinAula.map(nombreSeccion).join(', ')}.`);
+  if (conservadas.length > 0) {
+    frases.push(
+      `Conservan su espacio por no tener alternativa: ${conservadas.map(nombreSeccion).join(', ')}.`,
+    );
+  }
+  return frases.join(' ');
 }
 
 /**

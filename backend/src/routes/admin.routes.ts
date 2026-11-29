@@ -27,6 +27,7 @@ import {
   registrarSoftwareLaboratorio,
   resolverAlertaPendiente,
   reubicarSeccionesAlerta,
+  simularReubicacionAlerta,
   resolverIncidencia,
   restablecerClaveUsuario,
 } from '../controllers/admin.controller';
@@ -92,6 +93,8 @@ const soloCoordinacion = roleGuard(RolCuenta.COORDINACION_ACADEMICA);
 
 // POST /api/v1/admin/alertas/:id/reubicar (Issue 2.22). Reasignar es una acción de Coordinación.
 router.post('/alertas/:id/reubicar', soloCoordinacion, reubicarSeccionesAlerta);
+// F-09: vista previa de la reubicación, sin guardar.
+router.get('/alertas/:id/reubicar/simulacion', soloCoordinacion, simularReubicacionAlerta);
 
 // Issue 4.64: gestión de periodos (solo Coordinación).
 router.post('/periodos', soloCoordinacion, registrarPeriodoAdmin);

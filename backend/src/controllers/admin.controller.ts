@@ -62,7 +62,10 @@ import {
   registrarCambioPcsMalogradas,
   registrarCambioSoftware,
 } from '../services/laboratorio.service';
-import { reubicarSeccionesDeAlerta } from '../services/reubicacion.service';
+import {
+  reubicarSeccionesDeAlerta,
+  simularReubicacionDeAlerta,
+} from '../services/reubicacion.service';
 
 const LaboratorioParamSchema = z.object({
   id: z.string().min(1, 'El id del laboratorio es requerido'),
@@ -158,7 +161,32 @@ export async function resolverAlertaPendiente(req: Request, res: Response): Prom
 export async function reubicarSeccionesAlerta(req: Request, res: Response): Promise<void> {
   try {
     const { id } = AlertaParamSchema.parse(req.params);
-    const data = await reubicarSeccionesDeAlerta(id, req.auth!, prisma);
+    // F-09: las secciones sin alternativa conservan su espacio salvo las que se listen aquí.
+    const opciones = ReubicarSchema.parse(req.body ?? {});
+    const data = await reubicarSeccionesDeAlerta(id, req.auth!, prisma, opciones);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const ReubicarSchema = z
+  .object({
+    dejarSinAula: z
+      .array(z.string().uuid('Cada sección debe ser un id válido'))
+      .max(500)
+      .optional(),
+  })
+  .strict();
+
+/**
+ * F-09 — GET /api/v1/admin/alertas/:id/reubicar/simulacion (solo Coordinación)
+ * Qué pasaría con cada sección de la alerta al reubicar, sin guardar nada.
+ */
+export async function simularReubicacionAlerta(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = AlertaParamSchema.parse(req.params);
+    const data = await simularReubicacionDeAlerta(id, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

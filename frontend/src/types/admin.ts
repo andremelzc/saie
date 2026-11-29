@@ -221,6 +221,33 @@ export interface ResultadoReubicacionDTO {
   alertaId: string;
   alertaResuelta: boolean;
   secciones: (ResultadoSeccionDTO & { codigoCurso: string })[];
+  /** F-09: no tenían alternativa y conservan su espacio actual. */
+  conservadas?: SeccionNombradaDTO[];
+  /** F-09: quedaron sin aula (lo eligió Coordinación, o se ocupó la alternativa). */
+  sinAula?: SeccionNombradaDTO[];
+}
+
+/** F-09: una sección nombrada en el resultado de reubicar. */
+export interface SeccionNombradaDTO {
+  seccionId: string;
+  codigoCurso: string;
+  codigoSeccion: string;
+}
+
+/** F-09: una sección de la alerta tal como quedaría al reubicar. */
+export interface SeccionSimuladaDTO extends SeccionNombradaDTO {
+  /** Espacios que tiene hoy («Lab 01 · Nuevo Pabellón»). */
+  actual: string;
+  /** Espacios que tendría; `null` si no hay alternativa. */
+  propuesta: string | null;
+  /** Por qué no hay alternativa, o `null`. */
+  motivo: string | null;
+}
+
+/** GET /v1/admin/alertas/:id/reubicar/simulacion (F-09). */
+export interface SimulacionReubicacionDTO {
+  alertaId: string;
+  secciones: SeccionSimuladaDTO[];
 }
 
 /** Respuesta de POST /v1/asignaciones/batch y /seccion/:id (Issue 2.15). */
@@ -241,6 +268,22 @@ export interface VistaPreviaReorganizacionDTO {
     cambianDeAula: number;
     pierdenAula: number;
   } | null;
+}
+
+/** GET /v1/admin/asignaciones/ultima (A-01 / F-10): la última corrida del periodo, o `null`. */
+export interface UltimaCorridaDTO {
+  corridaId: string;
+  periodo: string;
+  fecha: string;
+  /** DEMANDA: la pidió Coordinación; TIEMPO: la tarea programada de cada noche. */
+  origen: 'DEMANDA' | 'TIEMPO';
+  /** `null` en corridas anteriores a A-01, que no guardaron su resumen. */
+  totalSecciones: number | null;
+  asignadas: number | null;
+  mantenidas: number | null;
+  escaladas: number | null;
+  verificacion: ResultadoVerificacionDTO | null;
+  conforme: boolean;
 }
 
 export interface ResumenAsignacionDTO {

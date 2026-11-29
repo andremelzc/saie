@@ -19,6 +19,8 @@ import type {
   ListadoSeccionesDTO,
   ListadoSoftwareDTO,
   ResultadoReubicacionDTO,
+  SimulacionReubicacionDTO,
+  UltimaCorridaDTO,
   TrabajoImportacionDTO,
   UltimasImportacionesDTO,
   NuevoPeriodoDTO,
@@ -82,13 +84,29 @@ export async function resolverAlerta(id: string): Promise<void> {
 }
 
 /**
- * POST /v1/admin/alertas/:id/reubicar (Issue 2.22): reasigna las secciones afectadas por la
- * alerta y la deja resuelta. Corre el motor una vez por sección, así que puede tardar.
+ * GET /v1/admin/alertas/:id/reubicar/simulacion (F-09): qué pasaría con cada sección al
+ * reubicar, sin guardar nada. Corre el motor una vez por sección, así que puede tardar.
  */
-export async function reubicarSeccionesAlerta(id: string): Promise<ResultadoReubicacionDTO> {
+export async function simularReubicacionAlerta(id: string): Promise<SimulacionReubicacionDTO> {
+  const { data } = await api.get<Respuesta<SimulacionReubicacionDTO>>(
+    `/v1/admin/alertas/${encodeURIComponent(id)}/reubicar/simulacion`,
+    { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/**
+ * POST /v1/admin/alertas/:id/reubicar (Issue 2.22 / F-09): reasigna las secciones afectadas por la
+ * alerta. Las que no tienen alternativa conservan su espacio, salvo las de `dejarSinAula`. La
+ * alerta se cierra sola si ya no afecta a nadie.
+ */
+export async function reubicarSeccionesAlerta(
+  id: string,
+  dejarSinAula?: string[],
+): Promise<ResultadoReubicacionDTO> {
   const { data } = await api.post<Respuesta<ResultadoReubicacionDTO>>(
     `/v1/admin/alertas/${encodeURIComponent(id)}/reubicar`,
-    {},
+    dejarSinAula && dejarSinAula.length > 0 ? { dejarSinAula } : {},
     { timeout: 60000 },
   );
   return data.data;

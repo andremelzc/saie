@@ -9,7 +9,12 @@ import { Boton } from '../../components/ui/Boton';
 import { useAuth } from '../../context/useAuth';
 import { useAccion } from '../../hooks/useAccion';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
-import { obtenerAlertas, resolverAlerta, reubicarSeccionesAlerta } from '../../services/admin';
+import {
+  obtenerAlertas,
+  resolverAlerta,
+  reubicarSeccionesAlerta,
+  simularReubicacionAlerta,
+} from '../../services/admin';
 import type { AlertaDTO, ResultadoReubicacionDTO, TipoAlerta } from '../../types/admin';
 import { ETIQUETA_TIPO_ALERTA, formatearEspacio } from '../../utils/etiquetas';
 import { resumirReubicacion } from '../../utils/admin';
@@ -45,7 +50,7 @@ const ListaAlertas: React.FC<{
   filtro: Filtro;
   alertas: AlertaDTO[];
   onResolver: (id: string) => void;
-  onReubicar?: (id: string) => void;
+  onReubicar?: (id: string, dejarSinAula?: string[]) => void;
   reintentando: string | null;
   reubicando: string | null;
   onVerTodas: () => void;
@@ -95,6 +100,7 @@ const ListaAlertas: React.FC<{
           resolviendo={reintentando === a.id}
           onReubicar={onReubicar}
           reubicando={reubicando === a.id}
+          simularReubicacion={onReubicar ? simularReubicacionAlerta : undefined}
         />
       ))}
     </div>
@@ -154,21 +160,26 @@ export const AlertasAdmin: React.FC = () => {
     setEnCurso(null);
   }
 
-  // Issue 2.22: reasigna las secciones afectadas y deja la alerta resuelta.
-  async function manejarReubicar(id: string) {
+  // Issue 2.22 / F-09: reasigna las secciones afectadas; la alerta sale de la lista solo si se
+  // cerró (si alguna sección conservó su espacio sin alternativa, sigue abierta por ella).
+  async function manejarReubicar(id: string, dejarSinAula?: string[]) {
     if (enCurso || reubicando) return;
     setReubicando(id);
     setErrorAccion(null);
-    const resultado = await ejecutar(() => reubicarSeccionesAlerta(id), {
+    const resultado = await ejecutar(() => reubicarSeccionesAlerta(id, dejarSinAula), {
       exito: (r: ResultadoReubicacionDTO) => resumirReubicacion(r),
       avisarError: false,
     });
     if (resultado?.ok) {
       invalidarCacheCarga('alertas');
       invalidarCacheCarga('escaladas');
-      setResueltasLocal((prev) => new Set(prev).add(id));
+      if (resultado.valor.alertaResuelta) setResueltasLocal((prev) => new Set(prev).add(id));
+      else recargar();
     } else if (resultado) {
-      setErrorAccion({ mensaje: resultado.error, reintentar: () => manejarReubicar(id) });
+      setErrorAccion({
+        mensaje: resultado.error,
+        reintentar: () => manejarReubicar(id, dejarSinAula),
+      });
     }
     setReubicando(null);
   }

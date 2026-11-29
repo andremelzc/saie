@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import type { AlertaDTO, TipoAlerta } from '../../types/admin';
+import type { AlertaDTO, SimulacionReubicacionDTO, TipoAlerta } from '../../types/admin';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { etiquetaTipoAlerta } from '../../utils/diccionarios';
 import { BadgeEstado } from '../ui/BadgeEstado';
 import { Boton } from '../ui/Boton';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
+import { DialogoReubicacion } from './DialogoReubicacion';
 import { ICONOS } from '../ui/iconos';
 import { DetalleTecnico } from '../ui/DetalleTecnico';
 import { fraseDeAlerta, nombreAfectada } from '../../utils/alertas';
@@ -55,9 +56,14 @@ export interface TarjetaAlertaProps {
   alerta: AlertaDTO;
   onResolver?: (id: string) => void;
   resolviendo?: boolean;
-  /** Issue 2.22: reasignar las secciones afectadas (solo Coordinación). */
-  onReubicar?: (id: string) => void;
+  /**
+   * Issue 2.22: reasignar las secciones afectadas (solo Coordinación). F-09: `dejarSinAula` son las
+   * secciones sin alternativa que Coordinación eligió dejar sin aula (solo si hubo simulación).
+   */
+  onReubicar?: (id: string, dejarSinAula?: string[]) => void;
   reubicando?: boolean;
+  /** F-09: simula la reubicación para mostrarla antes de confirmar. */
+  simularReubicacion?: (id: string) => Promise<SimulacionReubicacionDTO>;
 }
 
 export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
@@ -66,6 +72,7 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
   resolviendo = false,
   onReubicar,
   reubicando = false,
+  simularReubicacion,
 }) => {
   const estilo = ESTILO_TIPO[alerta.tipo] ?? {
     ...ESTILO_TIPO.SOFTWARE,
@@ -206,14 +213,15 @@ export const TarjetaAlerta: React.FC<TarjetaAlertaProps> = ({
                 >
                   Reubicar secciones
                 </Boton>
-                <DialogoConfirmacion
+                <DialogoReubicacion
                   abierto={confirmandoReubicar}
-                  titulo="¿Reubicar las secciones afectadas?"
-                  descripcion={`Se volverá a asignar cada sección afectada en ${formatearEspacio(alerta.espacio)}. Las que no encuentren otro espacio quedarán en revisión en el inicio, y la alerta se marcará como resuelta.`}
-                  textoConfirmar="Sí, reubicar"
-                  onConfirmar={() => {
+                  alertaId={alerta.id}
+                  espacio={formatearEspacio(alerta.espacio)}
+                  simular={simularReubicacion}
+                  onConfirmar={(dejarSinAula) => {
                     setConfirmandoReubicar(false);
-                    onReubicar(alerta.id);
+                    if (dejarSinAula) onReubicar(alerta.id, dejarSinAula);
+                    else onReubicar(alerta.id);
                   }}
                   onCancelar={() => setConfirmandoReubicar(false)}
                 />
