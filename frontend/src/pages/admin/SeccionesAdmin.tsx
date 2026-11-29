@@ -5,6 +5,9 @@ import { PARAMS_SECCIONES, RUTAS, VALOR_EDITAR_HORARIO } from '../../config/ruta
 import { ICONOS } from '../../components/ui/iconos';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
+import ActivacionSeccion from '../../components/admin/datos/ActivacionSeccion';
+import AlumnosSeccion from '../../components/admin/datos/AlumnosSeccion';
+import NuevaSeccion from '../../components/admin/datos/NuevaSeccion';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
@@ -775,6 +778,17 @@ export const SeccionesAdmin: React.FC = () => {
       titulo="Secciones"
       subtitulo="Cada curso del periodo, su aula asignada y el software que exige."
       actualizar={{ onActualizar: recargar, cargando: cargando }}
+      // DA-02: crear una sección sin CSV; al crearla se abre su detalle.
+      acciones={
+        <NuevaSeccion
+          onCreada={(nueva, avisos) => {
+            mostrar('exito', `Se creó ${formatearSeccion(nueva)}.`);
+            setAdvertencias(avisos);
+            cambiarTexto(nueva.codigoCurso);
+            detalle.abrir(nueva.id);
+          }}
+        />
+      }
     >
       <section aria-label="Filtros de secciones" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -965,6 +979,16 @@ export const SeccionesAdmin: React.FC = () => {
               />
             )}
 
+            {/* DA-03: matricular y retirar. «Pegar lista» (frente A) va en `accionesExtra`. */}
+            {!editando && seleccionada.camposEditables.length > 0 && (
+              <AlumnosSeccion
+                key={`alumnos-${seleccionada.id}`}
+                seccionId={seleccionada.id}
+                activa={seleccionada.activa !== false}
+                onCambio={recargar}
+              />
+            )}
+
             {/* F-21: mejorar la asignación a mitad del ciclo, con vista previa (solo Coordinación). */}
             {!editando &&
               seleccionada.camposEditables.length > 0 &&
@@ -1024,6 +1048,12 @@ export const SeccionesAdmin: React.FC = () => {
                 )}
               </div>
             )}
+          </div>
+        )}
+        {/* DA-02: baja lógica y reactivación, al pie del detalle (solo Coordinación). */}
+        {seleccionada && !editando && seleccionada.camposEditables.length > 0 && (
+          <div className="mt-5">
+            <ActivacionSeccion seccion={seleccionada} onCambio={recargar} />
           </div>
         )}
       </Drawer>

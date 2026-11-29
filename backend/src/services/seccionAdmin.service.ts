@@ -101,6 +101,7 @@ function aSeccionDTO(seccion: SeccionConDetalle, rol: RolCuenta): SeccionAdminDT
     codigoSeccion: seccion.codigoSeccion,
     periodo: seccion.periodo,
     tipoEspacioRequerido: seccion.tipoEspacioRequerido,
+    activa: seccion.activa,
     docente: seccion.docente
       ? {
           id: seccion.docente.id,

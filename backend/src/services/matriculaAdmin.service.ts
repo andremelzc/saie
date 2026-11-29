@@ -317,3 +317,23 @@ export async function matricularLote(
     ),
   };
 }
+
+/** DA-03 — GET /api/v1/admin/secciones/:id/matriculas: los alumnos de la sección, por nombre. */
+export async function listarMatriculados(
+  seccionId: string,
+  prisma: Pick<PrismaClient, 'seccion' | 'matricula'>,
+): Promise<AlumnoMatriculadoDTO[]> {
+  const seccion = await prisma.seccion.findUnique({
+    where: { id: seccionId },
+    select: { id: true },
+  });
+  if (!seccion) throw new HttpError(404, `La sección con ID '${seccionId}' no existe`);
+  const matriculas = await prisma.matricula.findMany({
+    where: { seccionId },
+    include: {
+      alumno: { include: { cuenta: { select: { activa: true, debeCambiarClave: true } } } },
+    },
+    orderBy: { alumno: { nombre: 'asc' } },
+  });
+  return matriculas.map((m) => aAlumnoMatriculado(m.alumno));
+}

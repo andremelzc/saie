@@ -141,7 +141,9 @@ export async function crearPedidoInstalacion(
 
 /** B-01 — GET /v1/admin/pedidos-instalacion: los pendientes (Jefatura, solo de sus laboratorios). */
 export async function obtenerPedidosInstalacion(): Promise<PedidoInstalacionDTO[]> {
-  const { data } = await api.get<Respuesta<PedidoInstalacionDTO[]>>('/v1/admin/pedidos-instalacion');
+  const { data } = await api.get<Respuesta<PedidoInstalacionDTO[]>>(
+    '/v1/admin/pedidos-instalacion',
+  );
   return data.data;
 }
 
@@ -496,11 +498,18 @@ export interface DocenteParaAsignarDTO {
   codigoDocente: string;
   nombre: string;
   departamento: string;
+  /** §8.4: secciones que dicta en el periodo vigente, para elegir con su carga a la vista. */
+  seccionesQueDicta?: number;
 }
 
-/** GET /v1/admin/docentes (Issue 4.31): listado mínimo para asignar docente a una sección. */
-export async function obtenerDocentes(): Promise<DocenteParaAsignarDTO[]> {
-  const { data } = await api.get<Respuesta<DocenteParaAsignarDTO[]>>('/v1/admin/docentes');
+/**
+ * GET /v1/admin/docentes (Issue 4.31): listado mínimo para asignar docente a una sección. DA-02:
+ * con `q`, busca por código o nombre (la lista sin búsqueda se corta en 50).
+ */
+export async function obtenerDocentes(q?: string): Promise<DocenteParaAsignarDTO[]> {
+  const { data } = q
+    ? await api.get<Respuesta<DocenteParaAsignarDTO[]>>('/v1/admin/docentes', { params: { q } })
+    : await api.get<Respuesta<DocenteParaAsignarDTO[]>>('/v1/admin/docentes');
   return data.data;
 }
 

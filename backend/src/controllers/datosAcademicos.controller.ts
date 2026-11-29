@@ -17,6 +17,7 @@ import {
   reactivarSeccion,
 } from '../services/seccionAdmin.service';
 import {
+  listarMatriculados,
   matricularAlumno,
   MatricularLoteSchema,
   matricularLote,
@@ -181,4 +182,10 @@ export const matricularLista = manejar(async (req) => {
 export const retirar = manejar(async (req) => {
   const { id, alumnoId } = MatriculaParam.parse(req.params);
   return { data: await retirarAlumno(id, alumnoId, req.auth!, prisma) };
+});
+
+/** GET /api/v1/admin/secciones/:id/matriculas */
+export const matriculados = manejar(async (req) => {
+  const { id } = IdParam.parse(req.params);
+  return { data: await listarMatriculados(id, prisma) };
 });
