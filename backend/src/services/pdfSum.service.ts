@@ -105,23 +105,15 @@ const TOLERANCIA_LINEA = 2.5;
 /** Separación horizontal máxima (puntos) para unir dos fragmentos en uno. */
 const UNION_FRAGMENTOS = 3.5;
 
-let pdfjsCargado: typeof import('pdfjs-dist') | null = null;
+type Pdfjs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
+let pdfjsCargado: Promise<Pdfjs> | null = null;
 
 /**
- * La build «legacy» de pdfjs-dist 3 es CommonJS y funciona en Node sin trabajador aparte. Al
- * cargarse avisa que no tiene `canvas` (solo sirve para dibujar páginas, que aquí no se usa); ese
- * aviso se calla para no ensuciar el registro.
+ * pdfjs-dist 4 solo se publica como módulo ES: desde este backend en CommonJS se carga con
+ * `import()` la primera vez que hace falta. La build «legacy» funciona en Node sin trabajador aparte.
  */
-function cargarPdfjs(): typeof import('pdfjs-dist') {
-  if (pdfjsCargado) return pdfjsCargado;
-  const avisar = console.warn;
-  console.warn = () => undefined;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    pdfjsCargado = require('pdfjs-dist/legacy/build/pdf.js') as typeof import('pdfjs-dist');
-  } finally {
-    console.warn = avisar;
-  }
+function cargarPdfjs(): Promise<Pdfjs> {
+  pdfjsCargado ??= import('pdfjs-dist/legacy/build/pdf.mjs');
   return pdfjsCargado;
 }
 
@@ -136,7 +128,7 @@ interface ItemTexto {
  * desactiva la evaluación de código de las fuentes (`isEvalSupported`) porque el PDF llega de fuera.
  */
 export async function extraerLineas(contenido: Buffer): Promise<LineaPdf[]> {
-  const pdfjs = cargarPdfjs();
+  const pdfjs = await cargarPdfjs();
   let documento;
   try {
     documento = await pdfjs.getDocument({
