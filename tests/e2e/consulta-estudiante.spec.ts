@@ -1,77 +1,58 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+/** Respuestas de la consulta por alumno, por código (el resto responde 404). */
+const RESPUESTAS_ALUMNO: Record<string, unknown> = {
+  '20200001': {
+    alumno: { codigo: '20200001', nombre: 'Juan' },
+    asignaciones: [
+      {
+        asignacionId: 'asig-001',
+        codigoCurso: 'CC-101',
+        nombreCurso: 'Introducción a la Computación',
+        codigoSeccion: '1',
+        periodo: '2026-1',
+        docenteNombre: 'Dr. Roberto Torres',
+        horarios: [{ diaSemana: 'LUNES', horaInicio: '08:00', horaFin: '10:00' }],
+        espacios: [
+          { id: 'esp-101', identificador: 'Aula 101', tipo: 'AULA_TEORICA', pabellon: 'A', piso: 1 },
+        ],
+        estadoAsignacion: 'VIGENTE',
+        motivoEscalamiento: null,
+      },
+    ],
+  },
+  '20200002': { alumno: { codigo: '20200002', nombre: 'Carlos' }, asignaciones: [] },
+};
+
+/** F-20: con un código de alumno se pide también la fecha de nacimiento. */
+async function consultarAlumno(page: Page, codigo: string) {
+  await page.locator('#codigo-consulta').fill(codigo);
+  await page.getByLabel(/Fecha de nacimiento/).fill('15/03/2002');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+}
 
 test.describe('Flujo de Consulta Pública del Estudiante (Issue #181 / 5.9)', () => {
   test.beforeEach(async ({ page }) => {
-    // Intercepción de API para pruebas E2E deterministas y reproducibles
-    await page.route('**/api/v1/consulta/alumno/20200001', async (route) => {
+    // Intercepción de API para pruebas E2E deterministas y reproducibles. F-20: la consulta por
+    // alumno es un POST con el código y la fecha de nacimiento; responde según el código.
+    await page.route('**/api/v1/consulta/alumno', async (route) => {
+      const { codigo } = route.request().postDataJSON() as { codigo: string };
+      const respuesta = RESPUESTAS_ALUMNO[codigo];
+      if (!respuesta) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: false,
+            message: 'No encontramos un alumno con esos datos.',
+          }),
+        });
+        return;
+      }
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            alumno: {
-              codigo: '20200001',
-              nombre: 'Juan',
-            },
-            asignaciones: [
-              {
-                asignacionId: 'asig-001',
-                codigoCurso: 'CC-101',
-                nombreCurso: 'Introducción a la Computación',
-                codigoSeccion: '1',
-                periodo: '2026-1',
-                docenteNombre: 'Dr. Roberto Torres',
-                horarios: [
-                  {
-                    diaSemana: 'LUNES',
-                    horaInicio: '08:00',
-                    horaFin: '10:00',
-                  },
-                ],
-                espacios: [
-                  {
-                    id: 'esp-101',
-                    identificador: 'Aula 101',
-                    tipo: 'AULA_TEORICA',
-                    pabellon: 'A',
-                    piso: 1,
-                  },
-                ],
-                estadoAsignacion: 'VIGENTE',
-                motivoEscalamiento: null,
-              },
-            ],
-          },
-        }),
-      });
-    });
-
-    await page.route('**/api/v1/consulta/alumno/20200002', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            alumno: {
-              codigo: '20200002',
-              nombre: 'Carlos',
-            },
-            asignaciones: [],
-          },
-        }),
-      });
-    });
-
-    await page.route('**/api/v1/consulta/alumno/99999999', async (route) => {
-      await route.fulfill({
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: false,
-          message: 'No se encontró ningún estudiante con el código 99999999',
-        }),
+        body: JSON.stringify({ success: true, data: respuesta }),
       });
     });
 
@@ -127,7 +108,7 @@ test.describe('Flujo de Consulta Pública del Estudiante (Issue #181 / 5.9)', ()
 
     await expect(page).toHaveURL(/\/consulta$/);
     await expect(page.getByRole('heading', { name: 'Consulta de espacios' })).toBeVisible();
-    await expect(page.getByPlaceholder('Ej. 20200001 o CC-101')).toBeVisible();
+    await expect(page.getByPlaceholder('Ej. 20200001 o 202SW0104')).toBeVisible();
   });
 
   test('Caso Feliz: consulta de estudiante con asignación vigente muestra tarjeta con aula, pabellón y horario', async ({
@@ -142,15 +123,12 @@ test.describe('Flujo de Consulta Pública del Estudiante (Issue #181 / 5.9)', ()
     // para que el mensaje de error sea visible y no dependa de un atributo `disabled`.
     await expect(botonBuscar).toBeEnabled();
 
-    // Escribir código válido de 8 dígitos
+    // Escribir código válido de 8 dígitos: se detecta como estudiante y pide la fecha.
     await inputCodigo.fill('20200001');
-
-    // Debe detectar automáticamente el tipo como Estudiante
     await expect(page.getByText('Estudiante detectado')).toBeVisible();
-    await expect(botonBuscar).toBeEnabled();
+    await expect(page.getByLabel(/Fecha de nacimiento/)).toBeVisible();
 
-    // Enviar formulario
-    await botonBuscar.click();
+    await consultarAlumno(page, '20200001');
 
     // Verificar visualización de resultados
     await expect(page.getByRole('heading', { name: 'Tus clases' })).toBeVisible();
@@ -167,9 +145,7 @@ test.describe('Flujo de Consulta Pública del Estudiante (Issue #181 / 5.9)', ()
   }) => {
     await page.goto('/consulta');
 
-    const inputCodigo = page.locator('#codigo-consulta');
-    await inputCodigo.fill('20200002');
-    await page.getByRole('button', { name: 'Buscar' }).click();
+    await consultarAlumno(page, '20200002');
 
     await expect(
       page.getByText('El código 20200002 no tiene clases asignadas por ahora.'),
@@ -181,13 +157,10 @@ test.describe('Flujo de Consulta Pública del Estudiante (Issue #181 / 5.9)', ()
   }) => {
     await page.goto('/consulta');
 
-    const inputCodigo = page.locator('#codigo-consulta');
-    await inputCodigo.fill('99999999');
-    await page.getByRole('button', { name: 'Buscar' }).click();
+    await consultarAlumno(page, '99999999');
 
-    await expect(
-      page.getByText('No se encontró ningún estudiante con el código 99999999'),
-    ).toBeVisible();
+    // F-20: la misma respuesta si el código no existe o la fecha no coincide.
+    await expect(page.getByText('No encontramos un alumno con esos datos.')).toBeVisible();
   });
 
   test('Caso Error de Formato: bloquea el envío y muestra mensaje de validación accesible', async ({
@@ -203,7 +176,7 @@ test.describe('Flujo de Consulta Pública del Estudiante (Issue #181 / 5.9)', ()
     await inputCodigo.blur();
 
     await expect(
-      page.getByText('Ingresa 8 dígitos (alumno) o un código de curso como CC-101'),
+      page.getByText('Ingresa 8 dígitos (alumno) o un código de curso como 202SW0104'),
     ).toBeVisible();
     // El botón sigue disponible: al enviar de nuevo se muestra el error sin consultar al backend.
     await expect(botonBuscar).toBeEnabled();

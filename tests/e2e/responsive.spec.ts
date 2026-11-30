@@ -42,29 +42,39 @@ test.describe('El panel se usa en móvil (sin scroll horizontal)', () => {
     });
   }
 
-  test('el listado de espacios pasa a tarjetas en pantallas estrechas', async ({ page }) => {
+  test('el listado de espacios es la misma lista en el móvil y en el escritorio', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/admin/espacios');
 
-    // En tarjeta: cada espacio es un artículo con su identificador.
-    await expect(page.getByRole('article').filter({ hasText: 'AULA-101' })).toBeVisible();
+    // Cada espacio es una fila desplegable de la lista, sin tabla aparte para el móvil.
+    const lista = page.getByRole('list', { name: 'Espacios' });
+    const fila = lista.getByRole('listitem').filter({ hasText: 'AULA-101' });
+    await expect(fila).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
 
-    // En escritorio vuelve a ser una tabla.
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(page.getByRole('table')).toBeVisible();
-    await expect(page.getByRole('row', { name: /AULA-101/ })).toBeVisible();
+    await expect(fila).toBeVisible();
   });
 
-  test('el drawer de detalle cabe en la pantalla del móvil', async ({ page }) => {
+  test('el detalle y la ventana de edición caben en la pantalla del móvil', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/admin/espacios');
 
-    await page.getByRole('button', { name: 'Ver detalle de AULA-101' }).click();
-    const drawer = page.getByRole('dialog');
-    await expect(drawer).toBeVisible();
+    const fila = page
+      .getByRole('list', { name: 'Espacios' })
+      .getByRole('listitem')
+      .filter({ hasText: 'AULA-101' });
+    await fila.getByRole('button', { name: 'Ver detalle de AULA-101' }).click();
+    await expect(fila.getByRole('button', { name: 'Cerrar detalle de AULA-101' })).toBeVisible();
+    const anchoFila = await fila.evaluate((el) => el.getBoundingClientRect().right);
+    expect(anchoFila).toBeLessThanOrEqual(320);
 
-    const anchoDrawer = await drawer.evaluate((el) => el.getBoundingClientRect().width);
-    expect(anchoDrawer).toBeLessThanOrEqual(320);
+    await fila.getByRole('button', { name: 'Editar AULA-101' }).click();
+    const ventana = page.getByRole('dialog', { name: /Editar AULA-101/ });
+    await expect(ventana).toBeVisible();
+    const anchoVentana = await ventana.evaluate((el) => el.getBoundingClientRect().width);
+    expect(anchoVentana).toBeLessThanOrEqual(320);
   });
 });

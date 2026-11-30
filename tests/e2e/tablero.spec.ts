@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   entrarComoCoordinacion,
   simularPanel,
+  simularRestoDeLaApi,
   tokenDePrueba,
 } from "./helpers-panel";
 
@@ -79,6 +80,7 @@ const HORARIO_DEMO = {
 
 /** Entra al portal del estudiante con el login simulado. */
 async function entrarComoAlumno(page: Page): Promise<void> {
+  await simularRestoDeLaApi(page);
   await page.route("**/api/v1/auth/alumno/login", async (route) => {
     await route.fulfill({
       status: 200,
@@ -146,7 +148,7 @@ test.describe("Las pantallas de inicio caben en una pantalla (Issue 3.29)", () =
     });
   }
 
-  test("la lista larga de secciones pendientes hace scroll interno, no de pagina", async ({
+  test("con muchas secciones sin aula, el inicio muestra las primeras y no hace scroll", async ({
     page,
   }) => {
     await simularPanel(page);
@@ -157,7 +159,7 @@ test.describe("Las pantallas de inicio caben en una pantalla (Issue 3.29)", () =
         asignacionId: `a${i}`,
         fechaEscalamiento: "2026-10-10T10:00:00Z",
         motivoEscalamiento:
-          "[SIN_HORARIOS_DEFINIDOS] La sección no tiene horario",
+          "[HORARIO_BLOQUEADO] Todos los espacios están ocupados el lunes a las 08:00",
         seccion: {
           id: `s${i}`,
           codigoCurso: `IS${100 + i}`,
@@ -186,10 +188,15 @@ test.describe("Las pantallas de inicio caben en una pantalla (Issue 3.29)", () =
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForTimeout(300);
 
-    // La página no se desplaza…
+    // La lista del Inicio resume: las primeras secciones y «Ver todas» lleva a «Alertas»…
+    const resolver = page.getByRole("link", { name: /^Resolver / });
+    await expect(resolver.first()).toBeVisible();
+    expect(await resolver.count()).toBeLessThanOrEqual(4);
+    await expect(page.getByRole("link", { name: /Ver todas/ })).toHaveAttribute(
+      "href",
+      "/admin/alertas",
+    );
+    // …así que la página no se desplaza.
     expect(await tieneScrollVertical(page)).toBe(false);
-    // …pero el panel de las secciones sí tiene su propio scroll.
-    const lista = page.getByRole("list").filter({ hasText: "Curso 39" });
-    await expect(lista).toBeVisible();
   });
 });

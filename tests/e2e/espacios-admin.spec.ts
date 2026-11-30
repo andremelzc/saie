@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { simularRestoDeLaApi } from './helpers-panel';
 
 /**
  * Flujo de espacios del panel administrativo (Issue 4.15).
@@ -51,6 +52,7 @@ test.describe('Gestión de espacios del panel (Issue 4.15)', () => {
   let aforo = ESPACIO.aforoNominal;
 
   test.beforeEach(async ({ page }) => {
+    await simularRestoDeLaApi(page);
     await page.route('**/api/v1/auth/admin/login', async (route) => {
       await route.fulfill({
         status: 200,
@@ -133,7 +135,8 @@ test.describe('Gestión de espacios del panel (Issue 4.15)', () => {
 
     await page.goto('/admin/espacios');
     await expect(page.getByRole('heading', { name: 'Espacios' })).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'AULA-101', exact: true })).toBeVisible();
+    const lista = page.getByRole('list', { name: 'Espacios' });
+    await expect(lista.getByRole('listitem').filter({ hasText: 'AULA-101' })).toBeVisible();
   });
 
   test('edita el aforo de un espacio, guarda y comprueba el aviso y la fila', async ({ page }) => {
@@ -144,23 +147,25 @@ test.describe('Gestión de espacios del panel (Issue 4.15)', () => {
     await expect(page).toHaveURL(/\/admin/);
 
     await page.goto('/admin/espacios');
-    const fila = page.getByRole('row', { name: /AULA-101/ });
+    const fila = page
+      .getByRole('list', { name: 'Espacios' })
+      .getByRole('listitem')
+      .filter({ hasText: 'AULA-101' });
     await expect(fila).toBeVisible();
-    await expect(fila).toContainText('40');
+    await expect(fila).toContainText('Capacidad: 40');
 
-    // Abrir el detalle del espacio y pasar al formulario de edición.
-    await page.getByRole('button', { name: 'Ver detalle de AULA-101' }).click();
-    const drawer = page.getByRole('dialog');
-    await expect(drawer).toBeVisible();
-    await drawer.getByRole('button', { name: 'Editar espacio' }).click();
+    // El lápiz de la fila abre la edición en una ventana.
+    await fila.getByRole('button', { name: 'Editar AULA-101' }).click();
+    const ventana = page.getByRole('dialog', { name: /Editar AULA-101/ });
+    await expect(ventana).toBeVisible();
 
     // Cambiar la capacidad y guardar.
-    await drawer.locator('#espacio-aforo').fill('45');
-    await drawer.getByRole('button', { name: 'Guardar cambios' }).click();
+    await ventana.locator('#espacio-aforo').fill('45');
+    await ventana.getByRole('button', { name: 'Guardar cambios' }).click();
 
-    // Aviso de éxito (toast) y fila actualizada.
-    await expect(page.getByText('Espacio AULA-101 actualizado.')).toBeVisible();
-    await drawer.getByRole('button', { name: 'Cerrar' }).click();
-    await expect(page.getByRole('row', { name: /AULA-101/ })).toContainText('45');
+    // Aviso de éxito, la ventana se cierra y la fila muestra el valor nuevo.
+    await expect(page.getByText(/Espacio AULA-101 .*actualizado/)).toBeVisible();
+    await expect(ventana).toBeHidden();
+    await expect(fila).toContainText('Capacidad: 45');
   });
 });

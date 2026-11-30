@@ -55,8 +55,25 @@ export function tokenDePrueba(rol: string, horasValidez = 8): string {
   return `${cabecera}.${cuerpo}.firma`;
 }
 
+/**
+ * Responde 404 a toda llamada a la API que el spec no simula. Así la prueba se comporta igual en
+ * CI (sin backend) y en un equipo con el backend levantado, donde la llamada llegaría al servidor
+ * real, que rechaza el token de prueba con 401 y cierra la sesión. Hay que registrarla antes que
+ * las demás rutas: en Playwright gana la última registrada.
+ */
+export async function simularRestoDeLaApi(page: Page): Promise<void> {
+  await page.route('**/api/v1/**', async (route) => {
+    await route.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: false, message: 'No simulado en la prueba' }),
+    });
+  });
+}
+
 /** Responde a las consultas del panel con datos de ejemplo. */
 export async function simularPanel(page: Page): Promise<void> {
+  await simularRestoDeLaApi(page);
   await page.route('**/api/v1/admin/espacios**', async (route) => {
     await route.fulfill({
       status: 200,
