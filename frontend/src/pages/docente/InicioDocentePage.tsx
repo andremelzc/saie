@@ -48,7 +48,7 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
   if (!proxima) {
     return (
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-h2">No tienes clases programadas</h2>
+        <h2 className="m-0 font-serif text-xl font-bold">No tienes clases programadas</h2>
         <p className="m-0 text-sm text-white/85">
           Cuando se asignen aulas a tus secciones, tu próxima clase aparecerá aquí.
         </p>
@@ -67,7 +67,9 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
         </p>
         {esHoy && <BadgeEstadoClase estado={estado} />}
       </div>
-      <h2 className="m-0 text-h1">{formatearNombre(sesion.nombreCurso)}</h2>
+      <h2 className="m-0 font-serif text-2xl font-bold leading-8">
+        {formatearNombre(sesion.nombreCurso)}
+      </h2>
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-white/90">
         <li className="flex flex-wrap items-center gap-2">
           <span className="font-medium">
@@ -96,7 +98,7 @@ const TarjetaProximaClase: React.FC<{ proxima: ProximaClase | null; ahora: numbe
   );
 };
 
-/** Las cuatro cifras del docente en el periodo, en una rejilla de 2×2. */
+/** Las cuatro cifras del docente en el periodo. */
 function cifrasDocente(horario: HorarioDocenteDTO): { valor: string; etiqueta: string }[] {
   const r = resumenSemana(horario);
   const secciones = horario.asignacionesActivas.length;
@@ -119,7 +121,7 @@ function cifrasDocente(horario: HorarioDocenteDTO): { valor: string; etiqueta: s
   ];
 }
 
-/** Tira de lunes a sábado: cuántas clases hay cada día y cuál es hoy. */
+/** De lunes a sábado: cuántas clases hay cada día y cuál es hoy. */
 const SemanaDeUnVistazo: React.FC<{ horario: HorarioDocenteDTO; hoy: DiaSemana }> = ({
   horario,
   hoy,
@@ -128,7 +130,7 @@ const SemanaDeUnVistazo: React.FC<{ horario: HorarioDocenteDTO; hoy: DiaSemana }
     <h2 id="titulo-semana" className="m-0 text-sm font-bold text-saie-text">
       Tu semana de un vistazo
     </h2>
-    <ul className="m-0 grid list-none grid-cols-6 gap-2 p-0">
+    <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-6">
       {DIAS_LECTIVOS.map((d) => {
         const cantidad = (horario.dias[d] ?? []).length;
         const esHoy = d === hoy;
@@ -139,16 +141,16 @@ const SemanaDeUnVistazo: React.FC<{ horario: HorarioDocenteDTO; hoy: DiaSemana }
               aria-label={`${ETIQUETA_DIA[d]}${esHoy ? ', hoy' : ''}, ${
                 cantidad === 1 ? '1 clase' : `${cantidad} clases`
               }`}
-              className={`flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center no-underline transition-all duration-200 hover:-translate-y-0.5 ${
+              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm no-underline transition-colors pointer-coarse:min-h-11 ${
                 esHoy
                   ? 'border-saie-primary bg-saie-primary text-white'
-                  : 'border-saie-divider bg-white text-saie-text'
+                  : cantidad === 0
+                    ? 'border-saie-divider text-saie-muted hover:bg-saie-primary/10'
+                    : 'border-saie-divider text-saie-text hover:bg-saie-primary/10'
               }`}
             >
-              <span aria-hidden="true" className="text-xs font-bold">
-                {ABREVIATURA_DIA[d]}
-              </span>
-              <span aria-hidden="true" className="text-2xl font-bold leading-none tabular-nums">
+              <span aria-hidden="true">{ABREVIATURA_DIA[d]}</span>
+              <span aria-hidden="true" className="font-bold tabular-nums">
                 {cantidad}
               </span>
             </Link>
@@ -161,8 +163,8 @@ const SemanaDeUnVistazo: React.FC<{ horario: HorarioDocenteDTO; hoy: DiaSemana }
 
 /**
  * Portada del portal docente (Issue 7.8), con el mismo esquema que la del alumno: la clase en
- * curso o la próxima con su cuenta regresiva, las cifras del periodo, la semana de un vistazo y
- * las clases de hoy. Los datos salen de GET /docente/horario (Issue 7.12).
+ * curso o la próxima con su cuenta regresiva, los cambios de aula, las clases de hoy y, al final,
+ * la semana con las cifras del periodo. Los datos salen de GET /docente/horario (Issue 7.12).
  */
 export const InicioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
   const { datos, cargando, error, recargar } = useCarga(obtenerHorarioDocente, {
@@ -190,51 +192,35 @@ export const InicioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
     >
       {error && <EstadoError mensaje={error} onReintentar={recargar} />}
 
-      {/* Issue 7.18: el cambio de aula va primero, para que el docente no llegue al aula anterior. */}
-      {datos && <AvisosCambioAula cambios={datos.cambiosDeAula ?? []} />}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section
-          aria-label="Próxima clase"
-          aria-busy={cargando && !datos}
-          className="flex min-w-0 flex-col gap-3 rounded-2xl bg-gradient-to-br from-saie-primary to-saie-primary-dark p-4 text-white lg:col-span-7"
-        >
-          <div className="min-w-0">
-            <p className="m-0 text-sm text-white/80">{fechaLarga(referencia)}</p>
-            <p className="m-0 text-2xl font-bold leading-8">{saludoSegunHora(referencia)}</p>
+      <section
+        aria-label="Próxima clase"
+        aria-busy={cargando && !datos}
+        className="flex min-w-0 flex-col gap-3 rounded-2xl bg-gradient-to-br from-saie-primary to-saie-primary-dark p-5 text-white"
+      >
+        <p className="m-0 text-sm text-white/80">
+          {saludoSegunHora(referencia)} · {fechaLarga(referencia)}
+        </p>
+        {error ? (
+          <p className="m-0 text-sm text-white/90">No pudimos cargar tu horario.</p>
+        ) : cargando && !datos ? (
+          <div role="status" className="flex flex-col gap-3">
+            <span className="sr-only">Cargando tu próxima clase…</span>
+            <span
+              aria-hidden="true"
+              className="saie-pulso block h-7 w-2/3 rounded-md bg-white/25"
+            />
+            <span
+              aria-hidden="true"
+              className="saie-pulso block h-4 w-1/2 rounded-md bg-white/25"
+            />
           </div>
-          {error ? (
-            <p className="m-0 text-sm text-white/90">No pudimos cargar tu horario.</p>
-          ) : cargando && !datos ? (
-            <p className="m-0 text-sm text-white/85">Cargando tu próxima clase…</p>
-          ) : (
-            <TarjetaProximaClase proxima={proxima} ahora={minutos} />
-          )}
-        </section>
+        ) : (
+          <TarjetaProximaClase proxima={proxima} ahora={minutos} />
+        )}
+      </section>
 
-        <div className="grid min-w-0 grid-cols-2 gap-3 lg:col-span-5">
-          {cargando && !datos
-            ? [0, 1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  aria-hidden="true"
-                  className="saie-esqueleto h-[68px] rounded-xl border border-saie-divider"
-                />
-              ))
-            : datos &&
-              cifrasDocente(datos).map((c) => (
-                <div
-                  key={c.etiqueta}
-                  className="rounded-xl border border-saie-divider bg-white p-3 shadow-sm"
-                >
-                  <p className="m-0 text-2xl font-bold leading-none tabular-nums">{c.valor}</p>
-                  <p className="m-0 mt-1 text-xs font-medium text-saie-muted">{c.etiqueta}</p>
-                </div>
-              ))}
-        </div>
-      </div>
-
-      {datos && hayClases && <SemanaDeUnVistazo horario={datos} hoy={hoy} />}
+      {/* Issue 7.18: el cambio de aula va justo bajo la próxima clase, que ya muestra la actual. */}
+      {datos && <AvisosCambioAula cambios={datos.cambiosDeAula ?? []} />}
 
       {datos && (
         <section aria-labelledby="titulo-hoy" className="flex flex-col gap-2">
@@ -284,6 +270,26 @@ export const InicioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
             </ul>
           )}
         </section>
+      )}
+
+      {cargando && !datos && (
+        <div
+          aria-hidden="true"
+          className="saie-esqueleto h-24 rounded-2xl border border-saie-divider"
+        />
+      )}
+      {datos && (
+        <div className="flex flex-col gap-4 rounded-2xl border border-saie-divider bg-white p-4 lg:flex-row lg:items-end lg:justify-between">
+          {hayClases && <SemanaDeUnVistazo horario={datos} hoy={hoy} />}
+          <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0 text-sm">
+            {cifrasDocente(datos).map((c) => (
+              <li key={c.etiqueta} className="flex items-baseline gap-1.5">
+                <span className="whitespace-nowrap font-bold tabular-nums">{c.valor}</span>
+                <span className="text-saie-muted">{c.etiqueta}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* DO-04: el pedido se hace en «Mis solicitudes»; aquí solo su estado, si hay uno. */}

@@ -13,11 +13,14 @@ import CampoFormulario from '../CampoFormulario';
 import EditorHorarioSeccion from '../EditorHorarioSeccion';
 import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../ui/campos';
-import { CLASE_PIE_DRAWER, Drawer } from '../../ui/Drawer';
+import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../ui/campos';
+import { CLASE_PIE_MODAL, Modal } from '../../ui/Modal';
 import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
+import { EsqueletoCarga } from '../../ui/EstadosCarga';
 
 export interface NuevaSeccionProps {
+  /** Se llegó desde un acceso directo: el formulario ya aparece abierto. */
+  abiertaAlInicio?: boolean;
   /** La sección se creó: la pantalla la muestra y avisa lo que haga falta revisar. */
   onCreada: (seccion: SeccionAdminDTO, advertencias: string[]) => void;
 }
@@ -28,7 +31,7 @@ const TIPOS: { valor: TipoEspacio; etiqueta: string }[] = [
 ];
 
 const CLASE_OPCION =
-  'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-saie-divider bg-white px-3 text-left text-sm text-saie-text hover:border-saie-primary';
+  'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-saie-divider bg-white px-3 text-left text-sm text-saie-text transition-colors hover:border-saie-primary hover:bg-saie-primary/10';
 
 /** Busca y elige el curso; si no existe, se crea en el mismo paso con su código y nombre. */
 const ElegirCurso: React.FC<{
@@ -98,14 +101,14 @@ const ElegirCurso: React.FC<{
         placeholder="Busca por código o nombre"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${idBuscar}-error` : undefined}
-        className={CLASE_CAMPO}
+        className={CLASE_CAMPO_FILTRO}
       />
       {error && (
         <p id={`${idBuscar}-error`} className="m-0 text-sm text-saie-danger-strong">
           {error}
         </p>
       )}
-      {q && cargando && !datos && <p className={CLASE_AYUDA}>Buscando…</p>}
+      {q && cargando && !datos && <EsqueletoCarga texto="Buscando…" forma="filas" filas={2} />}
       {q && resultados.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Cursos encontrados">
           {resultados.slice(0, 8).map((c) => (
@@ -145,6 +148,7 @@ const ElegirCurso: React.FC<{
           <p className="m-0 text-sm font-semibold">Curso nuevo</p>
           {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
           <CampoFormulario
+            compacto
             id="curso-codigo"
             etiqueta="Código del curso"
             valor={codigo}
@@ -154,6 +158,7 @@ const ElegirCurso: React.FC<{
             ayuda="Como figura en el SUM: letras y dígitos, sin espacios."
           />
           <CampoFormulario
+            compacto
             id="curso-nombre"
             etiqueta="Nombre del curso"
             valor={nombre}
@@ -223,7 +228,7 @@ const ElegirDocente: React.FC<{
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         placeholder="Busca por código o nombre"
-        className={CLASE_CAMPO}
+        className={CLASE_CAMPO_FILTRO}
       />
       {q && datos && datos.length === 0 && <p className={CLASE_AYUDA}>Ningún docente coincide.</p>}
       {q && datos && datos.length > 0 && (
@@ -255,9 +260,9 @@ const ElegirDocente: React.FC<{
  * docente y horario. La sección nueva queda sin aula: se asigna con la próxima asignación o desde
  * su detalle. El software que exija un laboratorio se agrega después, editándola. Solo Coordinación.
  */
-export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada }) => {
+export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada, abiertaAlInicio }) => {
   const { sesion } = useAuth();
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(Boolean(abiertaAlInicio));
   const [curso, setCurso] = useState<CursoDTO | null>(null);
   const [codigoSeccion, setCodigoSeccion] = useState('');
   const [tipo, setTipo] = useState<TipoEspacio>('AULA_TEORICA');
@@ -313,20 +318,19 @@ export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada }) => {
 
   return (
     <>
-      <Boton tamano="sm" onClick={() => setAbierto(true)}>
-        Nueva sección
-      </Boton>
-      <Drawer
+      <Boton onClick={() => setAbierto(true)}>Nueva sección</Boton>
+      <Modal
         abierto={abierto}
         onCerrar={cerrar}
         titulo="Nueva sección"
         subtitulo="Se crea en el periodo vigente, sin aula hasta la próxima asignación."
         hayCambios={hayCambios}
       >
-        <form onSubmit={(e) => void guardar(e)} noValidate className="flex flex-col gap-5">
+        <form onSubmit={(e) => void guardar(e)} noValidate className="flex grow flex-col gap-4">
           {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
           <ElegirCurso curso={curso} onElegir={setCurso} error={errorCurso} />
           <CampoFormulario
+            compacto
             id="seccion-codigo"
             etiqueta="Código de la sección"
             valor={codigoSeccion}
@@ -358,16 +362,16 @@ export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada }) => {
             errores={intentado ? erroresFranjas : {}}
           />
           {/* T-13: al pie, a la derecha: «Cancelar» y luego el envío. */}
-          <div className={`${CLASE_PIE_DRAWER} flex flex-wrap justify-end gap-2`}>
-            <Boton variante="cancelar" onClick={cerrar} disabled={accion.cargando}>
+          <div className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap justify-end gap-2`}>
+            <Boton variante="cancelar" tamano="sm" onClick={cerrar} disabled={accion.cargando}>
               Cancelar
             </Boton>
-            <Boton type="submit" cargando={accion.cargando} textoCargando="Creando…">
+            <Boton type="submit" tamano="sm" cargando={accion.cargando} textoCargando="Creando…">
               Crear sección
             </Boton>
           </div>
         </form>
-      </Drawer>
+      </Modal>
     </>
   );
 };

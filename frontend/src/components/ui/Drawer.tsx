@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAtraparFoco } from '../../hooks/useAtraparFoco';
 import { CONSULTA_MAESTRO_DETALLE, useMediaQuery } from '../../hooks/useMediaQuery';
 import { DialogoConfirmacion } from './DialogoConfirmacion';
+import { CLASE_BOTON_ICONO_BORDE } from './clasesIcono';
 
 export type TamanoDrawer = 'sm' | 'md' | 'lg';
 
@@ -81,7 +82,7 @@ const BotonFlecha: React.FC<{ trazo: string; etiqueta: string; onClick?: () => v
     disabled={!onClick}
     aria-label={etiqueta}
     title={etiqueta}
-    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-saie-border bg-white text-saie-text hover:bg-saie-canvas disabled:cursor-not-allowed disabled:opacity-40"
+    className={CLASE_BOTON_ICONO_BORDE}
   >
     <svg
       aria-hidden="true"
@@ -247,7 +248,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           type="button"
           onClick={solicitarCierre}
           aria-label="Cerrar"
-          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-saie-border bg-white text-xl text-saie-text hover:bg-saie-canvas"
+          className={`${CLASE_BOTON_ICONO_BORDE} text-xl`}
         >
           <span aria-hidden="true">×</span>
         </button>

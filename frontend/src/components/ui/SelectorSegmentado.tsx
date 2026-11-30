@@ -28,6 +28,8 @@ export interface SelectorSegmentadoProps<T extends string> {
    * encimarse, y la activa se marca en su propio botón.
    */
   ajustable?: boolean;
+  /** Pestañas con la activa subrayada, como las vistas de una pantalla. */
+  subrayado?: boolean;
   className?: string;
 }
 
@@ -48,6 +50,7 @@ export function SelectorSegmentado<T extends string>({
   idBase,
   orientacion = 'horizontal',
   ajustable = false,
+  subrayado = false,
   className = '',
 }: SelectorSegmentadoProps<T>) {
   const vertical = orientacion === 'vertical';
@@ -83,9 +86,15 @@ export function SelectorSegmentado<T extends string>({
         {...(comoPestanas
           ? { role: 'tablist', 'aria-label': etiquetaGrupo, 'aria-orientation': orientacion }
           : {})}
-        className={ajustable ? 'flex flex-wrap gap-1' : 'relative grid'}
+        className={
+          subrayado
+            ? 'flex flex-wrap gap-x-5'
+            : ajustable
+              ? 'flex flex-wrap gap-1'
+              : 'relative grid'
+        }
         style={
-          ajustable
+          ajustable || subrayado
             ? undefined
             : vertical
               ? { gridTemplateRows: `repeat(${total}, minmax(0, 1fr))` }
@@ -94,7 +103,7 @@ export function SelectorSegmentado<T extends string>({
       >
         <span
           aria-hidden="true"
-          hidden={ajustable}
+          hidden={ajustable || subrayado}
           className={`saie-selector-pulgar absolute rounded-lg bg-saie-primary shadow-md ${
             vertical ? 'inset-x-0 top-0' : 'inset-y-0 left-0'
           }`}
@@ -125,13 +134,21 @@ export function SelectorSegmentado<T extends string>({
                 : { 'aria-pressed': activa })}
               disabled={deshabilitado}
               onClick={() => onCambiar(opcion.valor)}
-              className={`relative min-h-11 min-w-0 cursor-pointer whitespace-nowrap rounded-lg bg-transparent px-1 text-sm sm:min-w-24 sm:px-4 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
-                ajustable ? 'grow basis-auto px-3!' : ''
-              } ${
-                activa
-                  ? `font-bold text-white ${ajustable ? 'bg-saie-primary!' : ''}`
-                  : 'font-medium text-saie-text hover:bg-saie-primary/5'
-              }`}
+              className={
+                subrayado
+                  ? `-mb-px min-h-11 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-1 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
+                      activa
+                        ? 'border-saie-primary font-bold text-saie-primary'
+                        : 'border-transparent font-medium text-saie-muted hover:text-saie-primary'
+                    }`
+                  : `relative min-h-11 min-w-0 cursor-pointer whitespace-nowrap rounded-lg bg-transparent px-1 text-sm sm:min-w-24 sm:px-4 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      ajustable ? 'grow basis-auto px-3!' : ''
+                    } ${
+                      activa
+                        ? `font-bold text-white ${ajustable ? 'bg-saie-primary!' : ''}`
+                        : 'font-medium text-saie-text hover:bg-saie-primary/5'
+                    }`
+              }
             >
               {opcion.etiqueta}
             </button>
@@ -141,7 +158,10 @@ export function SelectorSegmentado<T extends string>({
     </>
   );
 
-  const clases = `m-0 inline-block min-w-0 rounded-xl border border-saie-divider bg-white p-1 ${className}`;
+  const marco = subrayado
+    ? 'block border-0 border-b border-solid border-saie-divider p-0'
+    : 'inline-block rounded-xl border border-saie-divider bg-white p-1';
+  const clases = `m-0 min-w-0 ${marco} ${className}`;
   return comoPestanas ? (
     <div className={clases}>{contenido}</div>
   ) : (

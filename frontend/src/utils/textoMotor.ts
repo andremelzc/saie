@@ -1,6 +1,6 @@
 import type { RegistroAuditoriaDTO } from '../types/admin';
 import { TEXTOS_ASIGNACION } from '../config/textos';
-import { describirMotivoEscalamiento, etiquetaRol } from './admin';
+import { etiquetaRol, motivoBreve } from './admin';
 import { etiquetaReglaVerificacion } from './diccionarios';
 import { formatearFechaCorta } from './fechas';
 import { plural } from './texto';
@@ -71,10 +71,7 @@ function idsEntreCorchetes(texto: string): string[] {
 }
 
 function motivoLlano(motivo: string): string {
-  const { etiqueta, descripcion } = describirMotivoEscalamiento(motivo);
-  return descripcion && descripcion !== 'Sin motivo registrado.'
-    ? `${etiqueta}: ${descripcion}`
-    : etiqueta;
+  return `${motivoBreve(motivo)}.`;
 }
 
 /** Nombre de la sección del registro: «Cálculo I · Grupo 1» (T-01). */
@@ -165,9 +162,11 @@ export function fraseDeRegistro(r: RegistroAuditoriaDTO, espacios: EspaciosPorId
   );
   if (noConforme) {
     const total = Number(noConforme[1]);
-    const reglas = [...noConforme[2].matchAll(/([A-Z_]+)\s*\((\d+)\)/g)].map(
-      ([, regla, n]) => `${etiquetaReglaVerificacion(regla).toLowerCase()} (${n})`,
-    );
+    // Lo que falló, no el nombre de la regla: «falta software», no «software completo (1)».
+    const reglas = [...noConforme[2].matchAll(/([A-Z_]+)\s*\((\d+)\)/g)].map(([, regla, n]) => {
+      const falla = FALLA_REGLA[regla] ?? etiquetaReglaVerificacion(regla).toLowerCase();
+      return Number(n) > 1 ? `${falla} (${n})` : falla;
+    });
     return {
       frase: `Comprobación con ${plural(total, 'incumplimiento', 'incumplimientos')}${reglas.length > 0 ? `: ${reglas.join(', ')}` : ''}`,
       contexto: corrida,
@@ -193,10 +192,63 @@ export function fraseDeRegistro(r: RegistroAuditoriaDTO, espacios: EspaciosPorId
   }
 
   return {
-    frase: sinIdentificadores(camposLlanos(texto.replace(/^\[Origen:[^\]]*\]\s*/i, '')), espacios),
+    frase: sinMayusculas(
+      sinIdentificadores(camposLlanos(texto.replace(/^\[Origen:[^\]]*\]\s*/i, '')), espacios),
+    ),
     contexto: corrida,
     tecnico,
   };
+}
+
+/** Qué falló en cada regla del verificador, en palabras de quien lo lee. */
+const FALLA_REGLA: Record<string, string> = {
+  DOBLE_RESERVA: 'doble reserva',
+  CAPACIDAD_SUFICIENTE: 'capacidad insuficiente',
+  TIPO_HOMOGENEO: 'tipo de espacio incorrecto',
+  BLOQUE_CONTIGUO: 'bloque no contiguo',
+  SOFTWARE_COMPLETO: 'falta software',
+  ESCALADA_CON_MOTIVO: 'sección en revisión sin motivo',
+  UNA_VIGENTE_POR_SECCION: 'más de una asignación vigente',
+  SIN_CHOQUES_POR_FECHA: 'choque en una clase de un solo día',
+};
+
+const MINUSCULAS = new Set([
+  'a',
+  'al',
+  'de',
+  'del',
+  'e',
+  'el',
+  'en',
+  'la',
+  'las',
+  'los',
+  'o',
+  'u',
+  'y',
+]);
+
+/**
+ * Algunos textos guardan el curso como viene del SUM, en mayúsculas («PROGRAMACIÓN Y
+ * COMPUTACIÓN (sección 1)»): se escribe como en el resto del panel («Programación y
+ * Computación · Grupo 1»). Solo se tocan tramos de dos o más palabras en mayúsculas, para no
+ * cambiar siglas sueltas como PC o SUM.
+ */
+function sinMayusculas(texto: string): string {
+  return (
+    texto
+      .replace(/[A-ZÁÉÍÓÚÑ]{2,}(?:\s+[A-ZÁÉÍÓÚÑ]+)+/g, (tramo) =>
+        tramo
+          .toLowerCase()
+          .split(/\s+/)
+          .map((p, i) => (i > 0 && MINUSCULAS.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)))
+          .join(' '),
+      )
+      .replace(/\s*\(secci[oó]n (\w+)\)/gi, ' · Grupo $1')
+      // El nombre de los laboratorios como en el resto del panel, y el mismo término para las PCs.
+      .replace(/Aula (\S+)\s*[-–]\s*Laboratorio (\S+)/g, 'Lab $2 (Aula $1)')
+      .replace(/PCs malogradas/g, 'PCs fuera de servicio')
+  );
 }
 
 /**

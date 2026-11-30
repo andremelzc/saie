@@ -245,7 +245,7 @@ export async function aplicarCambioPcs(
     tipoEvento: TipoEventoAuditoria.CAMBIO_LABORATORIO,
     cuentaId: auth.sub,
     espacioId: lab.id,
-    descripcion: `PCs malogradas del laboratorio ${lab.identificador} actualizadas`,
+    descripcion: `PCs fuera de servicio del laboratorio ${lab.identificador} actualizadas`,
     cambios: calcularCambios({
       pcsMalogradas: { anterior: lab.pcsMalogradas, nuevo: pcsMalogradas },
     }),

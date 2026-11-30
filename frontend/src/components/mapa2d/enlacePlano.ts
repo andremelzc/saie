@@ -153,6 +153,16 @@ export function espaciosDesdeOcupacion(
       aforo: e.aforoNominal,
       detalle: detalleDe(e),
       ocupadoHasta: e.asignacion?.horaFin,
+      // Para el cuadro que sale al apuntar un espacio ocupado: qué clase lo usa y quién la dicta.
+      ...(e.asignacion && {
+        curso: formatearSeccion({
+          nombreCurso: e.asignacion.nombreCurso,
+          codigoSeccion: e.asignacion.codigoSeccion,
+        }),
+        ...(e.asignacion.docenteNombre && {
+          docente: formatearNombre(e.asignacion.docenteNombre),
+        }),
+      }),
     });
   }
   return salida;

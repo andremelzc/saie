@@ -1,21 +1,24 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
+import PestanasVista from '../../components/admin/PestanasVista';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
+import { MenuDescargar } from '../../components/admin/MenuDescargar';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { Icono } from '../../components/ui/Icono';
 import { ICONOS } from '../../components/ui/iconos';
-import { PARAMS_SECCIONES, RUTAS } from '../../config/rutas';
+import { PARAMS_SECCIONES, RUTAS, rutaProblema } from '../../config/rutas';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
-import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
-import { CabeceraTabla, TablaDatos } from '../../components/ui/TablaDatos';
+import { BotonQuitarFiltros } from '../../components/ui/BotonQuitarFiltros';
+import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
+import { Desplegable } from '../../components/ui/Desplegable';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
+import { CELDA_FILA, FilaTabla, TablaDesplegable } from '../../components/ui/TablaDesplegable';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { useCarga } from '../../hooks/useCarga';
 import { usePeriodoFiltro } from '../../hooks/usePeriodoFiltro';
-import SelectorPeriodo from '../../components/admin/SelectorPeriodo';
 import {
   descargarInformeExcel,
   descargarInformePdf,
@@ -25,8 +28,7 @@ import { mensajeDeError } from '../../services/errores';
 import type { ReporteSeccionDTO } from '../../types/admin';
 import type { DiaSemana, TipoEspacio } from '../../types/consulta';
 import { formatearFechaCorta } from '../../utils/fechas';
-import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
-import type { FiltroActivo } from '../../components/ui/FiltrosActivos';
+import { plural } from '../../utils/texto';
 import { etiquetaDia, formatearEspacio, formatearNombre, grupoYTipo } from '../../utils/etiquetas';
 import CambiosDelInforme from '../../components/clases/CambiosDelInforme';
 
@@ -129,36 +131,52 @@ function agrupar(filas: ReporteSeccionDTO[], modo: Agrupacion): Grupo[] {
   return [...grupos.values()].sort((a, b) => a.clave.localeCompare(b.clave, 'es'));
 }
 
-/** Celda del aula: el aula con su ubicación o, si falta, la marca y el enlace para resolverla. */
-const CeldaAula: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) =>
-  s.aula ? (
-    <span>
-      <span className="font-semibold">{formatearEspacio(s.aula)}</span>
-      <span className="block text-sm text-saie-muted">
-        {s.aula.pabellon} · piso {s.aula.piso}
-      </span>
+/** A-09: la sección sin aula se resuelve en Alertas, con su fila ya abierta. */
+function enlaceResolver(s: ReporteSeccionDTO): string {
+  return s.seccionId ? rutaProblema('seccion', s.seccionId) : enlaceSeccion(s);
+}
+
+/** Celda del curso: el nombre y, debajo en gris, el código y el grupo. */
+const CeldaCurso: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) => (
+  <span className={CELDA_FILA}>
+    <span className="block text-sm font-semibold text-saie-text">
+      {formatearNombre(s.nombreCurso)}
     </span>
-  ) : (
-    <span className="flex flex-col items-start gap-1">
-      <BadgeEstado tono="advertencia">Sin aula asignada</BadgeEstado>
-      <Link
-        to={enlaceSeccion(s)}
-        className="saie-no-imprimir text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
-      >
-        Resolver<span className="sr-only"> {`${s.codigoCurso} ${grupoDe(s)}`}</span>
-      </Link>
+    <span className="block text-sm text-saie-muted">
+      <span className="saie-codigo">{s.codigoCurso}</span> · {grupoDe(s)}
     </span>
-  );
+  </span>
+);
+
+/** Celda del aula: el aula con su ubicación o, si falta, la marca («Resolver» va al final). */
+const CeldaAula: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) => (
+  <span className={CELDA_FILA}>
+    {s.aula ? (
+      <>
+        <span className="block text-sm font-semibold text-saie-text">
+          {formatearEspacio(s.aula)}
+        </span>
+        <span className="block text-sm text-saie-muted">
+          {s.aula.pabellon} · piso {s.aula.piso}
+        </span>
+      </>
+    ) : (
+      <BadgeEstado tono="advertencia">Sin aula</BadgeEstado>
+    )}
+  </span>
+);
 
 /**
  * A-10: el software solo importa en laboratorios. En pantalla es un ícono con los programas en
  * el tooltip; al imprimir, la lista. Las aulas teóricas dejan la celda en blanco, sin «—».
  */
 const CeldaSoftware: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) => {
-  if (s.tipoEspacioRequerido !== 'LABORATORIO' || s.softwareRequerido.length === 0) return null;
+  if (s.tipoEspacioRequerido !== 'LABORATORIO' || s.softwareRequerido.length === 0) {
+    return <span className={CELDA_FILA} />;
+  }
   const lista = s.softwareRequerido.join(', ');
   return (
-    <>
+    <span className={CELDA_FILA}>
       <span className="inline-flex items-center gap-1 text-saie-muted print:hidden" title={lista}>
         <Icono trazo={ICONOS.monitor} className="h-4 w-4" />
         <span className="text-xs tabular-nums" aria-hidden="true">
@@ -167,9 +185,25 @@ const CeldaSoftware: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s })
         <span className="sr-only">Software: {lista}</span>
       </span>
       <span className="hidden text-xs print:inline">{lista}</span>
-    </>
+    </span>
   );
 };
+
+const FORMATOS: { valor: 'pdf' | 'xlsx'; titulo: string; descripcion: string }[] = [
+  {
+    valor: 'pdf',
+    titulo: 'PDF',
+    descripcion: 'El cuadro para presentar: una tabla por ciclo, con cabecera y páginas.',
+  },
+  {
+    valor: 'xlsx',
+    titulo: 'Excel',
+    descripcion: 'Las mismas secciones en una hoja, para ordenarlas o seguir trabajándolas.',
+  },
+];
+
+/** Para que los desplegables de filtros no midan 224 px cada uno. */
+const ANCHO_FILTRO = '[&_button]:min-w-40!';
 
 /**
  * Issue 4.33 — informe de salones.
@@ -252,74 +286,22 @@ export const ReporteSalones: React.FC = () => {
   const grupos = useMemo(() => agrupar(filas, agrupacion), [filas, agrupacion]);
   // A-10: la columna Software solo aparece si en lo que se ve hay laboratorios.
   const conSoftware = filas.some((s) => s.tipoEspacioRequerido === 'LABORATORIO');
-  const columnas = [
-    'Código',
-    'Curso',
-    'Sección',
-    'Aula',
-    'Horario',
-    'Docente',
-    'Alumnos',
-    ...(conSoftware ? ['Software'] : []),
-  ];
-
-  const filtrosActivos: FiltroActivo[] = [
-    ...(filtroPeriodo.cambiado
-      ? [
-          {
-            id: 'periodo',
-            etiqueta: 'Periodo',
-            valor: filtroPeriodo.valor,
-            onQuitar: filtroPeriodo.restablecer,
-          },
-        ]
-      : []),
-    ...(texto.trim()
-      ? [{ id: 'texto', etiqueta: 'Búsqueda', valor: texto.trim(), onQuitar: () => setTexto('') }]
-      : []),
-    ...(tipo !== 'TODOS'
-      ? [
-          {
-            id: 'tipo',
-            etiqueta: 'Tipo',
-            valor: ETIQUETA_TIPO[tipo],
-            onQuitar: () => setTipo('TODOS'),
-          },
-        ]
-      : []),
-    ...(dia !== 'TODOS'
-      ? [{ id: 'dia', etiqueta: 'Día', valor: etiquetaDia(dia), onQuitar: () => setDia('TODOS') }]
-      : []),
-    ...(estado !== 'TODAS'
-      ? [
-          {
-            id: 'estado',
-            etiqueta: 'Estado',
-            valor: ETIQUETA_ESTADO[estado],
-            onQuitar: () => setEstado('TODAS'),
-          },
-        ]
-      : []),
-    ...(ciclo !== 'TODOS'
-      ? [
-          {
-            id: 'ciclo',
-            etiqueta: 'Ciclo',
-            valor: ciclo === SIN_CICLO ? 'Sin ciclo registrado' : ciclo,
-            onQuitar: () => setCiclo('TODOS'),
-          },
-        ]
-      : []),
-  ];
   const filtrado =
     Boolean(texto.trim()) ||
     tipo !== 'TODOS' ||
     dia !== 'TODOS' ||
     estado !== 'TODAS' ||
     ciclo !== 'TODOS';
+  // Lo que se imprime bajo las cifras cuando el cuadro está filtrado.
+  const resumenFiltros = [
+    texto.trim() && `Búsqueda: ${texto.trim()}`,
+    tipo !== 'TODOS' && ETIQUETA_TIPO[tipo],
+    dia !== 'TODOS' && etiquetaDia(dia),
+    estado !== 'TODAS' && ETIQUETA_ESTADO[estado],
+    ciclo !== 'TODOS' && (ciclo === SIN_CICLO ? 'Sin ciclo registrado' : `Ciclo ${ciclo}`),
+  ].filter(Boolean);
 
   function limpiarFiltros() {
-    filtroPeriodo.restablecer();
     setTexto('');
     setTipo('TODOS');
     setDia('TODOS');
@@ -327,10 +309,11 @@ export const ReporteSalones: React.FC = () => {
     setCiclo('TODOS');
   }
 
-  /** P-01: el PDF institucional lo genera el servidor; aquí solo se descarga. */
+  const [ultimoFormato, setUltimoFormato] = useState<'pdf' | 'xlsx'>('pdf');
   /** P-01: el PDF institucional o el Excel, los dos generados en el servidor. */
   async function descargar(formato: 'pdf' | 'xlsx') {
     if (!datos) return;
+    setUltimoFormato(formato);
     setDescargando(formato);
     setErrorPdf(null);
     try {
@@ -347,137 +330,121 @@ export const ReporteSalones: React.FC = () => {
       setDescargando(null);
     }
   }
-  const [ultimoFormato, setUltimoFormato] = useState<'pdf' | 'xlsx'>('pdf');
+
+  // La tabla del panel: curso y sección juntos, el aula, el horario, el docente y los alumnos.
+  const columnas = conSoftware
+    ? 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_4.5rem_4.5rem_6rem]'
+    : 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_4.5rem_6rem]';
+  const titulos = [
+    'Curso',
+    'Aula',
+    'Horario',
+    'Docente',
+    'Alumnos',
+    ...(conSoftware ? ['Software'] : []),
+  ];
 
   return (
     <LayoutAdmin
-      titulo="Informe de salones"
+      titulo="Reportes"
       actualizar={{ onActualizar: recargar, cargando }}
-      subtitulo="Las secciones del periodo con el aula que tienen asignada, listo para presentar."
+      subtitulo="El cuadro de aulas del periodo, el historial de asignaciones y la actividad"
       acciones={
-        <div className="flex flex-wrap gap-2 saie-no-imprimir">
-          <Boton
-            variante="secundario"
-            onClick={() => {
-              setUltimoFormato('xlsx');
-              void descargar('xlsx');
-            }}
-            cargando={descargando === 'xlsx'}
-            disabled={
-              !datos || sinSecciones || descargando !== null || (cargando && deOtraConsulta)
-            }
-          >
-            Descargar Excel
-          </Boton>
-          <Boton
-            variante="primario"
-            onClick={() => {
-              setUltimoFormato('pdf');
-              void descargar('pdf');
-            }}
-            cargando={descargando === 'pdf'}
-            disabled={
-              !datos || sinSecciones || descargando !== null || (cargando && deOtraConsulta)
-            }
-          >
-            Descargar PDF
-          </Boton>
+        <div className="saie-no-imprimir">
+          <MenuDescargar
+            formatos={FORMATOS}
+            onElegir={(f) => void descargar(f)}
+            descargando={descargando}
+            deshabilitado={!datos || sinSecciones || (cargando && deOtraConsulta)}
+          />
         </div>
       }
     >
+      <PestanasVista grupo="reportes" />
       <div className="flex flex-col gap-4">
         {errorPdf && (
           <div className="saie-no-imprimir">
             <AvisoError mensaje={errorPdf} onReintentar={() => void descargar(ultimoFormato)} />
           </div>
         )}
-        <section
-          aria-label="Filtros del informe"
-          className={`saie-no-imprimir grid grid-cols-2 gap-3 md:grid-cols-4 ${
-            conCiclos ? 'xl:grid-cols-8' : 'xl:grid-cols-7'
-          }`}
-        >
-          <SelectorPeriodo filtro={filtroPeriodo} className="col-span-2 md:col-span-1" />
-          <Campo etiqueta="Buscar" className="col-span-2">
-            <input
-              type="search"
-              placeholder="Curso, código, docente o aula"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Tipo">
-            <select
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as FiltroTipo)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODOS">Todos</option>
-              <option value="AULA_TEORICA">{ETIQUETA_TIPO.AULA_TEORICA}</option>
-              <option value="LABORATORIO">{ETIQUETA_TIPO.LABORATORIO}</option>
-            </select>
-          </Campo>
-          <Campo etiqueta="Día">
-            <select
-              value={dia}
-              onChange={(e) => setDia(e.target.value as DiaSemana | 'TODOS')}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODOS">Todos</option>
-              {DIAS.map((d) => (
-                <option key={d} value={d}>
-                  {etiquetaDia(d)}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Estado">
-            <select
-              value={estado}
-              onChange={(e) => setEstado(e.target.value as FiltroEstado)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODAS">Todas</option>
-              <option value="CON_AULA">{ETIQUETA_ESTADO.CON_AULA}</option>
-              <option value="SIN_AULA">{ETIQUETA_ESTADO.SIN_AULA}</option>
-            </select>
-          </Campo>
+        <FilaFiltros etiqueta="Filtrar el informe" className="saie-no-imprimir items-center!">
+          <CampoBusqueda
+            etiqueta="Buscar"
+            valor={texto}
+            onCambiar={setTexto}
+            placeholder="Curso, código, docente o aula"
+            className="sm:min-w-56 sm:flex-1"
+          />
+          <Desplegable
+            etiqueta="Periodo"
+            etiquetaVisible={false}
+            valorNeutro={filtroPeriodo.vigente ?? ''}
+            valor={filtroPeriodo.valor}
+            onCambiar={filtroPeriodo.elegir}
+            deshabilitado={!filtroPeriodo.listo || filtroPeriodo.periodos.length === 0}
+            className={ANCHO_FILTRO}
+            opciones={filtroPeriodo.periodos.map((p) => ({
+              valor: p,
+              etiqueta: p === filtroPeriodo.vigente ? `${p} (vigente)` : p,
+            }))}
+          />
+          <Desplegable
+            etiqueta="Tipo"
+            etiquetaVisible={false}
+            valorNeutro="TODOS"
+            valor={tipo}
+            onCambiar={(v) => setTipo(v as FiltroTipo)}
+            className={ANCHO_FILTRO}
+            opciones={[
+              { valor: 'TODOS', etiqueta: 'Todos los tipos' },
+              { valor: 'AULA_TEORICA', etiqueta: ETIQUETA_TIPO.AULA_TEORICA },
+              { valor: 'LABORATORIO', etiqueta: ETIQUETA_TIPO.LABORATORIO },
+            ]}
+          />
+          <Desplegable
+            etiqueta="Día"
+            etiquetaVisible={false}
+            valorNeutro="TODOS"
+            valor={dia}
+            onCambiar={(v) => setDia(v as DiaSemana | 'TODOS')}
+            className={ANCHO_FILTRO}
+            opciones={[
+              { valor: 'TODOS', etiqueta: 'Todos los días' },
+              ...DIAS.map((d) => ({ valor: d, etiqueta: etiquetaDia(d) })),
+            ]}
+          />
+          <Desplegable
+            etiqueta="Aula"
+            etiquetaVisible={false}
+            valorNeutro="TODAS"
+            valor={estado}
+            onCambiar={(v) => setEstado(v as FiltroEstado)}
+            className={ANCHO_FILTRO}
+            opciones={[
+              { valor: 'TODAS', etiqueta: 'Con y sin aula' },
+              { valor: 'CON_AULA', etiqueta: ETIQUETA_ESTADO.CON_AULA },
+              { valor: 'SIN_AULA', etiqueta: ETIQUETA_ESTADO.SIN_AULA },
+            ]}
+          />
           {conCiclos && (
-            <Campo etiqueta="Ciclo">
-              <select
-                value={ciclo}
-                onChange={(e) => setCiclo(e.target.value)}
-                className={CLASE_CAMPO}
-              >
-                <option value="TODOS">Todos</option>
-                {ciclos.numeros.map((n) => (
-                  <option key={n} value={String(n)}>
-                    {etiquetaCiclo(n)}
-                  </option>
-                ))}
-                {ciclos.haySinCiclo && <option value={SIN_CICLO}>Sin ciclo registrado</option>}
-              </select>
-            </Campo>
+            <Desplegable
+              etiqueta="Ciclo"
+              etiquetaVisible={false}
+              valorNeutro="TODOS"
+              valor={ciclo}
+              onCambiar={setCiclo}
+              className={ANCHO_FILTRO}
+              opciones={[
+                { valor: 'TODOS', etiqueta: 'Todos los ciclos' },
+                ...ciclos.numeros.map((n) => ({ valor: String(n), etiqueta: etiquetaCiclo(n) })),
+                ...(ciclos.haySinCiclo
+                  ? [{ valor: SIN_CICLO, etiqueta: 'Sin ciclo registrado' }]
+                  : []),
+              ]}
+            />
           )}
-          <Campo etiqueta="Agrupar">
-            <select
-              value={agrupacion}
-              onChange={(e) => setAgrupacion(e.target.value as Agrupacion)}
-              className={CLASE_CAMPO}
-            >
-              <option value="NINGUNA">Sin agrupar</option>
-              {conCiclos && <option value="CICLO">Por ciclo</option>}
-              <option value="CURSO">Por curso</option>
-              <option value="AULA">Por aula</option>
-            </select>
-          </Campo>
-        </section>
-        <FiltrosActivos
-          filtros={filtrosActivos}
-          onLimpiar={limpiarFiltros}
-          className="saie-no-imprimir"
-        />
+          <BotonQuitarFiltros visible={filtrado} onQuitar={limpiarFiltros} />
+        </FilaFiltros>
 
         {error && (
           <div className="saie-no-imprimir">
@@ -504,203 +471,142 @@ export const ReporteSalones: React.FC = () => {
               }
             />
           ) : datos ? (
-            <article className="flex flex-col gap-5">
-              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-saie-divider pb-4">
-                <div>
-                  <h2 className="m-0 text-h2 text-saie-text">Cuadro de asignación de aulas</h2>
-                  <p className="m-0 mt-1 text-sm text-saie-muted">
-                    Periodo {datos.periodo} · generado el {formatearFechaCorta(datos.generadoEn)}
-                  </p>
+            <article className="flex flex-col gap-3">
+              <h2 className="sr-only">Cuadro de asignación de aulas · Periodo {datos.periodo}</h2>
+              {/* Las cifras en una línea, como en Datos académicos; «Agrupar» cambia la vista. */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0 text-sm text-saie-muted">
+                  {[
+                    { n: datos.totales.secciones, uno: 'sección', varios: 'secciones' },
+                    { n: datos.totales.asignadas, uno: 'con aula', varios: 'con aula' },
+                    { n: datos.totales.aulasDistintas, uno: 'aula usada', varios: 'aulas usadas' },
+                    { n: datos.totales.alumnos, uno: 'alumno', varios: 'alumnos' },
+                  ].map((c) => (
+                    <li key={c.varios}>
+                      <span className="font-semibold tabular-nums text-saie-text">
+                        {c.n.toLocaleString('es-PE')}
+                      </span>{' '}
+                      {c.n === 1 ? c.uno : c.varios}
+                    </li>
+                  ))}
+                  <li>Generado el {formatearFechaCorta(datos.generadoEn)}</li>
+                </ul>
+                <div className="saie-no-imprimir flex flex-wrap items-center gap-3">
+                  {filtrado && (
+                    <p className="m-0 text-sm text-saie-muted" aria-live="polite">
+                      {filas.length} de {plural(datos.secciones.length, 'sección', 'secciones')}
+                    </p>
+                  )}
+                  <Desplegable
+                    etiqueta="Agrupar"
+                    etiquetaVisible={false}
+                    valorNeutro="NINGUNA"
+                    valor={agrupacion}
+                    onCambiar={(v) => setAgrupacion(v as Agrupacion)}
+                    className={ANCHO_FILTRO}
+                    opciones={[
+                      { valor: 'NINGUNA', etiqueta: 'Sin agrupar' },
+                      ...(conCiclos ? [{ valor: 'CICLO', etiqueta: 'Agrupar por ciclo' }] : []),
+                      { valor: 'CURSO', etiqueta: 'Agrupar por curso' },
+                      { valor: 'AULA', etiqueta: 'Agrupar por aula' },
+                    ]}
+                  />
                 </div>
-                <dl className="m-0 flex flex-wrap gap-4 text-sm">
-                  <div>
-                    <dt className="text-sm text-saie-muted">Secciones</dt>
-                    <dd className="m-0 text-lg font-bold text-saie-text">
-                      {datos.totales.secciones}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-saie-muted">Con aula</dt>
-                    <dd className="m-0 text-lg font-bold text-saie-text">
-                      {datos.totales.asignadas}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-saie-muted">Sin aula</dt>
-                    <dd className="m-0 text-lg font-bold text-saie-danger-strong">
-                      {datos.totales.sinAula}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-saie-muted">Aulas usadas</dt>
-                    <dd className="m-0 text-lg font-bold text-saie-text">
-                      {datos.totales.aulasDistintas}
-                    </dd>
-                  </div>
-                </dl>
-              </header>
+              </div>
 
               {datos.totales.sinAula > 0 && estado !== 'SIN_AULA' && (
-                <div className="saie-no-imprimir flex flex-wrap items-center justify-between gap-3 rounded-xl border border-saie-warning-strong/30 bg-saie-warning-soft p-3 text-sm font-medium text-saie-warning-strong">
-                  <p className="m-0">
+                <p className="saie-no-imprimir m-0 flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <span className="font-semibold text-saie-danger-strong">
                     {datos.totales.sinAula === 1
-                      ? '1 sección todavía no tiene aula: conviene resolverla antes de presentar el cuadro.'
-                      : `${datos.totales.sinAula} secciones todavía no tienen aula: conviene resolverlas antes de presentar el cuadro.`}
-                  </p>
-                  <Boton variante="secundario" tamano="sm" onClick={() => setEstado('SIN_AULA')}>
+                      ? '1 sección todavía no tiene aula: resuélvela antes de presentar el cuadro.'
+                      : `${datos.totales.sinAula} secciones todavía no tienen aula: resuélvelas antes de presentar el cuadro.`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEstado('SIN_AULA')}
+                    className="cursor-pointer border-0 bg-transparent p-0 text-saie-primary underline underline-offset-2 hover:decoration-2"
+                  >
                     {datos.totales.sinAula === 1 ? 'Ver la sección' : 'Ver solo esas'}
-                  </Boton>
-                </div>
+                  </button>
+                </p>
               )}
 
               {filtrado && (
-                <p className="m-0 text-sm text-saie-muted" aria-live="polite">
-                  <strong className="text-saie-text">{filas.length}</strong> de{' '}
-                  {datos.secciones.length} secciones coinciden
-                  <span className="hidden print:inline">
-                    {' '}
-                    · {filtrosActivos.map((f) => `${f.etiqueta}: ${f.valor}`).join(' · ')}
-                  </span>
+                <p className="m-0 hidden text-sm print:block">
+                  {filas.length} de {datos.secciones.length} secciones ·{' '}
+                  {resumenFiltros.join(' · ')}
                 </p>
               )}
 
-              {filas.length === 0 ? (
-                <EstadoVacio
-                  titulo="Ninguna sección coincide"
-                  descripcion="Cambia la búsqueda o quita algún filtro."
-                  accion={
-                    <Boton variante="secundario" tamano="sm" onClick={limpiarFiltros}>
-                      Limpiar filtros
-                    </Boton>
-                  }
-                />
-              ) : (
-                <>
-                  {/*
-                    Tabla desde `lg` y al imprimir; tarjetas por debajo (Issue 3.54). El cambio es CSS: no
-                    hay parpadeo al cargar y el documento impreso conserva el cuadro.
-                  */}
-                  <div className="flex flex-col gap-4 lg:hidden print:hidden">
-                    {grupos.map((g) => (
-                      <section key={g.clave} className="flex flex-col gap-3">
-                        {g.titulo && (
-                          <h3 className="m-0 text-base font-bold text-saie-text">
-                            {g.titulo}{' '}
-                            <span className="text-sm font-normal text-saie-muted">
-                              ({g.filas.length})
+              <TablaDesplegable
+                etiqueta="Cuadro de asignación de aulas"
+                columnas={columnas}
+                titulos={titulos}
+                vacio={
+                  filas.length === 0 ? (
+                    <EstadoVacio
+                      titulo="Ninguna sección coincide"
+                      descripcion="Cambia la búsqueda o quita algún filtro."
+                      accion={
+                        <Boton variante="secundario" tamano="sm" onClick={limpiarFiltros}>
+                          Quitar filtros
+                        </Boton>
+                      }
+                    />
+                  ) : undefined
+                }
+              >
+                {grupos.map((g) => (
+                  <React.Fragment key={g.clave}>
+                    {g.titulo && (
+                      <li className="border-b border-saie-divider bg-saie-canvas px-4 py-2 text-sm font-semibold text-saie-text">
+                        {g.titulo}{' '}
+                        <span className="font-normal text-saie-muted">({g.filas.length})</span>
+                      </li>
+                    )}
+                    {g.filas.map((s) => (
+                      <FilaTabla
+                        key={claveFila(s)}
+                        columnas={columnas}
+                        celdas={
+                          <>
+                            <CeldaCurso seccion={s} />
+                            <CeldaAula seccion={s} />
+                            <span className={`${CELDA_FILA} text-sm text-saie-text`}>
+                              {s.horarios.join(' · ') || '—'}
                             </span>
-                          </h3>
-                        )}
-                        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                          {g.filas.map((s) => (
-                            <li
-                              key={claveFila(s)}
-                              className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4 text-sm"
+                            <span className={`${CELDA_FILA} text-sm text-saie-text`}>
+                              {s.docente ? formatearNombre(s.docente) : '—'}
+                            </span>
+                            <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
+                              <span className="lg:hidden">Alumnos: </span>
+                              {s.alumnosMatriculados}
+                            </span>
+                            {conSoftware && <CeldaSoftware seccion={s} />}
+                          </>
+                        }
+                        acciones={
+                          s.sinAula ? (
+                            <Link
+                              to={enlaceResolver(s)}
+                              className="saie-no-imprimir text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
                             >
-                              <p className="m-0 font-semibold">
-                                <span className="saie-codigo text-sm">{s.codigoCurso}</span> ·
-                                {grupoDe(s)}
-                                <span className="block text-sm font-normal text-saie-muted">
-                                  {formatearNombre(s.nombreCurso)}
-                                </span>
-                              </p>
-                              <div>
-                                <span className="block text-sm text-saie-muted">Aula</span>
-                                <CeldaAula seccion={s} />
-                              </div>
-                              <dl className="m-0 grid grid-cols-1 gap-1 text-sm">
-                                <div>
-                                  <dt className="inline text-saie-muted">Horario: </dt>
-                                  <dd className="m-0 inline">{s.horarios.join(' · ') || '—'}</dd>
-                                </div>
-                                <div>
-                                  <dt className="inline text-saie-muted">Docente: </dt>
-                                  <dd className="m-0 inline">
-                                    {s.docente ? formatearNombre(s.docente) : '—'}
-                                  </dd>
-                                </div>
-                                <div>
-                                  <dt className="inline text-saie-muted">Alumnos: </dt>
-                                  <dd className="m-0 inline tabular-nums">
-                                    {s.alumnosMatriculados}
-                                  </dd>
-                                </div>
-                                {s.tipoEspacioRequerido === 'LABORATORIO' &&
-                                  s.softwareRequerido.length > 0 && (
-                                    <div>
-                                      <dt className="inline text-saie-muted">Software: </dt>
-                                      <dd className="m-0 inline">
-                                        {s.softwareRequerido.join(', ')}
-                                      </dd>
-                                    </div>
-                                  )}
-                              </dl>
-                            </li>
-                          ))}
-                        </ul>
-                      </section>
+                              Resolver
+                              <span className="sr-only"> {`${s.codigoCurso} ${grupoDe(s)}`}</span>
+                            </Link>
+                          ) : null
+                        }
+                      />
                     ))}
-                  </div>
-
-                  <div className="hidden lg:block print:block">
-                    <TablaDatos
-                      etiqueta="Cuadro de asignación de aulas"
-                      className="saie-imprimir-tabla"
-                    >
-                      <CabeceraTabla compacta columnas={columnas} />
-                      {grupos.map((g) => (
-                        <tbody key={g.clave}>
-                          {g.titulo && (
-                            <tr className="border-t border-saie-divider bg-saie-canvas">
-                              <th
-                                scope="colgroup"
-                                colSpan={columnas.length}
-                                className="px-3 py-2 text-left text-sm font-bold text-saie-text"
-                              >
-                                {g.titulo}{' '}
-                                <span className="font-normal text-saie-muted">
-                                  ({g.filas.length})
-                                </span>
-                              </th>
-                            </tr>
-                          )}
-                          {g.filas.map((s) => (
-                            <tr key={claveFila(s)} className="border-t border-saie-divider">
-                              <td className="px-3 py-2 saie-codigo text-sm">{s.codigoCurso}</td>
-                              <td className="px-3 py-2">{formatearNombre(s.nombreCurso)}</td>
-                              <td className="px-3 py-2 font-semibold">{grupoDe(s)}</td>
-                              <td className="px-3 py-2">
-                                <CeldaAula seccion={s} />
-                              </td>
-                              <td className="px-3 py-2 text-sm">{s.horarios.join(' · ') || '—'}</td>
-                              <td className="px-3 py-2 text-sm">
-                                {s.docente ? formatearNombre(s.docente) : '—'}
-                              </td>
-                              <td className="px-3 py-2 text-center tabular-nums">
-                                {s.alumnosMatriculados}
-                              </td>
-                              {conSoftware && (
-                                <td className="px-3 py-2 text-sm">
-                                  <CeldaSoftware seccion={s} />
-                                </td>
-                              )}
-                            </tr>
-                          ))}
-                        </tbody>
-                      ))}
-                    </TablaDatos>
-                  </div>
-                </>
-              )}
+                  </React.Fragment>
+                ))}
+              </TablaDesplegable>
 
               <CambiosDelInforme cambios={datos.cambiosPorFecha} />
 
-              <footer className="border-t border-saie-divider pt-3 text-sm text-saie-muted">
-                <p className="m-0">
-                  Total de alumnos matriculados: {datos.totales.alumnos}. Documento generado por el
-                  SAIE; los horarios están en hora de Lima.
-                </p>
-              </footer>
+              <p className="m-0 border-t border-saie-divider pt-3 text-sm text-saie-muted">
+                Documento generado por el SAIE; los horarios están en hora de Lima.
+              </p>
             </article>
           ) : null}
         </ZonaActualizable>

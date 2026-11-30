@@ -11,6 +11,12 @@ import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { ICONOS } from '../../components/ui/iconos';
+import { Modal } from '../../components/ui/Modal';
+import {
+  CELDA_FILA,
+  FilaDesplegable,
+  TablaDesplegable,
+} from '../../components/ui/TablaDesplegable';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { useAccion } from '../../hooks/useAccion';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
@@ -75,7 +81,7 @@ const FormularioTipoAula: React.FC<{ onEnviado: () => void }> = ({ onEnviado }) 
   const { datos, cargando, error, recargar } = useCarga(obtenerHorarioDocente, {
     clave: CLAVE_HORARIO_DOCENTE,
   });
-  if (cargando && !datos) return <EsqueletoCarga texto="Cargando tus clases…" />;
+  if (cargando && !datos) return <EsqueletoCarga texto="Cargando tus clases…" forma="formulario" />;
   if (error) {
     return (
       <EstadoError mensaje={`No pudimos cargar tus clases. ${error}`} onReintentar={recargar} />
@@ -84,32 +90,43 @@ const FormularioTipoAula: React.FC<{ onEnviado: () => void }> = ({ onEnviado }) 
   return datos ? <CambiarTipoAula horario={datos} soloFormulario onEnviado={onEnviado} /> : null;
 };
 
-const FilaSolicitud: React.FC<{ s: SolicitudDocenteDTO; onRetirar: () => void }> = ({
-  s,
-  onRetirar,
-}) => {
+const COLUMNAS = 'lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_7rem_7rem_6rem]';
+const TITULOS = ['Pedido', 'Tipo', 'Estado', 'Fecha'];
+
+const FilaSolicitud: React.FC<{
+  s: SolicitudDocenteDTO;
+  abierta: boolean;
+  onAlternar: () => void;
+  onRetirar: () => void;
+}> = ({ s, abierta, onAlternar, onRetirar }) => {
   const estado = ESTADOS[s.estado] ?? { etiqueta: s.estado, tono: 'neutro' as const };
   const rechazada = s.estado === 'RECHAZADA' || s.estado === 'ANULADA';
+  const retirable = s.tipo === 'CLASE_DIA' && s.estado === 'PENDIENTE';
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="m-0 text-xs font-semibold uppercase tracking-wide text-saie-muted">
-            {ETIQUETA_TIPO[s.tipo]}
-          </p>
-          <h3 className="m-0 text-base font-bold">{s.resumen}</h3>
-          <p className="m-0 text-sm text-saie-muted">
-            La enviaste el {formatearFechaCorta(s.creadaEn)}
-          </p>
-        </div>
-        <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
-      </div>
+    <FilaDesplegable
+      columnas={COLUMNAS}
+      nombre={s.resumen}
+      abierta={abierta}
+      onAlternar={onAlternar}
+      celdas={
+        <>
+          <span className={`${CELDA_FILA} text-sm font-semibold`}>{s.resumen}</span>
+          <span className={`${CELDA_FILA} text-sm text-saie-muted`}>{ETIQUETA_TIPO[s.tipo]}</span>
+          <span className={CELDA_FILA}>
+            <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
+          </span>
+          <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+            {formatearFechaCorta(s.creadaEn)}
+          </span>
+        </>
+      }
+    >
       {s.motivo && (
         <p className="m-0 text-sm text-saie-text">
           <span className="font-semibold">Tu motivo: </span>«{s.motivo}»
         </p>
       )}
-      {s.respuesta && (
+      {s.respuesta ? (
         <p
           className={`m-0 rounded-lg px-3 py-2 text-sm ${
             rechazada
@@ -123,14 +140,22 @@ const FilaSolicitud: React.FC<{ s: SolicitudDocenteDTO; onRetirar: () => void }>
           </span>
           {s.respuesta}
         </p>
+      ) : (
+        <p className="m-0 text-sm text-saie-muted">
+          {s.estado === 'PENDIENTE'
+            ? 'Coordinación aún no ha respondido.'
+            : 'Sin comentario de Coordinación.'}
+        </p>
       )}
-      {s.tipo === 'CLASE_DIA' && s.estado === 'PENDIENTE' && (
-        // T-14: acción destructiva, con variante de peligro y confirmación.
-        <Boton variante="peligro" tamano="sm" claseContenedor="self-start" onClick={onRetirar}>
-          Retirar el pedido
-        </Boton>
+      {retirable && (
+        // T-14: acción destructiva, con confirmación.
+        <div className="flex justify-end">
+          <Boton variante="fantasma" tamano="sm" onClick={onRetirar}>
+            Retirar el pedido
+          </Boton>
+        </div>
       )}
-    </li>
+    </FilaDesplegable>
   );
 };
 
@@ -146,6 +171,9 @@ export const SolicitudesDocentePage: React.FC = () => {
   const [filtro, setFiltro] = useState<Filtro>('TODAS');
   const nueva = TIPOS.find((t) => t.url === params.get('nueva'))?.tipo ?? null;
   const [eligiendo, setEligiendo] = useState(false);
+  /** Hay algo escrito en el formulario: cerrar la ventana pide confirmar. */
+  const [escrito, setEscrito] = useState(false);
+  const [abiertaClave, setAbiertaClave] = useState<string | null>(null);
   const [retirando, setRetirando] = useState<SolicitudDocenteDTO | null>(null);
 
   const abrir = (tipo: TipoSolicitudDocente | null) => {
@@ -155,6 +183,7 @@ export const SolicitudesDocentePage: React.FC = () => {
     else siguientes.delete('nueva');
     setParams(siguientes, { replace: true });
     setEligiendo(false);
+    setEscrito(false);
   };
 
   const alEnviar = () => {
@@ -186,7 +215,7 @@ export const SolicitudesDocentePage: React.FC = () => {
         return <FormularioTipoAula onEnviado={alEnviar} />;
       case 'ACCESIBILIDAD':
         // Sin cerrar al enviar: el bloque muestra en qué quedó el pedido y deja retirarlo.
-        return <AccesibilidadDocente onEnviado={lista.recargar} />;
+        return <AccesibilidadDocente sinMarco onEnviado={lista.recargar} />;
       case 'CLASE_DIA':
         return <ClasesDeUnDia soloFormulario onEnviado={alEnviar} />;
       default:
@@ -196,7 +225,16 @@ export const SolicitudesDocentePage: React.FC = () => {
 
   const renderLista = (): React.ReactNode => {
     if (lista.error) return <EstadoError mensaje={lista.error} onReintentar={lista.recargar} />;
-    if (!lista.datos) return <EsqueletoCarga texto="Cargando tus solicitudes…" />;
+    if (!lista.datos) {
+      return (
+        <EsqueletoCarga
+          texto="Cargando tus solicitudes…"
+          forma="tabla"
+          columnas={COLUMNAS}
+          celdas={TITULOS.length}
+        />
+      );
+    }
     if (visibles.length === 0) {
       return (
         <EstadoVacio
@@ -213,11 +251,20 @@ export const SolicitudesDocentePage: React.FC = () => {
       );
     }
     return (
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {visibles.map((s) => (
-          <FilaSolicitud key={`${s.tipo}-${s.id}`} s={s} onRetirar={() => setRetirando(s)} />
-        ))}
-      </ul>
+      <TablaDesplegable etiqueta="Mis pedidos" columnas={COLUMNAS} titulos={TITULOS}>
+        {visibles.map((s) => {
+          const clave = `${s.tipo}-${s.id}`;
+          return (
+            <FilaSolicitud
+              key={clave}
+              s={s}
+              abierta={abiertaClave === clave}
+              onAlternar={() => setAbiertaClave((previa) => (previa === clave ? null : clave))}
+              onRetirar={() => setRetirando(s)}
+            />
+          );
+        })}
+      </TablaDesplegable>
     );
   };
 
@@ -225,66 +272,12 @@ export const SolicitudesDocentePage: React.FC = () => {
     <PaginaDocente
       titulo="Mis solicitudes"
       descripcion="Lo que pides a Coordinación y en qué quedó cada pedido"
+      acciones={<Boton onClick={() => setEligiendo(true)}>Nueva solicitud</Boton>}
     >
-      {tipoAbierto ? (
-        <section
-          aria-labelledby="titulo-nueva-solicitud"
-          className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-white p-5 shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 id="titulo-nueva-solicitud" className="m-0 text-lg font-bold">
-                Nueva solicitud: {tipoAbierto.etiqueta.toLowerCase()}
-              </h2>
-              <p className="m-0 text-sm text-saie-muted">{tipoAbierto.descripcion}</p>
-            </div>
-            <Boton variante="cancelar" onClick={() => abrir(null)}>
-              Cerrar
-            </Boton>
-          </div>
-          {renderFormulario()}
-        </section>
-      ) : eligiendo ? (
-        <section
-          aria-labelledby="titulo-tipo-solicitud"
-          className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-white p-5 shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 id="titulo-tipo-solicitud" className="m-0 text-lg font-bold">
-              ¿Qué quieres pedir?
-            </h2>
-            <Boton variante="cancelar" onClick={() => setEligiendo(false)}>
-              Cancelar
-            </Boton>
-          </div>
-          <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
-            {TIPOS.map((t) => (
-              <li key={t.tipo}>
-                <button
-                  type="button"
-                  onClick={() => abrir(t.tipo)}
-                  className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl border border-saie-divider p-4 text-left hover:border-saie-primary focus-visible:outline-2 focus-visible:outline-saie-primary"
-                >
-                  <span className="font-semibold text-saie-text">{t.etiqueta}</span>
-                  <span className="text-sm text-saie-muted">{t.descripcion}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <Boton claseContenedor="self-start" onClick={() => setEligiendo(true)}>
-          Nueva solicitud
-        </Boton>
-      )}
-
-      <section aria-labelledby="titulo-lista-solicitudes" className="flex flex-col gap-3">
-        <h2 id="titulo-lista-solicitudes" className="m-0 text-lg font-bold">
-          Mis pedidos
-        </h2>
+      <section aria-label="Mis pedidos" className="flex flex-col gap-3">
         <SelectorSegmentado
+          subrayado
           etiquetaGrupo="Estado de mis solicitudes"
-          className="self-start"
           valor={filtro}
           onCambiar={setFiltro}
           opciones={[
@@ -295,6 +288,36 @@ export const SolicitudesDocentePage: React.FC = () => {
         />
         {renderLista()}
       </section>
+      <Modal
+        abierto={eligiendo || tipoAbierto !== undefined}
+        onCerrar={() => abrir(null)}
+        titulo={
+          tipoAbierto
+            ? `Nueva solicitud: ${tipoAbierto.etiqueta.toLowerCase()}`
+            : '¿Qué quieres pedir?'
+        }
+        subtitulo={tipoAbierto?.descripcion}
+        hayCambios={escrito}
+      >
+        {tipoAbierto ? (
+          <div onInput={() => setEscrito(true)}>{renderFormulario()}</div>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {TIPOS.map((t) => (
+              <li key={t.tipo}>
+                <button
+                  type="button"
+                  onClick={() => abrir(t.tipo)}
+                  className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-saie-divider bg-white px-4 py-3 text-left transition-colors hover:border-saie-primary hover:bg-saie-primary/5 focus-visible:outline-2 focus-visible:outline-saie-primary"
+                >
+                  <span className="text-sm font-semibold text-saie-text">{t.etiqueta}</span>
+                  <span className="text-sm text-saie-muted">{t.descripcion}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
       <DialogoConfirmacion
         abierto={retirando !== null}
         titulo="¿Retirar el pedido?"

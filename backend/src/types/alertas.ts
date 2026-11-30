@@ -39,14 +39,17 @@ export interface AlertaRegistradaDTO {
 /** Asignación afectada por una alerta, con los datos del curso para mostrarla en el panel. */
 export interface AsignacionAlertaDTO {
   asignacionId: string;
+  seccionId: string;
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
   tipoEspacioRequerido?: TipoEspacio;
   /** Alerta de software: lo que esta sección pide y el espacio no tiene. */
-  faltantes?: { nombre: string; version: string }[];
+  faltantes?: { softwareId: string; nombre: string; version: string }[];
   /** Alerta de capacidad: personas que admite su bloque y alumnos matriculados. */
   capacidad?: { admite: number; alumnos: number };
+  /** Alerta de software: el pedido a Jefatura que sigue pendiente para instalarlo en ese espacio. */
+  pedidoInstalacion?: { id: string; creadoEn: string; fechaLimite: string | null };
 }
 
 export interface AlertaDTO {

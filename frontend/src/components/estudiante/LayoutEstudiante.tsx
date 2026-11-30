@@ -57,7 +57,9 @@ export const LayoutEstudiante: React.FC<LayoutEstudianteProps> = ({
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="m-0 text-h1 text-saie-text">{titulo}</h1>
+            <h1 className="m-0 text-2xl font-bold leading-8 text-saie-text sm:text-3xl tracking-tight">
+              {titulo}
+            </h1>
             {subtitulo && <p className="m-0 mt-0.5 text-sm text-saie-muted">{subtitulo}</p>}
           </div>
           {extra}

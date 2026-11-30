@@ -48,7 +48,7 @@ const Resultados: React.FC<{ resultado: ResultadoConsulta }> = ({ resultado }) =
     return (
       <section aria-labelledby="titulo-resultado" className="flex flex-col gap-3">
         <div>
-          <h2 id="titulo-resultado" className="m-0 text-h2" tabIndex={-1}>
+          <h2 id="titulo-resultado" className="m-0 font-serif text-xl font-bold" tabIndex={-1}>
             Tus clases
           </h2>
           <p role="status" className="m-0 mt-1 text-sm text-saie-muted">
@@ -105,7 +105,11 @@ const Resultados: React.FC<{ resultado: ResultadoConsulta }> = ({ resultado }) =
   return (
     <section aria-labelledby="titulo-resultado" className="flex flex-col gap-3">
       <div>
-        <h2 id="titulo-resultado" className="m-0 text-h2 break-words" tabIndex={-1}>
+        <h2
+          id="titulo-resultado"
+          className="m-0 font-serif text-xl font-bold break-words"
+          tabIndex={-1}
+        >
           {curso.codigo} · {formatearNombre(curso.nombre)}
         </h2>
         <p role="status" className="m-0 mt-1 text-sm text-saie-muted">
@@ -236,7 +240,9 @@ export const Consulta: React.FC = () => {
             </svg>
             Consulta pública, sin iniciar sesión
           </p>
-          <h1 className="m-0 text-h1 sm:text-display">Consulta de espacios</h1>
+          <h1 className="m-0 text-2xl sm:text-3xl font-bold tracking-tight">
+            Consulta de espacios
+          </h1>
           <p className="m-0 mt-2 text-base text-saie-muted">
             Ingresa tu código de alumno o el código de un curso para ver dónde es la clase, en qué
             piso, con quién y a qué hora.

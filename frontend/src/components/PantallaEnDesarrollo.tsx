@@ -61,7 +61,7 @@ export const AvisoEnDesarrollo: React.FC<AvisoEnDesarrolloProps> = ({
 
       <div className="flex flex-col gap-2">
         {titulo && (
-          <h1 id="titulo-pantalla" className="m-0 text-h1">
+          <h1 id="titulo-pantalla" className="m-0 text-2xl font-bold sm:text-3xl tracking-tight">
             {titulo}
           </h1>
         )}

@@ -33,10 +33,10 @@ export const EfectoAprobacion: React.FC<{
   return (
     <span
       role="status"
-      className={`rounded-lg p-2 text-sm ${
+      className={`text-sm ${
         sinLaboratorio || datos.aulaActual?.loTiene === false
-          ? 'bg-saie-warning-soft text-saie-text'
-          : 'bg-saie-canvas text-saie-text'
+          ? 'font-semibold text-saie-warning-strong'
+          : 'text-saie-text'
       }`}
     >
       {datos.aviso}

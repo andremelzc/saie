@@ -243,7 +243,8 @@ export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO } & PropsFor
   };
 
   const renderLista = (): React.ReactNode => {
-    if (cargando && !datos) return <EsqueletoCarga texto="Cargando tus solicitudes…" />;
+    if (cargando && !datos)
+      return <EsqueletoCarga texto="Cargando tus solicitudes…" forma="filas" />;
     if (!datos) return null;
     if (solicitudes.length === 0) {
       return (
@@ -267,9 +268,12 @@ export const CambiarTipoAula: React.FC<{ horario: HorarioSemanalDTO } & PropsFor
     <div className="flex flex-col gap-5">
       <section
         aria-labelledby="titulo-tipo-aula"
-        className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-white p-5 shadow-sm"
+        // Dentro de la ventana de «Nueva solicitud», que ya tiene marco y título.
+        className={`flex flex-col gap-3 ${
+          soloFormulario ? '' : 'rounded-2xl border border-saie-divider bg-white p-5 shadow-sm'
+        }`}
       >
-        <h2 id="titulo-tipo-aula" className="m-0 text-lg font-bold">
+        <h2 id="titulo-tipo-aula" className={soloFormulario ? 'sr-only' : 'm-0 text-lg font-bold'}>
           Cambiar el tipo de aula
         </h2>
         <p className="m-0 text-sm text-saie-muted">

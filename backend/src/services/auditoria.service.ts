@@ -47,7 +47,11 @@ export async function listarAuditoria(
   prisma: Pick<PrismaClient, 'registroAuditoria' | 'espacio' | 'cuenta' | 'seccion'>,
 ): Promise<ListadoAuditoriaDTO> {
   const where = {
-    ...(filtros.tipo && { tipoEvento: filtros.tipo }),
+    ...(filtros.tipo
+      ? { tipoEvento: filtros.tipo }
+      : filtros.tipos && filtros.tipos.length > 0
+        ? { tipoEvento: { in: filtros.tipos } }
+        : {}),
     ...(filtros.desde || filtros.hasta
       ? {
           fechaHora: {

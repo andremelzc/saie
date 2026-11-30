@@ -2,9 +2,9 @@ import React, { useCallback, useId, useState } from 'react';
 import { useCarga } from '../../hooks/useCarga';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { obtenerSecciones } from '../../services/admin';
-import { CLASE_CAMPO_FILTRO } from '../ui/campos';
-import { Campo } from '../ui/Campo';
+import { CampoBusqueda } from '../ui/CampoBusqueda';
 import { formatearSeccion } from '../../utils/etiquetas';
+import { EsqueletoCarga } from '../ui/EstadosCarga';
 
 /** Sección elegida en el buscador: su id (para filtrar) y un nombre legible (para el chip). */
 export interface SeccionElegida {
@@ -14,6 +14,9 @@ export interface SeccionElegida {
 
 export interface BuscadorSeccionProps {
   onElegir: (seccion: SeccionElegida) => void;
+  /** Con una sección elegida, su nombre ocupa el lugar del buscador y se puede quitar. */
+  elegida?: SeccionElegida | null;
+  onQuitar?: () => void;
   className?: string;
 }
 
@@ -24,7 +27,12 @@ const MINIMO = 2;
  * la lista (`GET /admin/secciones?q=`). Los resultados son botones: se alcanzan con Tab y se
  * eligen con Enter, sin un combobox a medias.
  */
-export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({ onElegir, className = '' }) => {
+export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({
+  onElegir,
+  elegida,
+  onQuitar,
+  className = '',
+}) => {
   const [texto, setTexto] = useState('');
   const consulta = useValorDiferido(texto.trim());
   const idResultados = useId();
@@ -38,27 +46,47 @@ export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({ onElegir, clas
   const resultados = habilitado ? (datos?.items ?? []) : [];
   const mostrar = habilitado && texto.trim().length >= MINIMO;
 
+  if (elegida) {
+    return (
+      <div
+        className={`flex h-10 min-w-0 items-center gap-2 rounded-xl border border-saie-primary bg-saie-primary/5 pl-3 pr-1 text-sm font-semibold text-saie-primary ${className}`}
+      >
+        <span className="min-w-0 flex-1 truncate">{elegida.nombre}</span>
+        <button
+          type="button"
+          onClick={onQuitar}
+          aria-label={`Quitar filtro Sección: ${elegida.nombre}`}
+          title="Quitar la sección"
+          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-base text-saie-primary hover:bg-saie-primary/10"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className={`flex flex-col gap-1 ${className}`}>
-      <Campo etiqueta="Sección o curso">
-        <input
-          type="search"
-          placeholder="Ej. CC-101 o Programación"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          aria-controls={mostrar ? idResultados : undefined}
-          className={CLASE_CAMPO_FILTRO}
-        />
-      </Campo>
+    <div className={`relative ${className}`}>
+      <CampoBusqueda
+        etiqueta="Sección o curso"
+        placeholder="Buscar sección o curso"
+        valor={texto}
+        onCambiar={setTexto}
+      />
       {mostrar && (
-        <div id={idResultados} className="rounded-xl border border-saie-divider bg-white p-1">
+        <div
+          id={idResultados}
+          className="absolute left-0 top-full z-40 mt-1 max-h-[min(24rem,60vh)] w-full min-w-72 overflow-y-auto rounded-xl border border-saie-border bg-white p-1 shadow-lg"
+        >
           <p className="sr-only" aria-live="polite">
             {cargando ? 'Buscando…' : `${resultados.length} resultados`}
           </p>
           {error ? (
             <p className="m-0 px-2 py-1.5 text-sm text-saie-danger-strong">{error}</p>
           ) : cargando && resultados.length === 0 ? (
-            <p className="m-0 px-2 py-1.5 text-sm text-saie-muted">Buscando…</p>
+            <div className="px-2">
+              <EsqueletoCarga texto="Buscando…" forma="filas" sinBorde />
+            </div>
           ) : resultados.length === 0 ? (
             <p className="m-0 px-2 py-1.5 text-sm text-saie-muted">
               Ninguna sección coincide con «{texto.trim()}».
@@ -75,7 +103,7 @@ export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({ onElegir, clas
                         onElegir({ id: s.id, nombre });
                         setTexto('');
                       }}
-                      className="flex min-h-11 w-full flex-col items-start rounded-lg px-2 py-1.5 text-left text-sm hover:bg-saie-canvas focus-visible:bg-saie-canvas"
+                      className="flex min-h-11 w-full flex-col items-start rounded-lg px-2 py-1.5 text-left text-sm hover:bg-saie-primary/10 focus-visible:bg-saie-primary/10"
                     >
                       <span className="font-semibold">{nombre}</span>
                       <span className="text-saie-muted">

@@ -5,12 +5,17 @@ import { Aviso } from '../../components/ui/Aviso';
 import { ImagenProtegida } from '../../components/ui/ImagenProtegida';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
-import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { CLASE_CAMPO_FILTRO, CLASE_CAMPO_TEXTO } from '../../components/ui/campos';
+import { Desplegable } from '../../components/ui/Desplegable';
+import { CLASE_PIE_MODAL, Modal } from '../../components/ui/Modal';
+import {
+  CELDA_FILA,
+  FilaDesplegable,
+  TablaDesplegable,
+} from '../../components/ui/TablaDesplegable';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { ICONOS } from '../../components/ui/iconos';
-import { RUTAS } from '../../config/rutas';
 import { useAccion } from '../../hooks/useAccion';
 import { useCarga, type EstadoCarga } from '../../hooks/useCarga';
 import {
@@ -90,18 +95,15 @@ function formularioInicial(horario: HorarioDocenteDTO | null, ahora: Date): Form
   };
 }
 
-/** Pantalla de confirmación con el identificador de seguimiento (Issue 7.10). */
-const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> = ({
-  c,
-  onOtra,
-}) => {
+/** Confirmación con el identificador de seguimiento (Issue 7.10), en la misma ventana. */
+const ConfirmacionIncidencia: React.FC<{
+  c: Confirmacion;
+  onOtra: () => void;
+  onCerrar: () => void;
+}> = ({ c, onOtra, onCerrar }) => {
   const prioridad = describirPrioridadIncidencia(c.prioridad);
   return (
-    <section
-      role="status"
-      aria-labelledby="titulo-confirmacion"
-      className="flex flex-col gap-4 rounded-2xl border border-saie-success/30 bg-white p-6 shadow-sm"
-    >
+    <section role="status" aria-labelledby="titulo-confirmacion" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 id="titulo-confirmacion" className="m-0 text-xl font-bold text-saie-success-strong">
           Incidencia registrada
@@ -131,11 +133,11 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
         </div>
       </dl>
       <p className="m-0 text-sm">Clase: {formatearSeccion(c.asignacion)}</p>
-      <div className="flex flex-wrap gap-3">
-        <Boton onClick={onOtra}>Reportar otra incidencia</Boton>
-        <BotonEnlace to={RUTAS.inicioDocente} variante="secundario">
-          Volver al portal
-        </BotonEnlace>
+      <div className={`${CLASE_PIE_MODAL} flex flex-wrap justify-end gap-2`}>
+        <Boton variante="cancelar" onClick={onOtra}>
+          Reportar otra incidencia
+        </Boton>
+        <Boton onClick={onCerrar}>Listo</Boton>
       </div>
     </section>
   );
@@ -143,15 +145,20 @@ const ConfirmacionIncidencia: React.FC<{ c: Confirmacion; onOtra: () => void }> 
 
 const TITULO_DETALLE = 'text-xs font-semibold text-saie-muted';
 
-/** AC-12: lo que el docente reportó (descripción, prioridad, foto y enlace), plegado en la tarjeta. */
+const COLUMNAS = 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.6fr)_7rem_7rem_6rem]';
+const TITULOS = ['Código', 'Tipo', 'Espacio', 'Estado', 'Fecha'];
+
+/** AC-12: lo que el docente reportó (clase, descripción, prioridad, foto y enlace) y la respuesta. */
 const DetalleIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
-  // La foto se descarga solo al abrir el detalle, y una vez (la función no cambia).
-  const [abierto, setAbierto] = useState(false);
+  // La foto se descarga solo al abrir la fila, y una vez (la función no cambia).
   const cargarFoto = useCallback(() => obtenerImagenIncidenciaDocente(i.id), [i.id]);
   return (
-    <details className="group text-sm" onToggle={(e) => setAbierto(e.currentTarget.open)}>
-      <summary className="cursor-pointer font-semibold text-saie-primary">Ver detalle</summary>
-      <dl className="m-0 mt-2 flex flex-col gap-2">
+    <>
+      <dl className="m-0 flex flex-col gap-2 text-sm">
+        <div>
+          <dt className={TITULO_DETALLE}>Clase</dt>
+          <dd className="m-0 text-saie-text">{formatearSeccion(i.asignacion)}</dd>
+        </div>
         <div>
           <dt className={TITULO_DETALLE}>Descripción</dt>
           <dd className="m-0 whitespace-pre-line text-saie-text">{i.descripcion}</dd>
@@ -162,7 +169,7 @@ const DetalleIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
             {describirPrioridadIncidencia(i.prioridad).etiqueta}
           </dd>
         </div>
-        {i.tieneImagen && abierto && (
+        {i.tieneImagen && (
           <div>
             <dt className={TITULO_DETALLE}>Foto</dt>
             <dd className="m-0 mt-1">
@@ -193,27 +200,6 @@ const DetalleIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
           </div>
         )}
       </dl>
-    </details>
-  );
-};
-
-/** Una incidencia del docente con su estado y, si Jefatura la cerró, el comentario de cierre (Issue 7.14). */
-const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
-  const estado = describirEstadoIncidencia(i.estado);
-  return (
-    <li className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 saie-codigo text-base font-bold">{i.identificadorSeguimiento}</h3>
-          <p className="m-0 text-sm text-saie-muted">
-            {etiquetaTipoIncidencia(i.tipo)} · reportada el {formatearFechaCorta(i.fechaReporte)}
-          </p>
-        </div>
-        <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
-      </div>
-      <p className="m-0 text-sm text-saie-text">{formatearEspacio(i.espacio, 'largo')}</p>
-      <p className="m-0 text-sm text-saie-muted">Clase: {formatearSeccion(i.asignacion)}</p>
-      <DetalleIncidencia i={i} />
       {i.comentarioCierre && (
         <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm text-saie-text">
           <span className="block text-xs font-semibold text-saie-muted">
@@ -223,7 +209,43 @@ const FilaIncidencia: React.FC<{ i: IncidenciaDocenteDTO }> = ({ i }) => {
           {i.comentarioCierre}
         </p>
       )}
-    </li>
+    </>
+  );
+};
+
+/** Una incidencia del docente con su estado (Issue 7.14); al abrirla, el detalle y la respuesta. */
+const FilaIncidencia: React.FC<{
+  i: IncidenciaDocenteDTO;
+  abierta: boolean;
+  onAlternar: () => void;
+}> = ({ i, abierta, onAlternar }) => {
+  const estado = describirEstadoIncidencia(i.estado);
+  return (
+    <FilaDesplegable
+      columnas={COLUMNAS}
+      nombre={i.identificadorSeguimiento}
+      abierta={abierta}
+      onAlternar={onAlternar}
+      celdas={
+        <>
+          <span className={`${CELDA_FILA} saie-codigo text-sm font-semibold`}>
+            {i.identificadorSeguimiento}
+          </span>
+          <span className={`${CELDA_FILA} text-sm`}>{etiquetaTipoIncidencia(i.tipo)}</span>
+          <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+            {formatearEspacio(i.espacio, 'largo')}
+          </span>
+          <span className={CELDA_FILA}>
+            <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
+          </span>
+          <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+            {formatearFechaCorta(i.fechaReporte)}
+          </span>
+        </>
+      }
+    >
+      <DetalleIncidencia i={i} />
+    </FilaDesplegable>
   );
 };
 
@@ -232,13 +254,18 @@ const SeccionMisIncidencias: React.FC<{ estado: EstadoCarga<IncidenciaDocenteDTO
   estado,
 }) => {
   const { datos, cargando, error, recargar } = estado;
+  const [abiertaId, setAbiertaId] = useState<string | null>(null);
   return (
-    <section aria-labelledby="titulo-mis-incidencias" className="flex flex-col gap-3">
-      <h2 id="titulo-mis-incidencias" className="m-0 text-lg font-bold">
-        Mis incidencias
-      </h2>
+    <section aria-label="Mis incidencias" className="flex flex-col gap-3">
       {error && <EstadoError mensaje={error} onReintentar={recargar} />}
-      {!datos && cargando && <EsqueletoCarga texto="Cargando tus incidencias…" />}
+      {!datos && cargando && (
+        <EsqueletoCarga
+          texto="Cargando tus incidencias…"
+          forma="tabla"
+          columnas={COLUMNAS}
+          celdas={TITULOS.length}
+        />
+      )}
       {datos && datos.length === 0 && (
         <EstadoVacio
           titulo="Aún no has reportado incidencias"
@@ -247,11 +274,16 @@ const SeccionMisIncidencias: React.FC<{ estado: EstadoCarga<IncidenciaDocenteDTO
         />
       )}
       {datos && datos.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        <TablaDesplegable etiqueta="Mis incidencias" columnas={COLUMNAS} titulos={TITULOS}>
           {datos.map((i) => (
-            <FilaIncidencia key={i.id} i={i} />
+            <FilaIncidencia
+              key={i.id}
+              i={i}
+              abierta={abiertaId === i.id}
+              onAlternar={() => setAbiertaId((previa) => (previa === i.id ? null : i.id))}
+            />
           ))}
-        </ul>
+        </TablaDesplegable>
       )}
     </section>
   );
@@ -266,6 +298,7 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
   const asignaciones = horario.datos?.asignacionesActivas ?? [];
   const misIncidencias = useCarga(obtenerMisIncidencias, { clave: CLAVE_INCIDENCIAS_DOCENTE });
   const accion = useAccion();
+  const [abierta, setAbierta] = useState(false);
   const [form, setForm] = useState<Formulario | null>(null);
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
@@ -365,16 +398,23 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
     setAvisoFoto(null);
   };
 
+  const cerrar = () => {
+    if (accion.cargando) return;
+    setAbierta(false);
+    reportarOtra();
+  };
+
   const cuerpo = (): React.ReactNode => {
     if (confirmacion) {
       return (
         <div className="flex flex-col gap-3">
           {avisoFoto && <Aviso tono="advertencia">{avisoFoto}</Aviso>}
-          <ConfirmacionIncidencia c={confirmacion} onOtra={reportarOtra} />
+          <ConfirmacionIncidencia c={confirmacion} onOtra={reportarOtra} onCerrar={cerrar} />
         </div>
       );
     }
-    if (horario.cargando && !horario.datos) return <EsqueletoCarga texto="Cargando tus clases…" />;
+    if (horario.cargando && !horario.datos)
+      return <EsqueletoCarga texto="Cargando tus clases…" forma="formulario" />;
     if (horario.error) {
       return <EstadoError mensaje={horario.error} onReintentar={horario.recargar} />;
     }
@@ -392,72 +432,52 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
       <form
         onSubmit={enviar}
         noValidate
-        aria-labelledby="titulo-nueva-incidencia"
-        className="flex flex-col gap-4 rounded-2xl border border-saie-divider bg-white p-5 shadow-sm"
+        aria-label="Nueva incidencia"
+        className="flex flex-col gap-4"
       >
-        <h2 id="titulo-nueva-incidencia" className="m-0 text-lg font-bold">
-          Nueva incidencia
-        </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Clase afectada">
-            <select
-              value={datos.asignacionId}
-              onChange={(e) => cambiar('asignacionId', e.target.value)}
-              className={CLASE_CAMPO}
-            >
-              <option value="">Elige la clase</option>
-              {asignaciones.map((a) => (
-                <option key={a.asignacionId} value={a.asignacionId}>
-                  {formatearSeccion({ ...a, tipoEspacioRequerido: a.espacios[0]?.tipo })}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Espacio">
-            <select
-              value={datos.espacioId}
-              onChange={(e) => cambiar('espacioId', e.target.value)}
-              className={CLASE_CAMPO}
-              disabled={(asignacion?.espacios.length ?? 0) <= 1}
-            >
-              {(asignacion?.espacios ?? []).map((e) => (
-                <option key={e.id} value={e.id}>
-                  {formatearEspacio(e, 'largo')}
-                </option>
-              ))}
-            </select>
-          </Campo>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Tipo de incidencia (obligatorio)">
-            <select
-              value={datos.tipo}
-              onChange={(e) => cambiar('tipo', e.target.value as TipoIncidencia | '')}
-              required
-              aria-required="true"
-              className={CLASE_CAMPO}
-            >
-              <option value="">Elige el tipo</option>
-              {Object.entries(TIPO_INCIDENCIA).map(([valor, etiqueta]) => (
-                <option key={valor} value={valor}>
-                  {etiqueta}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Prioridad">
-            <select
-              value={datos.prioridad}
-              onChange={(e) => cambiar('prioridad', e.target.value as PrioridadIncidencia)}
-              className={CLASE_CAMPO}
-            >
-              {PRIORIDADES.map((p) => (
-                <option key={p.valor} value={p.valor}>
-                  {p.etiqueta}
-                </option>
-              ))}
-            </select>
-          </Campo>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Desplegable
+            etiqueta="Clase afectada"
+            valor={datos.asignacionId}
+            onCambiar={(v) => cambiar('asignacionId', v)}
+            opciones={[
+              { valor: '', etiqueta: 'Elige la clase' },
+              ...asignaciones.map((a) => ({
+                valor: a.asignacionId,
+                etiqueta: formatearSeccion({ ...a, tipoEspacioRequerido: a.espacios[0]?.tipo }),
+              })),
+            ]}
+          />
+          <Desplegable
+            etiqueta="Espacio"
+            valor={datos.espacioId}
+            onCambiar={(v) => cambiar('espacioId', v)}
+            deshabilitado={(asignacion?.espacios.length ?? 0) <= 1}
+            opciones={
+              asignacion
+                ? asignacion.espacios.map((e) => ({
+                    valor: e.id,
+                    etiqueta: formatearEspacio(e, 'largo'),
+                  }))
+                : [{ valor: '', etiqueta: 'Se completa al elegir la clase' }]
+            }
+          />
+          <Desplegable
+            etiqueta="Tipo de incidencia (obligatorio)"
+            obligatorio
+            valor={datos.tipo}
+            onCambiar={(v) => cambiar('tipo', v as TipoIncidencia | '')}
+            opciones={[
+              { valor: '', etiqueta: 'Elige el tipo' },
+              ...Object.entries(TIPO_INCIDENCIA).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+            ]}
+          />
+          <Desplegable
+            etiqueta="Prioridad"
+            valor={datos.prioridad}
+            onCambiar={(v) => cambiar('prioridad', v as PrioridadIncidencia)}
+            opciones={PRIORIDADES}
+          />
         </div>
         <Campo
           etiqueta="Descripción (obligatoria)"
@@ -471,7 +491,7 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
             aria-required="true"
             onChange={(e) => cambiar('descripcion', e.target.value)}
             placeholder="Ej. Las PCs 5 y 6 no encienden."
-            className={`${CLASE_CAMPO} py-2`}
+            className={CLASE_CAMPO_TEXTO}
           />
         </Campo>
         <div className="flex flex-col gap-1">
@@ -485,7 +505,7 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
               onChange={(e) => elegirFoto(e.target.files?.[0])}
               aria-invalid={errorFoto ? true : undefined}
               aria-describedby={errorFoto ? 'error-foto-incidencia' : undefined}
-              className="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-saie-border file:bg-white file:px-3 file:text-sm file:font-medium"
+              className="text-sm file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-saie-border file:bg-white file:px-3 file:text-sm file:font-medium"
             />
           </Campo>
           {errorFoto && (
@@ -509,7 +529,7 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
               aria-invalid={errorEnlace || undefined}
               aria-describedby={errorEnlace ? 'error-enlace-incidencia' : undefined}
               placeholder="Ej. https://drive.google.com/…"
-              className={CLASE_CAMPO}
+              className={CLASE_CAMPO_FILTRO}
             />
           </Campo>
           {errorEnlace && (
@@ -525,9 +545,10 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
 
         {errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
 
-        <div className="flex flex-col items-start gap-2">
-          {/* F-02: Jefatura atiende todas las incidencias, también las de aulas teóricas. */}
-          <p className="m-0 text-sm text-saie-muted">Lo atenderá Soporte técnico (Jefatura).</p>
+        <div className={`${CLASE_PIE_MODAL} flex flex-wrap items-start justify-end gap-2`}>
+          <Boton variante="cancelar" onClick={cerrar} disabled={accion.cargando}>
+            Cancelar
+          </Boton>
           <Boton
             type="submit"
             disabled={motivoBloqueo !== null}
@@ -544,11 +565,20 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
 
   return (
     <PaginaDocente
-      titulo="Reportar una incidencia"
-      descripcion="Informa una falla de equipos, software o del espacio, en un laboratorio o un aula. Lo atenderá Soporte técnico (Jefatura)."
+      titulo="Mis incidencias"
+      descripcion="Fallas de equipos, software o del espacio. Las atiende Soporte técnico (Jefatura)."
+      acciones={<Boton onClick={() => setAbierta(true)}>Reportar incidencia</Boton>}
     >
-      {cuerpo()}
       <SeccionMisIncidencias estado={misIncidencias} />
+      <Modal
+        abierto={abierta}
+        onCerrar={cerrar}
+        titulo="Nueva incidencia"
+        subtitulo="La atenderá Soporte técnico (Jefatura)."
+        hayCambios={!confirmacion && (form !== null || foto !== null)}
+      >
+        {cuerpo()}
+      </Modal>
     </PaginaDocente>
   );
 };

@@ -3,6 +3,7 @@ import AltaCompletada from '../AltaCompletada';
 import CampoFormulario from '../CampoFormulario';
 import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
+import { CLASE_PIE_MODAL } from '../../ui/Modal';
 import { useAccion } from '../../../hooks/useAccion';
 import { crearDocente } from '../../../services/admin';
 import type { UsuarioCreadoDTO } from '../../../types/admin';
@@ -18,7 +19,7 @@ import {
 } from '../../../utils/altaUsuarios';
 
 /**
- * E-03: el alta va dentro de la lista de «Datos académicos», en un panel lateral.
+ * E-03: el alta va dentro de la lista de «Docentes y alumnos», en un modal.
  *
  * Alta individual de docentes (Issue 4.18, solo Coordinación). El servidor crea la cuenta con el
  * código como usuario y una clave inicial aleatoria (F-04), con `debeCambiarClave = true`;
@@ -69,29 +70,21 @@ export const FormularioAltaDocente: React.FC<FormularioAltaDocenteProps> = ({
 
   return (
     <>
-      <section
-        aria-label="Alta individual de un docente"
-        className="flex flex-col gap-5 rounded-2xl border border-saie-divider bg-white p-5"
-      >
+      <section aria-label="Alta individual de un docente" className="flex grow flex-col gap-4">
         {creado ? (
           <AltaCompletada usuario={creado} tipo="docente" onOtro={otro} onCerrar={onCerrar} />
         ) : (
           <form
             onSubmit={(ev) => void enviar(ev)}
             noValidate
-            className="flex flex-col gap-5"
+            className="flex grow flex-col gap-4"
             aria-busy={accion.cargando || undefined}
           >
-            <p className="m-0 text-sm text-saie-muted">
-              Registra a un docente que no venga en la carga masiva. Su usuario es el código; la
-              clave inicial se genera al guardar, se muestra una sola vez y deberá cambiarla en su
-              primer ingreso.
-            </p>
-
             {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoFormulario
+                compacto
                 id="docente-codigo"
                 etiqueta="Código de docente"
                 valor={form.codigoDocente}
@@ -102,6 +95,7 @@ export const FormularioAltaDocente: React.FC<FormularioAltaDocenteProps> = ({
                 error={error('codigoDocente')}
               />
               <CampoFormulario
+                compacto
                 id="docente-nombre"
                 etiqueta="Nombre completo"
                 valor={form.nombre}
@@ -111,6 +105,7 @@ export const FormularioAltaDocente: React.FC<FormularioAltaDocenteProps> = ({
                 error={error('nombre')}
               />
               <CampoFormulario
+                compacto
                 id="docente-correo"
                 etiqueta="Correo institucional"
                 type="email"
@@ -122,6 +117,7 @@ export const FormularioAltaDocente: React.FC<FormularioAltaDocenteProps> = ({
                 error={error('correoInstitucional')}
               />
               <CampoFormulario
+                compacto
                 id="docente-departamento"
                 etiqueta="Departamento académico"
                 valor={form.departamento}
@@ -132,12 +128,15 @@ export const FormularioAltaDocente: React.FC<FormularioAltaDocenteProps> = ({
               />
             </div>
 
-            <div>
+            <div className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap justify-end gap-2`}>
+              <Boton variante="cancelar" tamano="sm" onClick={onCerrar} disabled={accion.cargando}>
+                Cancelar
+              </Boton>
               <Boton
                 type="submit"
                 cargando={accion.cargando}
                 textoCargando="Dando de alta…"
-                anchoCompleto
+                tamano="sm"
               >
                 Dar de alta al docente
               </Boton>

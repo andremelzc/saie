@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { Campo } from '../ui/Campo';
-import { CLASE_CAMPO } from '../ui/campos';
+import { CLASE_CAMPO_TEXTO } from '../ui/campos';
+import { Desplegable } from '../ui/Desplegable';
 import { useAccion } from '../../hooks/useAccion';
 import { buscarOpcionesDeClase, crearClaseEnFecha } from '../../services/clasesEnFecha';
 import type { AmbitoClases } from '../../services/clasesEnFecha';
@@ -79,23 +80,23 @@ export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Campo etiqueta="Tipo de espacio">
-          <select
-            value={tipo}
-            onChange={(e) => {
-              setTipo(e.target.value as TipoEspacio);
-              setResultado(null);
-              setElegida('');
-            }}
-            className={CLASE_CAMPO}
-          >
-            <option value="AULA_TEORICA">Aula teórica</option>
-            <option value="LABORATORIO">Laboratorio</option>
-          </select>
-        </Campo>
+        <Desplegable
+          etiqueta="Tipo de espacio"
+          valor={tipo}
+          onCambiar={(v) => {
+            setTipo(v as TipoEspacio);
+            setResultado(null);
+            setElegida('');
+          }}
+          opciones={[
+            { valor: 'AULA_TEORICA', etiqueta: 'Aula teórica' },
+            { valor: 'LABORATORIO', etiqueta: 'Laboratorio' },
+          ]}
+        />
         <Boton
           type="button"
           variante="secundario"
+          tamano="sm"
           onClick={buscar}
           cargando={busqueda.cargando}
           textoCargando="Buscando…"
@@ -164,7 +165,7 @@ export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
                   maxLength={300}
                   rows={2}
                   onChange={(e) => setMotivo(e.target.value)}
-                  className={`${CLASE_CAMPO} py-2`}
+                  className={CLASE_CAMPO_TEXTO}
                 />
               </Campo>
               <Boton

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_PELIGRO } from './clasesMenu';
 import { ICONOS } from './iconos';
 
 export interface AccionMenu {
@@ -13,7 +14,7 @@ export interface MenuAccionesProps {
   acciones: AccionMenu[];
   /** Nombre accesible del botón: «Más acciones de Python 3.12». */
   etiqueta: string;
-  /** `fila` (por defecto): botón de ícono de 40 px. `boton`: «Más acciones» con texto, 44 px. */
+  /** `fila` (por defecto): botón de ícono. `boton`: «Más acciones» con texto. */
   variante?: 'fila' | 'boton';
   className?: string;
 }
@@ -113,7 +114,11 @@ export const MenuAcciones: React.FC<MenuAccionesProps> = ({
         }}
         className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border bg-white text-saie-text transition-colors hover:bg-saie-canvas ${
           abierto ? 'border-saie-primary' : 'border-saie-border'
-        } ${variante === 'fila' ? 'h-10 w-10' : 'min-h-11 px-4 text-sm font-medium'}`}
+        } ${
+          variante === 'fila'
+            ? 'h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11'
+            : 'min-h-10 px-4 text-sm font-medium pointer-coarse:min-h-11'
+        }`}
       >
         <svg
           aria-hidden="true"
@@ -155,11 +160,7 @@ export const MenuAcciones: React.FC<MenuAccionesProps> = ({
                   setAbierto(false);
                   a.onSeleccionar();
                 }}
-                className={`flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                  a.peligro
-                    ? 'text-saie-danger-strong hover:bg-saie-danger-soft focus-visible:bg-saie-danger-soft'
-                    : 'text-saie-text hover:bg-saie-text/5 focus-visible:bg-saie-text/5'
-                }`}
+                className={a.peligro ? CLASE_OPCION_MENU_PELIGRO : CLASE_OPCION_MENU}
               >
                 {a.etiqueta}
               </button>

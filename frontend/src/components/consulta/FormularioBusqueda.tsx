@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { SelectorFecha } from '../ui/fechas/SelectorFecha';
+import { fechaIsoEnLima } from '../../utils/clasesEnFecha';
 import api from '../../services/api';
 import { TEXTOS_ERROR } from '../../config/textos';
 import { Boton } from '../ui/Boton';
@@ -73,8 +75,8 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
     onCambio?.();
   };
 
-  const handleFechaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFechaNacimiento(e.target.value);
+  const handleFechaChange = (valor: string) => {
+    setFechaNacimiento(valor);
     if (errorServidor) setErrorServidor(null);
     onCambio?.();
   };
@@ -156,6 +158,7 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
   const botonBuscar = (
     <Boton
       type="submit"
+      tamano="lg"
       cargando={cargando}
       textoCargando="Buscando..."
       claseContenedor="w-full lg:w-auto"
@@ -255,26 +258,30 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
 
         {tipoDetectado === 'ALUMNO' && (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="fecha-consulta" className="text-sm font-medium text-saie-text">
-              Fecha de nacimiento{' '}
-              <span className="text-saie-danger font-bold" aria-hidden="true">
-                *
-              </span>
-              <span className="sr-only">(obligatorio)</span>
-            </label>
-            <div className="flex flex-col lg:flex-row gap-3">
-              <input
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+              <SelectorFecha
                 id="fecha-consulta"
-                name="fechaNacimiento"
-                type="date"
+                nombre="fechaNacimiento"
+                etiqueta={
+                  <>
+                    Fecha de nacimiento{' '}
+                    <span className="text-saie-danger font-bold" aria-hidden="true">
+                      *
+                    </span>
+                    <span className="sr-only">(obligatorio)</span>
+                  </>
+                }
                 autoComplete="bday"
-                value={fechaNacimiento}
-                onChange={handleFechaChange}
-                disabled={cargando}
-                aria-required="true"
-                aria-invalid={Boolean(errorFecha)}
-                aria-describedby="ayuda-fecha-consulta"
-                className={`h-12 w-full rounded-xl bg-white px-4 text-base text-saie-text border transition-colors outline-hidden lg:flex-1 ${
+                conAnios
+                max={fechaIsoEnLima(new Date())}
+                valor={fechaNacimiento}
+                onCambiar={handleFechaChange}
+                deshabilitado={cargando}
+                obligatorio
+                invalido={Boolean(errorFecha)}
+                descritoPor="ayuda-fecha-consulta"
+                className="lg:flex-1"
+                claseCampo={`h-12 w-full rounded-xl bg-white px-4 text-base text-saie-text border transition-colors outline-hidden lg:flex-1 ${
                   errorFecha
                     ? 'border-2 border-saie-danger focus:ring-3 focus:ring-saie-danger/20'
                     : 'border-saie-border hover:border-saie-text/60 focus:border-2 focus:border-saie-primary focus:ring-3 focus:ring-saie-primary/20'

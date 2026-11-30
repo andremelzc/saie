@@ -11,7 +11,7 @@ import { useTituloPagina } from '../hooks/useTituloPagina';
  * llevan el login y `RutaProtegida` mientras la cuenta deba cambiar la clave que le entregó
  * Coordinación; mientras tanto el servidor rechaza el resto de las peticiones. Al guardar, la
  * persona pasa a su área sin volver a iniciar sesión. F-19: también se llega por iniciativa propia
- * desde «Cambiar mi clave» del menú de la cuenta (portales) o de la barra lateral (panel).
+ * desde «Cambiar mi clave» del menú de la cuenta (portales) o de la cabecera del panel.
  */
 export const CambiarClavePage: React.FC = () => {
   useTituloPagina('Cambia tu clave');
@@ -29,7 +29,7 @@ export const CambiarClavePage: React.FC = () => {
         />
         <header className="flex flex-col items-center gap-2 pb-4 text-center">
           <img src={isotipoPlaca} alt="" aria-hidden="true" className="h-16 w-16 rounded-2xl" />
-          <h1 className="m-0 text-h1">Cambia tu clave</h1>
+          <h1 className="m-0 text-2xl font-bold tracking-tight">Cambia tu clave</h1>
           <p className="m-0 text-sm text-saie-muted">
             {sesion.debeCambiarClave
               ? 'Ingresaste con la clave inicial que te entregó Coordinación Académica. Elige una clave propia para continuar.'

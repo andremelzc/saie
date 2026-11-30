@@ -39,7 +39,9 @@ export const PaginaDocente: React.FC<PaginaDocenteProps> = ({
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="m-0 text-h1 text-saie-text">{titulo}</h1>
+            <h1 className="m-0 text-2xl font-bold leading-8 tracking-tight text-saie-text sm:text-3xl">
+              {titulo}
+            </h1>
             {descripcion && <p className="m-0 mt-0.5 text-sm text-saie-muted">{descripcion}</p>}
           </div>
           {acciones}

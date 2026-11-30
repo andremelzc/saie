@@ -51,6 +51,8 @@ export interface MetricaProps {
   detalle?: string;
   /** Indicador principal del tablero: ocupa más y destaca. */
   principal?: boolean;
+  /** Tablero sin desplazamiento: la cifra a la izquierda y el enlace a la derecha. */
+  compacta?: boolean;
   className?: string;
 }
 
@@ -71,12 +73,17 @@ export const Metrica: React.FC<MetricaProps> = ({
   textoEnlace = 'Ver lista',
   detalle,
   principal = false,
+  compacta = false,
   className = '',
 }) => {
   const estilo = TONOS[tono];
   const enlace = to && (
     // M-01: el enlace mide al menos 44 px de alto (además, toda la tarjeta es el enlace).
-    <span className="mt-auto flex min-h-11 items-center pt-1 text-sm font-semibold text-saie-primary">
+    <span
+      className={`flex items-center text-sm font-semibold text-saie-primary ${
+        compacta ? '' : 'mt-auto min-h-11 pt-1'
+      }`}
+    >
       {textoEnlace}
       <span aria-hidden="true">{' →'}</span>
     </span>
@@ -84,12 +91,20 @@ export const Metrica: React.FC<MetricaProps> = ({
 
   return (
     <div
-      className={`relative flex flex-col gap-1 rounded-xl border p-3 transition-colors ${estilo.caja} ${
+      className={`relative rounded-xl border p-3 transition-colors ${
+        compacta
+          ? 'grid grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 gap-y-0.5'
+          : 'flex flex-col gap-1'
+      } ${estilo.caja} ${
         principal ? estilo.anillo : ''
       } ${to ? 'hover:border-saie-primary focus-within:ring-2 focus-within:ring-saie-primary' : ''} ${className}`}
     >
-      <dt className="flex items-center gap-2 text-sm font-medium text-saie-muted">
-        {icono && (
+      <dt
+        className={`flex items-center gap-2 text-sm font-medium text-saie-muted ${
+          compacta ? 'col-start-2 row-start-1' : ''
+        }`}
+      >
+        {icono && !compacta && (
           <span
             aria-hidden="true"
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${estilo.icono}`}
@@ -109,7 +124,11 @@ export const Metrica: React.FC<MetricaProps> = ({
         )}
         {etiqueta}
       </dt>
-      <dd className="m-0 flex flex-wrap items-baseline gap-x-2">
+      <dd
+        className={`m-0 flex flex-wrap items-baseline gap-x-2 ${
+          compacta ? 'col-start-1 row-span-3 row-start-1 min-w-10 justify-center' : ''
+        }`}
+      >
         {cargando ? (
           <span role="status" className="saie-esqueleto block h-8 w-14 rounded-md">
             <span className="sr-only">Cargando {etiqueta.toLowerCase()}</span>
@@ -134,15 +153,25 @@ export const Metrica: React.FC<MetricaProps> = ({
           </span>
         )}
       </dd>
-      {detalle && !cargando && <dd className="m-0 text-sm text-saie-muted">{detalle}</dd>}
+      {detalle && !cargando && (
+        <dd className={`m-0 text-sm text-saie-muted ${compacta ? 'col-start-2' : ''}`}>
+          {detalle}
+        </dd>
+      )}
       {to && (
-        <dd className="m-0 mt-auto">
+        <dd className={`m-0 ${compacta ? 'col-start-2' : 'mt-auto'}`}>
           {to.startsWith('#') ? (
-            <a href={to} className="no-underline after:absolute after:inset-0 after:rounded-xl">
+            <a
+              href={to}
+              className="no-underline hover:underline after:absolute after:inset-0 after:rounded-xl"
+            >
               {enlace}
             </a>
           ) : (
-            <Link to={to} className="no-underline after:absolute after:inset-0 after:rounded-xl">
+            <Link
+              to={to}
+              className="no-underline hover:underline after:absolute after:inset-0 after:rounded-xl"
+            >
               {enlace}
             </Link>
           )}

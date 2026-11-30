@@ -64,3 +64,43 @@ export function fraseDeAlerta(
   }
   return generica;
 }
+
+/**
+ * Lo que la alerta provoca, antes de su causa (`fraseDeAlerta`): «2 secciones dan clase en
+ * Lab 01 · Nuevo sin el software que piden.»
+ */
+export function consecuenciaDeAlerta(
+  tipo: TipoAlerta,
+  espacio: EspacioConUbicacion,
+  afectadas: AsignacionAlertaDTO[] = [],
+): string {
+  const lugar = formatearEspacio(espacio);
+  const una = afectadas.length === 1;
+  const quien = paraQuien(afectadas);
+  if (afectadas.length === 0) return `Ninguna sección tiene clase en ${lugar} por ahora.`;
+
+  if (tipo === 'SOFTWARE') {
+    return `${quien} ${una ? 'da' : 'dan'} clase en ${lugar} sin el software que ${una ? 'pide' : 'piden'}.`;
+  }
+  if (tipo === 'CAPACIDAD') {
+    const sinCupo = afectadas.filter(
+      (a) => a.capacidad && a.capacidad.admite < a.capacidad.alumnos,
+    );
+    if (sinCupo.length === 1) {
+      const { admite, alumnos } = sinCupo[0].capacidad!;
+      const fuera = alumnos - admite;
+      return `${plural(fuera, 'alumno', 'alumnos')} de ${nombreAfectada(sinCupo[0])} no ${fuera === 1 ? 'cabe' : 'caben'} en ${lugar}.`;
+    }
+    return `${quien} no ${una ? 'cabe' : 'caben'} en ${lugar}.`;
+  }
+  if (tipo === 'ESPACIO_DESHABILITADO') {
+    return `${quien} ${una ? 'tiene' : 'tienen'} clase en ${lugar}, que está deshabilitado.`;
+  }
+  // ACCESIBILIDAD
+  return `Alumnos con movilidad reducida tienen clase en el piso ${espacio.piso}, en ${lugar}.`;
+}
+
+/** «MATLAB 2024a, Python 3.12». */
+export function textoProgramas(faltantes: { nombre: string; version: string }[]): string {
+  return faltantes.map((f) => `«${`${f.nombre} ${f.version}`.trim()}»`).join(', ');
+}

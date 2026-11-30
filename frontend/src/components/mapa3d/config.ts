@@ -68,17 +68,27 @@ export const ORIENTACION_ESCALERA: Record<string, DireccionEscalera> = {
   'NUE-escalera-2': 'N',
 };
 
-/** Colores de estado, de la guía de estilos (spec 07). */
+/**
+ * Colores de estado. «Libre» es un verde suave (el número va en verde oscuro, ver
+ * `COLOR_TEXTO_LIBRE`): antes era tan fuerte que el plano entero se leía verde.
+ */
 export const COLOR_ESTADO: Record<EstadoOcupacion, string> = {
-  DISPONIBLE: '#10b981',
+  DISPONIBLE: '#9fdcbc',
   OCUPADO: '#64748b',
   ALERTA_ACTIVA: '#f59e0b',
 };
 
-export const COLOR_SIN_DATOS = '#cbd5e1';
+/** Rótulo de un espacio libre: verde oscuro sobre el verde suave. */
+export const COLOR_TEXTO_LIBRE = '#065f46';
+/**
+ * Espacio reservable sin datos de ocupación: blanco con borde gris punteado (en 2D), para que no
+ * se confunda con el gris de «Ocupado».
+ */
+export const COLOR_SIN_DATOS = '#f8fafc';
+export const COLOR_BORDE_SIN_DATOS = '#94a3b8';
 export const COLOR_LOSA = '#a9adb2';
 /** Césped de los patios en la maqueta 3D (en el plano 2D son un tono neutro). */
-export const COLOR_PATIO = '#b3d3a3';
+export const COLOR_PATIO = '#c9d4c0';
 /** Ventanas de la fachada, como la facultad: cortinas amarillas y vidrio oscuro. */
 export const COLOR_VENTANA_CORTINA = '#dcc27a';
 export const COLOR_VENTANA_VIDRIO = '#48586a';
@@ -97,20 +107,27 @@ export const COLOR_RESALTE = '#5c0d0e';
 /** Contorno del espacio elegido: más vivo que el resalte para que se vea sobre cualquier fondo. */
 export const COLOR_CONTORNO = '#7b1113';
 
+/** Todo lo que no se reserva, en un solo beige claro: lo distingue su nombre, no su color. */
+export const COLOR_NO_RESERVABLE = '#efe9dd';
+
 /**
- * Color de las figuras de contexto (no reservables), por clase. Son tonos apagados a propósito:
- * los estados (verde, gris, ámbar) tienen que ser lo que más se vea.
+ * Color de las figuras de contexto (no reservables), por clase. Un solo tono apagado a propósito:
+ * los estados (verde, gris, ámbar) y el guinda de lo elegido tienen que ser lo que más se vea.
+ * Escaleras y ascensores se reconocen por su ícono.
  */
 export const COLOR_CONTEXTO: Record<string, string> = {
-  escalera: '#e3c4c1',
-  ascensor: '#d3cbe8',
-  bano: '#e8d0de',
-  administrativo: '#e8e3d2',
-  biblioteca: '#eee0b0',
-  patio: '#dde8d8',
-  auditorio: '#b48c8c',
-  comedor: '#e9d0ac',
-  sala: '#e4e7eb',
+  escalera: COLOR_NO_RESERVABLE,
+  ascensor: COLOR_NO_RESERVABLE,
+  bano: COLOR_NO_RESERVABLE,
+  administrativo: COLOR_NO_RESERVABLE,
+  biblioteca: COLOR_NO_RESERVABLE,
+  // Casi blanco con un toque verde: no se confunde con «Libre».
+  patio: '#eef1ea',
+  auditorio: COLOR_NO_RESERVABLE,
+  comedor: COLOR_NO_RESERVABLE,
+  // Existe pero no se reserva ni tiene nombre (piso 3): se pinta como un aula ocupada.
+  'sin-uso': COLOR_ESTADO.OCUPADO,
+  sala: COLOR_NO_RESERVABLE,
   puerta: '#ffffff',
 };
 

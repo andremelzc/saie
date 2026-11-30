@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
+import { CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../ui/campos';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 
 const MIN_MOTIVO = 5;
@@ -71,7 +71,7 @@ export const DialogoRechazoSolicitud: React.FC<DialogoRechazoSolicitudProps> = (
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? idError : undefined}
-            className={`${CLASE_CAMPO} py-2`}
+            className={CLASE_CAMPO_TEXTO}
           />
           {error && (
             <span id={idError} role="alert" className="text-sm text-saie-danger-strong">

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import type { TipoImportacion } from '../../../types/admin';
 import { clasesBoton } from '../../ui/clasesBoton';
 import { TIPOS_CARGA } from '../../../utils/importacion';
+import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_DOBLE } from '../../ui/clasesMenu';
 
 /**
  * §8.3 (auditoría): «Importar ▾» concentra la carga masiva, ordenada por frecuencia (las
@@ -56,7 +57,8 @@ export const MenuImportar: React.FC<{
         aria-expanded={abierto}
         aria-controls={idMenu}
         onClick={() => setAbierto((v) => !v)}
-        className={clasesBoton('secundario')}
+        // El único botón principal de la cabecera: Matrículas, la carga más frecuente, va primero.
+        className={clasesBoton('primario')}
       >
         Importar <span aria-hidden="true">▾</span>
       </button>
@@ -69,10 +71,10 @@ export const MenuImportar: React.FC<{
             <li key={t.tipo}>
               <button
                 type="button"
-                className="flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-saie-canvas focus-visible:bg-saie-canvas"
+                className={CLASE_OPCION_MENU_DOBLE}
                 onClick={() => elegir(() => onElegir(t.tipo))}
               >
-                <span className="font-semibold text-saie-text">{t.titulo}</span>
+                <span className="font-semibold">{t.titulo}</span>
                 <span className="text-pequeno text-saie-muted">{t.descripcion}</span>
               </button>
             </li>
@@ -81,10 +83,10 @@ export const MenuImportar: React.FC<{
             <li className="mt-1 border-t border-saie-divider pt-1">
               <button
                 type="button"
-                className="flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left hover:bg-saie-canvas focus-visible:bg-saie-canvas"
+                className={CLASE_OPCION_MENU_DOBLE}
                 onClick={() => elegir(onPdfSum)}
               >
-                <span className="font-semibold text-saie-text">Reporte del SUM (PDF)</span>
+                <span className="font-semibold">Reporte del SUM (PDF)</span>
                 <span className="text-pequeno text-saie-muted">
                   Docentes, cursos, secciones y horarios del reporte de programación.
                 </span>
@@ -94,7 +96,7 @@ export const MenuImportar: React.FC<{
           <li className="mt-1 border-t border-saie-divider pt-1">
             <button
               type="button"
-              className="flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-saie-primary hover:bg-saie-canvas focus-visible:bg-saie-canvas"
+              className={`${CLASE_OPCION_MENU} text-saie-primary!`}
               onClick={() => elegir(onGuia)}
             >
               Plantillas y guía

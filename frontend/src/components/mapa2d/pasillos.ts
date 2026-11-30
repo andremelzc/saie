@@ -37,6 +37,7 @@ const OBSTACULOS = new Set([
   'auditorio',
   'biblioteca',
   'comedor',
+  'sin-uso',
   'sala',
   'escalera',
   'ascensor',

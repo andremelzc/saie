@@ -25,10 +25,13 @@ export const RUTAS = {
   inicioAdmin: '/admin',
   alertasAdmin: '/admin/alertas',
   cargaAdmin: '/admin/carga',
-  periodosAdmin: '/admin/periodos',
+  /** Issue 4.64: los periodos son una sección de «Datos académicos». */
+  periodosAdmin: '/admin/carga#periodos',
   espaciosAdmin: '/admin/espacios',
   seccionesAdmin: '/admin/secciones',
   auditoriaAdmin: '/admin/auditoria',
+  /** El registro de actividad, la otra pestaña del historial. */
+  actividadAdmin: '/admin/actividad',
   reporteSalonesAdmin: '/admin/reporte',
   cambioLaboratorio: '/admin/laboratorio',
   proximamenteAdmin: '/admin/proximamente',
@@ -40,16 +43,23 @@ export const RUTAS = {
   /** E-01 / E-03: docentes y alumnos, con su cuenta, sus altas y su detalle. */
   datosAcademicosAdmin: '/admin/datos-academicos',
   softwareAdmin: '/admin/software',
-  solicitudesSoftwareAdmin: '/admin/solicitudes-software',
   incidenciasAdmin: '/admin/incidencias',
-  accesibilidadAdmin: '/admin/accesibilidad',
-  solicitudesLaboratorioAdmin: '/admin/dictar-en-laboratorio',
   moverClasesAdmin: '/admin/mover-clases',
   /** J-06: lo que Jefatura tiene por atender, en tres pestañas. */
   pendientesAdmin: '/admin/pendientes',
   /** D-03: las solicitudes de las personas que resuelve Coordinación, por tipo. */
   solicitudesAdmin: '/admin/solicitudes',
 } as const;
+
+/** Parámetros de `/admin/alertas` («Alertas»): la fila que se abre desplegada. */
+/** `?nuevo=1` abre el alta de la pantalla: lo usan los accesos directos del Inicio. */
+export const PARAM_NUEVO = 'nuevo';
+
+export const PARAMS_PROBLEMAS = { seccion: 'seccion', alerta: 'alerta' } as const;
+
+export function rutaProblema(tipo: keyof typeof PARAMS_PROBLEMAS, id: string): string {
+  return `${RUTAS.alertasAdmin}?${PARAMS_PROBLEMAS[tipo]}=${encodeURIComponent(id)}`;
+}
 
 /** Parámetros de `/admin/secciones` que abren una sección ya buscada y en edición. */
 export const PARAMS_SECCIONES = {

@@ -222,8 +222,8 @@ export function calcularRutaReferencia(input: CalcularRutaInput): RutaReferencia
 
     const medioAcceso = movilidadReducida ? 'Ascensor accesible' : 'Escaleras principales';
     const detalleMedio = movilidadReducida
-      ? `Tomar el ascensor accesible ubicado en el hall principal hasta el Piso ${piso}.`
-      : `Subir por las escaleras principales del ${pabellon} hasta alcanzar el Piso ${piso}.`;
+      ? `Toma el ascensor accesible del hall principal hasta el Piso ${piso}.`
+      : `Sube por las escaleras principales del ${pabellon} hasta el Piso ${piso}.`;
 
     tramos.push({
       orden: ordenTramo++,
@@ -253,16 +253,15 @@ export function calcularRutaReferencia(input: CalcularRutaInput): RutaReferencia
         )
       : null;
   const destinos = espaciosOrdenados.map((esp) => {
-    const tipoTexto = esp.tipo === TipoEspacio.LABORATORIO ? 'Laboratorio' : 'Aula';
     const nombreEspacio = esp.identificador
       ? formatearEspacio({ identificador: esp.identificador, pabellon })
       : `Espacio ${esp.id}`;
-    const llegada = `Desplazarse por el pasillo del Piso ${piso} hasta la entrada de ${nombreEspacio}.`;
+    const llegada = `Camina por el pasillo del Piso ${piso} hasta la entrada de ${nombreEspacio}.`;
     return {
       espacioId: esp.id,
       identificador: esp.identificador || undefined,
       pabellon,
-      titulo: `${tipoTexto}: ${nombreEspacio}`,
+      titulo: nombreEspacio,
       descripcion: bloque ? `${llegada} ${bloque}` : llegada,
     };
   });

@@ -65,7 +65,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
         <div aria-hidden="true" className="h-5 w-1/3 rounded saie-esqueleto" />
         <div aria-hidden="true" className="h-6 w-2/3 rounded saie-esqueleto" />
         <div aria-hidden="true" className="h-16 w-full rounded-xl saie-esqueleto" />
-        <span className="text-sm text-saie-muted">Consultando espacios…</span>
+        <span className="sr-only">Consultando espacios…</span>
       </div>
     );
   }

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { RUTAS } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
+import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_ACTIVA } from './clasesMenu';
 import { ICONOS } from './iconos';
 
 export interface EnlaceCuenta {
@@ -37,9 +38,6 @@ const Trazo: React.FC<{ d: string }> = ({ d }) => (
     <path d={d} />
   </svg>
 );
-
-const CLASE_OPCION =
-  'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-3 text-left text-sm font-medium text-saie-text no-underline transition-colors hover:bg-saie-text/5';
 
 /**
  * ES-03 / F-19 / L-01: el menú de la cuenta, en la cabecera guinda de los portales y del panel en
@@ -100,7 +98,7 @@ export const MenuCuenta: React.FC<MenuCuentaProps> = ({
         className="inline-flex min-h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-3 text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <Trazo d={ICONOS.usuario} />
-        {etiqueta}
+        <span className="max-[26rem]:sr-only">{etiqueta}</span>
         <svg
           className={`h-4 w-4 transition-transform ${abierto ? 'rotate-180' : ''}`}
           fill="none"
@@ -126,7 +124,7 @@ export const MenuCuenta: React.FC<MenuCuentaProps> = ({
                 end
                 onClick={() => setAbierto(false)}
                 className={({ isActive }) =>
-                  `${CLASE_OPCION} ${isActive ? 'bg-saie-primary/10 font-bold text-saie-primary' : ''}`
+                  isActive ? CLASE_OPCION_MENU_ACTIVA : CLASE_OPCION_MENU
                 }
               >
                 <Trazo d={e.trazo} />
@@ -135,7 +133,11 @@ export const MenuCuenta: React.FC<MenuCuentaProps> = ({
             </li>
           ))}
           <li className="mt-1 border-t border-saie-divider pt-1">
-            <button type="button" onClick={() => cerrarSesion('manual')} className={CLASE_OPCION}>
+            <button
+              type="button"
+              onClick={() => cerrarSesion('manual')}
+              className={CLASE_OPCION_MENU}
+            >
               <Trazo d={ICONOS.salir} />
               Cerrar sesión
             </button>

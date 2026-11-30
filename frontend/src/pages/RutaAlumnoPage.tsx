@@ -98,7 +98,7 @@ export const RutaAlumnoPage: React.FC = () => {
       {cursosCarga.error && !cursosCarga.datos ? (
         <EstadoError mensaje={cursosCarga.error} onReintentar={cursosCarga.recargar} />
       ) : !cursosCarga.datos ? (
-        <EsqueletoCarga texto="Cargando tus clases…" filas={2} />
+        <EsqueletoCarga texto="Cargando tus clases…" forma="formulario" filas={2} />
       ) : conAula.length === 0 ? (
         <Aviso tono="info">
           Todavía no tienes una clase con aula asignada, así que no hay ruta que mostrar. Consulta

@@ -5,7 +5,7 @@ import type { ListaMatriculasDTO } from '../../../types/admin';
 import { formatearNombre } from '../../../utils/etiquetas';
 import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../ui/campos';
+import { CLASE_AYUDA, CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../../ui/campos';
 
 export interface PegarListaProps {
   seccionId: string;
@@ -99,7 +99,7 @@ export const PegarLista: React.FC<PegarListaProps> = ({ seccionId, onCambio, onC
           }}
           aria-describedby={`${idTexto}-ayuda`}
           placeholder={'20200001\n20200002'}
-          className={`${CLASE_CAMPO} h-auto py-2`}
+          className={CLASE_CAMPO_TEXTO}
         />
         <p id={`${idTexto}-ayuda`} className={CLASE_AYUDA}>
           Pega una columna copiada de una hoja o de un correo; se toma el código de 8 dígitos de

@@ -7,6 +7,7 @@ import { formatearEspacio } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import type { LaboratorioCandidatoDTO } from '../../types/admin';
 import { formatearSeccion } from '../../utils/etiquetas';
+import { EsqueletoCarga } from '../ui/EstadosCarga';
 
 /** Cuántos laboratorios libres se listan; el resto se resume. */
 const MAX_LIBRES = 3;
@@ -37,7 +38,7 @@ export const CandidatosSeccion: React.FC<CandidatosSeccionProps> = ({ seccionId,
   const { datos, cargando, error } = useCarga(cargar, { clave: `candidatos:${seccionId}` });
 
   if (cargando && !datos) {
-    return <p className="m-0 text-sm text-saie-muted">Buscando laboratorios libres a esa hora…</p>;
+    return <EsqueletoCarga texto="Buscando laboratorios libres a esa hora…" forma="filas" />;
   }
   if (error || !datos) {
     return (
@@ -70,7 +71,7 @@ export const CandidatosSeccion: React.FC<CandidatosSeccionProps> = ({ seccionId,
             {visibles.map((lab) => (
               <li
                 key={lab.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-1"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-saie-divider px-3 py-1"
               >
                 <span>
                   <span className="font-semibold">{formatearEspacio(lab)}</span>

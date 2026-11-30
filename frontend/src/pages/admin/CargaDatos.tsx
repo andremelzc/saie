@@ -1,52 +1,49 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
-import { PanelEstadoPeriodo } from '../../components/admin/importacion/PanelEstadoPeriodo';
+import {
+  ID_TARJETA_PERIODO,
+  PanelEstadoPeriodo,
+} from '../../components/admin/importacion/PanelEstadoPeriodo';
 import { AsistenteImportacion } from '../../components/admin/importacion/AsistenteImportacion';
 import { HistorialImportaciones } from '../../components/admin/importacion/HistorialImportaciones';
 import { MenuImportar } from '../../components/admin/importacion/MenuImportar';
+import {
+  DialogosPeriodo,
+  FormularioRegistroPeriodo,
+  type AccionPeriodo,
+} from '../../components/admin/importacion/GestionPeriodos';
 import { AsistentePdfSum } from '../../components/admin/importacion/AsistentePdfSum';
 import { GuiaCarga, PlantillasCarga } from '../../components/admin/importacion/GuiaCarga';
-import { Acordeon } from '../../components/ui/Acordeon';
 import { Aviso } from '../../components/ui/Aviso';
 import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
-import { Drawer } from '../../components/ui/Drawer';
+import { Modal } from '../../components/ui/Modal';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { idPanelPestana, idPestana } from '../../components/ui/idsPestanas';
 import { useAccion } from '../../hooks/useAccion';
 import { useCarga } from '../../hooks/useCarga';
-import { ejecutarCorrida } from '../../services/admin';
+import { ejecutarCorrida, obtenerPeriodos } from '../../services/admin';
 import {
   deshacerImportacion,
   obtenerEstadoPeriodo,
   obtenerHistorialImportaciones,
-  obtenerImportacion,
 } from '../../services/importaciones';
-import type {
-  DetalleLoteImportacionDTO,
-  LoteImportacionDTO,
-  ResultadoDeshacerDTO,
-  TipoImportacion,
-} from '../../types/admin';
-import { agruparErroresPorTipo } from '../../utils/erroresImportacion';
+import type { LoteImportacionDTO, ResultadoDeshacerDTO, TipoImportacion } from '../../types/admin';
 import { formatearFechaCorta } from '../../utils/fechas';
+import { ORDEN_ESTADO_PERIODO } from '../../utils/periodos';
 import { plural } from '../../utils/texto';
-import {
-  descargarErroresCsv,
-  resumirLote,
-  tituloTipoCarga,
-  TIPOS_CARGA,
-} from '../../utils/importacion';
+import { resumirLote, tituloTipoCarga, TIPOS_CARGA } from '../../utils/importacion';
 
 /**
  * «Datos académicos» (§8.3 de Coordinación; A-02, A-03, A-04, A-05, DA-01 y DA-05).
  *
  * - «Estado del periodo» reemplaza las cuatro tarjetas de carga: se calcula sobre la base, dice
  *   qué falta y termina en «Asignar aulas» cuando nada bloquea.
- * - «Importar ▾» abre el asistente de tres pasos, ordenado por frecuencia; las matrículas, la carga
- *   más repetida, tienen además su propio botón.
- * - «Importaciones» es el historial, con «Ver errores» y «Deshacer».
+ * - «Importar ▾», el único botón principal, abre el asistente de tres pasos, ordenado por
+ *   frecuencia (Matrículas primero).
+ * - «Importaciones» es la tabla del panel: se filtra por datos y resultado, y cada fila se
+ *   despliega con lo que cambió, sus errores y «Deshacer».
  *
  * Un enlace `#carga-<tipo>` (p. ej. «Cargar horario» desde el Inicio) abre el asistente de ese tipo.
  */
@@ -60,6 +57,8 @@ const OPCIONES_AYUDA = [
 
 const ID_HISTORIAL = 'importaciones';
 
+const cargarHistorial = () => obtenerHistorialImportaciones({ pagina: 1, porPagina: 100 });
+
 function tipoDelHash(hash: string): TipoImportacion | null {
   const tipo = hash.replace(/^#carga-/, '');
   return TIPOS_CARGA.some((t) => t.tipo === tipo) && hash.startsWith('#carga-')
@@ -67,55 +66,40 @@ function tipoDelHash(hash: string): TipoImportacion | null {
     : null;
 }
 
-const ErroresAgrupados: React.FC<{ errores: string[] }> = ({ errores }) => {
-  const grupos = useMemo(() => agruparErroresPorTipo(errores), [errores]);
-  return (
-    <div className="flex flex-col gap-2">
-      {grupos.map((grupo, i) => (
-        <Acordeon
-          key={grupo.tipo}
-          titulo={`${grupo.titulo} (${plural(grupo.errores.length, 'fila', 'filas')})`}
-          abiertoInicial={i === 0}
-        >
-          <ul className="m-0 list-disc pl-5 text-pequeno text-saie-text">
-            {grupo.errores.slice(0, 50).map((e, j) => (
-              <li key={j}>{e}</li>
-            ))}
-          </ul>
-          {grupo.errores.length > 50 && (
-            <p className="m-0 mt-2 text-pequeno text-saie-muted">
-              Se muestran las primeras 50 de {grupo.errores.length}. Descarga el CSV para verlas
-              todas.
-            </p>
-          )}
-        </Acordeon>
-      ))}
-    </div>
-  );
-};
-
 export const CargaDatos: React.FC = () => {
   const { hash } = useLocation();
   const [asistente, setAsistente] = useState<TipoImportacion | null>(() => tipoDelHash(hash));
   const [pdfSumAbierto, setPdfSumAbierto] = useState(false);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   const [pestanaAyuda, setPestanaAyuda] = useState<Ayuda>('guia');
-  const [pagina, setPagina] = useState(1);
-  const [tamano, setTamano] = useState(20);
 
-  const estado = useCarga(obtenerEstadoPeriodo, { clave: 'datos-academicos:estado' });
-  // `useCarga` vuelve a pedir cuando cambia la función: se memoriza por página y tamaño.
-  const cargarHistorial = useCallback(
-    () => obtenerHistorialImportaciones({ pagina, porPagina: tamano }),
-    [pagina, tamano],
+  // La tarjeta muestra un periodo: el vigente, salvo que se elija otro en su selector.
+  const periodos = useCarga(obtenerPeriodos, { clave: 'datos-academicos:periodos' });
+  const [elegido, setElegido] = useState<string | null>(null);
+  const registrados = useMemo(
+    () =>
+      [...(periodos.datos?.registrados ?? [])].sort(
+        (a, b) =>
+          ORDEN_ESTADO_PERIODO[a.estado] - ORDEN_ESTADO_PERIODO[b.estado] ||
+          b.codigo.localeCompare(a.codigo),
+      ),
+    [periodos.datos],
   );
-  const historial = useCarga(cargarHistorial, {
-    clave: `datos-academicos:historial|${pagina}|${tamano}`,
+  const codigoElegido = elegido ?? periodos.datos?.vigente ?? registrados[0]?.codigo ?? null;
+  const periodoElegido = registrados.find((p) => p.codigo === codigoElegido) ?? null;
+  const cargarEstado = useCallback(
+    () => obtenerEstadoPeriodo(codigoElegido ?? undefined),
+    [codigoElegido],
+  );
+  const estado = useCarga(cargarEstado, {
+    clave: `datos-academicos:estado|${codigoElegido ?? ''}`,
+    habilitado: periodos.datos !== null,
   });
+  const [registrando, setRegistrando] = useState(false);
+  const [accionPeriodo, setAccionPeriodo] = useState<AccionPeriodo | null>(null);
+  // Las 100 más recientes (el máximo de la API): la tabla filtra y muestra de a 20.
+  const historial = useCarga(cargarHistorial, { clave: 'datos-academicos:historial' });
 
-  // Detalle de un lote («Ver errores»).
-  const [detalle, setDetalle] = useState<DetalleLoteImportacionDTO | null>(null);
-  const accionDetalle = useAccion();
   // Deshacer.
   const [porDeshacer, setPorDeshacer] = useState<LoteImportacionDTO | { id: string } | null>(null);
   const [deshecho, setDeshecho] = useState<ResultadoDeshacerDTO | null>(null);
@@ -123,6 +107,19 @@ export const CargaDatos: React.FC = () => {
   // A-05: asignar aulas desde aquí.
   const [confirmarAsignar, setConfirmarAsignar] = useState(false);
   const accionAsignar = useAccion();
+
+  // `#periodos` (lo que era la pantalla «Periodos»): enfoca la tarjeta del periodo.
+  // Se espera al historial: mientras carga, la página todavía no tiene su altura.
+  const historialListo = historial.datos !== null;
+  useEffect(() => {
+    if (hash !== `#${ID_TARJETA_PERIODO}` || !historialListo) return;
+    const id = window.setTimeout(() => {
+      const destino = document.getElementById(ID_TARJETA_PERIODO);
+      destino?.scrollIntoView?.({ block: 'start' });
+      destino?.focus({ preventScroll: true });
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [hash, historialListo]);
 
   // Un enlace `#carga-<tipo>` que llega con la pantalla ya abierta también abre el asistente.
   const [hashVisto, setHashVisto] = useState(hash);
@@ -133,6 +130,7 @@ export const CargaDatos: React.FC = () => {
   }
 
   function recargarTodo() {
+    periodos.recargar();
     estado.recargar();
     historial.recargar();
   }
@@ -142,11 +140,6 @@ export const CargaDatos: React.FC = () => {
     const destino = document.getElementById(ID_HISTORIAL);
     destino?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     destino?.focus({ preventScroll: true });
-  }
-
-  async function verDetalle(lote: LoteImportacionDTO) {
-    const salida = await accionDetalle.ejecutar(() => obtenerImportacion(lote.id));
-    if (salida?.ok) setDetalle(salida.valor);
   }
 
   async function deshacer() {
@@ -172,6 +165,12 @@ export const CargaDatos: React.FC = () => {
     if (salida?.ok) estado.recargar();
   }
 
+  // Se importa al periodo de la tarjeta; uno cerrado ya no admite cambios.
+  const periodoDestino =
+    periodoElegido && periodoElegido.estado !== 'CERRADO'
+      ? periodoElegido.codigo
+      : (periodos.datos?.vigente ?? null);
+
   const lotePorDeshacer =
     porDeshacer && 'tipo' in porDeshacer
       ? porDeshacer
@@ -180,12 +179,15 @@ export const CargaDatos: React.FC = () => {
   return (
     <LayoutAdmin
       titulo="Datos académicos"
-      subtitulo="Lo que tiene cargado el periodo, las importaciones y su historial."
-      actualizar={{ onActualizar: recargarTodo, cargando: estado.cargando || historial.cargando }}
+      subtitulo="Cada periodo, lo que le falta y sus importaciones"
+      sinPeriodoVigente={Boolean(periodos.datos && !periodos.datos.vigente)}
+      actualizar={{
+        onActualizar: recargarTodo,
+        cargando: periodos.cargando || estado.cargando || historial.cargando,
+      }}
       acciones={
         <div className="flex flex-wrap gap-2">
-          {/* §8.3: la carga más frecuente, a un clic. */}
-          <Boton onClick={() => setAsistente('matriculas')}>Importar matrículas</Boton>
+          {/* Un solo botón principal; Matrículas, la carga más frecuente, va primera en el menú. */}
           <MenuImportar
             onElegir={setAsistente}
             onGuia={() => setGuiaAbierta(true)}
@@ -196,13 +198,30 @@ export const CargaDatos: React.FC = () => {
     >
       <PanelEstadoPeriodo
         estado={estado.datos}
-        cargando={estado.cargando}
-        error={estado.error}
-        onReintentar={estado.recargar}
-        onVerHistorial={irAlHistorial}
+        periodos={registrados}
+        elegido={periodoElegido}
+        onElegir={setElegido}
+        cargando={periodos.cargando || estado.cargando}
+        error={periodos.error ?? estado.error}
+        onReintentar={recargarTodo}
         onAsignar={() => setConfirmarAsignar(true)}
         asignando={accionAsignar.cargando}
+        onActivar={(p) => setAccionPeriodo({ tipo: 'activar', periodo: p })}
+        onCerrar={(p) => setAccionPeriodo({ tipo: 'cerrar', periodo: p })}
+        onRegistrar={() => setRegistrando(true)}
       />
+
+      {/* Registrar un periodo: dos veces al año. */}
+      {registrando && (
+        <FormularioRegistroPeriodo
+          onCerrar={() => setRegistrando(false)}
+          onRegistrado={(codigo) => {
+            setRegistrando(false);
+            setElegido(codigo);
+            periodos.recargar();
+          }}
+        />
+      )}
 
       {deshecho && (
         <Aviso tono={deshecho.omitidos.length > 0 ? 'advertencia' : 'exito'}>
@@ -250,20 +269,13 @@ export const CargaDatos: React.FC = () => {
           historial={historial.datos}
           cargando={historial.cargando}
           error={historial.error}
-          tamano={tamano}
-          onCambiarPagina={setPagina}
-          onCambiarTamano={(t) => {
-            setTamano(t);
-            setPagina(1);
-          }}
-          onVerDetalle={(lote) => void verDetalle(lote)}
           onDeshacer={setPorDeshacer}
         />
       </section>
 
       <AsistenteImportacion
         tipo={asistente}
-        periodoVigente={estado.datos?.periodo ?? null}
+        periodoVigente={periodoDestino}
         onCerrar={() => setAsistente(null)}
         onImportado={recargarTodo}
         onVerHistorial={irAlHistorial}
@@ -276,7 +288,7 @@ export const CargaDatos: React.FC = () => {
       {/* DA-04: el reporte del SUM, tabla por tabla con el mismo asistente. */}
       <AsistentePdfSum
         abierto={pdfSumAbierto}
-        periodoVigente={estado.datos?.periodo ?? null}
+        periodoVigente={periodoDestino}
         onCerrar={() => setPdfSumAbierto(false)}
         onImportado={recargarTodo}
         onVerHistorial={() => {
@@ -315,6 +327,16 @@ export const CargaDatos: React.FC = () => {
         onCancelar={() => setPorDeshacer(null)}
       />
 
+      <DialogosPeriodo
+        pendiente={accionPeriodo}
+        vigente={periodos.datos?.vigente ?? null}
+        onCancelar={() => setAccionPeriodo(null)}
+        onHecho={(accion) => {
+          if (accion.tipo === 'activar') setElegido(accion.periodo.codigo);
+          recargarTodo();
+        }}
+      />
+
       <DialogoConfirmacion
         abierto={confirmarAsignar}
         titulo="¿Asignar las aulas del periodo?"
@@ -324,46 +346,7 @@ export const CargaDatos: React.FC = () => {
         onCancelar={() => setConfirmarAsignar(false)}
       />
 
-      <Drawer
-        abierto={detalle !== null}
-        onCerrar={() => setDetalle(null)}
-        titulo={detalle ? `Importación de ${tituloTipoCarga(detalle.tipo).toLowerCase()}` : ''}
-        subtitulo={
-          detalle
-            ? `${formatearFechaCorta(detalle.fecha)}${detalle.cuenta ? ` · ${detalle.cuenta.nombre}` : ''}${detalle.nombreArchivo ? ` · ${detalle.nombreArchivo}` : ''}`
-            : undefined
-        }
-      >
-        {detalle && (
-          <div className="flex flex-col gap-4">
-            <p className="m-0 text-cuerpo text-saie-text">{resumirLote(detalle)}</p>
-            {detalle.errores.length > 0 && (
-              <>
-                <Boton
-                  variante="secundario"
-                  tamano="sm"
-                  onClick={() => descargarErroresCsv(detalle.tipo, detalle.errores)}
-                >
-                  Descargar errores (CSV)
-                </Boton>
-                <ErroresAgrupados errores={detalle.errores} />
-              </>
-            )}
-            {detalle.deshacerOmitidos.length > 0 && (
-              <Aviso tono="info">
-                Al deshacerla se dejaron como estaban:
-                <ul className="m-0 mt-1 list-disc pl-5">
-                  {detalle.deshacerOmitidos.map((o) => (
-                    <li key={o}>{o}</li>
-                  ))}
-                </ul>
-              </Aviso>
-            )}
-          </div>
-        )}
-      </Drawer>
-
-      <Drawer
+      <Modal
         abierto={guiaAbierta}
         onCerrar={() => setGuiaAbierta(false)}
         titulo="Plantillas y guía"
@@ -376,7 +359,7 @@ export const CargaDatos: React.FC = () => {
             onCambiar={setPestanaAyuda}
             etiquetaGrupo="Contenido de ayuda"
             idBase="ayuda-carga"
-            className="w-full"
+            subrayado
           />
           <div
             role="tabpanel"
@@ -386,7 +369,7 @@ export const CargaDatos: React.FC = () => {
             {pestanaAyuda === 'guia' ? <GuiaCarga /> : <PlantillasCarga />}
           </div>
         </div>
-      </Drawer>
+      </Modal>
     </LayoutAdmin>
   );
 };

@@ -1,7 +1,8 @@
 @import 'tailwindcss';
-/* Fuente autoalojada (sin Google Fonts). T-06: Inter es la única familia de la interfaz; la marca
-   queda en el logo SVG. */
+/* Fuentes autoalojadas (sin Google Fonts): Inter variable para la interfaz y Playfair Display solo en
+   negrita (700, subconjunto latino) para marca, H1 y H2 de sección mayor (guía de estilos, §3). */
 @import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/playfair-display/latin-700.css';
 
 /* Tokens de diseño: ÚNICA fuente de verdad (docs/07_guia_de_estilos_ui_ux.md, Anexo A).
    Tailwind los publica como utilidades (`bg-saie-primary`, `shadow-sm`,
@@ -30,11 +31,10 @@
   --color-saie-info: #1f5fa8;
   --color-saie-info-soft: #e7eff9;
 
-  /* Tipografía (T-06): Inter como única familia. La jerarquía se hace con tamaño y peso, no con
-     otra familia; los códigos van en Inter 500 con `tabular-nums` (clase `saie-codigo`). */
+  /* Tipografía (guía §3): serif editorial solo para marca, H1 y H2 mayores; Inter para el resto */
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: var(--font-sans);
-  --font-mono: var(--font-sans);
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace;
 
   /* Escala de texto (auditoría, transversal §2.2). Tailwind la publica como utilidades:
      `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-kpi`, `text-cuerpo`, `text-pequeno`
@@ -68,8 +68,14 @@
   --text-etiqueta--letter-spacing: 0.02em;
 }
 
-/* Títulos con la escala (T-06): en la capa base, para que una utilidad de la pantalla (p. ej.
-   `text-display` en la Home) los pueda cambiar. */
+/* El H1 de cada pantalla va en serif; los H2 de sección mayor lo piden con `font-serif`. Las cifras,
+   tablas, botones y badges nunca: llevan Inter con `tabular-nums`. */
+h1 {
+  font-family: var(--font-serif);
+}
+
+/* Tamaños por defecto de los títulos: en la capa base, para que las utilidades de cada pantalla
+   los puedan cambiar. */
 @layer base {
   h1 {
     font-size: var(--text-h1);
@@ -77,32 +83,24 @@
     font-weight: var(--text-h1--font-weight);
     letter-spacing: var(--text-h1--letter-spacing);
   }
+
+  .saie-panel h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    letter-spacing: var(--text-h2--letter-spacing);
+  }
+
+  .saie-panel h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
 }
 
-/* Escala de títulos del panel (J-30, T-06): tres tamaños distintos. Sin capa, para que prevalezca
-   sobre las utilidades sueltas de cada pantalla. */
-.saie-panel h1 {
-  font-size: var(--text-h1);
-  line-height: var(--text-h1--line-height);
-  letter-spacing: var(--text-h1--letter-spacing);
-}
-
-.saie-panel h2 {
-  font-size: var(--text-h2);
-  line-height: var(--text-h2--line-height);
-  letter-spacing: var(--text-h2--letter-spacing);
-}
-
-.saie-panel h3 {
-  font-size: var(--text-h3);
-  line-height: var(--text-h3--line-height);
-}
-
-/* Códigos (curso, sección, seguimiento, usuario): Inter 500 con cifras tabulares, sin monoespaciada.
-   En la capa de componentes, para que `font-semibold` o `font-bold` de la pantalla prevalezcan. */
+/* Códigos (curso, sección, seguimiento, usuario): monoespaciada con cifras tabulares. En la capa de
+   componentes, para que `font-semibold` o `font-bold` de la pantalla prevalezcan. */
 @layer components {
   .saie-codigo {
-    font-weight: 500;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -228,11 +226,20 @@ input::-ms-clear {
 }
 
 /* Foco visible (WCAG 2.4.7): 3 px #222 con separación de 2 px.
-   `:where()` mantiene la especificidad en 0 para que las utilidades de Tailwind
-   puedan afinar el foco cuando haga falta. */
-:where(a, button, summary, select, input, textarea):focus-visible {
-  outline: 3px solid var(--color-saie-text);
-  outline-offset: 2px;
+   Va en la capa `base` para que las utilidades de Tailwind puedan afinarlo: fuera de una capa
+   ganaba siempre, y los campos (`campos.ts`), que ya marcan el foco con borde guinda y anillo,
+   salían además con este contorno negro encima. */
+@layer base {
+  :where(button, [role='button'], summary):not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer base {
+  :where(a, button, summary, select, input, textarea):focus-visible {
+    outline: 3px solid var(--color-saie-text);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -423,7 +430,7 @@ html.saie-sin-movimiento path.saie-trazo {
   }
 }
 .saie-esqueleto {
-  background-image: linear-gradient(100deg, #ffffff 30%, #f4eee0 50%, #ffffff 70%);
+  background-image: linear-gradient(100deg, #e9e2d3 30%, #f5f1e8 50%, #e9e2d3 70%);
   background-size: 200% 100%;
   animation: saie-brillo 1.6s linear infinite;
 }
@@ -516,6 +523,19 @@ html.saie-sin-movimiento path.saie-trazo {
     overflow: hidden;
   }
   .saie-tablero-main {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* El Inicio del panel está pensado para verse entero también en un portátil bajo: sus listas llevan
+   desplazamiento propio. Por debajo de 580 px (zoom alto) la página vuelve a desplazarse. */
+@media (min-width: 1024px) and (min-height: 580px) {
+  .saie-panel.saie-tablero {
+    height: 100vh;
+    overflow: hidden;
+  }
+  .saie-panel .saie-tablero-main {
     min-height: 0;
     overflow: hidden;
   }

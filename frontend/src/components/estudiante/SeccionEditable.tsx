@@ -295,7 +295,7 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
             <Icono trazo={trazoIcono} className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 id={idTitulo} className="m-0 text-h2">
+            <h2 id={idTitulo} className="m-0 font-serif text-xl font-bold leading-7">
               {titulo}
             </h2>
             {descripcion && <p className="m-0 mt-0.5 text-sm text-saie-muted">{descripcion}</p>}
@@ -309,8 +309,10 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
             onClick={empezarEdicion}
             aria-label={`${sinDatos && textoVacio ? 'Completar' : 'Editar'} ${titulo.toLowerCase()}`}
           >
-            <Icono trazo={TRAZO_LAPIZ} className="h-4 w-4" />
-            {sinDatos && textoVacio ? 'Completar' : 'Editar'}
+            <span className="inline-flex items-center gap-2">
+              <Icono trazo={TRAZO_LAPIZ} className="h-4 w-4" />
+              {sinDatos && textoVacio ? 'Completar' : 'Editar'}
+            </span>
           </Boton>
         )}
       </div>

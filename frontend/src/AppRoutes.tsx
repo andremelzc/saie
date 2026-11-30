@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import NoEncontrada from './pages/NoEncontrada';
 import LoginRoute from './components/auth/LoginRoute';
@@ -38,7 +38,6 @@ const AlertasAdmin = lazy(() => import('./pages/admin/AlertasAdmin'));
 const PendientesAdminPage = lazy(() => import('./pages/admin/PendientesAdminPage'));
 const SolicitudesAdminPage = lazy(() => import('./pages/admin/SolicitudesAdminPage'));
 const CargaDatos = lazy(() => import('./pages/admin/CargaDatos'));
-const PeriodosAdmin = lazy(() => import('./pages/admin/PeriodosAdmin'));
 const EspaciosAdmin = lazy(() => import('./pages/admin/EspaciosAdmin'));
 const SeccionesAdmin = lazy(() => import('./pages/admin/SeccionesAdmin'));
 const AuditoriaAdmin = lazy(() => import('./pages/admin/AuditoriaAdmin'));
@@ -52,14 +51,7 @@ const AltaDocentePage = lazy(() => import('./pages/admin/AltaDocentePage'));
 const ClavesAdminPage = lazy(() => import('./pages/admin/ClavesAdminPage'));
 const DatosAcademicosPage = lazy(() => import('./pages/admin/DatosAcademicosPage'));
 const SoftwareAdminPage = lazy(() => import('./pages/admin/SoftwareAdminPage'));
-const SolicitudesSoftwareAdminPage = lazy(
-  () => import('./pages/admin/SolicitudesSoftwareAdminPage'),
-);
 const IncidenciasAdminPage = lazy(() => import('./pages/admin/IncidenciasAdminPage'));
-const AccesibilidadAdminPage = lazy(() => import('./pages/admin/AccesibilidadAdminPage'));
-const SolicitudesLaboratorioAdminPage = lazy(
-  () => import('./pages/admin/SolicitudesLaboratorioAdminPage'),
-);
 
 /** Mientras llega el código de una pantalla se muestra el esqueleto de carga habitual. */
 const CargandoPantalla: React.FC = () => (
@@ -252,17 +244,8 @@ export const AppRoutes: React.FC = () => {
               </RutaProtegida>
             }
           />
-          <Route
-            path={RUTAS.periodosAdmin}
-            element={
-              <RutaProtegida
-                rolesPermitidos={['COORDINACION_ACADEMICA']}
-                rutaLogin={RUTAS.loginAdmin}
-              >
-                <PeriodosAdmin />
-              </RutaProtegida>
-            }
-          />
+          {/* Issue 4.64: «Periodos» ahora es una sección de Datos académicos. */}
+          <Route path="/admin/periodos" element={<Navigate to={RUTAS.periodosAdmin} replace />} />
           <Route
             path={RUTAS.cargaAdmin}
             element={
@@ -316,6 +299,15 @@ export const AppRoutes: React.FC = () => {
               </RutaProtegida>
             }
           />
+          {/* El registro de actividad: la otra pestaña del historial. */}
+          <Route
+            path={RUTAS.actividadAdmin}
+            element={
+              <RutaProtegida rolesPermitidos={ROLES_ADMIN} rutaLogin={RUTAS.loginAdmin}>
+                <AuditoriaAdmin vista="auditoria" />
+              </RutaProtegida>
+            }
+          />
           {/* Informe de salones imprimible (Issue 4.33). */}
           <Route
             path={RUTAS.reporteSalonesAdmin}
@@ -337,10 +329,7 @@ export const AppRoutes: React.FC = () => {
           <Route
             path={RUTAS.mapaAdmin}
             element={
-              <RutaProtegida
-                rolesPermitidos={['COORDINACION_ACADEMICA']}
-                rutaLogin={RUTAS.loginAdmin}
-              >
+              <RutaProtegida rolesPermitidos={ROLES_ADMIN} rutaLogin={RUTAS.loginAdmin}>
                 <MapaAdminPage />
               </RutaProtegida>
             }
@@ -400,41 +389,6 @@ export const AppRoutes: React.FC = () => {
               // Jefatura consulta el catálogo; solo Coordinación lo edita (Issue 4.30).
               <RutaProtegida rolesPermitidos={ROLES_ADMIN} rutaLogin={RUTAS.loginAdmin}>
                 <SoftwareAdminPage />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path={RUTAS.solicitudesSoftwareAdmin}
-            element={
-              <RutaProtegida
-                rolesPermitidos={['COORDINACION_ACADEMICA']}
-                rutaLogin={RUTAS.loginAdmin}
-              >
-                <SolicitudesSoftwareAdminPage />
-              </RutaProtegida>
-            }
-          />
-          {/* Issue 7.17: Coordinación resuelve «dictar todo en laboratorio». */}
-          <Route
-            path={RUTAS.solicitudesLaboratorioAdmin}
-            element={
-              <RutaProtegida
-                rolesPermitidos={['COORDINACION_ACADEMICA']}
-                rutaLogin={RUTAS.loginAdmin}
-              >
-                <SolicitudesLaboratorioAdminPage />
-              </RutaProtegida>
-            }
-          />
-          {/* Issue 3.60: Coordinación confirma las declaraciones de accesibilidad. */}
-          <Route
-            path={RUTAS.accesibilidadAdmin}
-            element={
-              <RutaProtegida
-                rolesPermitidos={['COORDINACION_ACADEMICA']}
-                rutaLogin={RUTAS.loginAdmin}
-              >
-                <AccesibilidadAdminPage />
               </RutaProtegida>
             }
           />

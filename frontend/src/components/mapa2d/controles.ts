@@ -1,5 +1,3 @@
-import { clasesBoton } from '../ui/clasesBoton';
-
 /**
  * Controles del mapa: los mismos del resto de la aplicación, en su tamaño compacto de 44 px (el
  * mínimo táctil; el de 48 px sobra en una barra de herramientas). Los botones salen de
@@ -13,13 +11,8 @@ export const CLASE_CAMPO_MAPA =
   'min-h-11 rounded-xl border border-saie-border bg-white px-3 text-sm text-saie-text placeholder:text-saie-muted focus:border-saie-primary focus:outline-none focus:ring-3 focus:ring-saie-primary/20';
 
 /**
- * Botón del mapa. `true` y `false` son un interruptor encendido o apagado (chips y «Ahora»);
- * `'accion'` es un botón de acción (p. ej. «Ampliar mapa»).
+ * El detalle del espacio elegido, flotando sobre la esquina superior izquierda del mapa (desde
+ * `lg`; por debajo, `PanelEspacio` con `hojaMovil` lo fija sobre el borde inferior).
  */
-export function claseBotonMapa(estado: boolean | 'accion' = false): string {
-  if (estado === 'accion') return clasesBoton('secundario', 'sm');
-  return clasesBoton(estado ? 'primario' : 'cancelar', 'sm');
-}
-
-/** Rótulo de un grupo de controles (el mismo para el buscador, la franja y los filtros). */
-export const CLASE_ROTULO_MAPA = 'mb-1 block p-0 text-sm font-medium text-saie-text';
+export const CLASE_DETALLE_FLOTANTE =
+  'self-start lg:absolute lg:left-3 lg:top-3 lg:z-20 lg:max-h-[calc(100%-1.5rem)] lg:w-80 lg:overflow-auto lg:shadow-lg max-lg:bottom-3';

@@ -125,7 +125,8 @@ export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado 
   if (secciones.error) {
     return <EstadoError mensaje={secciones.error} onReintentar={secciones.recargar} />;
   }
-  if (!secciones.datos) return <EsqueletoCarga texto="Cargando tus secciones…" />;
+  if (!secciones.datos)
+    return <EsqueletoCarga texto="Cargando tus secciones…" forma="formulario" />;
   if (deLaboratorio.length === 0) {
     return (
       <Aviso tono="info">

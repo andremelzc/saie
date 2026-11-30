@@ -120,13 +120,28 @@ export async function crearPedidoInstalacion(
   const seccion = await prisma.seccion.findUnique({
     where: { id: seccionId },
     include: {
-      asignaciones: { orderBy: { fechaAsignacion: 'desc' }, take: 1 },
+      asignaciones: {
+        orderBy: { fechaAsignacion: 'desc' },
+        take: 1,
+        include: { espacios: { select: { espacioId: true } } },
+      },
       curso: { select: { nombre: true } },
     },
   });
   if (!seccion) throw new HttpError(404, `La sección con ID '${seccionId}' no existe`);
-  if (seccion.asignaciones[0]?.estado !== EstadoAsignacion.ESCALADA) {
-    throw new HttpError(409, 'La sección ya no está en revisión: recarga la lista');
+  // Dos casos: la sección está sin aula (se elige dónde instalarlo) o ya tiene laboratorio y le
+  // falta un programa ahí (alerta de software): entonces solo se puede pedir en el suyo.
+  const ultima = seccion.asignaciones[0];
+  const enSuLaboratorio =
+    ultima?.estado === EstadoAsignacion.VIGENTE &&
+    ultima.espacios.some((e) => e.espacioId === entrada.espacioId);
+  if (ultima?.estado !== EstadoAsignacion.ESCALADA && !enSuLaboratorio) {
+    throw new HttpError(
+      409,
+      ultima?.estado === EstadoAsignacion.VIGENTE
+        ? 'La sección ya tiene laboratorio: solo se puede pedir la instalación en el suyo'
+        : 'La sección ya no está en revisión: recarga la lista',
+    );
   }
 
   const lab = await prisma.espacio.findUnique({

@@ -27,7 +27,10 @@ export const AvisoSinPeriodo: React.FC<{ sinVigente?: boolean }> = ({ sinVigente
       {sesion?.rol === 'COORDINACION_ACADEMICA' ? (
         <>
           Activa uno en{' '}
-          <Link to={RUTAS.periodosAdmin} className="font-semibold underline underline-offset-2">
+          <Link
+            to={RUTAS.periodosAdmin}
+            className="font-semibold underline underline-offset-2 hover:decoration-2"
+          >
             Periodos
           </Link>
           .

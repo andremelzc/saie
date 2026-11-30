@@ -1,6 +1,5 @@
 import type { EstadoAsignacion, HistorialAsignacionDTO } from '../types/admin';
-import { describirMotivoEscalamiento } from './admin';
-import { ubicacionDeEspacios } from './historial';
+import { motivoBreve } from './admin';
 import { formatearEspacios } from './etiquetas';
 
 /** Un paso de la línea de tiempo de una sección (Issue 4.46). */
@@ -26,12 +25,12 @@ export function lineaTiempoDeSeccion(items: readonly HistorialAsignacionDTO[]): 
   const pasos = ordenados.map((a): PasoLineaTiempo => {
     const aulas = formatearEspacios(a.espacios);
     if (a.estado === 'ESCALADA' || a.espacios.length === 0) {
-      const motivo = describirMotivoEscalamiento(a.motivoEscalamiento);
       return {
         id: a.id,
         fecha: a.fechaAsignacion,
         titulo: 'Pasó a revisión',
-        detalle: a.motivoEscalamiento ? `${motivo.etiqueta}: ${motivo.descripcion}` : null,
+        // El motivo en una frase corta, nunca el texto técnico del motor.
+        detalle: a.motivoEscalamiento ? motivoBreve(a.motivoEscalamiento) : null,
         estado: a.estado,
         actual: false,
       };
@@ -45,9 +44,8 @@ export function lineaTiempoDeSeccion(items: readonly HistorialAsignacionDTO[]): 
       id: a.id,
       fecha: a.fechaAsignacion,
       titulo,
-      detalle: a.manual
-        ? `Motivo: ${a.motivoManual ?? 'sin motivo registrado'}`
-        : ubicacionDeEspacios(a.espacios) || null,
+      // El pabellón ya está en el título: la ubicación no se repite.
+      detalle: a.manual ? `Motivo: ${a.motivoManual ?? 'sin motivo registrado'}` : null,
       estado: a.estado,
       actual: false,
     };

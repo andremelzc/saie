@@ -116,7 +116,7 @@ const DialogoAbierto: React.FC<DialogoReubicacionProps> = ({
               <li>
                 <button
                   type="button"
-                  className="min-h-11 text-sm font-semibold text-saie-primary underline"
+                  className="min-h-9 cursor-pointer text-sm font-semibold text-saie-primary underline hover:decoration-2 pointer-coarse:min-h-11"
                   onClick={() => setVerTodas(true)}
                 >
                   Ver {conAlternativa.length - visibles.length} más

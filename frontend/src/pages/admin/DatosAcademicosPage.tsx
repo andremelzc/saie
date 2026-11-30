@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
-import DetallePersona from '../../components/admin/datos/DetallePersona';
+import DetallePersona, { EditarPersona } from '../../components/admin/datos/DetallePersona';
 import FormularioAltaAlumno from '../../components/admin/datos/FormularioAltaAlumno';
 import FormularioAltaDocente from '../../components/admin/datos/FormularioAltaDocente';
 import ListaPersonas, { type FiltroEstado } from '../../components/admin/datos/ListaPersonas';
 import { ORDEN_ESTADOS_CUENTA } from '../../components/admin/datos/estadoCuenta';
 import { Boton } from '../../components/ui/Boton';
-import { Drawer } from '../../components/ui/Drawer';
+import { Modal } from '../../components/ui/Modal';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { idPanelPestana, idPestana } from '../../components/ui/idsPestanas';
 import { PARAMS_DATOS, type PestanaDatos } from '../../config/rutas';
@@ -54,6 +54,15 @@ export const DatosAcademicosPage: React.FC = () => {
   /** Sube al guardar algo fuera de la lista (alta, edición, baja): la lista se vuelve a pedir. */
   const [version, setVersion] = useState(0);
   const refrescar = () => setVersion((v) => v + 1);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [cambiosPendientes, setCambiosPendientes] = useState(false);
+
+  const alternar = (id: string) => {
+    if (id === persona.valor) persona.cerrar();
+    // De una fila a otra sin entrada nueva en el historial.
+    else if (persona.valor !== null) persona.reemplazar(id);
+    else persona.abrir(id);
+  };
 
   const cambiarPestana = (siguiente: PestanaDatos) => {
     setParams(
@@ -74,23 +83,22 @@ export const DatosAcademicosPage: React.FC = () => {
   return (
     <LayoutAdmin
       titulo="Docentes y alumnos"
-      subtitulo="Docentes y alumnos: búsqueda, cuentas de acceso y altas."
+      subtitulo="Busca a una persona, revisa sus secciones y administra su acceso."
       actualizar={{ onActualizar: refrescar, cargando: false }}
       acciones={
-        <Boton tamano="sm" onClick={() => alta.abrir('1')}>
+        <Boton onClick={() => alta.abrir('1')}>
           {esDocentes ? 'Nuevo docente' : 'Nuevo alumno'}
         </Boton>
       }
-      filtros={
-        <SelectorSegmentado
-          idBase={ID_PESTANAS}
-          etiquetaGrupo="Docentes y alumnos"
-          opciones={PESTANAS}
-          valor={pestana}
-          onCambiar={cambiarPestana}
-        />
-      }
     >
+      <SelectorSegmentado
+        subrayado
+        idBase={ID_PESTANAS}
+        etiquetaGrupo="Docentes y alumnos"
+        opciones={PESTANAS}
+        valor={pestana}
+        onCambiar={cambiarPestana}
+      />
       <div
         role="tabpanel"
         id={idPanelPestana(ID_PESTANAS, pestana)}
@@ -99,32 +107,58 @@ export const DatosAcademicosPage: React.FC = () => {
         <ListaPersonas
           key={pestana}
           tipo={pestana}
-          onAbrir={persona.abrir}
           version={version}
           estadoCuenta={cuenta}
           onCambiarEstadoCuenta={cambiarCuenta}
+          abiertaId={persona.valor}
+          onAlternar={alternar}
+          onEditar={setEditandoId}
+          onCerrarDetalle={persona.cerrar}
+          detalle={(id, fueraDeSuFila) => (
+            <DetallePersona
+              key={`${id}|${version}`}
+              tipo={pestana}
+              id={id}
+              onCambio={refrescar}
+              conNombre={fueraDeSuFila}
+            />
+          )}
         />
       </div>
 
-      <DetallePersona
-        tipo={pestana}
-        id={persona.valor}
-        onCerrar={persona.cerrar}
-        onCambio={refrescar}
-      />
+      <Modal
+        abierto={editandoId !== null}
+        onCerrar={() => setEditandoId(null)}
+        titulo={esDocentes ? 'Editar docente' : 'Editar alumno'}
+        hayCambios={cambiosPendientes}
+      >
+        {editandoId !== null && (
+          <EditarPersona
+            key={editandoId}
+            tipo={pestana}
+            id={editandoId}
+            onCancelar={() => setEditandoId(null)}
+            onCambiosPendientes={setCambiosPendientes}
+            onGuardado={() => {
+              setEditandoId(null);
+              refrescar();
+            }}
+          />
+        )}
+      </Modal>
 
-      <Drawer
+      <Modal
         abierto={alta.valor !== null}
         onCerrar={alta.cerrar}
         titulo={esDocentes ? 'Nuevo docente' : 'Nuevo alumno'}
-        subtitulo="Se crea su cuenta con una clave inicial que se muestra una sola vez."
+        subtitulo="Su usuario será el código. La clave inicial se muestra una sola vez."
       >
         {esDocentes ? (
           <FormularioAltaDocente onCreado={refrescar} onCerrar={alta.cerrar} />
         ) : (
           <FormularioAltaAlumno onCreado={refrescar} onCerrar={alta.cerrar} />
         )}
-      </Drawer>
+      </Modal>
     </LayoutAdmin>
   );
 };

@@ -654,6 +654,13 @@ export async function editarSeccion(req: Request, res: Response): Promise<void> 
 const AuditoriaQuerySchema = z
   .object({
     tipo: z.enum(TipoEventoAuditoria, { error: 'El tipo de evento no es válido' }).optional(),
+    // Varios tipos separados por coma (p. ej. el Historial de Jefatura: solo lo de laboratorios).
+    tipos: z
+      .string()
+      .trim()
+      .transform((v) => v.split(',').map((t) => t.trim()).filter(Boolean))
+      .pipe(z.array(z.enum(TipoEventoAuditoria, { error: 'El tipo de evento no es válido' })))
+      .optional(),
     desde: z.coerce.date().optional(),
     hasta: z.coerce.date().optional(),
     pagina: z.coerce.number().int().min(1).default(1),

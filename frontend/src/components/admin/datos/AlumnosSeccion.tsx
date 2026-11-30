@@ -8,7 +8,7 @@ import { AvisoError } from '../LayoutAdmin';
 import { Aviso } from '../../ui/Aviso';
 import { BadgeEstado } from '../../ui/BadgeEstado';
 import { Boton } from '../../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../ui/campos';
+import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../ui/campos';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { PegarLista } from './PegarLista';
@@ -103,10 +103,7 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
   const alumnos = datos ?? [];
 
   return (
-    <section
-      aria-labelledby="titulo-alumnos-seccion"
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-    >
+    <section aria-labelledby="titulo-alumnos-seccion" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="titulo-alumnos-seccion" className="m-0 text-h3 text-saie-text">
           Alumnos{datos ? ` (${alumnos.length})` : ''}
@@ -168,7 +165,7 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
               aria-invalid={errorCodigo ? true : undefined}
               aria-describedby={`${idCodigo}-ayuda`}
               placeholder="20200001"
-              className={`${CLASE_CAMPO} max-w-48`}
+              className={`${CLASE_CAMPO_FILTRO} max-w-48`}
             />
             <Boton
               type="submit"
@@ -211,11 +208,11 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
       {cargando && !datos ? (
-        <EsqueletoCarga texto="Cargando alumnos…" />
+        <EsqueletoCarga texto="Cargando alumnos…" forma="filas" filas={4} sinBorde />
       ) : alumnos.length === 0 ? (
         <p className={CLASE_AYUDA}>Aún no hay alumnos matriculados.</p>
       ) : (
-        <ul className="m-0 flex max-h-96 list-none flex-col overflow-y-auto p-0">
+        <ul className="m-0 flex list-none flex-col p-0">
           {alumnos.map((a) => (
             <li
               key={a.alumnoId}

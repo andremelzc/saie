@@ -27,7 +27,7 @@ const claseLink = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-14 flex-1 flex-col items-center gap-0.5 border-t-2 px-1 py-2 text-xs transition-colors lg:min-h-0 lg:flex-none lg:flex-row lg:gap-2 lg:rounded-lg lg:border-t-0 lg:px-4 lg:text-sm ${
     isActive
       ? 'border-saie-primary bg-saie-primary/10 font-bold text-saie-primary lg:bg-saie-primary lg:font-medium lg:text-white'
-      : 'border-transparent font-medium text-saie-muted hover:text-saie-primary'
+      : 'border-transparent font-medium text-saie-muted hover:bg-saie-primary/10 hover:text-saie-primary'
   }`;
 
 /**

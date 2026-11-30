@@ -39,7 +39,7 @@ export const HistorialRecienteSeccion: React.FC<{ seccionId: string; nombre: str
       {error ? (
         <AvisoError mensaje={error} onReintentar={recargar} />
       ) : cargando && !datos ? (
-        <EsqueletoCarga texto="Cargando el historial…" forma="lista" />
+        <EsqueletoCarga texto="Cargando el historial…" forma="filas" sinBorde />
       ) : pasos.length === 0 ? (
         <p className="m-0 text-sm text-saie-muted">Esta sección todavía no tiene cambios.</p>
       ) : (

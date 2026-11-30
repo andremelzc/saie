@@ -38,7 +38,7 @@ export const GuiaCarga: React.FC = () => (
   <div className="flex flex-col gap-6 text-cuerpo text-saie-text">
     <section>
       <h3 className="m-0 text-h3">1. Orden de carga</h3>
-      <ol className="m-0 mt-2 pl-5">
+      <ol className="m-0 mt-2 list-decimal pl-5">
         <li>
           <strong>Cursos y secciones</strong>: los otros archivos buscan la sección por curso,
           sección y periodo.
@@ -55,14 +55,19 @@ export const GuiaCarga: React.FC = () => (
       </ol>
       <p className="m-0 mt-2">
         Cada fila lleva su periodo (por ejemplo, 2026-2). Solo se carga en un periodo registrado en{' '}
-        <Link to={RUTAS.periodosAdmin}>Periodos</Link> que no haya terminado. Cargar datos nunca
-        cambia el periodo vigente.
+        <Link
+          to={RUTAS.periodosAdmin}
+          className="text-saie-primary underline underline-offset-2 hover:decoration-2"
+        >
+          Periodos
+        </Link>{' '}
+        que no haya terminado. Cargar datos nunca cambia el periodo vigente.
       </p>
     </section>
 
     <section>
       <h3 className="m-0 text-h3">2. Agregar o sincronizar</h3>
-      <ul className="m-0 mt-2 pl-5">
+      <ul className="m-0 mt-2 list-disc pl-5">
         <li>
           <strong>Agregar y actualizar</strong> (recomendado): lo que viene en el archivo se crea o
           se actualiza y lo demás queda como está. Un archivo con una sola sección o un solo alumno
@@ -92,7 +97,7 @@ export const GuiaCarga: React.FC = () => (
 
     <section>
       <h3 className="m-0 text-h3">4. Formatos</h3>
-      <ul className="m-0 mt-2 pl-5">
+      <ul className="m-0 mt-2 list-disc pl-5">
         <li>
           CSV (separado por coma o punto y coma) o Excel (.xlsx), de hasta 10 MB y 20 000 filas.
           También se puede pegar una tabla copiada de Excel.

@@ -109,7 +109,7 @@ export async function efectoDeAprobar(
   if (seccion?.tipoEspacioRequerido === TipoEspacio.AULA_TEORICA) {
     aviso = `La sección se dicta en aula teórica: ${texto} queda en sus requerimientos, pero no cambia el aula que se le asigna.`;
   } else if (conSoftware.length === 0) {
-    aviso = `Ningún laboratorio tiene ${texto}. La sección quedará en revisión en la próxima asignación hasta que Jefatura lo instale; Jefatura lo verá en su Inicio, en «Por instalar».`;
+    aviso = `Ningún laboratorio tiene ${texto}. La sección quedará en revisión en la próxima asignación hasta que Jefatura lo instale; Jefatura lo verá en sus Pendientes.`;
   } else if (aulaActual && !aulaActual.loTiene) {
     aviso = `Su aula actual (${aulaActual.espacios.join(', ')}) no tiene ${texto}: en la próxima asignación la sección pasará a un laboratorio que sí lo tenga (${conSoftware.map(nombrar).join(', ')}), si está libre a su hora.`;
   } else {

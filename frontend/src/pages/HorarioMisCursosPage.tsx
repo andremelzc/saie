@@ -4,6 +4,7 @@ import { obtenerCursos, obtenerHorario } from '../services/estudiante';
 import type { CursoMatriculadoDTO, HorarioSemanalDTO } from '../types/horario';
 import HorarioMisCursos from './HorarioMisCursos';
 import AvisosAulaAlumno from '../components/estudiante/AvisosAulaAlumno';
+import { RUTAS } from '../config/rutas';
 
 interface DatosHorario {
   horario: HorarioSemanalDTO;
@@ -33,7 +34,7 @@ export const HorarioMisCursosPage: React.FC = () => {
       cargando={cargando}
       error={error}
       onReintentar={recargar}
-      avisos={<AvisosAulaAlumno />}
+      avisos={<AvisosAulaAlumno enlaceResumen={RUTAS.inicioAlumno} />}
     />
   );
 };

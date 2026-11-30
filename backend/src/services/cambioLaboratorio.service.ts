@@ -90,7 +90,7 @@ function validarPcs(pcs: number | undefined, lab: { aforoNominal: number; identi
   if (pcs !== undefined && pcs > lab.aforoNominal) {
     throw new HttpError(
       422,
-      `El conteo de PCs malogradas (${pcs}) excede el aforo nominal (${lab.aforoNominal}) de ${lab.identificador}`,
+      `El número de PCs fuera de servicio (${pcs}) excede el aforo nominal (${lab.aforoNominal}) de ${lab.identificador}`,
     );
   }
 }
@@ -260,7 +260,7 @@ export async function registrarCambioLaboratorio(
   prisma: PrismaClient,
 ): Promise<ResultadoCambioCompletoDTO> {
   if (cambio.softwareIds === undefined && cambio.pcsMalogradas === undefined) {
-    throw new HttpError(400, 'Indica el software o las PCs malogradas a guardar');
+    throw new HttpError(400, 'Indica el software o las PCs fuera de servicio a guardar');
   }
   const lab = await cargarLaboratorio(laboratorioId, prisma);
   validarPcs(cambio.pcsMalogradas, lab);

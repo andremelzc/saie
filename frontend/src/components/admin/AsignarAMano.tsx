@@ -6,12 +6,13 @@ import {
   obtenerOpcionesManual,
   type OpcionManualDTO,
 } from '../../services/admin';
-import { Drawer, CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { ContenedorFormulario } from './ContenedorFormulario';
 import { Boton } from '../ui/Boton';
 import { Aviso } from '../ui/Aviso';
 import { BadgeEstado } from '../ui/BadgeEstado';
 import { EsqueletoCarga } from '../ui/EstadosCarga';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
+import { CLASE_AYUDA, CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../ui/campos';
 import { formatearEspacio } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import { rotuloSeccion } from '../../utils/admin';
@@ -44,6 +45,8 @@ function avisosDe(
 export interface AsignarAManoProps {
   seccion: SeccionEscaladaDTO;
   onCerrar: () => void;
+  /** El formulario va dentro de la página en vez de en un panel lateral. */
+  enPagina?: boolean;
   onAsignada: () => void;
 }
 
@@ -52,7 +55,12 @@ export interface AsignarAManoProps {
  * Solo ofrece espacios libres en todas sus franjas; si les falta capacidad o software, pide
  * confirmarlo. Las corridas no la mueven mientras el espacio siga habilitado.
  */
-export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, onAsignada }) => {
+export const AsignarAMano: React.FC<AsignarAManoProps> = ({
+  seccion,
+  onCerrar,
+  onAsignada,
+  enPagina = false,
+}) => {
   const seccionId = seccion.seccion.id;
   const cargar = useCallback(() => obtenerOpcionesManual(seccionId), [seccionId]);
   const opciones = useCarga(cargar);
@@ -107,19 +115,18 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
   }
 
   return (
-    <Drawer
-      abierto
+    <ContenedorFormulario
+      enPagina={enPagina}
       onCerrar={onCerrar}
       titulo="Asignar a mano"
       subtitulo={`${rotuloSeccion(seccion.seccion)} · ${seccion.seccion.codigoCurso}`}
       hayCambios={elegidos.size > 0 || motivo !== ''}
-      tamano="md"
     >
       <form onSubmit={enviar} className="flex flex-col gap-5">
         {opciones.error ? (
           <Aviso tono="error">{opciones.error}</Aviso>
         ) : !datos ? (
-          <EsqueletoCarga texto="Buscando espacios libres en todas sus franjas…" />
+          <EsqueletoCarga texto="Buscando espacios libres en todas sus franjas…" forma="filas" />
         ) : lista.length === 0 ? (
           <Aviso tono="info">
             Ningún espacio habilitado está libre en todas las franjas de la sección.
@@ -194,7 +201,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
               setErrorMotivo(null);
             }}
             aria-invalid={errorMotivo ? true : undefined}
-            className={`${CLASE_CAMPO} py-2`}
+            className={CLASE_CAMPO_TEXTO}
           />
           {errorMotivo && (
             <span role="alert" className="text-sm text-saie-danger-strong">
@@ -221,7 +228,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
         {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
-        <GrupoAcciones className={CLASE_PIE_DRAWER}>
+        <GrupoAcciones className={enPagina ? '' : CLASE_PIE_DRAWER}>
           <Boton type="button" variante="cancelar" onClick={onCerrar}>
             Cancelar
           </Boton>
@@ -235,7 +242,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({ seccion, onCerrar, o
           </Boton>
         </GrupoAcciones>
       </form>
-    </Drawer>
+    </ContenedorFormulario>
   );
 };
 

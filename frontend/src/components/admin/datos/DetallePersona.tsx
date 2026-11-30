@@ -1,8 +1,8 @@
-import React, { useCallback, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PARAMS_SECCIONES, RUTAS } from '../../../config/rutas';
 import { useAccion } from '../../../hooks/useAccion';
-import { useCarga } from '../../../hooks/useCarga';
+import { invalidarCacheCarga, useCarga } from '../../../hooks/useCarga';
 import { restablecerClave } from '../../../services/admin';
 import {
   desactivarAcceso,
@@ -18,35 +18,24 @@ import type {
   DocenteDetalleDTO,
   SeccionDePersonaDTO,
 } from '../../../types/datosAcademicos';
-import { formatearBloqueHorario, formatearNombre } from '../../../utils/etiquetas';
+import {
+  formatearBloqueHorario,
+  formatearNombre,
+  formatearSeccion,
+} from '../../../utils/etiquetas';
 import { formatearFechaCivil, formatearFechaCorta } from '../../../utils/fechas';
 import CampoFormulario from '../CampoFormulario';
 import { AvisoError } from '../LayoutAdmin';
 import { Aviso } from '../../ui/Aviso';
-import { BadgeEstado } from '../../ui/BadgeEstado';
 import { Boton } from '../../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../ui/campos';
+import { CLASE_AYUDA, CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../../ui/campos';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
-import { Drawer } from '../../ui/Drawer';
+import { CLASE_PIE_MODAL } from '../../ui/Modal';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
-import { NombreSeccion } from '../../ui/NombreSeccion';
 import { ClaveGenerada } from './ClaveGenerada';
-import { BadgeCuenta } from './BadgeCuenta';
 import type { TipoLista } from './ListaPersonas';
 
 type Detalle = DocenteDetalleDTO | AlumnoDetalleDTO;
-
-export interface DetallePersonaProps {
-  tipo: TipoLista;
-  /** Persona abierta; `null` cierra el panel. */
-  id: string | null;
-  onCerrar: () => void;
-  /** Algo cambió (datos o cuenta): la lista se vuelve a pedir. */
-  onCambio: () => void;
-}
-
-const BLOQUE = 'flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4';
-const TITULO_BLOQUE = 'm-0 text-h3 text-saie-text';
 
 function enlaceSeccion(s: SeccionDePersonaDTO): string {
   const params = new URLSearchParams({
@@ -56,36 +45,36 @@ function enlaceSeccion(s: SeccionDePersonaDTO): string {
   return `${RUTAS.seccionesAdmin}?${params.toString()}`;
 }
 
-/** Una sección de la persona: curso y grupo, horario y enlace a su detalle (navegación cruzada). */
+/**
+ * Las secciones de la persona, una por línea: el nombre enlaza a su detalle y, en gris, el horario
+ * (y el docente, en las matrículas). Sin recuadros: el detalle no es más grande que la fila.
+ */
 const ListaSecciones: React.FC<{
   secciones: (SeccionDePersonaDTO & { docente?: string | null })[];
   vacio: string;
 }> = ({ secciones, vacio }) =>
   secciones.length === 0 ? (
-    <p className={CLASE_AYUDA}>{vacio}</p>
+    <p className="m-0 text-sm text-saie-muted">{vacio}</p>
   ) : (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
       {secciones.map((s) => (
-        <li key={s.seccionId} className="rounded-lg border border-saie-divider p-3 text-sm">
+        <li key={s.seccionId}>
           <Link
             to={enlaceSeccion(s)}
             className="font-semibold text-saie-primary underline-offset-2 hover:underline"
           >
-            <NombreSeccion seccion={s} conCodigo />
+            {formatearSeccion(s)}
           </Link>
-          {!s.activa && (
-            <BadgeEstado tono="neutro" tamano="sm" className="ml-2">
-              Desactivada
-            </BadgeEstado>
-          )}
-          <p className="m-0 mt-1 text-saie-muted">
+          {!s.activa && <span className="text-saie-muted"> (desactivada)</span>}
+          <span className="text-saie-muted">
+            {' · '}
             {s.horarios.length === 0
-              ? 'Sin horario'
+              ? 'sin horario'
               : s.horarios
                   .map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin))
-                  .join(' · ')}
+                  .join(', ')}
             {s.docente ? ` · ${formatearNombre(s.docente)}` : ''}
-          </p>
+          </span>
         </li>
       ))}
     </ul>
@@ -94,15 +83,25 @@ const ListaSecciones: React.FC<{
 /** Datos editables: nombre, correo y (en docentes) departamento. El código no cambia. */
 const EditarDatos: React.FC<{
   detalle: Detalle;
-  onGuardado: (d: Detalle) => void;
+  onGuardado: () => void;
   onCancelar: () => void;
-}> = ({ detalle, onGuardado, onCancelar }) => {
+  onCambiosPendientes?: (hay: boolean) => void;
+}> = ({ detalle, onGuardado, onCancelar, onCambiosPendientes }) => {
   const accion = useAccion();
   const [nombre, setNombre] = useState(detalle.nombre);
   const [correo, setCorreo] = useState(detalle.correo);
   const [departamento, setDepartamento] = useState(
     detalle.rol === 'DOCENTE' ? detalle.departamento : '',
   );
+
+  const hayCambios =
+    nombre.trim() !== detalle.nombre ||
+    correo.trim().toLowerCase() !== detalle.correo ||
+    (detalle.rol === 'DOCENTE' && departamento.trim() !== detalle.departamento);
+  useEffect(() => {
+    onCambiosPendientes?.(hayCambios);
+    return () => onCambiosPendientes?.(false);
+  }, [hayCambios, onCambiosPendientes]);
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,13 +123,17 @@ const EditarDatos: React.FC<{
             }),
       { exito: 'Se guardaron los datos.', avisarError: false },
     );
-    if (resultado?.ok) onGuardado(resultado.valor);
+    if (resultado?.ok) onGuardado();
   };
 
   return (
-    <form onSubmit={(e) => void guardar(e)} noValidate className="flex flex-col gap-3">
+    <form onSubmit={(e) => void guardar(e)} noValidate className="flex grow flex-col gap-4">
+      <p className={CLASE_AYUDA}>
+        Código <span className="saie-codigo">{detalle.codigo}</span>: no se puede cambiar.
+      </p>
       {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
       <CampoFormulario
+        compacto
         id="persona-nombre"
         etiqueta="Nombre completo"
         valor={nombre}
@@ -139,6 +142,7 @@ const EditarDatos: React.FC<{
         maxLength={200}
       />
       <CampoFormulario
+        compacto
         id="persona-correo"
         etiqueta="Correo institucional"
         type="email"
@@ -150,6 +154,7 @@ const EditarDatos: React.FC<{
       />
       {detalle.rol === 'DOCENTE' && (
         <CampoFormulario
+          compacto
           id="persona-departamento"
           etiqueta="Departamento académico"
           valor={departamento}
@@ -158,33 +163,92 @@ const EditarDatos: React.FC<{
           maxLength={200}
         />
       )}
-      <div className="flex flex-wrap gap-2">
-        <Boton type="submit" tamano="sm" cargando={accion.cargando} textoCargando="Guardando…">
-          Guardar
-        </Boton>
+      <div className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap justify-end gap-2`}>
         <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={accion.cargando}>
           Cancelar
+        </Boton>
+        <Boton
+          type="submit"
+          tamano="sm"
+          disabled={!hayCambios}
+          cargando={accion.cargando}
+          textoCargando="Guardando…"
+        >
+          Guardar cambios
         </Boton>
       </div>
     </form>
   );
 };
 
-/**
- * E-01 / E-02 / E-04: detalle de un docente o un alumno. Sus datos (editables), su cuenta
- * (restablecer la clave, desactivar o reactivar el acceso), las secciones que dicta o en las que
- * está matriculado, y su condición de accesibilidad.
- */
-export const DetallePersona: React.FC<DetallePersonaProps> = ({ tipo, id, onCerrar, onCambio }) => {
+export interface DetallePersonaProps {
+  tipo: TipoLista;
+  id: string;
+  /** Algo cambió en la cuenta: la lista se vuelve a pedir. */
+  onCambio: () => void;
+  /** Fuera de su fila (llegó por un enlace) hay que decir de quién es. */
+  conNombre?: boolean;
+}
+
+function useDetallePersona(tipo: TipoLista, id: string) {
   const cargar = useCallback(
     (): Promise<Detalle> =>
-      tipo === 'docentes' ? obtenerDocenteDetalle(id ?? '') : obtenerAlumnoDetalle(id ?? ''),
+      tipo === 'docentes' ? obtenerDocenteDetalle(id) : obtenerAlumnoDetalle(id),
     [tipo, id],
   );
-  const { datos, cargando, error, recargar } = useCarga(cargar, { habilitado: id !== null });
+  return useCarga(cargar, { clave: `persona:${tipo}|${id}` });
+}
+
+/** La edición, dentro de un modal: se piden los datos actuales y se corrigen. */
+export const EditarPersona: React.FC<{
+  tipo: TipoLista;
+  id: string;
+  onGuardado: () => void;
+  onCancelar: () => void;
+  onCambiosPendientes?: (hay: boolean) => void;
+}> = ({ tipo, id, ...props }) => {
+  const { datos, error, recargar } = useDetallePersona(tipo, id);
+  if (error) return <AvisoError mensaje={error} onReintentar={recargar} />;
+  if (!datos || datos.id !== id) return <EsqueletoCarga texto="Cargando…" forma="formulario" />;
+  return (
+    <EditarDatos
+      detalle={datos}
+      {...props}
+      onGuardado={() => {
+        // Para que la fila y la próxima edición no muestren los datos anteriores.
+        invalidarCacheCarga(`persona:${tipo}|${id}`);
+        props.onGuardado();
+      }}
+    />
+  );
+};
+
+/** Una línea del detalle: el rótulo en gris a la izquierda y el dato. */
+const Dato: React.FC<{ rotulo: string; children: React.ReactNode }> = ({ rotulo, children }) => (
+  <>
+    <dt className="text-saie-muted">{rotulo}</dt>
+    <dd className="m-0 min-w-0 text-saie-text">{children}</dd>
+  </>
+);
+
+/** Las acciones del detalle son enlaces del tamaño del texto, no botones. */
+const CLASE_ACCION =
+  'cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline';
+
+/**
+ * E-02 / E-04: lo que la fila no dice de un docente o un alumno, dentro de la fila abierta: sus
+ * datos, las secciones que dicta o en las que está matriculado, y las acciones de su cuenta
+ * (restablecer la clave, desactivar o reactivar el acceso).
+ */
+export const DetallePersona: React.FC<DetallePersonaProps> = ({
+  tipo,
+  id,
+  onCambio,
+  conNombre = false,
+}) => {
+  const { datos, error, recargar } = useDetallePersona(tipo, id);
   const detalle = datos && datos.id === id ? datos : null;
 
-  const [editando, setEditando] = useState(false);
   const [confirmarClave, setConfirmarClave] = useState(false);
   const [claveNueva, setClaveNueva] = useState<ClaveRestablecidaDTO | null>(null);
   const [desactivando, setDesactivando] = useState(false);
@@ -193,29 +257,24 @@ export const DetallePersona: React.FC<DetallePersonaProps> = ({ tipo, id, onCerr
   const accion = useAccion();
   const idMotivo = useId();
 
-  const cerrar = () => {
-    setEditando(false);
-    setClaveNueva(null);
-    onCerrar();
-  };
+  if (error) return <AvisoError mensaje={error} onReintentar={recargar} />;
+  if (!detalle) return <EsqueletoCarga texto="Cargando…" forma="detalle" />;
 
   const trasCambio = () => {
     recargar();
     onCambio();
   };
 
-  const restablecer = async (d: Detalle) => {
-    const r = await accion.ejecutar(() => restablecerClave(d.codigo));
+  const restablecer = async () => {
+    const r = await accion.ejecutar(() => restablecerClave(detalle.codigo));
     setConfirmarClave(false);
-    if (r?.ok) {
-      setClaveNueva(r.valor);
-      trasCambio();
-    }
+    // La lista se refresca al cerrar el aviso: la clave solo se muestra esta vez.
+    if (r?.ok) setClaveNueva(r.valor);
   };
 
-  const desactivar = async (d: Detalle) => {
-    const r = await accion.ejecutar(() => desactivarAcceso(tipo, d.id, motivo.trim()), {
-      exito: `Se desactivó el acceso de ${formatearNombre(d.nombre)}.`,
+  const desactivar = async () => {
+    const r = await accion.ejecutar(() => desactivarAcceso(tipo, detalle.id, motivo.trim()), {
+      exito: `Se desactivó el acceso de ${formatearNombre(detalle.nombre)}.`,
     });
     setDesactivando(false);
     if (r?.ok) {
@@ -224,233 +283,165 @@ export const DetallePersona: React.FC<DetallePersonaProps> = ({ tipo, id, onCerr
     }
   };
 
-  const reactivar = async (d: Detalle) => {
-    const r = await accion.ejecutar(() => reactivarAcceso(tipo, d.id), {
-      exito: `${formatearNombre(d.nombre)} vuelve a tener acceso.`,
+  const reactivar = async () => {
+    const r = await accion.ejecutar(() => reactivarAcceso(tipo, detalle.id), {
+      exito: `${formatearNombre(detalle.nombre)} vuelve a tener acceso.`,
     });
     setReactivando(false);
     if (r?.ok) trasCambio();
   };
 
-  const nombre = detalle ? formatearNombre(detalle.nombre) : '';
-  const quien = detalle ? `${nombre} (${detalle.codigo})` : '';
-  const hasta = detalle ? formatearFechaCivil(detalle.accesibilidad.condicionAccesibleHasta) : null;
+  const quien = `${formatearNombre(detalle.nombre)} (${detalle.codigo})`;
+  const hasta = formatearFechaCivil(detalle.accesibilidad.condicionAccesibleHasta);
+  const { cuenta } = detalle;
 
   return (
-    <Drawer
-      abierto={id !== null}
-      onCerrar={cerrar}
-      titulo={detalle ? nombre : tipo === 'docentes' ? 'Docente' : 'Alumno'}
-      subtitulo={
-        detalle ? `${tipo === 'docentes' ? 'Docente' : 'Alumno'} · ${detalle.codigo}` : undefined
-      }
-      insignia={detalle && <BadgeCuenta estado={detalle.estadoCuenta} tamano="md" />}
-      vista={editando ? 'editar' : 'detalle'}
-      hayCambios={false}
-    >
-      {error && <AvisoError mensaje={error} onReintentar={recargar} />}
-      {!detalle && cargando && <EsqueletoCarga texto="Cargando…" />}
-      {detalle && (
-        <div className="flex flex-col gap-4">
-          <section className={BLOQUE} aria-labelledby="persona-datos">
-            <div className="flex items-center justify-between gap-2">
-              <h3 id="persona-datos" className={TITULO_BLOQUE}>
-                Datos
-              </h3>
-              {!editando && (
-                <Boton variante="fantasma" tamano="sm" onClick={() => setEditando(true)}>
-                  Editar
-                </Boton>
-              )}
-            </div>
-            {editando ? (
-              <EditarDatos
-                detalle={detalle}
-                onCancelar={() => setEditando(false)}
-                onGuardado={() => {
-                  setEditando(false);
-                  trasCambio();
-                }}
-              />
-            ) : (
-              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="font-semibold text-saie-muted">Código</dt>
-                <dd className="m-0 saie-codigo">{detalle.codigo}</dd>
-                <dt className="font-semibold text-saie-muted">Correo</dt>
-                <dd className="m-0 break-all">{detalle.correo}</dd>
-                {detalle.rol === 'DOCENTE' && (
-                  <>
-                    <dt className="font-semibold text-saie-muted">Departamento</dt>
-                    <dd className="m-0">{detalle.departamento}</dd>
-                  </>
-                )}
-              </dl>
-            )}
-          </section>
+    <>
+      {conNombre && <h2 className="m-0 text-base font-bold text-saie-text">{quien}</h2>}
+      {/* Solo lo que la fila no dice: el correo, y la cuenta o la accesibilidad si hay algo. */}
+      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+        <Dato rotulo="Correo">
+          <span className="break-all">{detalle.correo}</span>
+        </Dato>
+        {cuenta.estado === 'SIN_CUENTA' && (
+          <Dato rotulo="Cuenta">
+            <span className="font-semibold text-saie-warning-strong">
+              No tiene cuenta: no puede iniciar sesión.
+            </span>
+          </Dato>
+        )}
+        {cuenta.estado !== 'SIN_CUENTA' && cuenta.usuarioLogin !== detalle.codigo && (
+          <Dato rotulo="Usuario">
+            <span className="saie-codigo">{cuenta.usuarioLogin}</span>
+          </Dato>
+        )}
+        {cuenta.fechaBaja && (
+          <Dato rotulo="Acceso">
+            Desactivado el {formatearFechaCorta(cuenta.fechaBaja)}
+            {cuenta.motivoBaja ? ` · ${cuenta.motivoBaja}` : ''}
+          </Dato>
+        )}
+        {detalle.accesibilidad.condicionAccesible && (
+          <Dato rotulo="Accesibilidad">
+            Necesita clases en el piso 1{hasta ? ` hasta el ${hasta}` : ''}.
+          </Dato>
+        )}
+        <Dato rotulo={detalle.rol === 'DOCENTE' ? 'Secciones' : 'Matrículas'}>
+          {detalle.rol === 'DOCENTE' ? (
+            <ListaSecciones
+              secciones={detalle.secciones}
+              vacio="Ninguna sección en el periodo vigente."
+            />
+          ) : (
+            <ListaSecciones
+              secciones={detalle.matriculas}
+              vacio="Ninguna sección en el periodo vigente. Para matricularlo, abre la sección y usa Ver alumnos."
+            />
+          )}
+        </Dato>
+      </dl>
 
-          <section className={BLOQUE} aria-labelledby="persona-cuenta">
-            <h3 id="persona-cuenta" className={TITULO_BLOQUE}>
-              Cuenta
-            </h3>
-            {claveNueva ? (
-              <ClaveGenerada resultado={claveNueva} onListo={() => setClaveNueva(null)} />
-            ) : detalle.cuenta.estado === 'SIN_CUENTA' ? (
-              <p className={CLASE_AYUDA}>
-                No tiene cuenta de acceso: no puede iniciar sesión en SAIE.
-              </p>
-            ) : (
-              <>
-                <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                  <dt className="font-semibold text-saie-muted">Usuario</dt>
-                  <dd className="m-0 saie-codigo">{detalle.cuenta.usuarioLogin}</dd>
-                  <dt className="font-semibold text-saie-muted">Estado</dt>
-                  <dd className="m-0">
-                    <BadgeCuenta estado={detalle.cuenta.estado} />
-                  </dd>
-                  {detalle.cuenta.fechaBaja && (
-                    <>
-                      <dt className="font-semibold text-saie-muted">Desactivada</dt>
-                      <dd className="m-0">
-                        {formatearFechaCorta(detalle.cuenta.fechaBaja)}
-                        {detalle.cuenta.motivoBaja ? ` · ${detalle.cuenta.motivoBaja}` : ''}
-                      </dd>
-                    </>
-                  )}
-                </dl>
-                <div className="flex flex-wrap gap-2">
-                  {detalle.cuenta.estado === 'DESACTIVADA' ? (
-                    <Boton variante="secundario" tamano="sm" onClick={() => setReactivando(true)}>
-                      Reactivar acceso
-                    </Boton>
-                  ) : (
-                    <>
-                      <Boton
-                        variante="secundario"
-                        tamano="sm"
-                        onClick={() => setConfirmarClave(true)}
-                      >
-                        Restablecer clave
-                      </Boton>
-                      <Boton variante="peligro" tamano="sm" onClick={() => setDesactivando(true)}>
-                        Desactivar acceso
-                      </Boton>
-                    </>
-                  )}
-                </div>
-                {detalle.cuenta.estado === 'DESACTIVADA' && (
-                  <p className={CLASE_AYUDA}>
-                    No puede iniciar sesión. Sus datos, secciones y matrículas se conservan.
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-
-          <section className={BLOQUE} aria-labelledby="persona-secciones">
-            <h3 id="persona-secciones" className={TITULO_BLOQUE}>
-              {detalle.rol === 'DOCENTE'
-                ? `Secciones que dicta (${detalle.seccionesQueDicta})`
-                : `Matrículas (${detalle.seccionesMatriculadas})`}
-            </h3>
-            {detalle.rol === 'DOCENTE' ? (
-              <ListaSecciones
-                secciones={detalle.secciones}
-                vacio="No dicta ninguna sección en el periodo vigente."
-              />
+      {claveNueva ? (
+        <ClaveGenerada
+          resultado={claveNueva}
+          onListo={() => {
+            setClaveNueva(null);
+            trasCambio();
+          }}
+        />
+      ) : (
+        cuenta.estado !== 'SIN_CUENTA' && (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            {cuenta.estado === 'DESACTIVADA' ? (
+              <button type="button" className={CLASE_ACCION} onClick={() => setReactivando(true)}>
+                Reactivar acceso…
+              </button>
             ) : (
               <>
-                <ListaSecciones
-                  secciones={detalle.matriculas}
-                  vacio="No está matriculado en ninguna sección del periodo vigente."
-                />
-                <p className={CLASE_AYUDA}>
-                  Para matricularlo o retirarlo, abre la sección y usa «Matricular» o «Retirar».
-                </p>
+                <button
+                  type="button"
+                  className={CLASE_ACCION}
+                  onClick={() => setConfirmarClave(true)}
+                >
+                  Restablecer clave…
+                </button>
+                <button
+                  type="button"
+                  className={`${CLASE_ACCION} ml-auto text-saie-muted!`}
+                  onClick={() => setDesactivando(true)}
+                >
+                  Desactivar acceso…
+                </button>
               </>
             )}
-          </section>
-
-          <section className={BLOQUE} aria-labelledby="persona-accesibilidad">
-            <h3 id="persona-accesibilidad" className={TITULO_BLOQUE}>
-              Accesibilidad
-            </h3>
-            <p className="m-0 text-sm text-saie-text">
-              {detalle.accesibilidad.condicionAccesible
-                ? `Necesita clases en el piso 1${hasta ? ` hasta el ${hasta}` : ''}.`
-                : 'No pidió clases en el piso 1.'}
-            </p>
-          </section>
-        </div>
+          </div>
+        )
       )}
 
-      {detalle && (
-        <>
-          <DialogoConfirmacion
-            abierto={confirmarClave}
-            titulo="¿Restablecer la clave?"
-            descripcion={
-              <>
-                Se generará una clave nueva para <strong>{quien}</strong>. La clave actual dejará de
-                servir y deberá cambiarla en su próximo ingreso.
-              </>
-            }
-            textoConfirmar="Sí, restablecer"
-            variante="peligro"
-            cargando={accion.cargando}
-            textoCargando="Restableciendo…"
-            onConfirmar={() => void restablecer(detalle)}
-            onCancelar={() => setConfirmarClave(false)}
-          />
-          <DialogoConfirmacion
-            abierto={desactivando}
-            titulo="¿Desactivar el acceso?"
-            descripcion={
-              <span className="flex flex-col gap-3">
-                <span>
-                  <strong>{quien}</strong> no podrá iniciar sesión. Sus datos, secciones y
-                  matrículas se conservan, y puedes reactivarlo cuando quieras.
-                </span>
-                <span className="flex flex-col gap-1">
-                  <label htmlFor={idMotivo} className={CLASE_ETIQUETA}>
-                    Motivo
-                  </label>
-                  <textarea
-                    id={idMotivo}
-                    value={motivo}
-                    onChange={(e) => setMotivo(e.target.value)}
-                    maxLength={300}
-                    rows={3}
-                    placeholder="Ej. Dejó la Facultad"
-                    className={`${CLASE_CAMPO} py-2`}
-                  />
-                </span>
-              </span>
-            }
-            textoConfirmar="Desactivar acceso"
-            variante="peligro"
-            confirmarDeshabilitado={motivo.trim().length < 3}
-            cargando={accion.cargando}
-            textoCargando="Desactivando…"
-            onConfirmar={() => void desactivar(detalle)}
-            onCancelar={() => setDesactivando(false)}
-          />
-          <DialogoConfirmacion
-            abierto={reactivando}
-            titulo="¿Reactivar el acceso?"
-            descripcion={
-              <>
-                <strong>{quien}</strong> podrá volver a iniciar sesión con su clave de siempre.
-              </>
-            }
-            textoConfirmar="Reactivar"
-            cargando={accion.cargando}
-            textoCargando="Reactivando…"
-            onConfirmar={() => void reactivar(detalle)}
-            onCancelar={() => setReactivando(false)}
-          />
-        </>
-      )}
-    </Drawer>
+      <DialogoConfirmacion
+        abierto={confirmarClave}
+        titulo="¿Restablecer la clave?"
+        descripcion={
+          <>
+            Se generará una clave nueva para <strong>{quien}</strong>. La clave actual dejará de
+            servir y deberá cambiarla en su próximo ingreso.
+          </>
+        }
+        textoConfirmar="Sí, restablecer"
+        variante="peligro"
+        cargando={accion.cargando}
+        textoCargando="Restableciendo…"
+        onConfirmar={() => void restablecer()}
+        onCancelar={() => setConfirmarClave(false)}
+      />
+      <DialogoConfirmacion
+        abierto={desactivando}
+        titulo="¿Desactivar el acceso?"
+        descripcion={
+          <span className="flex flex-col gap-3">
+            <span>
+              <strong>{quien}</strong> no podrá iniciar sesión. Sus datos, secciones y matrículas se
+              conservan, y puedes reactivarlo cuando quieras.
+            </span>
+            <span className="flex flex-col gap-1">
+              <label htmlFor={idMotivo} className={CLASE_ETIQUETA}>
+                Motivo
+              </label>
+              <textarea
+                id={idMotivo}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                maxLength={300}
+                rows={3}
+                placeholder="Ej. Dejó la Facultad"
+                className={CLASE_CAMPO_TEXTO}
+              />
+            </span>
+          </span>
+        }
+        textoConfirmar="Desactivar acceso"
+        variante="peligro"
+        confirmarDeshabilitado={motivo.trim().length < 3}
+        cargando={accion.cargando}
+        textoCargando="Desactivando…"
+        onConfirmar={() => void desactivar()}
+        onCancelar={() => setDesactivando(false)}
+      />
+      <DialogoConfirmacion
+        abierto={reactivando}
+        titulo="¿Reactivar el acceso?"
+        descripcion={
+          <>
+            <strong>{quien}</strong> podrá volver a iniciar sesión con su clave de siempre.
+          </>
+        }
+        textoConfirmar="Reactivar"
+        cargando={accion.cargando}
+        textoCargando="Reactivando…"
+        onConfirmar={() => void reactivar()}
+        onCancelar={() => setReactivando(false)}
+      />
+    </>
   );
 };
 

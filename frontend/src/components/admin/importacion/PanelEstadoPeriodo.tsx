@@ -1,108 +1,257 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { RUTAS } from '../../../config/rutas';
-import type { EstadoPeriodoDTO } from '../../../types/admin';
-import { Boton } from '../../ui/Boton';
-import { BadgeEstado } from '../../ui/BadgeEstado';
+import type {
+  AvisoEstadoPeriodoDTO,
+  EstadoPeriodoDTO,
+  PeriodoListadoDTO,
+} from '../../../types/admin';
 import { Aviso } from '../../ui/Aviso';
-import { formatearFechaCorta } from '../../../utils/fechas';
-import { plural } from '../../../utils/texto';
-import { enlaceDeAviso, resumirLote, tituloTipoCarga } from '../../../utils/importacion';
+import { BadgeEstado } from '../../ui/BadgeEstado';
+import { Boton } from '../../ui/Boton';
+import { Desplegable } from '../../ui/Desplegable';
+import { MenuAcciones } from '../../ui/MenuAcciones';
+import { enlaceDeAviso } from '../../../utils/importacion';
+import { ESTADO_PERIODO } from '../../../utils/periodos';
+import { EsqueletoCarga } from '../../ui/EstadosCarga';
+
+export const ID_TARJETA_PERIODO = 'periodos';
 
 /**
- * A-02 / A-03 / A-05 (auditoría): «Estado del periodo». Reemplaza las cuatro tarjetas de carga.
- * Las cifras salen de la base (vengan del seed, de un archivo o de un alta a mano), cada aviso
- * lleva a la lista que muestra lo que falta y, cuando nada bloquea, termina en «Asignar aulas».
+ * El texto de un aviso. El de software se explica: sin software requerido, la sección recibe
+ * cualquier laboratorio libre, así que no es un problema sino un dato que falta completar.
+ */
+function textoAviso(aviso: AvisoEstadoPeriodoDTO): string {
+  if (aviso.clave === 'laboratorio-sin-software') {
+    return `${aviso.cantidad.toLocaleString('es-PE')} ${
+      aviso.cantidad === 1
+        ? 'sección de laboratorio no indica qué software usa'
+        : 'secciones de laboratorio no indican qué software usan'
+    }: se les asigna cualquier laboratorio libre.`;
+  }
+  return `${aviso.mensaje}.`;
+}
+
+/**
+ * A-02 / A-03 / A-05 e Issue 4.64 — la tarjeta del periodo de «Datos académicos». El título es un
+ * selector de periodo: la tarjeta muestra el elegido (sus cifras, lo que le falta y su acción
+ * principal) y en «⋯» están «Registrar periodo…» y «Cerrar periodo…». La acción depende del estado:
+ * vigente, «Asignar aulas»; en preparación, «Activar»; concluido, «Volver a activar».
  */
 export const PanelEstadoPeriodo: React.FC<{
   estado: EstadoPeriodoDTO | null;
+  /** Todos los periodos registrados, ya ordenados. */
+  periodos: PeriodoListadoDTO[];
+  /** El periodo que muestra la tarjeta. */
+  elegido: PeriodoListadoDTO | null;
+  onElegir: (codigo: string) => void;
   cargando: boolean;
   error: string | null;
   onReintentar: () => void;
-  onVerHistorial: () => void;
   onAsignar: () => void;
   asignando: boolean;
-}> = ({ estado, cargando, error, onReintentar, onVerHistorial, onAsignar, asignando }) => {
+  onActivar: (periodo: PeriodoListadoDTO) => void;
+  onCerrar: (periodo: PeriodoListadoDTO) => void;
+  onRegistrar: () => void;
+}> = ({
+  estado,
+  periodos,
+  elegido,
+  onElegir,
+  cargando,
+  error,
+  onReintentar,
+  onAsignar,
+  asignando,
+  onActivar,
+  onCerrar,
+  onRegistrar,
+}) => {
   if (error && !estado) {
     return (
       <Aviso tono="error">
         No se pudo consultar el estado del periodo. {error}{' '}
-        <button type="button" className="font-semibold underline" onClick={onReintentar}>
+        <button
+          type="button"
+          className="cursor-pointer font-semibold underline hover:decoration-2"
+          onClick={onReintentar}
+        >
           Reintentar
         </button>
       </Aviso>
     );
   }
-  if (!estado) {
+
+  const menu = (
+    <MenuAcciones
+      etiqueta="Más acciones de periodos"
+      acciones={[
+        { etiqueta: 'Registrar periodo…', onSeleccionar: onRegistrar },
+        ...(elegido && elegido.estado !== 'CERRADO'
+          ? [
+              {
+                etiqueta: `Cerrar periodo ${elegido.codigo}…`,
+                peligro: true,
+                onSeleccionar: () => onCerrar(elegido),
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
+
+  // Sin periodos registrados todavía: solo se puede registrar el primero.
+  if (periodos.length === 0 && !cargando) {
     return (
       <section
-        aria-busy={cargando}
-        className="rounded-xl border border-saie-divider bg-white p-5 text-saie-muted"
+        id={ID_TARJETA_PERIODO}
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-saie-divider bg-white p-5"
       >
-        Consultando el estado del periodo…
+        <p className="m-0 text-sm text-saie-text">
+          Todavía no hay periodos. Registra el primero para poder importar sus datos.
+        </p>
+        <Boton tamano="sm" onClick={onRegistrar}>
+          Registrar periodo
+        </Boton>
       </section>
     );
   }
 
-  const { conteos, avisos } = estado;
+  const conteos = estado?.conteos;
+  const avisos = estado?.avisos ?? [];
   const bloqueos = avisos.filter((a) => a.bloquea);
-  const cifras: { texto: string; ok: boolean }[] = [
-    { texto: plural(conteos.cursos, 'curso', 'cursos'), ok: conteos.cursos > 0 },
-    { texto: plural(conteos.secciones, 'sección', 'secciones'), ok: conteos.secciones > 0 },
-    {
-      texto: `${plural(conteos.docentes, 'docente', 'docentes')}${
-        conteos.docentesSinCuenta > 0 ? ` (${conteos.docentesSinCuenta} sin cuenta)` : ''
-      }`,
-      ok: conteos.docentes > 0,
-    },
-    {
-      texto: `${plural(conteos.alumnos, 'alumno', 'alumnos')} · ${plural(conteos.matriculas, 'matrícula', 'matrículas')}`,
-      ok: conteos.matriculas > 0,
-    },
-  ];
-  const ultima = estado.ultimaImportacion;
+  const estadoElegido = elegido ? ESTADO_PERIODO[elegido.estado] : null;
+  // Cantidades, no estados: el número en negrita y su nombre en gris, sin checks.
+  const cifras = conteos
+    ? [
+        { n: conteos.cursos, uno: 'curso', varios: 'cursos' },
+        { n: conteos.secciones, uno: 'sección', varios: 'secciones' },
+        {
+          n: conteos.docentes,
+          uno: 'docente',
+          varios: 'docentes',
+          nota:
+            conteos.docentesSinCuenta > 0 ? `${conteos.docentesSinCuenta} sin cuenta` : undefined,
+        },
+        { n: conteos.alumnos, uno: 'alumno', varios: 'alumnos' },
+        { n: conteos.matriculas, uno: 'matrícula', varios: 'matrículas' },
+      ]
+    : [];
+  const vigente = elegido?.estado === 'VIGENTE';
+
+  // El pie: qué hace la acción principal de este periodo, y la acción.
+  let explicacion = '';
+  let accion: React.ReactNode = null;
+  if (elegido?.estado === 'VIGENTE') {
+    explicacion = estado?.listoParaAsignar
+      ? 'Asigna aula a las secciones del periodo. Las que ya tienen una válida la conservan; docentes y alumnos verán los cambios.'
+      : `Para asignar aulas falta: ${bloqueos.map((b) => b.mensaje.toLowerCase()).join(', ')}.`;
+    accion = (
+      <Boton
+        variante="secundario"
+        onClick={onAsignar}
+        disabled={!estado?.listoParaAsignar}
+        cargando={asignando}
+        textoCargando="Asignando aulas…"
+      >
+        Asignar aulas
+      </Boton>
+    );
+  } else if (elegido?.estado === 'EN_PREPARACION') {
+    explicacion = elegido.listo
+      ? `Al activarlo, alumnos, docentes y Telegram verán el ${elegido.codigo}.`
+      : `Mientras eliges el ${elegido.codigo}, Importar carga los datos en este periodo.`;
+    accion = (
+      <Boton variante="secundario" disabled={!elegido.listo} onClick={() => onActivar(elegido)}>
+        Activar {elegido.codigo}
+      </Boton>
+    );
+  } else if (elegido?.estado === 'CONCLUIDO') {
+    explicacion = 'Concluido: solo consulta. Puedes volver a activarlo mientras no lo cierres.';
+    accion = (
+      <Boton variante="secundario" onClick={() => onActivar(elegido)}>
+        Volver a activar
+      </Boton>
+    );
+  } else if (elegido?.estado === 'CERRADO') {
+    explicacion = 'Cerrado: sus datos y su informe quedan de solo lectura.';
+  }
 
   return (
     <section
+      id={ID_TARJETA_PERIODO}
+      tabIndex={-1}
       aria-labelledby="titulo-estado-periodo"
-      className="flex flex-col gap-4 rounded-xl border border-saie-divider bg-white p-5 shadow-sm"
+      aria-busy={cargando}
+      className="flex scroll-mt-24 flex-col gap-4 rounded-xl border border-saie-divider bg-white p-5 focus:outline-none"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="titulo-estado-periodo" className="m-0 text-h2 text-saie-text">
-          Estado del periodo{estado.periodo ? ` ${estado.periodo}` : ''}
-        </h2>
-        {!estado.periodo && (
-          <p className="m-0 text-pequeno text-saie-muted">
-            No hay un periodo vigente. Actívalo en <Link to={RUTAS.periodosAdmin}>Periodos</Link>.
-          </p>
+      <h2 id="titulo-estado-periodo" className="sr-only">
+        Periodo {elegido?.codigo ?? ''}
+      </h2>
+      <div className="flex flex-col gap-3">
+        {/* El título es el selector: la tarjeta es la del periodo elegido. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Desplegable
+            etiqueta="Periodo"
+            etiquetaVisible={false}
+            valor={elegido?.codigo ?? ''}
+            onCambiar={onElegir}
+            className="[&_button]:min-w-44 [&_button]:font-semibold"
+            opciones={periodos.map((p) => ({
+              valor: p.codigo,
+              etiqueta: `Periodo ${p.codigo}`,
+              detalle: ESTADO_PERIODO[p.estado].etiqueta,
+            }))}
+          />
+          {estadoElegido && (
+            <BadgeEstado tono={estadoElegido.tono}>{estadoElegido.etiqueta}</BadgeEstado>
+          )}
+          <span className="ml-auto">{menu}</span>
+        </div>
+        {cifras.length > 0 ? (
+          <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0 text-sm">
+            {cifras.map((c) => (
+              <li key={c.varios} className="text-saie-muted">
+                <span className="font-semibold tabular-nums text-saie-text">
+                  {c.n.toLocaleString('es-PE')}
+                </span>{' '}
+                {c.n === 1 ? c.uno : c.varios}
+                {c.nota && ` (${c.nota})`}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="max-w-md">
+            <EsqueletoCarga texto="Consultando el periodo…" forma="texto" filas={1} />
+          </div>
         )}
       </div>
 
-      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-        {cifras.map((c) => (
-          <li key={c.texto}>
-            <BadgeEstado tono={c.ok ? 'exito' : 'neutro'} conIcono tamano="md">
-              {c.texto}
-            </BadgeEstado>
-          </li>
-        ))}
-      </ul>
-
+      {/*
+        Solo lo que falta, con enlace a su lista ya filtrada. En rojo, lo que impide el paso
+        siguiente (asignar o activar); en gris, lo que conviene completar pero no bloquea.
+      */}
       {avisos.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Lo que falta revisar">
           {avisos.map((aviso) => {
-            const destino = enlaceDeAviso(aviso);
+            const destino = vigente ? enlaceDeAviso(aviso) : null;
             return (
-              <li key={aviso.clave} className="flex items-center gap-2 text-cuerpo">
-                <BadgeEstado tono={aviso.bloquea ? 'advertencia' : 'neutro'} conIcono>
-                  {aviso.bloquea ? 'Falta' : 'Revisar'}
-                </BadgeEstado>
-                {destino ? (
-                  <Link to={destino} className="font-semibold text-saie-primary">
-                    {aviso.mensaje}
+              <li key={aviso.clave} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span
+                  className={
+                    aviso.bloquea ? 'font-semibold text-saie-danger-strong' : 'text-saie-muted'
+                  }
+                >
+                  {aviso.bloquea && <span className="sr-only">Falta: </span>}
+                  {textoAviso(aviso)}
+                  {aviso.bloquea && (vigente ? ' Impide asignar aulas.' : ' Impide activarlo.')}
+                </span>
+                {destino && (
+                  <Link
+                    to={destino}
+                    className="text-saie-primary underline underline-offset-2 hover:decoration-2"
+                  >
+                    Ver
                   </Link>
-                ) : (
-                  <span className="text-saie-text">{aviso.mensaje}</span>
                 )}
               </li>
             );
@@ -110,38 +259,12 @@ export const PanelEstadoPeriodo: React.FC<{
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-saie-divider pt-3">
-        <p className="m-0 text-pequeno text-saie-muted">
-          {ultima ? (
-            <>
-              Última importación: {tituloTipoCarga(ultima.tipo)} ·{' '}
-              {formatearFechaCorta(ultima.fecha)}
-              {ultima.cuenta ? ` · ${ultima.cuenta.nombre}` : ''} · {resumirLote(ultima)}
-            </>
-          ) : (
-            'Todavía no hay importaciones registradas.'
-          )}{' '}
-          <button
-            type="button"
-            className="min-h-11 font-semibold text-saie-primary underline"
-            onClick={onVerHistorial}
-          >
-            Ver importaciones
-          </button>
-        </p>
-        {/* A-05: la lista de verificación termina en el paso siguiente. */}
-        {estado.listoParaAsignar ? (
-          <Boton onClick={onAsignar} cargando={asignando} textoCargando="Asignando aulas…">
-            Asignar aulas
-          </Boton>
-        ) : (
-          estado.periodo && (
-            <p className="m-0 text-cuerpo font-semibold text-saie-text">
-              Para asignar aulas falta: {bloqueos.map((b) => b.mensaje.toLowerCase()).join(', ')}.
-            </p>
-          )
-        )}
-      </div>
+      {elegido && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-saie-divider pt-4">
+          <p className="m-0 max-w-xl text-sm text-saie-muted">{explicacion}</p>
+          {accion}
+        </div>
+      )}
     </section>
   );
 };

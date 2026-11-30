@@ -1,7 +1,11 @@
 import React from 'react';
+import PestanasVista from '../../components/admin/PestanasVista';
+import { TODOS_LOS_ESTADOS, type FiltroMapa } from '../../components/mapa2d/filtros';
+import { useAuth } from '../../context/useAuth';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
 import VistaMapa from '../../components/mapa2d/VistaMapa';
 import PanelEspacio from '../../components/mapa2d/PanelEspacio';
+import { CLASE_DETALLE_FLOTANTE } from '../../components/mapa2d/controles';
 import { Aviso } from '../../components/ui/Aviso';
 import { EsqueletoCarga } from '../../components/ui/EstadosCarga';
 import { EstadoError } from '../../components/ui/EstadoError';
@@ -16,7 +20,11 @@ import { obtenerMapaOcupacionAdmin } from '../../services/admin';
  * detalle (sección, docente o alerta) al elegir uno. La vista, el piso, el espacio y la franja
  * viajan en la URL; sin franja, es el momento actual.
  */
+const FILTRO_LABORATORIOS: FiltroMapa = { estados: TODOS_LOS_ESTADOS, tipos: ['LABORATORIO'] };
+
 export const MapaAdminPage: React.FC = () => {
+  const { sesion } = useAuth();
+  const esJefatura = sesion?.rol === 'JEFATURA_LABORATORIOS';
   const url = useMapaEnUrl();
   const { datos, cargando, error, recargar } = useOcupacionMapa(
     obtenerMapaOcupacionAdmin,
@@ -27,9 +35,10 @@ export const MapaAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      titulo="Mapa de ocupación por piso"
-      subtitulo="Qué espacios están ocupados ahora en cada piso."
+      titulo={esJefatura ? 'Laboratorios' : 'Espacios'}
+      subtitulo="Qué espacio está ocupado en cada piso y cuándo."
     >
+      <PestanasVista grupo={esJefatura ? 'laboratorios' : 'espacios'} />
       {!espacios ? (
         error ? (
           <EstadoError mensaje={error} onReintentar={recargar} />
@@ -46,33 +55,30 @@ export const MapaAdminPage: React.FC = () => {
                 {datos.sinFigura.join(', ')}.
               </Aviso>
             )}
-            {datos.deshabilitados.length > 0 && (
-              <Aviso tono="info">
-                Fuera de servicio (en el plano se ven sin color): {datos.deshabilitados.join(', ')}.
-              </Aviso>
-            )}
-            {/* C-13: el mapa ocupa todo el ancho; el detalle se abre a un lado al elegir un espacio. */}
-            <div
-              className={`grid gap-4 ${url.espacio ? 'lg:grid-cols-[minmax(0,1fr)_22.5rem]' : ''}`}
-            >
-              <VistaMapa
-                espacios={espacios}
-                seleccionado={url.espacio}
-                onSeleccionar={url.setEspacio}
-                vista={url.vista}
-                onVistaCambiada={url.setVista}
-                piso={url.piso}
-                onPisoCambiado={url.setPiso}
-                franja={url.franja}
-                onFranjaCambiada={url.setFranja}
-              />
-              <PanelEspacio
-                espacio={espacios.find((e) => e.id === url.espacio)}
-                onCerrar={() => url.setEspacio(null)}
-                hojaMovil
-                className="self-start max-lg:bottom-3"
-              />
-            </div>
+            {/* C-13: el mapa ocupa todo el ancho; el detalle del espacio flota encima. */}
+            <VistaMapa
+              filtroInicial={esJefatura ? FILTRO_LABORATORIOS : undefined}
+              espacios={espacios}
+              seleccionado={url.espacio}
+              onSeleccionar={url.setEspacio}
+              vista={url.vista}
+              onVistaCambiada={url.setVista}
+              piso={url.piso}
+              onPisoCambiado={url.setPiso}
+              franja={url.franja}
+              onFranjaCambiada={url.setFranja}
+              fueraDeServicio={datos.deshabilitados}
+              detalle={
+                url.espacio ? (
+                  <PanelEspacio
+                    espacio={espacios.find((e) => e.id === url.espacio)}
+                    onCerrar={() => url.setEspacio(null)}
+                    hojaMovil
+                    className={CLASE_DETALLE_FLOTANTE}
+                  />
+                ) : null
+              }
+            />
           </div>
         </ZonaActualizable>
       )}

@@ -2,6 +2,7 @@ import React from 'react';
 import LayoutEstudiante from '../components/estudiante/LayoutEstudiante';
 import VistaMapa from '../components/mapa2d/VistaMapa';
 import PanelEspacio from '../components/mapa2d/PanelEspacio';
+import { CLASE_DETALLE_FLOTANTE } from '../components/mapa2d/controles';
 import { EstadoError } from '../components/ui/EstadoError';
 import { ZonaActualizable } from '../components/ui/ZonaActualizable';
 import { useMapaEnUrl } from '../hooks/useMapaEnUrl';
@@ -44,26 +45,28 @@ export const MapaOcupacionPage: React.FC = () => {
       ) : (
         <ZonaActualizable actualizando={cargando}>
           {error && <EstadoError mensaje={error} onReintentar={recargar} />}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <VistaMapa
-              espacios={espacios}
-              seleccionado={url.espacio}
-              onSeleccionar={url.setEspacio}
-              estadosLeyenda={['DISPONIBLE', 'OCUPADO']}
-              vista={url.vista}
-              onVistaCambiada={url.setVista}
-              piso={url.piso}
-              onPisoCambiado={url.setPiso}
-              franja={url.franja}
-              onFranjaCambiada={url.setFranja}
-            />
-            <PanelEspacio
-              espacio={espacios.find((e) => e.id === url.espacio)}
-              onCerrar={() => url.setEspacio(null)}
-              hojaMovil
-              className="self-start max-lg:bottom-24"
-            />
-          </div>
+          <VistaMapa
+            espacios={espacios}
+            seleccionado={url.espacio}
+            onSeleccionar={url.setEspacio}
+            estadosLeyenda={['DISPONIBLE', 'OCUPADO']}
+            vista={url.vista}
+            onVistaCambiada={url.setVista}
+            piso={url.piso}
+            onPisoCambiado={url.setPiso}
+            franja={url.franja}
+            onFranjaCambiada={url.setFranja}
+            detalle={
+              url.espacio ? (
+                <PanelEspacio
+                  espacio={espacios.find((e) => e.id === url.espacio)}
+                  onCerrar={() => url.setEspacio(null)}
+                  hojaMovil
+                  className={`${CLASE_DETALLE_FLOTANTE} max-lg:bottom-24`}
+                />
+              ) : null
+            }
+          />
         </ZonaActualizable>
       )}
     </LayoutEstudiante>

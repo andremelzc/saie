@@ -1,7 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { Drawer } from '../../ui/Drawer';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CLASE_PIE_ASISTENTE, Modal } from '../../ui/Modal';
+import { Desplegable } from '../../ui/Desplegable';
+import { CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../ui/campos';
+import { ZonaArchivo } from './ZonaArchivo';
 import { Boton } from '../../ui/Boton';
 import { Aviso } from '../../ui/Aviso';
+import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { BadgeEstado } from '../../ui/BadgeEstado';
 import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
 import { idPanelPestana, idPestana } from '../../ui/idsPestanas';
@@ -114,27 +118,32 @@ export const AsistenteImportacion: React.FC<{
   onImportado: () => void;
   onVerHistorial: () => void;
   onDeshacer: (loteId: string) => void;
-}> = ({ tipo, periodoVigente, onCerrar, onImportado, onVerHistorial, onDeshacer }) => (
-  <Drawer
-    abierto={tipo !== null}
-    onCerrar={onCerrar}
-    titulo={tipo ? `Importar ${tituloTipoCarga(tipo).toLowerCase()}` : 'Importar'}
-    tamano="lg"
-  >
-    {/* La clave reinicia el asistente cada vez que se abre para otro tipo. */}
-    {tipo && (
-      <ContenidoAsistente
-        key={tipo}
-        tipo={tipo}
-        periodoVigente={periodoVigente}
-        onCerrar={onCerrar}
-        onImportado={onImportado}
-        onVerHistorial={onVerHistorial}
-        onDeshacer={onDeshacer}
-      />
-    )}
-  </Drawer>
-);
+}> = ({ tipo, periodoVigente, onCerrar, onImportado, onVerHistorial, onDeshacer }) => {
+  const [hayCambios, setHayCambios] = useState(false);
+  return (
+    <Modal
+      abierto={tipo !== null}
+      onCerrar={onCerrar}
+      titulo={tipo ? `Importar ${tituloTipoCarga(tipo).toLowerCase()}` : 'Importar'}
+      tamano="lg"
+      hayCambios={hayCambios}
+    >
+      {/* La clave reinicia el asistente cada vez que se abre para otro tipo. */}
+      {tipo && (
+        <ContenidoAsistente
+          key={tipo}
+          tipo={tipo}
+          periodoVigente={periodoVigente}
+          onCerrar={onCerrar}
+          onImportado={onImportado}
+          onVerHistorial={onVerHistorial}
+          onDeshacer={onDeshacer}
+          onCambios={setHayCambios}
+        />
+      )}
+    </Modal>
+  );
+};
 
 /**
  * DA-04: una tabla que ya se leyó en el servidor (el reporte del SUM). El asistente arranca con
@@ -158,6 +167,10 @@ export const ContenidoAsistente: React.FC<{
   asignarPorOmision?: boolean;
   /** Texto del botón que cierra el resultado (por omisión, «Listo»). */
   textoListo?: string;
+  /** Hay un archivo leído sin importar: cerrar pide confirmación. */
+  onCambios?: (hay: boolean) => void;
+  /** Una acción más del pie, junto a «Atrás» (p. ej. omitir la tabla). */
+  accionExtra?: React.ReactNode;
 }> = ({
   tipo,
   periodoVigente,
@@ -168,6 +181,8 @@ export const ContenidoAsistente: React.FC<{
   inicial,
   asignarPorOmision = true,
   textoListo = 'Listo',
+  onCambios,
+  accionExtra,
 }) => {
   const { ejecutar, cargando } = useAccion();
   const [paso, setPaso] = useState<Paso>('archivo');
@@ -199,6 +214,11 @@ export const ContenidoAsistente: React.FC<{
   const [asignar, setAsignar] = useState(asignarPorOmision);
   const [avance, setAvance] = useState<{ procesadas: number; total: number } | null>(null);
   const [resultado, setResultado] = useState<ResultadoImportacionDTO | null>(null);
+
+  const sinImportar = tabla !== null && paso !== 'resultado';
+  useEffect(() => {
+    onCambios?.(sinImportar);
+  }, [onCambios, sinImportar]);
 
   const plantilla = PLANTILLAS.find((p) => p.tipo === tipo);
   const campoPeriodo = tabla?.campos.find((c) => c.campo === 'periodo');
@@ -383,13 +403,19 @@ export const ContenidoAsistente: React.FC<{
   // ---------------------------------------------------------------------------------------------
   if (paso === 'resultado' && resultado) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex grow flex-col gap-4">
         <Pasos actual="resultado" />
         {resultado.exitosa ? (
           <Aviso tono="exito">
             <strong>Importación guardada. </strong>
             {plural(resultado.filasRecibidas, 'fila importada', 'filas importadas')} en modo «
             {ETIQUETA_MODO[resultado.modo ?? modo]}».
+          </Aviso>
+        ) : resultado.parcial ? (
+          <Aviso tono="error">
+            <strong>Se guardó solo una parte. </strong>
+            La importación falló a medias y las filas anteriores al error sí quedaron guardadas.
+            Descarga los errores para corregirlos o deshaz esta importación.
           </Aviso>
         ) : (
           <Aviso tono="error">
@@ -425,23 +451,29 @@ export const ContenidoAsistente: React.FC<{
         {resultado.clavesIniciales && resultado.clavesIniciales.length > 0 && (
           <CredencialesIniciales credenciales={resultado.clavesIniciales} />
         )}
-        <div className="flex flex-wrap gap-2">
-          <Boton onClick={onCerrar}>{textoListo}</Boton>
-          <Boton variante="secundario" onClick={onVerHistorial}>
-            Ver en Importaciones
-          </Boton>
-          {resultado.exitosa && resultado.loteId && hayCambiosGuardados && (
-            <Boton variante="fantasma" onClick={() => onDeshacer(resultado.loteId!)}>
-              Deshacer esta importación
+        <div className={CLASE_PIE_ASISTENTE}>
+          <div>
+            {(resultado.exitosa || resultado.parcial) &&
+              resultado.loteId &&
+              hayCambiosGuardados && (
+                <Boton variante="fantasma" onClick={() => onDeshacer(resultado.loteId!)}>
+                  Deshacer esta importación
+                </Boton>
+              )}
+          </div>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Boton variante="cancelar" onClick={onVerHistorial}>
+              Ver en Importaciones
             </Boton>
-          )}
+            <Boton onClick={onCerrar}>{textoListo}</Boton>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex grow flex-col gap-4">
       <Pasos actual={paso} />
       {error && <Aviso tono="error">{error}</Aviso>}
 
@@ -453,47 +485,29 @@ export const ContenidoAsistente: React.FC<{
               dato y continúa.
             </p>
           ) : (
-            <section aria-labelledby="paso-archivo" className="flex flex-col gap-3">
-              <h3 id="paso-archivo" className="m-0 text-h3 text-saie-text">
-                1. Elige el archivo
-              </h3>
+            <section aria-label="Archivo" className="flex flex-col gap-3">
               {pegando ? (
-                <label className="flex flex-col gap-1 text-cuerpo">
-                  <span className="font-semibold">
+                <label className="flex flex-col gap-1">
+                  <span className={CLASE_ETIQUETA}>
                     Pega la tabla copiada de Excel, con los títulos
                   </span>
                   <textarea
-                    className="min-h-40 rounded-xl border border-saie-border p-3 saie-codigo text-pequeno"
+                    className={`${CLASE_CAMPO_FILTRO} h-40! py-2 saie-codigo text-xs!`}
                     value={textoPegado}
                     onChange={(e) => setTextoPegado(e.target.value)}
                   />
                 </label>
               ) : (
-                <label
-                  className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-saie-border bg-saie-canvas px-4 py-6 text-center focus-within:border-saie-primary focus-within:ring-3 focus-within:ring-saie-primary/20 hover:border-saie-primary"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    elegirArchivo(e.dataTransfer.files?.[0] ?? null);
-                  }}
-                >
-                  <span className="font-semibold text-saie-primary">
-                    {archivo ? archivo.name : 'Arrastra el archivo o elígelo'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    className="sr-only"
-                    onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
-                  />
-                </label>
+                <ZonaArchivo
+                  texto={archivo ? archivo.name : 'Arrastra el archivo o elígelo'}
+                  // A-04: la ayuda del formato aparece una sola vez.
+                  ayuda="Archivos .csv o .xlsx de hasta 10 MB, con los nombres de las columnas en la primera fila. Si no coinciden con la plantilla, indicas cuál es cada dato."
+                  accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  elegido={archivo !== null && tabla !== null}
+                  onElegir={elegirArchivo}
+                />
               )}
-              {/* A-04: la ayuda del formato aparece una sola vez. */}
-              <p className="m-0 text-pequeno text-saie-muted">
-                Archivos .csv o .xlsx de hasta 10 MB, con los nombres de las columnas en la primera
-                fila. Si no coinciden con la plantilla, indica abajo qué columna es cada dato.
-              </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 {pegando ? (
                   <>
                     <Boton
@@ -527,67 +541,57 @@ export const ContenidoAsistente: React.FC<{
                   </Boton>
                 )}
               </div>
+              {cargando && !tabla && (
+                <EsqueletoCarga texto="Leyendo el archivo…" forma="formulario" />
+              )}
             </section>
           )}
 
           {tabla && (
             <section aria-labelledby="paso-columnas" className="flex flex-col gap-3">
-              <h3 id="paso-columnas" className="m-0 text-h3 text-saie-text">
-                {inicial ? '1' : '2'}. Qué columna es cada dato
+              <h3 id="paso-columnas" className="m-0 text-sm font-bold text-saie-text">
+                Qué columna es cada dato
               </h3>
               <p className="m-0 text-pequeno text-saie-muted">
                 {plural(filas.length, 'fila leída', 'filas leídas')}
                 {tabla.columnasRecordadas ? ' · se usa la correspondencia de la última vez' : ''}.
               </p>
               {tabla.hojas.length > 1 && archivo && (
-                <label className="flex flex-col gap-1 text-cuerpo">
-                  <span className="font-semibold">Hoja</span>
-                  <select
-                    className="min-h-11 rounded-xl border border-saie-border bg-white px-3"
-                    value={tabla.hoja}
-                    onChange={(e) => void leer(archivo, e.target.value)}
-                  >
-                    {tabla.hojas.map((h) => (
-                      <option key={h}>{h}</option>
-                    ))}
-                  </select>
-                </label>
+                <Desplegable
+                  etiqueta="Hoja"
+                  className="max-w-xs"
+                  valor={tabla.hoja ?? ''}
+                  onCambiar={(hoja) => void leer(archivo, hoja)}
+                  opciones={tabla.hojas.map((h) => ({ valor: h, etiqueta: h }))}
+                />
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {tabla.campos.map((c) => (
-                  <label key={c.campo} className="flex flex-col gap-1 text-cuerpo">
-                    <span className="font-semibold">
-                      {c.etiqueta}
-                      {c.requerido ? '' : ' (opcional)'}
-                    </span>
-                    <select
-                      className="min-h-11 rounded-xl border border-saie-border bg-white px-3"
-                      value={columnas[c.campo] ?? ''}
-                      aria-invalid={c.requerido && !columnas[c.campo]}
-                      onChange={(e) =>
-                        setColumnas((prev) => {
-                          const nuevo = { ...prev };
-                          if (e.target.value) nuevo[c.campo] = e.target.value;
-                          else delete nuevo[c.campo];
-                          return nuevo;
-                        })
-                      }
-                    >
-                      <option value="">— No viene en el archivo —</option>
-                      {tabla.encabezados.map((e) => (
-                        <option key={e} value={e}>
-                          {e}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Desplegable
+                    key={c.campo}
+                    etiqueta={`${c.etiqueta}${c.requerido ? '' : ' (opcional)'}`}
+                    valor={columnas[c.campo] ?? ''}
+                    invalido={c.requerido && !columnas[c.campo]}
+                    onCambiar={(valor) =>
+                      setColumnas((prev) => {
+                        const nuevo = { ...prev };
+                        if (valor) nuevo[c.campo] = valor;
+                        else delete nuevo[c.campo];
+                        return nuevo;
+                      })
+                    }
+                    opciones={[
+                      { valor: '', etiqueta: 'No viene en el archivo' },
+                      ...tabla.encabezados.map((e) => ({ valor: e, etiqueta: e })),
+                    ]}
+                  />
                 ))}
               </div>
               {campoPeriodo && !columnas.periodo && (
-                <label className="flex max-w-xs flex-col gap-1 text-cuerpo">
-                  <span className="font-semibold">Periodo de todas las filas</span>
+                <label className="flex max-w-xs flex-col gap-1">
+                  <span className={CLASE_ETIQUETA}>Periodo de todas las filas</span>
                   <input
-                    className="min-h-11 rounded-xl border border-saie-border px-3"
+                    className={CLASE_CAMPO_FILTRO}
                     value={periodoFijo}
                     placeholder="2026-2"
                     onChange={(e) => setPeriodoFijo(e.target.value)}
@@ -605,12 +609,14 @@ export const ContenidoAsistente: React.FC<{
 
           {tabla && (
             <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-2 text-h3 text-saie-text">{inicial ? '2' : '3'}. Cómo aplicar el archivo</legend>
-              <label className="flex cursor-pointer gap-3 rounded-xl border border-saie-divider p-3">
+              <legend className="mb-2 text-sm font-bold text-saie-text">
+                Cómo aplicar el archivo
+              </legend>
+              <label className="flex cursor-pointer gap-3 rounded-xl border border-saie-divider p-3 text-sm transition-colors hover:border-saie-primary has-checked:border-saie-primary has-checked:bg-saie-primary/5">
                 <input
                   type="radio"
                   name="modo"
-                  className="mt-1 h-5 w-5 accent-saie-primary"
+                  className="mt-0.5 h-4 w-4 accent-saie-primary"
                   checked={modo === 'agregar'}
                   onChange={() => setModo('agregar')}
                 />
@@ -622,11 +628,11 @@ export const ContenidoAsistente: React.FC<{
                 </span>
               </label>
               {tipo !== 'docentes' && (
-                <label className="flex cursor-pointer gap-3 rounded-xl border border-saie-divider p-3">
+                <label className="flex cursor-pointer gap-3 rounded-xl border border-saie-divider p-3 text-sm transition-colors hover:border-saie-primary has-checked:border-saie-primary has-checked:bg-saie-primary/5">
                   <input
                     type="radio"
                     name="modo"
-                    className="mt-1 h-5 w-5 accent-saie-primary"
+                    className="mt-0.5 h-4 w-4 accent-saie-primary"
                     checked={modo === 'sincronizar'}
                     onChange={() => setModo('sincronizar')}
                   />
@@ -641,8 +647,10 @@ export const ContenidoAsistente: React.FC<{
             </fieldset>
           )}
 
-          <div className="flex justify-end">
+          <div className={CLASE_PIE_ASISTENTE}>
+            <div>{accionExtra}</div>
             <Boton
+              claseContenedor="ml-auto items-end!"
               onClick={() => void revisar()}
               disabled={!tabla || faltanRequeridos.length > 0 || faltaPeriodo}
               cargando={cargando}
@@ -694,7 +702,7 @@ export const ContenidoAsistente: React.FC<{
             onCambiar={setPestana}
             etiquetaGrupo="Filas por tipo de cambio"
             idBase="revision-importacion"
-            ajustable
+            subrayado
           />
           <div
             role="tabpanel"
@@ -813,7 +821,7 @@ export const ContenidoAsistente: React.FC<{
                                           {c.etiqueta}
                                         </span>
                                         <input
-                                          className="min-h-11 rounded-xl border border-saie-border bg-white px-3"
+                                          className={CLASE_CAMPO_FILTRO}
                                           value={filas[indice][col] ?? ''}
                                           onChange={(e) =>
                                             corregirCelda(indice, col, e.target.value)
@@ -855,16 +863,20 @@ export const ContenidoAsistente: React.FC<{
               Corregiste o excluiste filas: vuelve a revisar para ver el resultado.
             </Aviso>
           )}
-          <div className="flex flex-wrap justify-between gap-2">
-            <Boton variante="cancelar" onClick={() => setPaso('archivo')}>
-              Atrás
-            </Boton>
+          <div className={CLASE_PIE_ASISTENTE}>
+            <div className="flex flex-wrap gap-2">
+              <Boton variante="cancelar" onClick={() => setPaso('archivo')}>
+                Atrás
+              </Boton>
+              {accionExtra}
+            </div>
             {revisionVieja ? (
               <Boton onClick={() => void revisar()} cargando={cargando} textoCargando="Revisando…">
                 Volver a revisar
               </Boton>
             ) : (
               <Boton
+                claseContenedor="ml-auto items-end!"
                 onClick={() => setPaso('confirmar')}
                 disabled={erroresPendientes || (hayRetiros && !retirosConfirmados)}
                 motivoDeshabilitado={
@@ -884,7 +896,7 @@ export const ContenidoAsistente: React.FC<{
 
       {paso === 'confirmar' && conteos && (
         <>
-          <p className="m-0 text-cuerpo text-saie-text">
+          <p className="m-0 text-sm text-saie-text">
             Se {conteos.nuevas === 1 ? 'creará' : 'crearán'} <strong>{conteos.nuevas}</strong>, se{' '}
             {conteos.conCambios === 1 ? 'actualizará' : 'actualizarán'}{' '}
             <strong>{conteos.conCambios}</strong>
@@ -925,10 +937,13 @@ export const ContenidoAsistente: React.FC<{
           <p role="status" className={cargando ? 'm-0 text-pequeno text-saie-muted' : 'sr-only'}>
             {cargando ? textoAvanceImportacion(avance) : ''}
           </p>
-          <div className="flex flex-wrap justify-between gap-2">
-            <Boton variante="cancelar" onClick={() => setPaso('revisar')} disabled={cargando}>
-              Atrás
-            </Boton>
+          <div className={CLASE_PIE_ASISTENTE}>
+            <div className="flex flex-wrap gap-2">
+              <Boton variante="cancelar" onClick={() => setPaso('revisar')} disabled={cargando}>
+                Atrás
+              </Boton>
+              {accionExtra}
+            </div>
             <Boton
               variante={conteos.seRetiran > 0 ? 'peligro' : 'primario'}
               onClick={() => void importar()}

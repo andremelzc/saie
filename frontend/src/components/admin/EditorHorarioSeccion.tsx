@@ -1,10 +1,12 @@
 import React from 'react';
+import { SelectorHora } from '../ui/fechas/SelectorHora';
 import type { DiaSemana } from '../../types/consulta';
 import { ETIQUETA_DIA } from '../../utils/horario';
 import { DIAS_FRANJA, idCampoFranja, nuevaFranja } from '../../utils/franjasSeccion';
 import type { FranjaEditable } from '../../utils/franjasSeccion';
 import { Boton } from '../ui/Boton';
-import { CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
+import { CLASE_AYUDA, CLASE_ETIQUETA } from '../ui/campos';
+import { Desplegable } from '../ui/Desplegable';
 
 export interface EditorHorarioSeccionProps {
   /** Prefijo de los ids de los campos (uno por sección). */
@@ -14,6 +16,8 @@ export interface EditorHorarioSeccionProps {
   /** Error de cada franja, por su clave (ver `validarFranjas`). */
   errores: Record<string, string>;
   deshabilitado?: boolean;
+  /** Consecuencia de guardar el horario, solo cuando importa. */
+  aviso?: string;
 }
 
 /**
@@ -26,16 +30,15 @@ export const EditorHorarioSeccion: React.FC<EditorHorarioSeccionProps> = ({
   onCambiar,
   errores,
   deshabilitado = false,
+  aviso,
 }) => {
   const actualizar = (clave: string, cambio: Partial<FranjaEditable>) =>
     onCambiar(franjas.map((f) => (f.clave === clave ? { ...f, ...cambio } : f)));
 
   return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend className={CLASE_ETIQUETA}>Horario</legend>
-      <p className="m-0 text-sm text-saie-muted">
-        Al guardar un horario distinto, la sección se vuelve a asignar con el horario nuevo.
-      </p>
+      {aviso && <p className={CLASE_AYUDA}>{aviso}</p>}
 
       {franjas.length === 0 ? (
         <p className="m-0 rounded-xl border border-dashed border-saie-divider p-3 text-sm text-saie-muted">
@@ -49,60 +52,55 @@ export const EditorHorarioSeccion: React.FC<EditorHorarioSeccionProps> = ({
             const idError = `${idBase}-${f.clave}-error`;
             const descripcion = error ? idError : undefined;
             return (
-              <li
-                key={f.clave}
-                className="flex flex-col gap-1 rounded-xl border border-saie-divider bg-white p-3"
-              >
+              <li key={f.clave} className="flex flex-col gap-1">
                 <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
-                  <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-medium text-saie-muted">Día</span>
-                    <select
+                  <div className="flex min-w-0 flex-col gap-1 text-sm">
+                    <span aria-hidden="true" className="font-medium text-saie-muted">
+                      Día
+                    </span>
+                    <Desplegable
                       id={idCampoFranja(idBase, f.clave)}
-                      value={f.diaSemana}
-                      onChange={(e) =>
-                        actualizar(f.clave, { diaSemana: e.target.value as DiaSemana })
-                      }
-                      aria-label={`Día de la franja ${numero}`}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={descripcion}
-                      disabled={deshabilitado}
-                      className={CLASE_CAMPO}
-                    >
-                      {DIAS_FRANJA.map((d) => (
-                        <option key={d} value={d}>
-                          {ETIQUETA_DIA[d]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-medium text-saie-muted">Inicio</span>
-                    <input
-                      type="time"
-                      step={300}
-                      value={f.horaInicio}
-                      onChange={(e) => actualizar(f.clave, { horaInicio: e.target.value })}
-                      aria-label={`Hora de inicio de la franja ${numero}`}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={descripcion}
-                      disabled={deshabilitado}
-                      className={`${CLASE_CAMPO} tabular-nums`}
+                      etiqueta={`Día de la franja ${numero}`}
+                      etiquetaVisible={false}
+                      className="[&_button]:min-w-0"
+                      invalido={Boolean(error)}
+                      descritoPor={descripcion}
+                      deshabilitado={deshabilitado}
+                      valor={f.diaSemana}
+                      onCambiar={(v) => actualizar(f.clave, { diaSemana: v as DiaSemana })}
+                      opciones={DIAS_FRANJA.map((d) => ({ valor: d, etiqueta: ETIQUETA_DIA[d] }))}
                     />
-                  </label>
-                  <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-medium text-saie-muted">Fin</span>
-                    <input
-                      type="time"
-                      step={300}
-                      value={f.horaFin}
-                      onChange={(e) => actualizar(f.clave, { horaFin: e.target.value })}
-                      aria-label={`Hora de fin de la franja ${numero}`}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={descripcion}
-                      disabled={deshabilitado}
-                      className={`${CLASE_CAMPO} tabular-nums`}
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1 text-sm">
+                    <span aria-hidden="true" className="font-medium text-saie-muted">
+                      Inicio
+                    </span>
+                    <SelectorHora
+                      etiqueta={`Hora de inicio de la franja ${numero}`}
+                      etiquetaVisible={false}
+                      valor={f.horaInicio}
+                      onCambiar={(v) => actualizar(f.clave, { horaInicio: v })}
+                      invalido={Boolean(error)}
+                      descritoPor={descripcion}
+                      deshabilitado={deshabilitado}
+                      compacto
                     />
-                  </label>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1 text-sm">
+                    <span aria-hidden="true" className="font-medium text-saie-muted">
+                      Fin
+                    </span>
+                    <SelectorHora
+                      etiqueta={`Hora de fin de la franja ${numero}`}
+                      etiquetaVisible={false}
+                      valor={f.horaFin}
+                      onCambiar={(v) => actualizar(f.clave, { horaFin: v })}
+                      invalido={Boolean(error)}
+                      descritoPor={descripcion}
+                      deshabilitado={deshabilitado}
+                      compacto
+                    />
+                  </div>
                   <Boton
                     variante="cancelar"
                     tamano="sm"

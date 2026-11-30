@@ -1,4 +1,4 @@
-import { ComparacionVersion, Prisma, TipoAlerta } from '@prisma/client';
+import { ComparacionVersion, EstadoPedidoInstalacion, Prisma, TipoAlerta } from '@prisma/client';
 import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
 import { cumpleRequerimiento } from '../rules/validarSoftware';
 import { AsignacionAlertaDTO } from '../types/alertas';
@@ -17,6 +17,12 @@ export const INCLUIR_ALERTA = {
               curso: true,
               softwareRequerido: { include: { software: true } },
               _count: { select: { matriculas: true } },
+              // Caso 1 de «Pedir instalación»: el pedido pendiente de la sección (se filtra por
+              // el espacio de la alerta al armar el detalle).
+              pedidosInstalacion: {
+                where: { estado: EstadoPedidoInstalacion.PENDIENTE },
+                orderBy: { creadoEn: 'desc' },
+              },
             },
           },
         },
@@ -34,9 +40,12 @@ function faltantesDe(alerta: AlertaConDetalle, { asignacion }: Afectada) {
   const requerido = asignacion.seccion.softwareRequerido;
   if (!instalado || !requerido) return undefined;
   const instalados = mapearSoftwareInstalado(instalado);
+  // El id del catálogo va con cada faltante: con él se pide la instalación a Jefatura.
   return mapearSoftwareRequerido(requerido)
-    .filter((r) => !instalados.some((i) => cumpleRequerimiento(i, r)))
-    .map((r) => ({
+    .map((r, i) => ({ r, softwareId: requerido[i].softwareId }))
+    .filter(({ r }) => !instalados.some((i) => cumpleRequerimiento(i, r)))
+    .map(({ r, softwareId }) => ({
+      softwareId,
       nombre: r.nombre,
       version:
         r.comparacionVersion === ComparacionVersion.CUALQUIERA
@@ -61,8 +70,13 @@ export function afectadasDeAlerta(alerta: AlertaConDetalle): AsignacionAlertaDTO
       const { seccion } = x.asignacion;
       const faltantes = alerta.tipo === TipoAlerta.SOFTWARE ? faltantesDe(alerta, x) : undefined;
       const capacidad = alerta.tipo === TipoAlerta.CAPACIDAD ? capacidadDe(x) : undefined;
+      const pedido =
+        alerta.tipo === TipoAlerta.SOFTWARE
+          ? seccion.pedidosInstalacion?.find((p) => p.espacioId === alerta.espacioId)
+          : undefined;
       return {
         asignacionId: x.asignacionId,
+        seccionId: seccion.id,
         codigoCurso: seccion.curso.codigo,
         nombreCurso: seccion.curso.nombre,
         codigoSeccion: seccion.codigoSeccion,
@@ -71,6 +85,13 @@ export function afectadasDeAlerta(alerta: AlertaConDetalle): AsignacionAlertaDTO
         }),
         ...(faltantes && { faltantes }),
         ...(capacidad && { capacidad }),
+        ...(pedido && {
+          pedidoInstalacion: {
+            id: pedido.id,
+            creadoEn: pedido.creadoEn.toISOString(),
+            fechaLimite: pedido.fechaLimite?.toISOString().slice(0, 10) ?? null,
+          },
+        }),
       };
     })
     .sort(

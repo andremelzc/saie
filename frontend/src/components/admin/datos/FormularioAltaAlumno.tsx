@@ -3,6 +3,7 @@ import AltaCompletada from '../AltaCompletada';
 import CampoFormulario from '../CampoFormulario';
 import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
+import { CLASE_PIE_MODAL } from '../../ui/Modal';
 import { useAccion } from '../../../hooks/useAccion';
 import { crearAlumno } from '../../../services/admin';
 import type { UsuarioCreadoDTO } from '../../../types/admin';
@@ -19,7 +20,7 @@ import {
 } from '../../../utils/altaUsuarios';
 
 /**
- * E-03: el alta va dentro de la lista de «Datos académicos», en un panel lateral.
+ * E-03: el alta va dentro de la lista de «Docentes y alumnos», en un modal.
  *
  * Alta individual de alumnos (Issue 4.17, solo Coordinación): para las altas tardías que no
  * vienen en la matrícula masiva. El servidor crea la cuenta con el código como usuario y una
@@ -71,29 +72,21 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
 
   return (
     <>
-      <section
-        aria-label="Alta individual de un alumno"
-        className="flex flex-col gap-5 rounded-2xl border border-saie-divider bg-white p-5"
-      >
+      <section aria-label="Alta individual de un alumno" className="flex grow flex-col gap-4">
         {creado ? (
           <AltaCompletada usuario={creado} tipo="alumno" onOtro={otro} onCerrar={onCerrar} />
         ) : (
           <form
             onSubmit={(ev) => void enviar(ev)}
             noValidate
-            className="flex flex-col gap-5"
+            className="flex grow flex-col gap-4"
             aria-busy={accion.cargando || undefined}
           >
-            <p className="m-0 text-sm text-saie-muted">
-              Registra a un alumno que no venga en la carga masiva de matrículas. Su usuario es el
-              código; la clave inicial se genera al guardar, se muestra una sola vez y deberá
-              cambiarla en su primer ingreso.
-            </p>
-
             {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoFormulario
+                compacto
                 id="alumno-codigo"
                 etiqueta="Código de alumno"
                 valor={form.codigo}
@@ -105,6 +98,7 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
                 error={error('codigo')}
               />
               <CampoFormulario
+                compacto
                 id="alumno-nombre"
                 etiqueta="Nombre completo"
                 valor={form.nombre}
@@ -115,6 +109,7 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
                 error={error('nombre')}
               />
               <CampoFormulario
+                compacto
                 id="alumno-correo"
                 etiqueta="Correo institucional"
                 type="email"
@@ -134,6 +129,7 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
               </legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <CampoFormulario
+                  compacto
                   id="alumno-dni"
                   etiqueta="DNI"
                   valor={form.dni}
@@ -143,6 +139,7 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
                   error={error('dni')}
                 />
                 <CampoFormulario
+                  compacto
                   id="alumno-telefono"
                   etiqueta="Teléfono"
                   type="tel"
@@ -152,6 +149,7 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
                   error={error('telefono')}
                 />
                 <CampoFormulario
+                  compacto
                   id="alumno-direccion"
                   etiqueta="Dirección"
                   valor={form.direccion}
@@ -160,6 +158,7 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
                   error={error('direccion')}
                 />
                 <CampoFormulario
+                  compacto
                   id="alumno-nacimiento"
                   etiqueta="Fecha de nacimiento"
                   type="date"
@@ -171,12 +170,15 @@ export const FormularioAltaAlumno: React.FC<FormularioAltaAlumnoProps> = ({
               </div>
             </fieldset>
 
-            <div>
+            <div className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap justify-end gap-2`}>
+              <Boton variante="cancelar" tamano="sm" onClick={onCerrar} disabled={accion.cargando}>
+                Cancelar
+              </Boton>
               <Boton
                 type="submit"
                 cargando={accion.cargando}
                 textoCargando="Dando de alta…"
-                anchoCompleto
+                tamano="sm"
               >
                 Dar de alta al alumno
               </Boton>

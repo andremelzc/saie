@@ -158,7 +158,9 @@ export const LoginFormBase: React.FC<LoginFormBaseProps> = ({
           <IconoPortal portal={portal.id} className="h-3.5 w-3.5" />
           {portal.etiqueta}
         </span>
-        <h1 className="m-0 text-h1 text-saie-text sm:text-display">{titulo}</h1>
+        <h1 className="m-0 text-2xl sm:text-3xl font-bold text-saie-text tracking-tight">
+          {titulo}
+        </h1>
         <p className="m-0 text-sm text-saie-muted max-w-xs">{subtitulo}</p>
       </header>
 
@@ -393,6 +395,7 @@ export const LoginFormBase: React.FC<LoginFormBaseProps> = ({
         {/* Botón de envío */}
         <Boton
           type="submit"
+          tamano="lg"
           cargando={cargando}
           textoCargando="Iniciando sesión..."
           claseContenedor="w-full"

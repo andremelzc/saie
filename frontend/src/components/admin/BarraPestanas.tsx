@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import type { Pestana } from '../../utils/admin';
 import { pestanasQueNoCaben } from '../../utils/barraPestanas';
 import { Contenedor } from '../ui/Contenedor';
@@ -13,7 +13,7 @@ const claseLink = ({ isActive }: { isActive: boolean }) =>
   `flex min-w-16 flex-col items-center gap-0.5 px-3 py-2 text-xs transition-colors lg:min-w-0 lg:flex-row lg:gap-2 lg:rounded-lg lg:px-4 lg:text-sm ${
     isActive
       ? 'bg-saie-primary/10 font-bold text-saie-primary lg:bg-saie-primary lg:font-medium lg:text-white'
-      : 'font-medium text-saie-muted hover:text-saie-primary'
+      : 'font-medium text-saie-muted hover:bg-saie-primary/10 hover:text-saie-primary'
   }`;
 
 /**
@@ -55,6 +55,7 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
     return () => observador.disconnect();
   }, [pestanas, claves]);
 
+  const { pathname } = useLocation();
   const enMas = pestanas.filter((p) => ocultas.has(p.to));
 
   return (
@@ -72,7 +73,9 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
           <NavLink
             to={p.to}
             end
-            className={claseLink}
+            className={({ isActive }) =>
+              claseLink({ isActive: isActive || Boolean(p.tambien?.includes(pathname)) })
+            }
             tabIndex={ocultas.has(p.to) ? -1 : undefined}
           >
             <svg
@@ -87,15 +90,7 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
             >
               <path d={p.trazo} />
             </svg>
-            <span className="flex items-center gap-1">
-              {p.etiqueta}
-              {p.contador ? (
-              <span className="rounded-full bg-saie-danger px-1.5 text-xs font-bold leading-5 text-white">
-                {p.contador}
-                <span className="sr-only"> pendientes</span>
-              </span>
-            ) : null}
-            </span>
+            <span className="flex items-center gap-1">{p.etiqueta}</span>
           </NavLink>
         </li>
       ))}

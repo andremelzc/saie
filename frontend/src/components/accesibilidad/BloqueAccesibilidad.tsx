@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SelectorFecha } from '../ui/fechas/SelectorFecha';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
@@ -112,6 +113,8 @@ export interface BloqueAccesibilidadProps {
   notaRuta?: boolean;
   /** DO-06: avisa a «Mis solicitudes» para que recargue su lista. */
   onEnviado?: () => void;
+  /** Dentro de una ventana, que ya tiene marco y título. */
+  sinMarco?: boolean;
 }
 
 /**
@@ -125,6 +128,7 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
   declarar,
   notaRuta,
   onEnviado,
+  sinMarco = false,
 }) => {
   const { datos, error, recargar } = useCarga(obtener, { clave });
   const accion = useAccion();
@@ -169,10 +173,12 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
   return (
     <section
       aria-labelledby={idTitulo}
-      className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-white p-5"
+      className={`flex flex-col gap-3 ${
+        sinMarco ? '' : 'rounded-2xl border border-saie-divider bg-white p-5'
+      }`}
     >
       <div className="flex flex-col gap-1">
-        <h2 id={idTitulo} className="m-0 text-base font-bold">
+        <h2 id={idTitulo} className={sinMarco ? 'sr-only' : 'm-0 text-base font-bold'}>
           Accesibilidad
         </h2>
         <p className="m-0 text-sm font-semibold text-saie-text">
@@ -192,33 +198,17 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
 
       {datos && !declarada && (
         <div className="flex flex-col gap-3">
-          <div className="flex min-w-56 max-w-sm flex-col gap-1">
-            <Campo
-              etiqueta="¿Hasta cuándo? (solo si es temporal)"
-              ayuda="Déjala vacía si no tiene fin."
-            >
-              <input
-                type="date"
-                value={fechaFin}
-                onChange={(e) => {
-                  setFechaFin(e.target.value);
-                  setErrorFecha(null);
-                }}
-                aria-invalid={errorFecha ? true : undefined}
-                aria-describedby={errorFecha ? `${idTitulo}-error-fin` : undefined}
-                className={CLASE_CAMPO}
-              />
-            </Campo>
-            {errorFecha && (
-              <p
-                id={`${idTitulo}-error-fin`}
-                role="alert"
-                className="m-0 text-sm text-saie-danger-strong"
-              >
-                {errorFecha}
-              </p>
-            )}
-          </div>
+          <SelectorFecha
+            etiqueta="¿Hasta cuándo? (solo si es temporal)"
+            ayuda="Déjala vacía si no tiene fin."
+            valor={fechaFin}
+            onCambiar={(v) => {
+              setFechaFin(v);
+              setErrorFecha(null);
+            }}
+            error={errorFecha}
+            className="min-w-56 max-w-sm"
+          />
           <Campo
             etiqueta="Comentario (opcional)"
             ayuda="Algo que ayude a ubicarte mejor, por ejemplo «evitar escaleras». Sin diagnósticos."

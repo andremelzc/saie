@@ -86,7 +86,7 @@ const TarjetaProxima: React.FC<{
   if (carga === 'error') {
     return (
       <div className="flex h-full flex-col justify-center gap-2">
-        <h2 className="m-0 text-h2">No pudimos mostrar tu clase</h2>
+        <h2 className="m-0 font-serif text-xl font-bold">No pudimos mostrar tu clase</h2>
         <p className="m-0 text-sm text-white/85">
           Tu horario no se cargó. Reintenta abajo o consúltalo en «Horario».
         </p>
@@ -97,7 +97,7 @@ const TarjetaProxima: React.FC<{
     const primera = proximoDia?.sesiones[0] ?? null;
     return (
       <div className="flex h-full flex-col justify-center gap-2">
-        <h2 className="m-0 text-h2">
+        <h2 className="m-0 font-serif text-xl font-bold">
           {hayClasesHoy ? 'Ya terminaron tus clases de hoy' : 'Hoy no tienes clases'}
         </h2>
         {primera && proximoDia ? (
@@ -105,7 +105,7 @@ const TarjetaProxima: React.FC<{
             {`Lo siguiente: ${ETIQUETA_DIA[proximoDia.dia].toLowerCase()} a las ${formatearRango(
               primera.horaInicio,
               primera.horaFin,
-            )}, ${primera.nombreCurso}.`}
+            )}, ${formatearNombre(primera.nombreCurso)}.`}
           </p>
         ) : (
           <p className="m-0 text-sm text-white/85">
@@ -128,7 +128,9 @@ const TarjetaProxima: React.FC<{
         </p>
         <BadgeEstadoClase estado={estado} />
       </div>
-      <h2 className="m-0 text-h1">{formatearNombre(sesion.nombreCurso)}</h2>
+      <h2 className="m-0 font-serif text-2xl font-bold leading-8">
+        {formatearNombre(sesion.nombreCurso)}
+      </h2>
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-white/90">
         <li className="flex items-center gap-2">
           <span className="font-medium">{formatearRango(sesion.horaInicio, sesion.horaFin)}</span>
@@ -212,7 +214,7 @@ const SemanaDeUnVistazo: React.FC<{ horario: HorarioSemanalDTO; hoy: DiaSemana }
 /** Esqueleto de «El resto de tu día» mientras llega el horario. */
 const EsqueletoDelDia: React.FC = () => (
   <section aria-label="Cargando tus clases" className="flex flex-col gap-2">
-    <EsqueletoCarga texto="Cargando tus clases del día…" filas={3} />
+    <EsqueletoCarga texto="Cargando tus clases del día…" forma="filas" />
   </section>
 );
 
@@ -285,7 +287,7 @@ const ListaDeClases: React.FC<{
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: color.borde }}
                   />
-                  {s.nombreCurso}
+                  {formatearNombre(s.nombreCurso)}
                 </span>
                 {/* ES-02: un bloque es una sola clase, con sus espacios en una frase. */}
                 <span className="text-sm text-saie-muted">
@@ -306,7 +308,10 @@ const ListaDeClases: React.FC<{
         })}
       </ol>
       {ocultas > 0 && (
-        <Link to={RUTAS.horarioAlumno} className="text-sm font-semibold text-saie-primary">
+        <Link
+          to={RUTAS.horarioAlumno}
+          className="text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
+        >
           {ocultas === 1 ? 'Hay 1 clase más' : `Hay ${ocultas} clases más`}: ver mi horario
         </Link>
       )}
@@ -422,7 +427,6 @@ export const InicioEstudiante: React.FC = () => {
           className={`flex min-h-0 min-w-0 flex-col gap-6 ${mostrarSemana ? 'lg:col-span-8' : ''}`}
         >
           <AvisoCambiosDeHoy sesiones={sesionesHoy} ahora={ahora} />
-          <AvisosAulaAlumno />
 
           <section
             aria-label="Tu próxima clase"
@@ -446,6 +450,8 @@ export const InicioEstudiante: React.FC = () => {
               onReintentar={reintentarHorario}
             />
           )}
+
+          <AvisosAulaAlumno />
 
           {cargando ? (
             <EsqueletoDelDia />

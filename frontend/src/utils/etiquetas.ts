@@ -181,6 +181,15 @@ function partesDelNombre(identificador: string): { nombre: string; aula: string 
     : { nombre: identificador, aula: '' };
 }
 
+/**
+ * El nombre sin la ubicación, para tablas que ya tienen una columna de ubicación: «Aula 203» o
+ * «Lab 08 (Aula 104)», nunca el identificador crudo «Aula 104 - Laboratorio 08».
+ */
+export function nombreEspacio(identificador: string): string {
+  const { nombre, aula } = partesDelNombre(identificador);
+  return `${nombre}${aula}`;
+}
+
 /** «Nuevo» en la forma corta; «Nuevo Pabellón» o «Pabellón C» en la larga. */
 export function nombrePabellon(pabellon: string, forma: FormaEspacio = 'largo'): string {
   // En la forma corta, «C» a secas no diría que es un pabellón: se conserva la palabra.

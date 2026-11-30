@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PaginaDocente from '../../components/docente/PaginaDocente';
 import AvisosCambioAula from '../../components/docente/AvisosCambioAula';
+import { RUTAS } from '../../config/rutas';
 import GridHorarioSemanal from '../../components/estudiante/GridHorarioSemanal';
 import HorarioDia from '../../components/estudiante/HorarioDia';
 import SelectorSegmentado from '../../components/ui/SelectorSegmentado';
@@ -164,13 +165,6 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
 
     return (
       <div className="flex flex-col gap-5">
-        <SelectorSegmentado
-          opciones={OPCIONES_VISTA}
-          valor={vista}
-          onCambiar={setVista}
-          etiquetaGrupo="Tipo de vista del horario"
-          className="self-start"
-        />
         {vista === 'dia' && siguiente && diaElegido === null && (
           <p role="status" className="m-0 text-sm font-medium text-saie-text">
             Hoy no tienes clases; la próxima es el {ETIQUETA_DIA[siguiente.dia].toLowerCase()}.
@@ -198,15 +192,30 @@ export const HorarioDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) => {
       titulo="Mi horario y asignaciones"
       descripcion={datos?.periodo ? `Periodo ${datos.periodo}` : undefined}
     >
-      {datos && <AvisosCambioAula cambios={datos.cambiosDeAula ?? []} />}
-      <SelectorSegmentado
-        opciones={OPCIONES_SECCION}
-        valor={seccion}
-        onCambiar={setSeccion}
-        etiquetaGrupo="Secciones de la pantalla"
-        idBase="horario-docente"
-        className="self-start"
-      />
+      {datos && (
+        <AvisosCambioAula cambios={datos.cambiosDeAula ?? []} enlaceResumen={RUTAS.inicioDocente} />
+      )}
+      {/* La sección a la izquierda y, si hay horario, día o semana a la derecha: una sola fila. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-saie-divider">
+        <SelectorSegmentado
+          subrayado
+          opciones={OPCIONES_SECCION}
+          valor={seccion}
+          onCambiar={setSeccion}
+          etiquetaGrupo="Secciones de la pantalla"
+          idBase="horario-docente"
+          className="border-b-0!"
+        />
+        {seccion === 'horario' && !error && datos && todasLasSesiones(datos).length > 0 && (
+          <SelectorSegmentado
+            opciones={OPCIONES_VISTA}
+            valor={vista}
+            onCambiar={setVista}
+            etiquetaGrupo="Tipo de vista del horario"
+            className="mb-1.5"
+          />
+        )}
+      </div>
       <section
         role="tabpanel"
         id={idPanelPestana('horario-docente', seccion)}

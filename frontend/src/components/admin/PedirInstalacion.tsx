@@ -1,12 +1,14 @@
 import React, { useCallback, useState } from 'react';
+import { SelectorFecha } from '../ui/fechas/SelectorFecha';
 import { useCarga, invalidarCacheCarga } from '../../hooks/useCarga';
 import { useAccion } from '../../hooks/useAccion';
 import { crearPedidoInstalacion, obtenerCandidatosSeccion } from '../../services/admin';
-import { Drawer, CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { ContenedorFormulario } from './ContenedorFormulario';
 import { Boton } from '../ui/Boton';
 import { Aviso } from '../ui/Aviso';
 import { EsqueletoCarga } from '../ui/EstadosCarga';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
+import { CLASE_AYUDA, CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../ui/campos';
 import { formatearEspacio } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import { fechaIsoEnLima } from '../../utils/clasesEnFecha';
@@ -19,154 +21,238 @@ function ordenar(a: LaboratorioCandidatoDTO, b: LaboratorioCandidatoDTO): number
   return Number(b.alcanza) - Number(a.alcanza) || a.faltan.length - b.faltan.length;
 }
 
+/** «A», «A y B» o «A, B y C». */
+function enumerar(partes: string[]): string {
+  return partes.length < 2
+    ? (partes[0] ?? '')
+    : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
+}
+
 export interface PedirInstalacionProps {
   seccion: SeccionEscaladaDTO;
   onCerrar: () => void;
-  /** Tras crear el pedido (para recargar la lista que lo muestra). */
-  onPedido?: () => void;
+  /** El formulario va dentro de la página en vez de en un panel lateral. */
+  enPagina?: boolean;
+  /** Tras crear los pedidos, con la frase que los confirma. */
+  onPedido?: (texto: string) => void;
 }
 
 /**
- * B-01: Coordinación pide a Jefatura instalar lo que le falta a una sección en revisión, en uno de
- * los laboratorios libres a su hora. El pedido queda registrado y Jefatura lo ve en «Pendientes».
- * Se monta al abrirlo, así cada pedido empieza vacío.
+ * B-01, caso 2 de «Pedir instalación»: la sección está sin aula porque ningún laboratorio libre a
+ * su hora tiene lo que pide. Coordinación elige dónde instalarlo (uno o varios, si uno no alcanza)
+ * y se pide a Jefatura en cada uno. Los que la sección usaba van primero y ya marcados. Cuando se
+ * instala, hay que reintentar para asignarle esos laboratorios.
+ * (El caso 1, una sección que ya tiene laboratorio, es `PedirInstalacionEnAula`.)
  */
 export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
   seccion,
   onCerrar,
   onPedido,
+  enPagina = false,
 }) => {
   const seccionId = seccion.seccion.id;
+  const alumnos = seccion.seccion.alumnosMatriculados;
   const cargar = useCallback(() => obtenerCandidatosSeccion(seccionId), [seccionId]);
   const candidatos = useCarga(cargar, { clave: `candidatos:${seccionId}` });
   const accion = useAccion();
-  const [labId, setLabId] = useState<string | null>(null);
+  const [marcados, setMarcados] = useState<Set<string> | null>(null);
   const [fechaLimite, setFechaLimite] = useState('');
   const [nota, setNota] = useState('');
 
-  const opciones = (candidatos.datos?.libres ?? [])
+  const libres = candidatos.datos?.libres ?? [];
+  const usaba = (l: LaboratorioCandidatoDTO) =>
+    (seccion.asignacionAnterior ?? []).some(
+      (e) => e.identificador === l.identificador && e.pabellon === l.pabellon,
+    );
+  // Donde hay que instalar algo: primero los que usaba, después el orden de siempre.
+  const opciones = libres
     .filter((l) => l.faltan.length > 0)
-    .sort(ordenar);
-  const elegido = opciones.find((l) => l.id === labId) ?? null;
+    .sort((a, b) => Number(usaba(b)) - Number(usaba(a)) || ordenar(a, b));
+  // Libres que ya lo tienen: no hace falta pedir nada en ellos, pero suman lugares.
+  const yaLoTienen = libres.filter((l) => l.faltan.length === 0);
+  // Sin tocar, se proponen los que usaba.
+  const elegidos = marcados ?? new Set(opciones.filter(usaba).map((l) => l.id));
+  const seleccion = opciones.filter((l) => elegidos.has(l.id));
+  const caben = [...seleccion, ...yaLoTienen].reduce((t, l) => t + l.aforoReal, 0);
   const hoy = fechaIsoEnLima(new Date());
+  const programas = (candidatos.datos?.programas ?? []).map((p) => `«${p}»`).join(', ');
+
+  function alternar(id: string) {
+    const nuevo = new Set(elegidos);
+    if (nuevo.has(id)) nuevo.delete(id);
+    else nuevo.add(id);
+    setMarcados(nuevo);
+  }
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (!elegido) return;
+    if (seleccion.length === 0) return;
     const resultado = await accion.ejecutar(
-      () =>
-        crearPedidoInstalacion(seccionId, {
-          espacioId: elegido.id,
-          softwareIds: elegido.faltanIds,
-          ...(fechaLimite && { fechaLimite }),
-          ...(nota.trim() && { nota: nota.trim() }),
-        }),
-      {
-        exito: `Se pidió a Jefatura instalar ${elegido.faltan.join(', ')} en ${formatearEspacio(elegido)}.`,
-        avisarError: false,
+      async () => {
+        // Un pedido por laboratorio, uno tras otro: Jefatura los atiende por separado.
+        for (const lab of seleccion) {
+          await crearPedidoInstalacion(seccionId, {
+            espacioId: lab.id,
+            softwareIds: lab.faltanIds,
+            ...(fechaLimite && { fechaLimite }),
+            ...(nota.trim() && { nota: nota.trim() }),
+          });
+        }
       },
+      { avisarError: false },
     );
     if (resultado?.ok) {
       invalidarCacheCarga('escaladas');
+      const lugares = enumerar(seleccion.map((l) => formatearEspacio(l)));
+      const faltan = [...new Set(seleccion.flatMap((l) => l.faltan))].map((p) => `«${p}»`);
+      const esos = seleccion.length === 1 ? 'ese laboratorio' : 'esos laboratorios';
+      onPedido?.(
+        `Se pidió a Jefatura instalar ${enumerar(faltan)} en ${lugares}. La sección sigue sin laboratorio: cuando Jefatura lo instale, pulsa «Reintentar» para asignarle ${esos}.`,
+      );
       onCerrar();
-      onPedido?.();
     }
   }
 
+  const quienes =
+    yaLoTienen.length > 0
+      ? 'los elegidos y los que ya lo tienen'
+      : seleccion.length === 1
+        ? 'este'
+        : 'estos';
+  const textoCaben =
+    seleccion.length === 0
+      ? 'Elige al menos un laboratorio.'
+      : caben >= alumnos
+        ? `Con ${quienes} hay ${caben} lugares para ${alumnos} alumnos: alcanza.`
+        : `Con ${quienes} hay ${caben} lugares para ${alumnos} alumnos: faltan ${alumnos - caben}.`;
+
   return (
-    <Drawer
-      abierto
+    <ContenedorFormulario
+      enPagina={enPagina}
       onCerrar={onCerrar}
       titulo="Pedir instalación"
       subtitulo={`${rotuloSeccion(seccion.seccion)} · ${seccion.seccion.codigoCurso}`}
-      hayCambios={labId !== null || fechaLimite !== '' || nota !== ''}
+      hayCambios={marcados !== null || fechaLimite !== '' || nota !== ''}
     >
-      <form onSubmit={enviar} className="flex flex-col gap-5">
+      <form onSubmit={enviar} className="flex flex-col gap-4">
         {candidatos.cargando && !candidatos.datos ? (
-          <EsqueletoCarga texto="Buscando laboratorios libres a esa hora…" />
+          <EsqueletoCarga texto="Buscando laboratorios libres a esa hora…" forma="filas" />
         ) : candidatos.error ? (
           <Aviso tono="error">{candidatos.error}</Aviso>
-        ) : opciones.length === 0 ? (
+        ) : libres.length === 0 ? (
           <Aviso tono="info">
-            Ningún laboratorio está libre en todas las franjas de la sección: primero hay que
-            liberar uno o cambiar el horario.
+            Ningún laboratorio está libre a la hora de la sección: primero hay que liberar uno o
+            cambiar el horario.
+          </Aviso>
+        ) : opciones.length === 0 ? (
+          // Antes decía que ningún laboratorio estaba libre, aunque los había y ya lo tenían.
+          <Aviso tono="info">
+            Los laboratorios libres a esa hora ya tienen {programas || 'lo que pide la sección'}: no
+            hace falta instalar nada. Si juntos no alcanzan para {alumnos} alumnos, prueba «Asignar
+            a mano».
           </Aviso>
         ) : (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className={`${CLASE_ETIQUETA} mb-1`}>¿En qué laboratorio?</legend>
+            <legend className={`${CLASE_ETIQUETA} mb-1`}>Elige dónde instalarlo</legend>
             <p className={CLASE_AYUDA}>
-              Los que están libres a la hora de la sección. Se pide lo que a cada uno le falta.
+              Laboratorios libres a la hora de la sección. Puedes elegir varios si uno no alcanza
+              para {alumnos} alumnos.
             </p>
-            {opciones.map((lab) => (
-              <label
-                key={lab.id}
-                className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${
-                  lab.id === labId ? 'border-saie-primary bg-saie-primary/5' : 'border-saie-divider'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="laboratorio"
-                  className="mt-0.5 h-5 w-5 accent-saie-primary"
-                  checked={lab.id === labId}
-                  onChange={() => setLabId(lab.id)}
-                />
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-semibold text-saie-text">
-                    {formatearEspacio(lab)} · piso {lab.piso}
+            {opciones.map((lab) => {
+              const marcado = elegidos.has(lab.id);
+              return (
+                <label
+                  key={lab.id}
+                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${
+                    marcado ? 'border-saie-primary bg-saie-primary/5' : 'border-saie-divider'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-5 w-5 accent-saie-primary"
+                    checked={marcado}
+                    onChange={() => alternar(lab.id)}
+                  />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-semibold text-saie-text">
+                      {formatearEspacio(lab)} · piso {lab.piso}
+                      {usaba(lab) && (
+                        <span className="font-normal text-saie-muted"> · lo usaba</span>
+                      )}
+                    </span>
+                    <span className="text-saie-text">Instalar: {lab.faltan.join(', ')}</span>
+                    <span className="text-saie-muted">
+                      {plural(lab.aforoReal, 'lugar', 'lugares')}
+                    </span>
                   </span>
-                  <span>Instalar: {lab.faltan.join(', ')}</span>
-                  <span className={lab.alcanza ? 'text-saie-muted' : 'text-saie-danger-strong'}>
-                    {plural(lab.aforoReal, 'lugar', 'lugares')}
-                    {!lab.alcanza &&
-                      ` · no alcanza para ${seccion.seccion.alumnosMatriculados} alumnos`}
-                  </span>
-                </span>
-              </label>
-            ))}
+                </label>
+              );
+            })}
+            {yaLoTienen.length > 0 && (
+              <p className={CLASE_AYUDA}>
+                Ya lo tienen y están libres:{' '}
+                {enumerar(
+                  yaLoTienen.map(
+                    (l) => `${formatearEspacio(l)} (${plural(l.aforoReal, 'lugar', 'lugares')})`,
+                  ),
+                )}
+                .
+              </p>
+            )}
+            {/* Cuánto suman los elegidos (y los que ya lo tienen) frente a los alumnos. */}
+            <p
+              role="status"
+              className={`m-0 text-sm font-semibold ${
+                seleccion.length > 0 && caben >= alumnos
+                  ? 'text-saie-success-strong'
+                  : 'text-saie-danger-strong'
+              }`}
+            >
+              {textoCaben}
+            </p>
           </fieldset>
         )}
 
-        <label className="flex flex-col gap-1">
-          <span className={CLASE_ETIQUETA}>Fecha límite (opcional)</span>
-          <input
-            type="date"
-            min={hoy}
-            value={fechaLimite}
-            onChange={(e) => setFechaLimite(e.target.value)}
-            className={CLASE_CAMPO}
-          />
-        </label>
+        <SelectorFecha
+          etiqueta="Fecha límite (opcional)"
+          valor={fechaLimite}
+          min={hoy}
+          onCambiar={setFechaLimite}
+          className="sm:max-w-xs"
+        />
 
         <label className="flex flex-col gap-1">
           <span className={CLASE_ETIQUETA}>Nota para Jefatura (opcional)</span>
           <textarea
             value={nota}
             maxLength={500}
-            rows={3}
+            rows={2}
             onChange={(e) => setNota(e.target.value)}
-            className={`${CLASE_CAMPO} py-2`}
+            className={CLASE_CAMPO_TEXTO}
           />
         </label>
 
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
         {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
-        <GrupoAcciones className={CLASE_PIE_DRAWER}>
-          <Boton type="button" variante="cancelar" onClick={onCerrar}>
+        <GrupoAcciones className={enPagina ? '' : CLASE_PIE_DRAWER}>
+          <Boton type="button" variante="cancelar" tamano="sm" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton
             type="submit"
-            disabled={!elegido}
+            tamano="sm"
+            disabled={seleccion.length === 0}
             cargando={accion.cargando}
             textoCargando="Enviando…"
           >
-            Pedir a Jefatura
+            {seleccion.length > 1
+              ? `Pedir en ${seleccion.length} laboratorios`
+              : 'Pedir a Jefatura'}
           </Boton>
         </GrupoAcciones>
       </form>
-    </Drawer>
+    </ContenedorFormulario>
   );
 };
 

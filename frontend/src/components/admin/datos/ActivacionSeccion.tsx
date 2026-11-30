@@ -4,7 +4,6 @@ import { desactivarSeccion, reactivarSeccion } from '../../../services/datosAcad
 import type { SeccionAdminDTO } from '../../../types/admin';
 import { formatearSeccion } from '../../../utils/etiquetas';
 import { Boton } from '../../ui/Boton';
-import { CLASE_AYUDA } from '../../ui/campos';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 
 export interface ActivacionSeccionProps {
@@ -14,7 +13,8 @@ export interface ActivacionSeccionProps {
 
 /**
  * DA-02 / §8.7: desactivar una sección (baja lógica: conserva su historial y matrículas y su aula
- * queda libre) o volver a activarla. Va al pie del detalle, separada de lo que se edita a diario.
+ * queda libre) o volver a activarla. Es un botón al pie del detalle; la confirmación explica el
+ * efecto.
  */
 export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({ seccion, onCambio }) => {
   const accion = useAccion();
@@ -36,27 +36,14 @@ export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({ seccion, o
   };
 
   return (
-    <section
-      aria-labelledby="titulo-activacion-seccion"
-      className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4"
-    >
-      <h3 id="titulo-activacion-seccion" className="m-0 text-h3 text-saie-text">
-        {activa ? 'Desactivar la sección' : 'Sección desactivada'}
-      </h3>
-      <p className={CLASE_AYUDA}>
-        {activa
-          ? 'Si la sección se cerró, desactívala: deja de contar para la asignación y su aula queda libre. Se conservan su historial y sus alumnos.'
-          : 'No cuenta para la asignación. Al reactivarla queda sin aula hasta la próxima asignación.'}
-      </p>
-      <div>
-        <Boton
-          variante={activa ? 'peligro' : 'secundario'}
-          tamano="sm"
-          onClick={() => setConfirmando(true)}
-        >
-          {activa ? 'Desactivar sección' : 'Reactivar sección'}
-        </Boton>
-      </div>
+    <>
+      <Boton
+        variante={activa ? 'fantasma' : 'secundario'}
+        tamano="sm"
+        onClick={() => setConfirmando(true)}
+      >
+        {activa ? 'Desactivar sección' : 'Reactivar sección'}
+      </Boton>
       <DialogoConfirmacion
         abierto={confirmando}
         titulo={activa ? '¿Desactivar la sección?' : '¿Reactivar la sección?'}
@@ -68,7 +55,8 @@ export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({ seccion, o
             </>
           ) : (
             <>
-              <strong>{nombre}</strong> volverá a contar para la asignación, sin aula por ahora.
+              <strong>{nombre}</strong> volverá a contar para la asignación, sin aula hasta la
+              próxima.
             </>
           )
         }
@@ -79,7 +67,7 @@ export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({ seccion, o
         onConfirmar={() => void cambiar()}
         onCancelar={() => setConfirmando(false)}
       />
-    </section>
+    </>
   );
 };
 

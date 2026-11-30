@@ -13,9 +13,12 @@ import type { CursoMatriculadoDTO, HorarioSemanalDTO, VistaHorario } from '../ty
 import {
   asignarColoresCursos,
   diaDeFecha,
+  ETIQUETA_DIA,
   diaLectivoInicial,
   fechaActual,
   minutosDeFecha,
+  proximoDiaConClases,
+  sesionesDeDia,
   todasLasSesiones,
 } from '../utils/horario';
 
@@ -68,7 +71,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
   const [referencia, setReferencia] = useState<Date>(ahora ?? fechaActual);
   const [seccion, setSeccion] = useState<SeccionPantalla>('horario');
   const [vista, setVista] = useState<VistaHorario>('dia');
-  const [dia, setDia] = useState<DiaSemana>(() => diaLectivoInicial(referencia));
+  const [diaElegido, setDia] = useState<DiaSemana | null>(null);
 
   // Mantiene al día los estados «En curso / Próxima» (solo si no hay una fecha fija).
   useEffect(() => {
@@ -89,6 +92,10 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
   const hoy = diaDeFecha(referencia);
   const ahoraEnMinutos = minutosDeFecha(referencia);
   const hayHorario = todasLasSesiones(horario).length > 0;
+  // Sin elegir un día, se abre en hoy; si hoy no hay clases, en el próximo que las tenga.
+  const siguiente =
+    sesionesDeDia(horario, hoy).length === 0 ? proximoDiaConClases(horario, hoy) : null;
+  const dia = diaElegido ?? siguiente?.dia ?? diaLectivoInicial(referencia);
 
   const renderCuerpo = (): React.ReactNode => {
     if (cargando) return <EsqueletoCarga />;
@@ -124,6 +131,11 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
 
     return (
       <div className="flex flex-col gap-5">
+        {vista === 'dia' && siguiente && diaElegido === null && (
+          <p role="status" className="m-0 text-sm font-medium text-saie-text">
+            Hoy no tienes clases; la próxima es el {ETIQUETA_DIA[siguiente.dia].toLowerCase()}.
+          </p>
+        )}
         {vista === 'dia' ? (
           <HorarioDia
             explicarBloque
@@ -147,9 +159,11 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
       subtitulo={horario.periodo ? `Periodo ${horario.periodo}` : 'Periodo académico sin definir'}
     >
       {avisos}
-      {/* Los dos selectores comparten fila: la sección a la izquierda y, si hay horario, día o semana. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* La sección a la izquierda y, si hay horario, día o semana a la derecha: una sola fila. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-saie-divider">
         <SelectorSegmentado
+          subrayado
+          className="border-b-0!"
           opciones={OPCIONES_SECCION}
           valor={seccion}
           onCambiar={setSeccion}
@@ -162,6 +176,7 @@ export const HorarioMisCursos: React.FC<HorarioMisCursosProps> = ({
             valor={vista}
             onCambiar={setVista}
             etiquetaGrupo="Tipo de vista del horario"
+            className="mb-1.5"
           />
         )}
       </div>

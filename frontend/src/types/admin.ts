@@ -12,14 +12,18 @@ export type TipoEspacio = 'AULA_TEORICA' | 'LABORATORIO';
 
 export interface AsignacionAlertaDTO {
   asignacionId: string;
+  /** Para pedir la instalación de lo que falta en su laboratorio (alerta de software). */
+  seccionId?: string;
   codigoCurso: string;
   nombreCurso: string;
   codigoSeccion: string;
   tipoEspacioRequerido?: TipoEspacio;
   /** Alerta de software: lo que la sección pide y el espacio no tiene. */
-  faltantes?: { nombre: string; version: string }[];
+  faltantes?: { softwareId?: string; nombre: string; version: string }[];
   /** Alerta de capacidad: personas que admite su bloque y alumnos matriculados. */
   capacidad?: { admite: number; alumnos: number };
+  /** Alerta de software: el pedido a Jefatura que sigue pendiente para instalarlo ahí. */
+  pedidoInstalacion?: { id: string; creadoEn: string; fechaLimite: string | null };
 }
 
 /** GET /v1/admin/alertas (Issue 4.6). */
@@ -190,6 +194,8 @@ export interface SeccionEscaladaDTO {
   asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
   /** B-01: el último pedido de instalación hecho a Jefatura para esta sección. */
   pedidoInstalacion?: PedidoDeSeccionDTO | null;
+  /** Todos los pedidos vigentes, del más reciente al más antiguo (uno por laboratorio). */
+  pedidosInstalacion?: PedidoDeSeccionDTO[];
   seccion: {
     id: string;
     codigoCurso: string;

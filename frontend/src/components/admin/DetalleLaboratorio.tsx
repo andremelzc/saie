@@ -3,17 +3,20 @@ import { Link } from 'react-router-dom';
 import { useCarga } from '../../hooks/useCarga';
 import { obtenerDetalleLaboratorio } from '../../services/admin';
 import { RUTAS } from '../../config/rutas';
-import { BotonEnlace } from '../ui/BotonEnlace';
-import { CLASE_PIE_DRAWER } from '../ui/Drawer';
-import { BadgeEstado } from '../ui/BadgeEstado';
 import { EsqueletoCarga } from '../ui/EstadosCarga';
 import { EstadoError } from '../ui/EstadoError';
 import type { DetalleLaboratorioDTO } from '../../types/admin';
-import type { CategoriaSoftware } from '../../types/solicitudesSoftware';
-import { ETIQUETA_DIA, formatearRango } from '../../utils/horario';
-import { formatearDiaMes } from '../../utils/fechas';
-import { formatearNombre, formatearSeccion, plural } from '../../utils/etiquetas';
-import { etiquetaCategoria } from '../../utils/solicitudes';
+import {
+  DIAS_LECTIVOS,
+  ETIQUETA_DIA,
+  aMinutos,
+  diaDeFecha,
+  fechaActual,
+  formatearHora,
+  formatearRango,
+  minutosDeFecha,
+} from '../../utils/horario';
+import { formatearSeccion, plural } from '../../utils/etiquetas';
 
 const TIPO_INCIDENCIA: Record<DetalleLaboratorioDTO['incidencias'][number]['tipo'], string> = {
   EQUIPO_NO_OPERATIVO: 'Equipo que no funciona',
@@ -21,40 +24,64 @@ const TIPO_INCIDENCIA: Record<DetalleLaboratorioDTO['incidencias'][number]['tipo
   OTRO: 'Otro problema',
 };
 
-/** El historial de software guarda la lista anterior y la nueva: aquí se dice qué cambió. */
-function fraseCambio(h: DetalleLaboratorioDTO['historial'][number]): string {
-  if (h.campo === 'PCS_MALOGRADAS') {
-    return `PCs fuera de servicio: ${h.valorAnterior ?? '0'} → ${h.valorNuevo}`;
-  }
-  const leer = (v: string | null): string[] => {
-    try {
-      const lista: unknown = v ? JSON.parse(v) : [];
-      return Array.isArray(lista) ? lista.map(String) : [];
-    } catch {
-      return [];
-    }
+type Clase = DetalleLaboratorioDTO['horario'][number];
+
+const nombreClase = (c: Clase) =>
+  formatearSeccion({
+    nombreCurso: c.nombreCurso,
+    codigoSeccion: c.codigoSeccion,
+    tipoEspacioRequerido: 'LABORATORIO',
+  });
+
+/** Une palabras con comas y una «y» final: lunes, martes y sábado. */
+const enumerar = (partes: string[]) =>
+  partes.length <= 1 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+
+/**
+ * Cuándo se puede entrar al laboratorio (para instalar o reparar), que es lo que importa del
+ * horario: si ahora hay clase y hasta qué hora, o la próxima de hoy; y los días que está libre.
+ */
+function disponibilidad(
+  horario: Clase[],
+  ahora: Date,
+): { hoy: string; titulo?: string; libres: string } {
+  const hoy = diaDeFecha(ahora);
+  const minutos = minutosDeFecha(ahora);
+  const deHoy = horario
+    .filter((c) => c.diaSemana === hoy)
+    .sort((x, y) => aMinutos(x.horaInicio) - aMinutos(y.horaInicio));
+  const enCurso = deHoy.find(
+    (c) => aMinutos(c.horaInicio) <= minutos && minutos < aMinutos(c.horaFin),
+  );
+  const proxima = deHoy.find((c) => aMinutos(c.horaInicio) > minutos);
+  const conClase = new Set(horario.map((c) => c.diaSemana));
+  const libres = DIAS_LECTIVOS.filter((d) => !conClase.has(d)).map((d) =>
+    ETIQUETA_DIA[d].toLowerCase(),
+  );
+  return {
+    hoy: enCurso
+      ? `Ahora tiene clase, hasta las ${formatearHora(enCurso.horaFin)}.`
+      : proxima
+        ? `Libre ahora. Próxima clase hoy: ${formatearRango(proxima.horaInicio, proxima.horaFin)}.`
+        : 'Libre por el resto del día.',
+    titulo: enCurso ? nombreClase(enCurso) : proxima ? nombreClase(proxima) : undefined,
+    libres: libres.length > 0 ? `Sin clases el ${enumerar(libres)}.` : '',
   };
-  const antes = leer(h.valorAnterior);
-  const despues = leer(h.valorNuevo);
-  const agregados = despues.filter((s) => !antes.includes(s));
-  const quitados = antes.filter((s) => !despues.includes(s));
-  const partes = [
-    agregados.length > 0 && `se instaló ${agregados.join(', ')}`,
-    quitados.length > 0 && `se quitó ${quitados.join(', ')}`,
-  ].filter(Boolean);
-  return partes.length > 0 ? `Software: ${partes.join('; ')}` : 'Software revisado, sin cambios';
 }
 
-const Bloque: React.FC<{ titulo: string; children: React.ReactNode }> = ({ titulo, children }) => (
-  <section className="flex flex-col gap-2">
-    <h3 className="m-0 text-base font-bold">{titulo}</h3>
+/** Un bloque del detalle: el rótulo en gris arriba y su contenido debajo. */
+const Bloque: React.FC<{ rotulo: string; children: React.ReactNode }> = ({ rotulo, children }) => (
+  <section className="flex min-w-0 flex-col gap-1">
+    <h3 className="m-0 text-sm font-normal text-saie-muted">{rotulo}</h3>
     {children}
   </section>
 );
 
 /**
- * J-11: todo lo de un laboratorio sin salir de la pantalla: PCs, cuándo está libre en la semana,
- * qué software tiene, sus incidencias y los últimos cambios. Jefatura lo edita desde aquí (J-15).
+ * J-11: lo que Jefatura necesita de un laboratorio y la fila no dice. Primero, en ámbar, lo que
+ * impide usarlo (fuera de servicio, PCs fuera de servicio, incidencias sin atender); si no hay nada, no
+ * se dice. Luego qué software tiene (con su versión) y cuándo se puede entrar a instalar o
+ * reparar. El horario completo está en el Mapa y en Reportes; los cambios, en Historial.
  */
 export const DetalleLaboratorio: React.FC<{ laboratorioId: string; puedeEditar: boolean }> = ({
   laboratorioId,
@@ -68,158 +95,79 @@ export const DetalleLaboratorio: React.FC<{ laboratorioId: string; puedeEditar: 
   } = useCarga(cargar, { clave: `laboratorio:${laboratorioId}` });
 
   if (error) return <EstadoError mensaje={error} onReintentar={recargar} />;
-  if (!lab) return <EsqueletoCarga texto="Cargando el laboratorio…" />;
+  if (!lab) return <EsqueletoCarga texto="Cargando el laboratorio…" forma="detalle" filas={3} />;
 
   const fuera = lab.pcsMalogradas ?? 0;
-  const dias = [...new Set(lab.horario.map((c) => c.diaSemana))];
-  const porCategoria = new Map<string, DetalleLaboratorioDTO['software']>();
-  for (const s of lab.software) {
-    porCategoria.set(s.categoria, [...(porCategoria.get(s.categoria) ?? []), s]);
-  }
   const pendientes = lab.incidencias.filter((i) => i.estado === 'PENDIENTE');
-  const cerradas = lab.incidencias.filter((i) => i.estado !== 'PENDIENTE');
+  const avisos = [
+    !lab.habilitado && lab.asignable && 'Está fuera de servicio.',
+    !lab.asignable && 'No recibe clases: el motor no lo asigna.',
+    fuera > 0 &&
+      `${plural(fuera, 'PC fuera de servicio', 'PCs fuera de servicio')}: entran ${lab.aforoReal} alumnos.`,
+  ].filter(Boolean) as string[];
+  const cuando = disponibilidad(lab.horario, fechaActual());
 
   return (
-    <div className="flex flex-col gap-6">
-      <Bloque titulo="PCs">
-        <p className="m-0 text-sm">
-          <strong className="tabular-nums">{lab.aforoNominal}</strong> PCs
-          {fuera > 0 ? (
-            <span className="font-semibold text-saie-warning-strong">
-              {' '}
-              · {fuera} fuera de servicio · aforo real {lab.aforoReal}
-            </span>
-          ) : (
-            ' · todas en servicio'
+    <div className="flex flex-col gap-4 text-sm text-saie-text">
+      {/* 1. Lo que impide usarlo, solo si hay algo. */}
+      {(avisos.length > 0 || pendientes.length > 0) && (
+        <div className="flex flex-col gap-0.5">
+          {avisos.map((a) => (
+            <p key={a} className="m-0 font-semibold text-saie-warning-strong">
+              {a}
+            </p>
+          ))}
+          {pendientes.length > 0 && (
+            <p className="m-0 flex flex-wrap items-baseline gap-x-3">
+              <span className="font-semibold text-saie-warning-strong">
+                {plural(pendientes.length, 'incidencia sin atender', 'incidencias sin atender')}:{' '}
+                {[...new Set(pendientes.map((i) => TIPO_INCIDENCIA[i.tipo].toLowerCase()))].join(
+                  ', ',
+                )}
+                .
+              </span>
+              {puedeEditar && (
+                <Link
+                  to={RUTAS.incidenciasAdmin}
+                  className="font-semibold text-saie-primary underline-offset-2 hover:underline"
+                >
+                  Atender
+                </Link>
+              )}
+            </p>
           )}
-          {!lab.habilitado && lab.asignable && (
-            <span className="font-semibold text-saie-danger-strong">
-              {' '}
-              · laboratorio fuera de servicio
-            </span>
-          )}
-        </p>
-        {!lab.asignable && (
-          <p className="m-0 text-sm text-saie-muted">No recibe clases: el motor no lo asigna.</p>
-        )}
-      </Bloque>
-
-      <Bloque titulo={`Clases de la semana${lab.periodo ? ` · ${lab.periodo}` : ''}`}>
-        {lab.horario.length === 0 ? (
-          <p className="m-0 text-sm text-saie-muted">
-            No tiene clases esta semana: está libre para instalar o dar mantenimiento.
-          </p>
-        ) : (
-          <dl className="m-0 flex flex-col gap-2 text-sm">
-            {dias.map((dia) => (
-              <div key={dia} className="flex flex-col gap-1">
-                <dt className="font-semibold">{ETIQUETA_DIA[dia]}</dt>
-                {lab.horario
-                  .filter((c) => c.diaSemana === dia)
-                  .map((c) => (
-                    <dd key={`${c.seccionId}-${c.horaInicio}`} className="m-0 text-saie-text">
-                      <span className="tabular-nums">
-                        {formatearRango(c.horaInicio, c.horaFin)}
-                      </span>{' '}
-                      ·{' '}
-                      {formatearSeccion({
-                        nombreCurso: c.nombreCurso,
-                        codigoSeccion: c.codigoSeccion,
-                        tipoEspacioRequerido: 'LABORATORIO',
-                      })}{' '}
-                      · {c.docente ? formatearNombre(c.docente) : 'Docente por asignar'} ·{' '}
-                      {plural(c.alumnos, 'alumno')}
-                    </dd>
-                  ))}
-              </div>
-            ))}
-          </dl>
-        )}
-      </Bloque>
-
-      <Bloque titulo={`Software (${lab.software.length})`}>
-        {lab.software.length === 0 ? (
-          <p className="m-0 text-sm text-saie-muted">No tiene programas registrados.</p>
-        ) : (
-          <dl className="m-0 flex flex-col gap-2 text-sm">
-            {[...porCategoria.entries()].map(([categoria, programas]) => (
-              <div key={categoria}>
-                <dt className="font-semibold">
-                  {etiquetaCategoria(categoria as CategoriaSoftware)}
-                </dt>
-                <dd className="m-0 text-saie-text">
-                  {programas
-                    .map((p) => `${p.nombre}${p.version ? ` ${p.version}` : ''}`)
-                    .join(', ')}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </Bloque>
-
-      <Bloque titulo="Incidencias">
-        {lab.incidencias.length === 0 ? (
-          <p className="m-0 text-sm text-saie-muted">
-            Nadie reportó problemas en este laboratorio.
-          </p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
-            {[...pendientes, ...cerradas].map((i) => (
-              <li key={i.id} className="flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2">
-                <span className="flex flex-wrap items-center gap-2">
-                  <strong>{TIPO_INCIDENCIA[i.tipo]}</strong>
-                  <BadgeEstado tono={i.estado === 'PENDIENTE' ? 'advertencia' : 'neutro'}>
-                    {i.estado === 'PENDIENTE'
-                      ? 'Pendiente'
-                      : i.estado === 'RESUELTA'
-                        ? 'Resuelta'
-                        : 'Descartada'}
-                  </BadgeEstado>
-                </span>
-                <span className="text-saie-text">{i.descripcion}</span>
-                <span className="text-saie-muted">
-                  {formatearNombre(i.docente)} · {formatearDiaMes(i.fechaReporte)} ·{' '}
-                  {i.identificadorSeguimiento}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {pendientes.length > 0 && puedeEditar && (
-          <Link
-            to={RUTAS.incidenciasAdmin}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-saie-primary"
-          >
-            Atender en Incidencias
-          </Link>
-        )}
-      </Bloque>
-
-      <Bloque titulo="Últimos cambios">
-        {lab.historial.length === 0 ? (
-          <p className="m-0 text-sm text-saie-muted">Todavía no se registraron cambios.</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-            {lab.historial.map((h) => (
-              <li key={h.id}>
-                {fraseCambio(h)}{' '}
-                <span className="text-saie-muted">
-                  · {h.quien} · {formatearDiaMes(h.fecha)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Bloque>
-
-      {puedeEditar && lab.asignable && (
-        <div className={CLASE_PIE_DRAWER}>
-          <BotonEnlace to={`${RUTAS.cambioLaboratorio}?lab=${encodeURIComponent(lab.id)}`}>
-            Editar software y PCs
-          </BotonEnlace>
         </div>
       )}
+
+      {/* 2. Qué tiene y cuándo se puede entrar. */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Bloque rotulo="Software">
+          {lab.software.length === 0 ? (
+            <p className="m-0 text-saie-muted">Ningún programa registrado.</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {lab.software.map((p) => (
+                <li key={`${p.nombre}-${p.version ?? ''}`}>
+                  {p.nombre}
+                  {p.version && <span className="text-saie-muted"> {p.version}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bloque>
+        <Bloque rotulo={`Clases${lab.periodo ? ` · ${lab.periodo}` : ''}`}>
+          {lab.horario.length === 0 ? (
+            <p className="m-0">Sin clases en el periodo: libre para instalar o reparar.</p>
+          ) : (
+            <>
+              <p className="m-0" title={cuando.titulo}>
+                {cuando.hoy}
+              </p>
+              {cuando.libres && <p className="m-0 text-saie-muted">{cuando.libres}</p>}
+            </>
+          )}
+        </Bloque>
+      </div>
     </div>
   );
 };

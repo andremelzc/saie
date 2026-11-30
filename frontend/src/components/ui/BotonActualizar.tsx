@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ICONOS } from './iconos';
+import { clasesBoton } from './clasesBoton';
 import { textoActualizado } from '../../utils/texto';
 
 export interface BotonActualizarProps {
@@ -20,9 +21,9 @@ export interface BotonActualizarProps {
 const UN_MINUTO = 60_000;
 
 /**
- * T-07 / J-31: recargar no es la acción principal de ninguna pantalla. Botón de ícono ⟳ de 44 px
- * que va junto al título, con «Actualizado hace N min» al lado. Reemplaza al botón de texto
- * «Actualizar datos» (su nombre accesible sigue siendo ese). En `LayoutAdmin` se pasa con la prop
+ * T-07 / J-31: recargar no es la acción principal de ninguna pantalla, pero tiene que verse como
+ * botón: borde neutro, ícono ⟳ y «Actualizar», a la derecha del título, con «Actualizado hace N
+ * min» delante (su nombre accesible sigue siendo «Actualizar datos»). En `LayoutAdmin` se pasa con la prop
  * `actualizar`.
  */
 export const BotonActualizar: React.FC<BotonActualizarProps> = ({
@@ -60,7 +61,10 @@ export const BotonActualizar: React.FC<BotonActualizarProps> = ({
         : actualizadoEn.getTime();
 
   return (
-    <span className={`saie-no-imprimir inline-flex items-center gap-1 ${className}`}>
+    <span className={`saie-no-imprimir inline-flex items-center gap-3 ${className}`}>
+      <span className="text-pequeno text-saie-muted">
+        {cargando ? 'Actualizando…' : textoActualizado(desde, ahora)}
+      </span>
       <button
         type="button"
         onClick={onActualizar}
@@ -68,10 +72,10 @@ export const BotonActualizar: React.FC<BotonActualizarProps> = ({
         aria-label={etiqueta}
         title={etiqueta}
         aria-busy={cargando || undefined}
-        className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent text-saie-muted transition-colors hover:bg-saie-primary/5 hover:text-saie-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-saie-text disabled:cursor-wait"
+        className={`${clasesBoton('cancelar')} shrink-0 px-3! disabled:cursor-wait! disabled:opacity-100!`}
       >
         <svg
-          className={`h-5 w-5 ${cargando ? 'animate-spin motion-reduce:animate-none' : ''}`}
+          className={`h-4 w-4 ${cargando ? 'animate-spin motion-reduce:animate-none' : ''}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -82,10 +86,8 @@ export const BotonActualizar: React.FC<BotonActualizarProps> = ({
         >
           <path d={ICONOS.actualizar} />
         </svg>
+        Actualizar
       </button>
-      <span className="text-pequeno text-saie-muted">
-        {cargando ? 'Actualizando…' : textoActualizado(desde, ahora)}
-      </span>
     </span>
   );
 };

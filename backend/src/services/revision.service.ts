@@ -49,7 +49,6 @@ export async function listarSeccionesEscaladas(
               estado: { in: [EstadoPedidoInstalacion.PENDIENTE, EstadoPedidoInstalacion.ATENDIDO] },
             },
             orderBy: { creadoEn: 'desc' },
-            take: 1,
             include: { espacio: { select: { identificador: true, pabellon: true, piso: true } } },
           },
           // La última asignación que sí tuvo aula (C-14).
@@ -87,17 +86,19 @@ export async function listarSeccionesEscaladas(
 
   // B-01: un pedido ya atendido solo cuenta si se atendió después de que la sección quedó en
   // revisión; si no, es de una vez anterior (y el laboratorio pudo perder el programa después).
-  const pedidoVigente = (a: (typeof asignaciones)[number]) => {
-    const p = a.seccion.pedidosInstalacion[0];
-    if (!p) return null;
-    if (
-      p.estado === EstadoPedidoInstalacion.ATENDIDO &&
-      (p.fechaAtencion ?? p.creadoEn) < a.fechaAsignacion
-    ) {
-      return null;
-    }
-    return p;
-  };
+  const pedidosVigentes = (a: (typeof asignaciones)[number]) =>
+    a.seccion.pedidosInstalacion.filter(
+      (p) =>
+        p.estado !== EstadoPedidoInstalacion.ATENDIDO ||
+        (p.fechaAtencion ?? p.creadoEn) >= a.fechaAsignacion,
+    );
+  const aPedido = (p: (typeof asignaciones)[number]['seccion']['pedidosInstalacion'][number]) => ({
+    id: p.id,
+    estado: p.estado,
+    creadoEn: p.creadoEn,
+    fechaLimite: p.fechaLimite?.toISOString().slice(0, 10) ?? null,
+    espacio: p.espacio,
+  });
 
   const secciones = asignaciones.map((a) => ({
     asignacionId: a.id,
@@ -112,16 +113,8 @@ export async function listarSeccionesEscaladas(
         piso: espacio.piso,
       })),
     }),
-    pedidoInstalacion: ((p) =>
-      p
-        ? {
-            id: p.id,
-            estado: p.estado,
-            creadoEn: p.creadoEn,
-            fechaLimite: p.fechaLimite?.toISOString().slice(0, 10) ?? null,
-            espacio: p.espacio,
-          }
-        : null)(pedidoVigente(a)),
+    pedidoInstalacion: ((p) => (p ? aPedido(p) : null))(pedidosVigentes(a)[0]),
+    pedidosInstalacion: pedidosVigentes(a).map(aPedido),
     seccion: {
       id: a.seccion.id,
       codigoCurso: a.seccion.curso.codigo,

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { SelectorFecha } from '../ui/fechas/SelectorFecha';
+import { SelectorHora } from '../ui/fechas/SelectorHora';
 import ElegirEspacio from '../clases/ElegirEspacio';
 import { EsqueletoCarga, EstadoVacio } from '../estudiante/ElementosHorario';
 import { Aviso } from '../ui/Aviso';
@@ -118,32 +120,15 @@ const Formulario: React.FC<{
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-3">
-          <Campo etiqueta="Fecha">
-            <input
-              type="date"
-              value={fecha}
-              min={seccion?.primeraFecha}
-              max={seccion?.ultimaFecha ?? undefined}
-              onChange={(e) => setFecha(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Empieza">
-            <input
-              type="time"
-              value={horaInicio}
-              onChange={(e) => setHoraInicio(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Termina">
-            <input
-              type="time"
-              value={horaFin}
-              onChange={(e) => setHoraFin(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
+          <SelectorFecha
+            etiqueta="Fecha"
+            valor={fecha}
+            min={seccion?.primeraFecha}
+            max={seccion?.ultimaFecha ?? undefined}
+            onCambiar={setFecha}
+          />
+          <SelectorHora etiqueta="Empieza" valor={horaInicio} onCambiar={setHoraInicio} />
+          <SelectorHora etiqueta="Termina" valor={horaFin} onCambiar={setHoraFin} />
         </div>
       )}
 
@@ -249,7 +234,7 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
     if (secciones.error) {
       return <EstadoError mensaje={secciones.error} onReintentar={secciones.recargar} />;
     }
-    if (!secciones.datos) return <EsqueletoCarga texto="Cargando tus clases…" />;
+    if (!secciones.datos) return <EsqueletoCarga texto="Cargando tus clases…" forma="formulario" />;
     if (secciones.datos.length === 0) {
       return <Aviso tono="info">No tienes secciones en el periodo vigente.</Aviso>;
     }
@@ -269,7 +254,7 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
 
   const renderLista = (): React.ReactNode => {
     if (mias.error) return <EstadoError mensaje={mias.error} onReintentar={mias.recargar} />;
-    if (!mias.datos) return <EsqueletoCarga texto="Cargando tus pedidos…" />;
+    if (!mias.datos) return <EsqueletoCarga texto="Cargando tus pedidos…" forma="filas" />;
     if (mias.datos.length === 0) {
       return (
         <EstadoVacio
@@ -292,9 +277,15 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
     <div className="flex flex-col gap-5">
       <section
         aria-labelledby="titulo-clase-un-dia"
-        className="flex flex-col gap-3 rounded-2xl border border-saie-divider bg-white p-5 shadow-sm"
+        // Dentro de la ventana de «Nueva solicitud», que ya tiene marco y título.
+        className={`flex flex-col gap-3 ${
+          soloFormulario ? '' : 'rounded-2xl border border-saie-divider bg-white p-5 shadow-sm'
+        }`}
       >
-        <h2 id="titulo-clase-un-dia" className="m-0 text-lg font-bold">
+        <h2
+          id="titulo-clase-un-dia"
+          className={soloFormulario ? 'sr-only' : 'm-0 text-lg font-bold'}
+        >
           Clases de un solo día
         </h2>
         <p className="m-0 text-sm text-saie-muted">

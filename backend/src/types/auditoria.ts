@@ -64,6 +64,8 @@ export interface RegistroAuditoriaDTO {
 
 export interface FiltrosAuditoria {
   tipo?: TipoEventoAuditoria;
+  /** Varios tipos a la vez; si viene `tipo`, manda `tipo`. */
+  tipos?: TipoEventoAuditoria[];
   desde?: Date;
   hasta?: Date;
   pagina: number;

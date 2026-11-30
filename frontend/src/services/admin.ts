@@ -522,6 +522,8 @@ export async function obtenerDocentes(q?: string): Promise<DocenteParaAsignarDTO
 
 export interface FiltrosAuditoria {
   tipo?: TipoEventoAuditoria;
+  /** Varios tipos separados por coma; si viene `tipo`, manda `tipo`. */
+  tipos?: string;
   desde?: string;
   hasta?: string;
   pagina?: number;

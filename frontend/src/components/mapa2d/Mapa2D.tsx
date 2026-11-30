@@ -11,6 +11,8 @@ import {
   COLOR_CONTORNO,
   COLOR_RESALTE,
   COLOR_SIN_DATOS,
+  COLOR_BORDE_SIN_DATOS,
+  COLOR_TEXTO_LIBRE,
 } from '../mapa3d/config';
 import type { EstadoOcupacion } from '../mapa3d/tipos';
 import type { TrazoPiso } from './capaRuta';
@@ -96,7 +98,8 @@ export interface Mapa2DProps {
 }
 
 const ESTADOS_TODOS: EstadoOcupacion[] = ['DISPONIBLE', 'OCUPADO', 'ALERTA_ACTIVA'];
-const COLOR_FONDO_CONTEXTO = '#e2e8f0';
+/** El piso (pasillos y losa): gris frío muy claro, distinto del beige de las salas. */
+const COLOR_FONDO_CONTEXTO = '#e9edf2';
 /** Colores de la ruta, de la guía: línea y puntos en guinda, destino en tinta, puertas en azul. */
 const COLOR_RUTA = '#7b1113';
 const COLOR_DESTINO = '#222222';
@@ -189,6 +192,7 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
 }) => {
   const interactiva = CLASES_RESERVABLES.has(f.clase) && espacio !== undefined && visible;
   const laboratorio = f.clase === 'laboratorio';
+  const sinDatos = CLASES_RESERVABLES.has(f.clase) && espacio === undefined;
   const comunes = {
     fill: relleno(f, espacio, idPatron),
     stroke:
@@ -196,7 +200,9 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
         ? COLOR_RESALTE
         : laboratorio
           ? COLOR_ACENTO_LABORATORIO
-          : COLOR_BORDE,
+          : sinDatos
+            ? COLOR_BORDE_SIN_DATOS
+            : COLOR_BORDE,
     strokeWidth: seleccionada
       ? 2.4
       : resaltada
@@ -206,7 +212,8 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
           : f.clase === 'patio'
             ? 0
             : 0.5,
-    strokeDasharray: resaltada && !seleccionada ? '3 1.5' : undefined,
+    strokeDasharray:
+      resaltada && !seleccionada ? '3 1.5' : sinDatos && !seleccionada ? '2 1.5' : undefined,
   };
   const forma = f.rect ? (
     <rect x={f.rect.x} y={f.rect.y} width={f.rect.ancho} height={f.rect.alto} {...comunes} />
@@ -240,7 +247,7 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
             fontWeight={interactiva ? 600 : 400}
             textAnchor="middle"
             dominantBaseline="central"
-            fill="#0f172a"
+            fill={espacio?.estado === 'DISPONIBLE' ? COLOR_TEXTO_LIBRE : '#0f172a'}
             stroke="#ffffff"
             strokeWidth={tam * 0.22}
             strokeLinejoin="round"
@@ -492,8 +499,9 @@ const Muestra: React.FC<{
   fill: string;
   stroke?: string;
   grosor?: number;
+  discontinuo?: boolean;
   defs?: React.ReactNode;
-}> = ({ fill, stroke = COLOR_BORDE, grosor = 1, defs }) => (
+}> = ({ fill, stroke = COLOR_BORDE, grosor = 1, discontinuo = false, defs }) => (
   <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" className="shrink-0">
     {defs && <defs>{defs}</defs>}
     <rect
@@ -505,6 +513,7 @@ const Muestra: React.FC<{
       fill={fill}
       stroke={stroke}
       strokeWidth={grosor}
+      strokeDasharray={discontinuo ? '3 2' : undefined}
     />
   </svg>
 );
@@ -518,26 +527,75 @@ export const LeyendaMapa: React.FC<{
   vertical?: boolean;
   /** Añade la marca de entrada del pabellón (solo existe en el plano 2D). */
   entradas?: boolean;
-}> = ({ estados = ESTADOS_TODOS, vertical = false, entradas = false }) => {
+  /**
+   * Con `onAlternar`, cada estado es un botón que lo muestra u oculta en el mapa: la leyenda es
+   * también el filtro por estado. `activos` dice cuáles se ven y `conteos`, cuántos hay.
+   */
+  activos?: EstadoOcupacion[];
+  onAlternar?: (estado: EstadoOcupacion) => void;
+  conteos?: Partial<Record<EstadoOcupacion, number>>;
+  /** Una entrada más al final (p. ej. los espacios fuera de servicio). */
+  extra?: React.ReactNode;
+}> = ({
+  estados = ESTADOS_TODOS,
+  vertical = false,
+  entradas = false,
+  activos,
+  onAlternar,
+  conteos,
+  extra,
+}) => {
   const idPatron = `leyenda-alerta-${useId().replace(/:/g, '')}`;
   return (
     <ul
       aria-label="Leyenda del mapa"
-      className={`flex text-sm text-saie-text ${vertical ? 'flex-col gap-2' : 'flex-wrap gap-x-5 gap-y-2'}`}
+      className={`m-0 flex list-none p-0 text-sm text-saie-text ${vertical ? 'flex-col gap-2' : 'flex-wrap items-center gap-x-5 gap-y-2'}`}
     >
-      {estados.map((estado) => (
-        <li key={estado} className="flex items-center gap-2">
+      {estados.map((estado) => {
+        const muestra = (
           <Muestra
             fill={estado === 'ALERTA_ACTIVA' ? `url(#${idPatron})` : COLOR_ESTADO[estado]}
             defs={
               estado === 'ALERTA_ACTIVA' ? <PatronAlerta id={idPatron} escala={1.6} /> : undefined
             }
           />
-          {ESTADO_TEXTO[estado]}
-        </li>
-      ))}
+        );
+        const n = conteos?.[estado];
+        const texto = (
+          <>
+            {ESTADO_TEXTO[estado]}
+            {n !== undefined && <span className="tabular-nums text-saie-muted">{n}</span>}
+          </>
+        );
+        if (!onAlternar) {
+          return (
+            <li key={estado} className="flex items-center gap-2">
+              {muestra}
+              {texto}
+            </li>
+          );
+        }
+        const activo = activos?.includes(estado) ?? true;
+        return (
+          <li key={estado}>
+            {/* Lo oculto queda apagado y tachado: el estado no depende solo del color. */}
+            <button
+              type="button"
+              aria-pressed={activo}
+              title={activo ? 'Ocultar en el mapa' : 'Mostrar en el mapa'}
+              onClick={() => onAlternar(estado)}
+              className={`-mx-2 flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-sm hover:bg-saie-text/5 ${
+                activo ? 'text-saie-text' : 'text-saie-muted line-through opacity-60'
+              }`}
+            >
+              {muestra}
+              {texto}
+            </button>
+          </li>
+        );
+      })}
       <li className="flex items-center gap-2">
-        <Muestra fill={COLOR_SIN_DATOS} />
+        <Muestra fill={COLOR_SIN_DATOS} stroke={COLOR_BORDE_SIN_DATOS} discontinuo />
         Sin datos
       </li>
       <li className="flex items-center gap-2">
@@ -556,6 +614,7 @@ export const LeyendaMapa: React.FC<{
           Entrada o puerta
         </li>
       )}
+      {extra && <li className="flex items-center gap-2">{extra}</li>}
     </ul>
   );
 };
@@ -1011,13 +1070,21 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
               left: `clamp(7.25rem, ${tip.x}px, calc(100% - 7.25rem))`,
               top: tip.y < TIP_ALTO_MINIMO ? tip.y + TIP_SEPARACION_ABAJO : tip.y,
             }}
-            className={`pointer-events-none absolute z-20 w-max max-w-56 -translate-x-1/2 rounded-lg bg-saie-text px-3 py-2 text-xs text-white shadow-lg ${
+            className={`pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 rounded-lg bg-saie-text px-3 py-2 text-xs text-white shadow-lg ${
               tip.y < TIP_ALTO_MINIMO ? '' : '-translate-y-full'
             }`}
           >
             <strong className="block text-sm">{espacioTip.nombre ?? espacioTip.id}</strong>
             {estadoDeEspacio(espacioTip)} · {TIPO_TEXTO[espacioTip.tipo]}
             {espacioTip.aforo !== undefined && ` · ${espacioTip.aforo} personas`}
+            {espacioTip.estado === 'OCUPADO' && espacioTip.curso && (
+              <span className="mt-1.5 block border-t border-white/20 pt-1.5">
+                <span className="block font-semibold">{espacioTip.curso}</span>
+                {espacioTip.docente && (
+                  <span className="block text-white/80">{espacioTip.docente}</span>
+                )}
+              </span>
+            )}
           </div>
         )}
       </div>

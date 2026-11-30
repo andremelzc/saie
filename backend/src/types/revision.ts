@@ -16,6 +16,11 @@ export interface SeccionEscaladaDTO {
   asignacionAnterior?: { identificador: string; pabellon: string; piso: number }[];
   /** B-01: el último pedido de instalación (pendiente o atendido) hecho para esta sección. */
   pedidoInstalacion?: PedidoDeSeccionDTO | null;
+  /**
+   * Todos los pedidos vigentes de la sección (pendientes, o atendidos después de quedar en
+   * revisión), del más reciente al más antiguo: uno por laboratorio cuando uno no alcanza.
+   */
+  pedidosInstalacion?: PedidoDeSeccionDTO[];
   seccion: {
     id: string;
     codigoCurso: string;

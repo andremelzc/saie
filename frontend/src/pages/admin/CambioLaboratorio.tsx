@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CLAVE_RESUMEN_PENDIENTES } from '../../services/pendientes';
 import { useSearchParams } from 'react-router-dom';
+import { ContextoIncrustado } from '../../components/admin/contextoIncrustado';
+import { CLASE_PIE_MODAL } from '../../components/ui/Modal';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { EsqueletoCarga } from '../../components/ui/EstadosCarga';
 import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
@@ -8,7 +10,7 @@ import { idPanelPestana, idPestana } from '../../components/ui/idsPestanas';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../../components/ui/campos';
+import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../components/ui/campos';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { useAccion } from '../../hooks/useAccion';
 import { useAdvertenciaSalida } from '../../hooks/useAdvertenciaSalida';
@@ -41,6 +43,7 @@ import { useAvisoSalidaInterna } from '../../hooks/useAvisoSalidaInterna';
 import { type SoftwareDTO } from '../../types/admin';
 import { CATEGORIAS_SOFTWARE, etiquetaCategoria } from '../../utils/solicitudes';
 import { formatearSeccion } from '../../utils/etiquetas';
+import { Desplegable } from '../../components/ui/Desplegable';
 
 /**
  * Issue 4.19 — cambio de laboratorio (Jefatura). Software y PCs se editan en dos pestañas,
@@ -77,8 +80,8 @@ function motivoDeGuardado({
 
 /** Texto de la capacidad y las PCs del laboratorio elegido. */
 function resumenLaboratorio(lab: EspacioAdminDTO): string {
-  if (lab.pcsMalogradas == null) return 'PCs malogradas sin registrar';
-  return `${lab.pcsMalogradas} PCs malogradas registradas`;
+  if (lab.pcsMalogradas == null) return 'PCs fuera de servicio sin registrar';
+  return `${lab.pcsMalogradas} PCs fuera de servicio registradas`;
 }
 
 /** Pista del catálogo vacío: sin catálogo o sin coincidencias con la búsqueda. */
@@ -185,7 +188,7 @@ const PanelSoftware: React.FC<{
       return <AvisoError mensaje={errorCatalogo} onReintentar={onReintentarCatalogo} />;
     }
     if (cargandoCatalogo) {
-      return <EsqueletoCarga texto="Cargando catálogo…" />;
+      return <EsqueletoCarga texto="Cargando catálogo…" forma="filas" filas={4} sinBorde />;
     }
     if (softwareFiltrado.length === 0) {
       return (
@@ -207,13 +210,13 @@ const PanelSoftware: React.FC<{
               {programas.map((s) => (
                 <li key={s.id}>
                   <label
-                    className={`flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm ${
-                      hayLaboratorio ? 'cursor-pointer hover:bg-saie-canvas' : 'opacity-50'
+                    className={`flex min-h-9 items-center gap-3 rounded-lg px-2 py-1 text-sm transition-colors pointer-coarse:min-h-11 ${
+                      hayLaboratorio ? 'cursor-pointer hover:bg-saie-primary/10' : 'opacity-50'
                     }`}
                   >
                     <input
                       type="checkbox"
-                      className="h-5 w-5 accent-saie-primary"
+                      className="h-4 w-4 accent-saie-primary"
                       disabled={!hayLaboratorio}
                       checked={seleccionados.has(s.id)}
                       onChange={() => alternar(s.id)}
@@ -239,8 +242,8 @@ const PanelSoftware: React.FC<{
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <label htmlFor="buscar-software" className={`${CLASE_ETIQUETA} flex-1`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor="buscar-software" className={CLASE_ETIQUETA}>
           Buscar software
         </label>
         <span className="text-sm text-saie-muted">
@@ -248,27 +251,31 @@ const PanelSoftware: React.FC<{
           seleccionados
         </span>
       </div>
-      <input
-        id="buscar-software"
-        type="search"
-        value={busqueda}
-        disabled={!hayLaboratorio}
-        onChange={(e) => onBusqueda(e.target.value)}
-        placeholder="Nombre o versión…"
-        className={CLASE_CAMPO}
-      />
-      <SelectorSegmentado<FiltroInstalados>
-        opciones={[
-          { valor: 'todos', etiqueta: 'Todos' },
-          { valor: 'instalados', etiqueta: 'Instalados' },
-          { valor: 'no-instalados', etiqueta: 'No instalados' },
-        ]}
-        valor={filtro}
-        onCambiar={onFiltro}
-        etiquetaGrupo="Mostrar programas"
-        deshabilitado={!hayLaboratorio}
-        idBase="filtro-software"
-      />
+      <div className="flex flex-wrap gap-2">
+        <input
+          id="buscar-software"
+          type="search"
+          value={busqueda}
+          disabled={!hayLaboratorio}
+          onChange={(e) => onBusqueda(e.target.value)}
+          placeholder="Nombre o versión…"
+          className={`${CLASE_CAMPO_FILTRO} min-w-0 flex-1 sm:min-w-56`}
+        />
+        <Desplegable
+          etiqueta="Mostrar programas"
+          etiquetaVisible={false}
+          valorNeutro="todos"
+          valor={filtro}
+          onCambiar={(v) => onFiltro(v as FiltroInstalados)}
+          deshabilitado={!hayLaboratorio}
+          className="w-full sm:w-56"
+          opciones={[
+            { valor: 'todos', etiqueta: 'Todos los programas' },
+            { valor: 'instalados', etiqueta: 'Instalados' },
+            { valor: 'no-instalados', etiqueta: 'No instalados' },
+          ]}
+        />
+      </div>
       {contenidoCatalogo}
       {seleccionados.size > 0 && (
         <div>
@@ -307,7 +314,7 @@ const PanelPcs: React.FC<{
           tamano="sm"
           onClick={() => ajustar(-1)}
           disabled={!hayLaboratorio || numero <= 0}
-          aria-label="Una PC malograda menos"
+          aria-label="Una PC fuera de servicio menos"
         >
           −
         </Boton>
@@ -324,20 +331,20 @@ const PanelPcs: React.FC<{
           onChange={(e) => onValor(e.target.value)}
           aria-invalid={!valido}
           aria-describedby="pcs-ayuda pcs-efecto"
-          className={`${CLASE_CAMPO} max-w-32 text-center`}
+          className={`${CLASE_CAMPO_FILTRO} max-w-32 text-center`}
         />
         <Boton
           variante="secundario"
           tamano="sm"
           onClick={() => ajustar(1)}
           disabled={!hayLaboratorio || (maximo !== null && numero >= maximo)}
-          aria-label="Una PC malograda más"
+          aria-label="Una PC fuera de servicio más"
         >
           +
         </Boton>
       </div>
       <p id="pcs-ayuda" className={CLASE_AYUDA}>
-        Baja el número si se repararon. Si no hay PCs malogradas, escribe 0.
+        Baja el número si se repararon. Si no hay PCs fuera de servicio, escribe 0.
         {maximo !== null && ` Como máximo ${maximo}, el aforo del laboratorio.`}
       </p>
       <p id="pcs-efecto" aria-live="polite" className="m-0 text-sm">
@@ -355,7 +362,7 @@ const PanelPcs: React.FC<{
       {!valido && (
         <p role="alert" className="m-0 text-sm font-medium text-saie-danger">
           {maximo !== null && Number(valor) > maximo
-            ? `No puede haber más PCs malogradas (${valor}) que puestos en el laboratorio (${maximo}).`
+            ? `No puede haber más PCs fuera de servicio (${valor}) que puestos en el laboratorio (${maximo}).`
             : 'Ingresa un número entero mayor o igual a 0. No dejes el campo vacío si ya había un valor registrado.'}
         </p>
       )}
@@ -491,10 +498,10 @@ const IncidenciasACerrar: React.FC<{
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {incidencias.map((i) => (
           <li key={i.id}>
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+            <label className="flex cursor-pointer items-start gap-3 py-1.5 text-sm">
               <input
                 type="checkbox"
-                className="mt-0.5 h-5 w-5 accent-saie-primary"
+                className="mt-0.5 h-4 w-4 accent-saie-primary"
                 checked={marcadas.has(i.id)}
                 onChange={() => alternar(i.id)}
               />
@@ -515,7 +522,7 @@ const IncidenciasACerrar: React.FC<{
             value={comentario}
             maxLength={1000}
             onChange={(e) => onComentario(e.target.value)}
-            className={CLASE_CAMPO}
+            className={CLASE_CAMPO_FILTRO}
           />
         </label>
       )}
@@ -523,7 +530,24 @@ const IncidenciasACerrar: React.FC<{
   );
 };
 
-export const CambioLaboratorio: React.FC = () => {
+interface CambioLaboratorioProps {
+  /** Dentro de un modal: el laboratorio ya está elegido y no se muestra el selector. */
+  labFijo?: string;
+  /** Programas que llegan marcados desde «Instalar aquí». */
+  marcarFijo?: string[];
+  onCancelar?: () => void;
+  onGuardado?: (mensaje: string) => void;
+  onCambiosPendientes?: (hay: boolean) => void;
+}
+
+export const CambioLaboratorio: React.FC<CambioLaboratorioProps> = ({
+  labFijo,
+  marcarFijo,
+  onCancelar,
+  onGuardado,
+  onCambiosPendientes,
+}) => {
+  const enModal = labFijo !== undefined;
   const labs = useCarga(obtenerLaboratorios);
   const [params] = useSearchParams();
   const [urlAplicada, setUrlAplicada] = useState(false);
@@ -580,6 +604,10 @@ export const CambioLaboratorio: React.FC = () => {
   const hayCambios = softwareCambiado || pcsCambiado;
   // Cerrar la pestaña o cambiar de laboratorio con cambios sin guardar pide confirmación.
   useAdvertenciaSalida(hayCambios);
+  useEffect(() => {
+    onCambiosPendientes?.(hayCambios);
+    return () => onCambiosPendientes?.(false);
+  }, [hayCambios, onCambiosPendientes]);
   const salida = useAvisoSalidaInterna(hayCambios);
   const totalCambios =
     (softwareCambiado ? programasCambiados(seleccionActual, softwareOriginal) : 0) +
@@ -652,12 +680,12 @@ export const CambioLaboratorio: React.FC = () => {
   // una sola vez, en cuanto llega el listado.
   if (!urlAplicada && labs.datos) {
     setUrlAplicada(true);
-    const deUrl = params.get('lab');
+    const deUrl = labFijo ?? params.get('lab');
     const elegido = labs.datos.find((l) => l.id === deUrl);
     if (deUrl && elegido) {
       elegirLab(deUrl);
       // J-02: «Instalar aquí» llega con `&marcar=<ids>`: esos programas quedan marcados y primero.
-      const marcar = (params.get('marcar') ?? '').split(',').filter(Boolean);
+      const marcar = marcarFijo ?? (params.get('marcar') ?? '').split(',').filter(Boolean);
       if (marcar.length > 0) {
         const instalados = elegido.softwareInstalado?.map((x) => x.id) ?? [];
         setSeleccion(new Set([...instalados, ...marcar]));
@@ -732,12 +760,16 @@ export const CambioLaboratorio: React.FC = () => {
       // B-01 / J-06: un pedido de instalación pudo quedar atendido y las cifras de Pendientes cambian.
       invalidarCacheCarga('pedidos-instalacion');
       invalidarCacheCarga('escaladas');
+      invalidarCacheCarga('software-por-instalar');
+      invalidarCacheCarga('pendientes:secciones');
+      invalidarCacheCarga('candidatos:');
       invalidarCacheCarga(CLAVE_RESUMEN_PENDIENTES);
       incidencias.recargar();
       setUltimaGuardado(new Date().toISOString());
       setSeleccion(null);
       setResaltados(new Set());
       labs.recargar();
+      onGuardado?.(mensajeGuardado(partes, respuesta) + cerradas);
     } else if (resultado) {
       setMensaje({ tipo: 'error', texto: `${resultado.error} No se guardó ningún cambio.` });
     }
@@ -749,65 +781,56 @@ export const CambioLaboratorio: React.FC = () => {
   return (
     <LayoutAdmin
       titulo="Cambio de laboratorio"
-      subtitulo="Reporta el software instalado y las PCs malogradas o reparadas."
+      subtitulo="Reporta el software instalado y las PCs fuera de servicio o reparadas."
     >
       {labs.error && <AvisoError mensaje={labs.error} onReintentar={labs.recargar} />}
 
-      <section
-        aria-labelledby="titulo-laboratorio"
-        className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-5"
-      >
-        <h2 id="titulo-laboratorio" className="m-0 text-base font-bold text-saie-text">
-          Laboratorio a actualizar
-        </h2>
-        <label htmlFor="laboratorio" className={CLASE_ETIQUETA}>
-          Laboratorio
-        </label>
-        <select
-          id="laboratorio"
-          value={labId}
-          onChange={(e) =>
-            hayCambios ? setLabPendiente(e.target.value) : elegirLab(e.target.value)
-          }
-          disabled={!labs.datos}
-          className={CLASE_CAMPO}
-        >
-          <option value="">{labs.cargando ? 'Cargando…' : 'Selecciona un laboratorio'}</option>
+      {!enModal && (
+        <section aria-label="Laboratorio a actualizar" className="flex flex-col gap-2">
           {/* J-18 / C-11: agrupados por pabellón, en el orden de todo el panel; sin el Data center. */}
-          {pabellones.map((pabellon) => (
-            <optgroup key={pabellon} label={nombrePabellon(pabellon)}>
-              {labsOrdenados
-                .filter((l) => l.pabellon === pabellon)
-                .map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {formatearEspacio(l)} · piso {l.piso}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-        {enlaceInvalido && (
-          <Aviso tono="error">No encontramos ese laboratorio; elige uno de la lista.</Aviso>
-        )}
-        {lab ? (
-          <p className={CLASE_AYUDA}>
-            Capacidad {lab.aforoNominal} · {resumenLaboratorio(lab)}
-          </p>
-        ) : (
-          <Aviso tono="info">
-            Elige un laboratorio para editar su software y sus PCs. Los cambios se guardan juntos
-            con un solo botón.
-          </Aviso>
-        )}
-        {labs.datos && labs.datos.length === 0 && (
-          <p className="m-0 text-sm font-medium text-saie-danger">
-            No hay laboratorios registrados todavía.
-          </p>
-        )}
-      </section>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
+            <Desplegable
+              etiqueta="Laboratorio"
+              className="w-full sm:w-96"
+              deshabilitado={!labs.datos}
+              valor={labId}
+              onCambiar={(id) => (hayCambios ? setLabPendiente(id) : elegirLab(id))}
+              opciones={[
+                { valor: '', etiqueta: labs.cargando ? 'Cargando…' : 'Selecciona un laboratorio' },
+                ...pabellones.map((pabellon) => ({
+                  grupo: nombrePabellon(pabellon),
+                  opciones: labsOrdenados
+                    .filter((l) => l.pabellon === pabellon)
+                    .map((l) => ({
+                      valor: l.id,
+                      etiqueta: `${formatearEspacio(l)} · piso ${l.piso}`,
+                    })),
+                })),
+              ]}
+            />
+            <p className={`${CLASE_AYUDA} sm:pb-2.5`}>
+              {lab
+                ? `Capacidad ${lab.aforoNominal} · ${resumenLaboratorio(lab)}`
+                : 'El software y las PCs se guardan juntos.'}
+            </p>
+          </div>
+          {enlaceInvalido && (
+            <Aviso tono="error">No encontramos ese laboratorio; elige uno de la lista.</Aviso>
+          )}
+          {labs.datos && labs.datos.length === 0 && (
+            <p className="m-0 text-sm font-medium text-saie-danger">
+              No hay laboratorios registrados todavía.
+            </p>
+          )}
+        </section>
+      )}
 
-      <div className="rounded-xl border border-saie-divider bg-white">
-        <div className="border-b border-saie-divider p-5">
+      <div
+        className={
+          enModal ? 'flex grow flex-col' : 'rounded-xl border border-saie-divider bg-white'
+        }
+      >
+        <div className={enModal ? '' : 'px-5 pt-1'}>
           <SelectorSegmentado<Pestana>
             opciones={opcionesPestana}
             valor={pestana}
@@ -815,6 +838,7 @@ export const CambioLaboratorio: React.FC = () => {
             etiquetaGrupo="Qué quieres editar"
             deshabilitado={!lab}
             idBase="laboratorio"
+            subrayado
             className="w-full"
           />
         </div>
@@ -823,7 +847,7 @@ export const CambioLaboratorio: React.FC = () => {
           role="tabpanel"
           id={idPanelPestana('laboratorio', pestana)}
           aria-labelledby={idPestana('laboratorio', pestana)}
-          className="p-5"
+          className={enModal ? 'py-4' : 'p-5'}
         >
           {pestana === 'software' ? (
             <PanelSoftware
@@ -884,7 +908,13 @@ export const CambioLaboratorio: React.FC = () => {
         )}
 
         {/* Siempre a la vista mientras se recorre la lista, sobre la barra inferior (J-34). */}
-        <footer className="sticky bottom-[var(--saie-barra-inferior)] z-20 flex flex-col gap-3 rounded-b-xl border-t border-saie-divider bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <footer
+          className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
+            enModal
+              ? `${CLASE_PIE_MODAL} mt-auto!`
+              : 'sticky bottom-[var(--saie-barra-inferior)] z-20 rounded-b-xl border-t border-saie-divider bg-white p-4'
+          }`}
+        >
           <div className="flex min-w-0 flex-col gap-2">
             {mensaje ? (
               <Aviso tono={mensaje.tipo}>{mensaje.texto}</Aviso>
@@ -898,7 +928,11 @@ export const CambioLaboratorio: React.FC = () => {
             )}
           </div>
           <GrupoAcciones>
-            <Boton variante="cancelar" onClick={descartar} disabled={!hayCambios || guardando}>
+            <Boton
+              variante="cancelar"
+              onClick={enModal ? onCancelar : descartar}
+              disabled={(!enModal && !hayCambios) || guardando}
+            >
               Cancelar
             </Boton>
             <Boton
@@ -906,7 +940,8 @@ export const CambioLaboratorio: React.FC = () => {
               disabled={!puedeGuardar}
               cargando={guardando}
               textoCargando="Guardando…"
-              motivoDeshabilitado={motivoDeshabilitado}
+              // En el modal, «Sin cambios» ya lo dice la insignia de la izquierda.
+              motivoDeshabilitado={enModal && !hayCambios ? undefined : motivoDeshabilitado}
             >
               Guardar cambios
             </Boton>
@@ -957,5 +992,18 @@ export const CambioLaboratorio: React.FC = () => {
     </LayoutAdmin>
   );
 };
+
+/** El editor de un laboratorio concreto, para abrirlo en un modal sin cambiar de pantalla. */
+export const EditorLaboratorio: React.FC<{
+  laboratorioId: string;
+  marcar?: string[];
+  onCancelar: () => void;
+  onGuardado: (mensaje: string) => void;
+  onCambiosPendientes?: (hay: boolean) => void;
+}> = ({ laboratorioId, marcar, ...props }) => (
+  <ContextoIncrustado.Provider value>
+    <CambioLaboratorio labFijo={laboratorioId} marcarFijo={marcar} {...props} />
+  </ContextoIncrustado.Provider>
+);
 
 export default CambioLaboratorio;

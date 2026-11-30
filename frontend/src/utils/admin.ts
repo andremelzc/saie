@@ -5,7 +5,7 @@ import { RUTAS } from '../config/rutas';
 import type { RolCuenta } from '../types/auth';
 import { ROL } from './diccionarios';
 import { ICONOS } from '../components/ui/iconos';
-import { formatearSeccion, grupoYTipo } from './etiquetas';
+import { formatearSeccion, grupoYTipo, formatearBloqueHorario } from './etiquetas';
 
 export interface MotivoEscalamientoInfo {
   codigo: string | null;
@@ -78,7 +78,6 @@ const T_LAB = ICONOS.monitor;
 const T_SECCIONES = ICONOS.libro;
 const T_AUDITORIA = ICONOS.portapapeles;
 const T_REPORTE = ICONOS.documento;
-const T_MAPA = ICONOS.mapa;
 
 /**
  * Pestañas del panel. La barra va abajo por debajo de `lg` y arriba desde `lg`; en ambos casos
@@ -94,140 +93,74 @@ export interface Pestana {
    * última a la primera); después siguen las principales, de la última a la primera.
    */
   secundaria?: boolean;
-  /** Cuántas cosas esperan en esa pantalla (J-06); sin cifra o en 0 no se muestra. */
-  contador?: number;
-}
-
-/** L-01: un grupo de la barra lateral del panel («Hoy», «Periodo»…). */
-export interface GrupoNavegacion {
-  id: string;
-  titulo: string;
-  entradas: Pestana[];
+  /** Otras pantallas que viven dentro de esta entrada: también la marcan como actual. */
+  tambien?: string[];
 }
 
 /**
- * L-01 / J-29: todos los destinos del rol, agrupados por tarea, para la barra lateral. Coordinación:
- * Hoy, Periodo, Infraestructura y Administración; Jefatura (§9): Hoy y Laboratorios. `pendientes`
- * es lo que espera a Jefatura (J-06) o las solicitudes que esperan a Coordinación (D-06).
+ * Todos los destinos del rol, en el orden de la barra: primero los de uso diario; las secundarias
+ * pasan a «Más» si no caben. Van sin cifras: cuánto hay pendiente lo dice el Inicio.
  */
-export function gruposDeRol(rol?: RolCuenta, pendientes?: number): GrupoNavegacion[] {
+export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
   if (rol === 'JEFATURA_LABORATORIOS') {
     return [
+      { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
+      // J-06: secciones sin software, incidencias y alertas en una sola entrada.
+      { to: RUTAS.pendientesAdmin, etiqueta: 'Pendientes', trazo: T_ALERTA },
+      // J-15 / C-12: el software y las PCs se editan desde cada laboratorio; el plano y el
+      // «Salón no disponible» también viven aquí.
       {
-        id: 'hoy',
-        titulo: 'Hoy',
-        entradas: [
-          { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
-          // J-06: secciones sin software, incidencias y alertas en una sola entrada, con su cifra.
-          {
-            to: RUTAS.pendientesAdmin,
-            etiqueta: 'Pendientes',
-            trazo: T_ALERTA,
-            contador: pendientes,
-          },
-        ],
+        to: RUTAS.laboratoriosAdmin,
+        etiqueta: 'Laboratorios',
+        trazo: T_LAB,
+        tambien: [RUTAS.mapaAdmin, RUTAS.cambioLaboratorio, RUTAS.moverClasesAdmin],
       },
+      { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: T_SECCIONES, secundaria: true },
+      // J-36: el historial de asignaciones y cambios de los laboratorios.
       {
-        id: 'laboratorios',
-        titulo: 'Laboratorios',
-        entradas: [
-          // J-15 / C-12: el software y las PCs se editan desde el detalle de cada laboratorio.
-          { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB },
-          { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: T_SECCIONES, secundaria: true },
-          // DO-12: cuando un aula no sirve un día, Jefatura lleva sus clases a otra.
-          {
-            to: RUTAS.moverClasesAdmin,
-            etiqueta: 'Mover clases',
-            trazo: ICONOS.calendario,
-            secundaria: true,
-          },
-          // J-36: el historial de asignaciones y cambios de los laboratorios.
-          { to: RUTAS.auditoriaAdmin, etiqueta: 'Historial', trazo: T_AUDITORIA, secundaria: true },
-        ],
+        to: RUTAS.auditoriaAdmin,
+        etiqueta: 'Historial',
+        trazo: T_AUDITORIA,
+        secundaria: true,
+        tambien: [RUTAS.actividadAdmin],
       },
     ];
   }
   return [
+    { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
+    // Secciones sin aula y alertas de los espacios, en un solo lugar.
+    { to: RUTAS.alertasAdmin, etiqueta: 'Alertas', trazo: T_ALERTA },
+    // D-03: lo que piden las personas, en una sola entrada.
+    { to: RUTAS.solicitudesAdmin, etiqueta: 'Solicitudes', trazo: ICONOS.portapapeles },
+    { to: RUTAS.seccionesAdmin, etiqueta: 'Secciones', trazo: T_SECCIONES, secundaria: true },
+    // El plano es otra vista de los espacios.
     {
-      id: 'hoy',
-      titulo: 'Hoy',
-      entradas: [
-        { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
-        { to: RUTAS.alertasAdmin, etiqueta: 'Alertas', trazo: T_ALERTA },
-        // D-03 / D-06: lo que piden las personas, en una sola entrada con su cifra.
-        {
-          to: RUTAS.solicitudesAdmin,
-          etiqueta: 'Solicitudes',
-          trazo: ICONOS.portapapeles,
-          contador: pendientes,
-        },
-      ],
+      to: RUTAS.espaciosAdmin,
+      etiqueta: 'Espacios',
+      trazo: T_ESPACIOS,
+      tambien: [RUTAS.mapaAdmin],
+    },
+    // E-01 / E-03: docentes y alumnos, con sus cuentas y sus altas.
+    {
+      to: RUTAS.datosAcademicosAdmin,
+      etiqueta: 'Docentes y alumnos',
+      trazo: ICONOS.graduacion,
+      secundaria: true,
+    },
+    // §8.3: estado del periodo e importaciones; los periodos (Issue 4.64) se abren desde aquí.
+    {
+      to: RUTAS.cargaAdmin,
+      etiqueta: 'Datos académicos',
+      trazo: T_CARGA,
     },
     {
-      id: 'periodo',
-      titulo: 'Periodo',
-      entradas: [
-        // §8.3: «Datos académicos» reemplaza a «Carga de datos» (estado del periodo e importaciones).
-        {
-          to: RUTAS.cargaAdmin,
-          etiqueta: 'Datos académicos',
-          trazo: T_CARGA,
-          secundaria: true,
-        },
-        { to: RUTAS.seccionesAdmin, etiqueta: 'Secciones', trazo: T_SECCIONES },
-        // E-01 / E-03: docentes y alumnos, con sus cuentas y sus altas.
-        {
-          to: RUTAS.datosAcademicosAdmin,
-          etiqueta: 'Docentes y alumnos',
-          trazo: ICONOS.graduacion,
-        },
-        {
-          to: RUTAS.auditoriaAdmin,
-          etiqueta: 'Historial',
-          trazo: T_AUDITORIA,
-          secundaria: true,
-        },
-        { to: RUTAS.reporteSalonesAdmin, etiqueta: 'Informe', trazo: T_REPORTE, secundaria: true },
-      ],
-    },
-    {
-      id: 'infraestructura',
-      titulo: 'Infraestructura',
-      entradas: [
-        { to: RUTAS.espaciosAdmin, etiqueta: 'Espacios', trazo: T_ESPACIOS, secundaria: true },
-        { to: RUTAS.laboratoriosAdmin, etiqueta: 'Laboratorios', trazo: T_LAB, secundaria: true },
-        { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: ICONOS.libro, secundaria: true },
-        { to: RUTAS.mapaAdmin, etiqueta: 'Mapa', trazo: T_MAPA, secundaria: true },
-        {
-          to: RUTAS.moverClasesAdmin,
-          etiqueta: 'Mover clases',
-          trazo: ICONOS.calendario,
-          secundaria: true,
-        },
-      ],
-    },
-    {
-      id: 'administracion',
-      titulo: 'Administración',
-      entradas: [
-        // Issue 4.64: Coordinación decide cuándo cambia el semestre.
-        {
-          to: RUTAS.periodosAdmin,
-          etiqueta: 'Periodos',
-          trazo: ICONOS.calendario,
-          secundaria: true,
-        },
-      ],
+      to: RUTAS.reporteSalonesAdmin,
+      etiqueta: 'Reportes',
+      trazo: T_REPORTE,
+      secundaria: true,
+      tambien: [RUTAS.auditoriaAdmin, RUTAS.actividadAdmin],
     },
   ];
-}
-
-/**
- * Barra inferior del panel en el teléfono (L-01): los mismos destinos que la barra lateral, en el
- * mismo orden. Las secundarias son las primeras que pasan a «Más» si no caben (`BarraPestanas`).
- */
-export function pestanasDeRol(rol?: RolCuenta, pendientes?: number): Pestana[] {
-  return gruposDeRol(rol, pendientes).flatMap((g) => g.entradas);
 }
 
 /**
@@ -306,6 +239,19 @@ export function softwareFaltanteDeMotivo(motivo: string | null | undefined): str
     .filter(Boolean);
 }
 
+/**
+ * El motivo de una escalada en pocas palabras, como en Alertas y sin el texto del motor:
+ * «Falta software: MATLAB R2024a y Software Genérico» o «Capacidad insuficiente».
+ */
+export function motivoBreve(motivo: string | null | undefined): string {
+  const { codigo, etiqueta } = describirMotivoEscalamiento(motivo);
+  if (codigo === 'SOFTWARE_FALTANTE') {
+    const falta = softwareFaltanteDeMotivo(motivo);
+    return falta.length > 0 ? `Falta software: ${unirConY(falta)}` : 'Falta software';
+  }
+  return etiqueta;
+}
+
 interface SeccionRotulable {
   codigoCurso: string;
   nombreCurso: string;
@@ -321,6 +267,15 @@ export function rotuloSeccion(s: SeccionRotulable): string {
 /** Código técnico de la sección, como dato secundario: «202SW0503 · 2-LAB». */
 export function codigoSeccionCompleto(s: Pick<SeccionRotulable, 'codigoCurso' | 'codigoSeccion'>) {
   return `${s.codigoCurso} · ${s.codigoSeccion}`;
+}
+
+/** «Martes 11:00–13:00 · Jueves 11:00–13:00»: las franjas de una sección sin aula. */
+export function textoHorarios(escalada: {
+  seccion: { horarios?: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[] };
+}): string {
+  return (escalada.seccion.horarios ?? [])
+    .map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin))
+    .join(' · ');
 }
 
 /** «el lunes 17:00–19:00 y el jueves 10:00–12:00». */

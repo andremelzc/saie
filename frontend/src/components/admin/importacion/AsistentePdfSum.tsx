@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { Drawer } from '../../ui/Drawer';
+import React, { useEffect, useState } from 'react';
+import { CLASE_PIE_ASISTENTE, Modal } from '../../ui/Modal';
+import { EsqueletoCarga } from '../../ui/EstadosCarga';
+import { ZonaArchivo } from './ZonaArchivo';
 import { Boton } from '../../ui/Boton';
 import { Aviso } from '../../ui/Aviso';
 import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
@@ -39,11 +41,20 @@ export const AsistentePdfSum: React.FC<{
   onImportado: () => void;
   onVerHistorial: () => void;
   onDeshacer: (loteId: string) => void;
-}> = ({ abierto, onCerrar, ...resto }) => (
-  <Drawer abierto={abierto} onCerrar={onCerrar} titulo="Importar el reporte del SUM" tamano="lg">
-    {abierto && <ContenidoPdfSum onCerrar={onCerrar} {...resto} />}
-  </Drawer>
-);
+}> = ({ abierto, onCerrar, ...resto }) => {
+  const [hayCambios, setHayCambios] = useState(false);
+  return (
+    <Modal
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo="Importar el reporte del SUM"
+      tamano="lg"
+      hayCambios={hayCambios}
+    >
+      {abierto && <ContenidoPdfSum onCerrar={onCerrar} onCambios={setHayCambios} {...resto} />}
+    </Modal>
+  );
+};
 
 const ContenidoPdfSum: React.FC<{
   periodoVigente: string | null;
@@ -51,7 +62,9 @@ const ContenidoPdfSum: React.FC<{
   onImportado: () => void;
   onVerHistorial: () => void;
   onDeshacer: (loteId: string) => void;
-}> = ({ periodoVigente, onCerrar, onImportado, onVerHistorial, onDeshacer }) => {
+  /** Hay un reporte leído sin terminar de importar: cerrar pide confirmación. */
+  onCambios: (hay: boolean) => void;
+}> = ({ periodoVigente, onCerrar, onImportado, onVerHistorial, onDeshacer, onCambios }) => {
   const { ejecutar, cargando } = useAccion();
   const [archivo, setArchivo] = useState<File | null>(null);
   const [lectura, setLectura] = useState<LecturaPdfSumDTO | null>(null);
@@ -94,6 +107,11 @@ const ContenidoPdfSum: React.FC<{
     setImportando(importando + 1 < ORDEN.length ? importando + 1 : ORDEN.length);
   }
 
+  const sinTerminar = lectura !== null && (importando === null || importando < ORDEN.length);
+  useEffect(() => {
+    onCambios(sinTerminar);
+  }, [onCambios, sinTerminar]);
+
   const pendientes = lectura?.aConfirmar.reduce((n, a) => n + a.detalle.length, 0) ?? 0;
 
   // --- Importación de cada tabla con el asistente de siempre ---------------------------------
@@ -101,7 +119,7 @@ const ContenidoPdfSum: React.FC<{
     const terminado = importando >= ORDEN.length;
     const tipo: TipoImportacion | null = terminado ? null : ORDEN[importando];
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex grow flex-col gap-4">
         <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Tablas del reporte">
           {ORDEN.map((t, i) => (
             <li
@@ -150,12 +168,12 @@ const ContenidoPdfSum: React.FC<{
               onImportado={onImportado}
               onVerHistorial={onVerHistorial}
               onDeshacer={onDeshacer}
+              accionExtra={
+                <Boton variante="fantasma" onClick={() => siguiente('omitida')}>
+                  Omitir {tituloTipoCarga(tipo).toLowerCase()}
+                </Boton>
+              }
             />
-            <div className="border-t border-saie-divider pt-3">
-              <Boton variante="fantasma" tamano="sm" onClick={() => siguiente('omitida')}>
-                Omitir {tituloTipoCarga(tipo).toLowerCase()}
-              </Boton>
-            </div>
           </>
         ) : (
           <>
@@ -166,11 +184,13 @@ const ContenidoPdfSum: React.FC<{
                 .join(', ') || 'No se importó ninguna tabla'}
               . Cada importación quedó en el historial, donde se puede deshacer.
             </Aviso>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Boton variante="secundario" onClick={onVerHistorial}>
-                Ver en Importaciones
-              </Boton>
-              <Boton onClick={onCerrar}>Listo</Boton>
+            <div className={CLASE_PIE_ASISTENTE}>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <Boton variante="cancelar" onClick={onVerHistorial}>
+                  Ver en Importaciones
+                </Boton>
+                <Boton onClick={onCerrar}>Listo</Boton>
+              </div>
             </div>
           </>
         )}
@@ -180,30 +200,20 @@ const ContenidoPdfSum: React.FC<{
 
   // --- Paso 1: el archivo y lo que se leyó -----------------------------------------------------
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex grow flex-col gap-4">
       {error && <Aviso tono="error">{error}</Aviso>}
-      <label
-        className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-saie-border bg-saie-canvas px-4 py-6 text-center focus-within:border-saie-primary focus-within:ring-3 focus-within:ring-saie-primary/20 hover:border-saie-primary"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          void elegir(e.dataTransfer.files?.[0] ?? null);
-        }}
-      >
-        <span className="font-semibold text-saie-primary">
-          {cargando ? 'Leyendo el reporte…' : archivo ? archivo.name : 'Arrastra el PDF o elígelo'}
-        </span>
-        <input
-          type="file"
-          accept=".pdf,application/pdf"
-          className="sr-only"
-          onChange={(e) => void elegir(e.target.files?.[0] ?? null)}
-        />
-      </label>
-      <p className="m-0 text-pequeno text-saie-muted">
-        El «Reporte de Programación de Asignaturas» tal como se descarga del SUM, de hasta 10 MB. No
-        se guarda: solo se leen sus tablas.
-      </p>
+      <ZonaArchivo
+        texto={
+          cargando ? 'Leyendo el reporte…' : archivo ? archivo.name : 'Arrastra el PDF o elígelo'
+        }
+        ayuda="El «Reporte de Programación de Asignaturas» tal como se descarga del SUM, de hasta 10 MB. No se guarda: solo se leen sus tablas."
+        accept=".pdf,application/pdf"
+        elegido={lectura !== null}
+        onElegir={(f) => void elegir(f)}
+      />
+      {cargando && !lectura && (
+        <EsqueletoCarga texto="Leyendo las tablas del reporte…" forma="filas" />
+      )}
 
       {lectura && (
         <>
@@ -227,7 +237,7 @@ const ContenidoPdfSum: React.FC<{
             onCambiar={setPestana}
             etiquetaGrupo="Lo que se leyó del reporte"
             idBase="lectura-pdf-sum"
-            ajustable
+            subrayado
           />
           <div
             role="tabpanel"
@@ -250,11 +260,13 @@ const ContenidoPdfSum: React.FC<{
             Se importa en tres pasos, con la revisión de siempre: docentes, cursos y secciones y
             horarios. Puedes omitir cualquiera.
           </p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Boton variante="cancelar" onClick={onCerrar}>
-              Cancelar
-            </Boton>
-            <Boton onClick={() => setImportando(0)}>Empezar a importar</Boton>
+          <div className={CLASE_PIE_ASISTENTE}>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <Boton variante="cancelar" onClick={onCerrar}>
+                Cancelar
+              </Boton>
+              <Boton onClick={() => setImportando(0)}>Empezar a importar</Boton>
+            </div>
           </div>
         </>
       )}

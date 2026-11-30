@@ -129,7 +129,13 @@ export const FormularioCambioClave: React.FC<FormularioCambioClaveProps> = ({
         'new-password',
         mostrar('confirmacion'),
       )}
-      <Boton type="submit" cargando={accion.cargando} textoCargando="Guardando…" anchoCompleto>
+      <Boton
+        type="submit"
+        tamano="lg"
+        cargando={accion.cargando}
+        textoCargando="Guardando…"
+        anchoCompleto
+      >
         Cambiar clave
       </Boton>
     </form>

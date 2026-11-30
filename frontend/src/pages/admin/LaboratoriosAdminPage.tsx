@@ -1,24 +1,32 @@
 import { OCUPACION_ESPACIO } from '../../utils/diccionarios';
 import React, { useState } from 'react';
+import { SalonNoDisponible } from '../../components/admin/ClasesDeSalon';
+import { DetalleLaboratorio } from '../../components/admin/DetalleLaboratorio';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
-import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
+import PestanasVista from '../../components/admin/PestanasVista';
+import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
-import type { TonoBadge } from '../../components/ui/BadgeEstado';
-import { Boton } from '../../components/ui/Boton';
-import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { BotonQuitarFiltros } from '../../components/ui/BotonQuitarFiltros';
+import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
+import { Desplegable } from '../../components/ui/Desplegable';
+import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { FilaFiltros } from '../../components/ui/FilaFiltros';
-import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { ICONOS } from '../../components/ui/iconos';
+import { Modal } from '../../components/ui/Modal';
+import {
+  CELDA_FILA,
+  FilaDesplegable,
+  TablaDesplegable,
+} from '../../components/ui/TablaDesplegable';
+import { useAvisos } from '../../components/ui/useAvisos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { useAuth } from '../../context/useAuth';
-import { useCarga } from '../../hooks/useCarga';
+import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
+import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { CLAVE_LABORATORIOS_ESTADO, obtenerLaboratoriosConEstado } from '../../services/admin';
 import type { LaboratorioConEstadoDTO } from '../../services/admin';
 import type { EstadoOcupacionEspacio } from '../../types/mapa';
-import { formatearHora } from '../../utils/horario';
-import { plural } from '../../utils/texto';
 import { fraseDeAlerta } from '../../utils/alertas';
 import {
   compararEspacios,
@@ -27,13 +35,14 @@ import {
   formatearSeccion,
   nombrePabellon,
 } from '../../utils/etiquetas';
-import { Drawer } from '../../components/ui/Drawer';
-import { DetalleLaboratorio } from '../../components/admin/DetalleLaboratorio';
+import { formatearHora } from '../../utils/horario';
+import { plural } from '../../utils/texto';
+import { EditorLaboratorio } from './CambioLaboratorio';
 
 type FiltroEstado = 'TODOS' | 'ALERTA_ACTIVA' | 'DISPONIBLE' | 'OCUPADO' | 'DESHABILITADO';
 
 const OPCIONES_ESTADO: { valor: FiltroEstado; etiqueta: string }[] = [
-  { valor: 'TODOS', etiqueta: 'Todos' },
+  { valor: 'TODOS', etiqueta: 'Todos los estados' },
   { valor: 'ALERTA_ACTIVA', etiqueta: 'Con alerta' },
   { valor: 'DISPONIBLE', etiqueta: 'Libres ahora' },
   { valor: 'OCUPADO', etiqueta: 'Ocupados ahora' },
@@ -51,139 +60,60 @@ const normalizar = (texto: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '');
 
-const TONO_ESTADO: Record<EstadoOcupacionEspacio, TonoBadge> = {
-  DISPONIBLE: 'exito',
-  OCUPADO: 'neutro',
-  ALERTA_ACTIVA: 'advertencia',
-  DESHABILITADO: 'neutro',
-};
+const COLUMNAS = 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_10rem_7rem_11rem_6rem]';
+const TITULOS = ['Laboratorio', 'Ubicación', 'PCs', 'Software', 'Ahora'];
 
-/**
- * Tarjeta de un laboratorio: estado ahora, PCs y software. Toda la tarjeta abre el detalle (J-11).
- * J-13 / C-08: la barra de aforo solo aparece si hay PCs fuera de servicio.
- */
-const TarjetaLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO; onAbrir: () => void }> = ({
-  lab,
-  onAbrir,
-}) => {
-  const inoperativas = lab.pcsMalogradas ?? 0;
-  const reducido = lab.aforoNominal > 0 && lab.capacidadReal < lab.aforoNominal;
-  const porcentaje =
-    lab.aforoNominal > 0 ? Math.round((lab.capacidadReal / lab.aforoNominal) * 100) : 0;
-  const software = lab.softwareInstalado ?? [];
+/** El color solo para lo que pide atención: una alerta o un laboratorio fuera de servicio. */
+function estadoDeFila(lab: LaboratorioConEstadoDTO): React.ReactNode {
+  if (lab.asignable === false) {
+    return <span className="text-sm text-saie-muted">No recibe clases</span>;
+  }
+  if (lab.estado === 'ALERTA_ACTIVA') {
+    return <BadgeEstado tono="advertencia">{ETIQUETA_ESTADO.ALERTA_ACTIVA}</BadgeEstado>;
+  }
+  if (lab.estado === 'DESHABILITADO') {
+    return <BadgeEstado tono="peligro">{ETIQUETA_ESTADO.DESHABILITADO}</BadgeEstado>;
+  }
   return (
-    <article
-      aria-label={formatearEspacio(lab)}
-      className="relative flex w-full flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 transition-colors hover:border-saie-primary"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="m-0 min-w-0 text-base font-bold">
-          {/* El botón cubre toda la tarjeta: se abre el detalle desde cualquier parte. */}
-          <button
-            type="button"
-            onClick={onAbrir}
-            className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-saie-primary"
-          >
-            {formatearEspacio(lab)}
-            <span className="sr-only">: ver el detalle</span>
-          </button>
-        </h3>
-        {lab.estado && (
-          <BadgeEstado
-            tono={TONO_ESTADO[lab.estado]}
-            // «Ocupado» es lo normal (J-10): ícono informativo, no el de advertencia.
-            icono={lab.estado === 'OCUPADO' ? ICONOS.info : undefined}
-          >
-            {ETIQUETA_ESTADO[lab.estado]}
-          </BadgeEstado>
-        )}
-      </header>
+    <span className="text-sm text-saie-muted">
+      {lab.estado ? ETIQUETA_ESTADO[lab.estado] : '—'}
+    </span>
+  );
+}
 
-      <div className="flex flex-col gap-1">
-        <p className="m-0 text-sm">
-          <strong className="font-semibold tabular-nums">{lab.aforoNominal}</strong> PCs
-          {reducido && (
-            <span className="font-semibold text-saie-warning-strong">
-              {' '}
-              · {inoperativas} fuera de servicio · aforo real {lab.capacidadReal}
-            </span>
-          )}{' '}
-          <span className="text-saie-muted">
-            · {plural(software.length, 'programa', 'programas')}
-          </span>
-        </p>
+const CeldasLaboratorio: React.FC<{ lab: LaboratorioConEstadoDTO }> = ({ lab }) => {
+  const fuera = lab.pcsMalogradas ?? 0;
+  const reducido = lab.aforoNominal > 0 && lab.capacidadReal < lab.aforoNominal;
+  const programas = (lab.softwareInstalado ?? []).length;
+  return (
+    <>
+      <span className={`${CELDA_FILA} text-sm font-semibold text-saie-text`}>
+        {formatearEspacio(lab)}
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+        {nombrePabellon(lab.pabellon)} · Piso {lab.piso}
+      </span>
+      <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
+        <span className="lg:sr-only">PCs: </span>
+        {lab.aforoNominal}
         {reducido && (
-          <div
-            role="meter"
-            aria-label={`Aforo real de ${formatearEspacio(lab)}`}
-            aria-valuemin={0}
-            aria-valuemax={lab.aforoNominal}
-            aria-valuenow={lab.capacidadReal}
-            className="h-2 overflow-hidden rounded-full bg-saie-canvas-dark"
-          >
-            <div
-              className="h-full rounded-full bg-saie-warning-strong"
-              style={{ width: `${porcentaje}%` }}
-            />
-          </div>
+          <span className="block font-semibold text-saie-warning-strong">
+            {fuera} fuera de servicio
+          </span>
         )}
-      </div>
-
-      {lab.asignacion && (
-        <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm">
-          Ahora: {formatearSeccion({ ...lab.asignacion, tipoEspacioRequerido: lab.tipo })} ·{' '}
-          {lab.asignacion.docenteNombre
-            ? formatearNombre(lab.asignacion.docenteNombre)
-            : 'Docente por asignar'}{' '}
-          · hasta las {formatearHora(lab.asignacion.horaFin)}
-        </p>
-      )}
-      {lab.alertas.length > 0 && (
-        <p className="m-0 text-sm text-saie-warning-strong">
-          {plural(lab.alertas.length, 'alerta pendiente', 'alertas pendientes')}:{' '}
-          {fraseDeAlerta(lab.alertas[0].tipo, lab, lab.alertas[0].asignacionesAfectadas)}
-        </p>
-      )}
-    </article>
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+        {plural(programas, 'programa', 'programas')}
+      </span>
+      <span className={CELDA_FILA}>{estadoDeFila(lab)}</span>
+    </>
   );
 };
 
-/** J-12: los laboratorios de un pabellón y piso, bajo su encabezado. */
-const GrupoLaboratorios: React.FC<{
-  titulo: string;
-  laboratorios: LaboratorioConEstadoDTO[];
-  onAbrir: (lab: LaboratorioConEstadoDTO) => void;
-}> = ({ titulo, laboratorios, onAbrir }) => (
-  <section aria-label={titulo} className="flex flex-col gap-2">
-    <h2 className="m-0 text-sm font-semibold text-saie-muted">{titulo}</h2>
-    <ul className="saie-stagger m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[1920px]:grid-cols-5 min-[2400px]:grid-cols-6">
-      {laboratorios.map((lab) => (
-        <li key={lab.id} className="flex">
-          <TarjetaLaboratorio lab={lab} onAbrir={() => onAbrir(lab)} />
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
-/** Agrupa por pabellón y piso, ya en el orden de `compararEspacios`. */
-function agrupar(laboratorios: LaboratorioConEstadoDTO[]) {
-  const grupos = new Map<string, { titulo: string; laboratorios: LaboratorioConEstadoDTO[] }>();
-  for (const lab of laboratorios) {
-    const clave = `${lab.pabellon}|${lab.piso}`;
-    const grupo = grupos.get(clave) ?? {
-      titulo: `${nombrePabellon(lab.pabellon)} · Piso ${lab.piso}`,
-      laboratorios: [],
-    };
-    grupo.laboratorios.push(lab);
-    grupos.set(clave, grupo);
-  }
-  return [...grupos.values()];
-}
-
 /**
- * Listado de laboratorios (Issue 4.16): búsqueda y filtros por piso y por estado ahora (con
- * alerta, libres…), con el aforo real frente al nominal de cada uno. Jefatura ve solo los suyos.
+ * Listado de laboratorios (Issue 4.16): búsqueda y filtros por pabellón, piso y estado ahora. Cada
+ * fila se despliega para consultar y, para Jefatura, su lápiz abre la edición de software y PCs.
+ * Jefatura ve solo los suyos.
  */
 export const LaboratoriosAdminPage: React.FC = () => {
   const { sesion } = useAuth();
@@ -192,158 +122,252 @@ export const LaboratoriosAdminPage: React.FC = () => {
     clave: CLAVE_LABORATORIOS_ESTADO,
   });
   const [texto, setTexto] = useState('');
+  const [pabellon, setPabellon] = useState('TODOS');
   const [piso, setPiso] = useState('TODOS');
   const [estado, setEstado] = useState<FiltroEstado>('TODOS');
-  const [abierto, setAbierto] = useState<LaboratorioConEstadoDTO | null>(null);
+  // La fila abierta vive en la URL (`?lab=<id>`): «Atrás» la cierra y el enlace se comparte.
+  const detalle = useDetalleEnUrl('lab');
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [noDisponibleId, setNoDisponibleId] = useState<string | null>(null);
+  const [cambiosPendientes, setCambiosPendientes] = useState(false);
+  /** Cambia al guardar: el detalle abierto se vuelve a pedir. */
+  const [version, setVersion] = useState(0);
+  const { mostrar } = useAvisos();
   const textoDiferido = useValorDiferido(texto);
 
   const todos = datos ?? [];
+  const pabellones = [...new Set(todos.map((l) => l.pabellon))].sort((a, b) =>
+    a.localeCompare(b, 'es'),
+  );
   const pisos = [...new Set(todos.map((l) => l.piso))].sort((a, b) => a - b);
   const busqueda = normalizar(textoDiferido);
   const laboratorios = todos
     .filter((l) => !busqueda || normalizar(l.identificador).includes(busqueda))
+    .filter((l) => pabellon === 'TODOS' || l.pabellon === pabellon)
     .filter((l) => piso === 'TODOS' || String(l.piso) === piso)
     .filter((l) => estado === 'TODOS' || l.estado === estado)
-    .sort(compararEspacios);
-  // C-07: los que no reciben clases (aforo 0, como el Data center) van aparte, plegados.
-  const asignables = laboratorios.filter((l) => l.asignable !== false);
-  const otros = laboratorios.filter((l) => l.asignable === false);
-  const hayFiltros = texto !== '' || piso !== 'TODOS' || estado !== 'TODOS';
-  // La cifra de cada pestaña: los laboratorios en ese estado, sin contar el propio filtro de estado.
+    // C-07: los que no reciben clases (aforo 0, como el Data center) van al final.
+    .sort(
+      (a, b) =>
+        Number(a.asignable === false) - Number(b.asignable === false) || compararEspacios(a, b),
+    );
+  const filtrando = texto !== '' || pabellon !== 'TODOS' || piso !== 'TODOS' || estado !== 'TODOS';
+  // La cifra de cada opción: los laboratorios en ese estado, sin contar el propio filtro de estado.
   const conteoEstado = (valor: FiltroEstado) =>
     todos.filter((l) => valor === 'TODOS' || l.estado === valor).length;
+  const enEdicion = todos.find((l) => l.id === editandoId) ?? null;
+  const noDisponible = todos.find((l) => l.id === noDisponibleId) ?? null;
 
   const limpiar = () => {
     setTexto('');
+    setPabellon('TODOS');
     setPiso('TODOS');
     setEstado('TODOS');
   };
 
+  const alternar = (id: string) => {
+    if (id === detalle.valor) detalle.cerrar();
+    else if (detalle.valor !== null) detalle.reemplazar(id);
+    else detalle.abrir(id);
+  };
+
   return (
     <LayoutAdmin
-      titulo="Laboratorios y equipos"
+      titulo="Laboratorios"
       subtitulo={
         esJefatura
-          ? 'Tus laboratorios: estado ahora, aforo real y equipos.'
-          : 'Todos los laboratorios: estado ahora, aforo real y equipos.'
+          ? 'Tus laboratorios: estado ahora, equipos y software.'
+          : 'Todos los laboratorios: estado ahora, equipos y software.'
       }
-      actualizar={{ onActualizar: recargar, cargando: cargando }}
+      actualizar={{
+        onActualizar: () => {
+          recargar();
+          setVersion((v) => v + 1);
+        },
+        cargando,
+      }}
     >
-      <section aria-label="Filtros de laboratorios" className="flex flex-col gap-3">
-        {/* J-32: pestañas para el estado y una fila de filtros de 40 px, como las demás bandejas. */}
-        <SelectorSegmentado<FiltroEstado>
+      <PestanasVista grupo="laboratorios" />
+      <FilaFiltros etiqueta="Filtrar laboratorios" className="items-center!">
+        <CampoBusqueda
+          className="min-w-0 flex-1 sm:min-w-56"
+          etiqueta="Buscar laboratorio"
+          placeholder="Buscar laboratorio"
+          valor={texto}
+          onCambiar={setTexto}
+        />
+        <Desplegable
+          etiqueta="Pabellón"
+          etiquetaVisible={false}
+          valorNeutro="TODOS"
+          valor={pabellon}
+          onCambiar={setPabellon}
+          className="[&_button]:min-w-48"
+          opciones={[
+            { valor: 'TODOS', etiqueta: 'Todos los pabellones' },
+            ...pabellones.map((p) => ({ valor: p, etiqueta: nombrePabellon(p) })),
+          ]}
+        />
+        <Desplegable
+          etiqueta="Piso"
+          etiquetaVisible={false}
+          valorNeutro="TODOS"
+          valor={piso}
+          onCambiar={setPiso}
+          className="[&_button]:min-w-40"
+          opciones={[
+            { valor: 'TODOS', etiqueta: 'Todos los pisos' },
+            ...pisos.map((p) => ({ valor: String(p), etiqueta: `Piso ${p}` })),
+          ]}
+        />
+        <Desplegable
+          etiqueta="Estado"
+          etiquetaVisible={false}
+          valorNeutro="TODOS"
+          valor={estado}
+          onCambiar={(v) => setEstado(v as FiltroEstado)}
+          className="[&_button]:min-w-44"
           opciones={OPCIONES_ESTADO.map((o) => ({
             valor: o.valor,
-            etiqueta: datos ? `${o.etiqueta} (${conteoEstado(o.valor)})` : o.etiqueta,
+            etiqueta: o.etiqueta,
+            detalle: datos ? conteoEstado(o.valor) : undefined,
           }))}
-          valor={estado}
-          onCambiar={setEstado}
-          etiquetaGrupo="Estado de los laboratorios"
-          ajustable
-          className="max-w-full self-start"
         />
-        <FilaFiltros etiqueta="Filtrar laboratorios">
-          <Campo etiqueta="Buscar laboratorio">
-            <input
-              type="search"
-              placeholder="Ej. Lab 04"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              className={CLASE_CAMPO_FILTRO}
-            />
-          </Campo>
-          <Campo etiqueta="Piso">
-            <select
-              value={piso}
-              onChange={(e) => setPiso(e.target.value)}
-              className={CLASE_CAMPO_FILTRO}
-            >
-              <option value="TODOS">Todos</option>
-              {pisos.map((p) => (
-                <option key={p} value={String(p)}>
-                  Piso {p}
-                </option>
-              ))}
-            </select>
-          </Campo>
-        </FilaFiltros>
+        <BotonQuitarFiltros visible={filtrando} onQuitar={limpiar} />
         {datos && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="m-0 text-sm text-saie-muted" aria-live="polite">
-              <strong className="text-saie-text">{laboratorios.length}</strong> de{' '}
-              {plural(todos.length, 'laboratorio', 'laboratorios')}
-            </p>
-            {hayFiltros && (
-              <Boton variante="fantasma" tamano="sm" onClick={limpiar}>
-                Limpiar filtros
-              </Boton>
-            )}
-          </div>
+          <p
+            className="m-0 text-sm text-saie-muted sm:ml-auto sm:min-w-28 sm:text-right"
+            aria-live="polite"
+          >
+            {plural(laboratorios.length, 'laboratorio', 'laboratorios')}
+          </p>
         )}
-      </section>
+      </FilaFiltros>
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
       <ZonaActualizable actualizando={cargando && datos !== null}>
         {cargando && !datos ? (
-          <EsqueletoCarga texto="Cargando laboratorios…" forma="tarjeta" />
-        ) : laboratorios.length === 0 ? (
+          <EsqueletoCarga
+            texto="Cargando laboratorios…"
+            forma="tabla"
+            columnas={COLUMNAS}
+            celdas={TITULOS.length}
+          />
+        ) : todos.length === 0 ? (
           <EstadoVacio
-            titulo={todos.length === 0 ? 'Sin laboratorios' : 'Sin coincidencias'}
+            titulo="Sin laboratorios"
             icono={ICONOS.monitor}
-            descripcion={
-              todos.length === 0
-                ? 'No hay laboratorios registrados a tu cargo.'
-                : 'Prueba con otro piso, estado o búsqueda.'
-            }
-            accion={
-              hayFiltros ? (
-                <Boton variante="secundario" tamano="sm" onClick={limpiar}>
-                  Limpiar filtros
-                </Boton>
-              ) : undefined
-            }
+            descripcion="No hay laboratorios registrados a tu cargo."
           />
         ) : (
-          <div className="flex flex-col gap-5">
-            {agrupar(asignables).map((g) => (
-              <GrupoLaboratorios
-                key={g.titulo}
-                titulo={g.titulo}
-                laboratorios={g.laboratorios}
-                onAbrir={setAbierto}
-              />
-            ))}
-            {otros.length > 0 && (
-              <details className="rounded-xl border border-saie-divider bg-white p-4">
-                <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
-                  {plural(
-                    otros.length,
-                    'espacio que no recibe clases',
-                    'espacios que no reciben clases',
-                  )}
-                </summary>
-                <div className="mt-3">
-                  <GrupoLaboratorios
-                    titulo="No se asignan a clases"
-                    laboratorios={otros}
-                    onAbrir={setAbierto}
-                  />
+          <TablaDesplegable
+            etiqueta="Laboratorios"
+            columnas={COLUMNAS}
+            titulos={TITULOS}
+            vacio={
+              laboratorios.length === 0 ? (
+                <div
+                  role="status"
+                  className="flex flex-col items-center gap-1 px-4 py-10 text-center"
+                >
+                  <p className="m-0 text-sm font-semibold text-saie-text">
+                    Ningún laboratorio coincide con los filtros.
+                  </p>
+                  <p className="m-0 text-sm text-saie-muted">
+                    Prueba con otra búsqueda u otro filtro.
+                  </p>
                 </div>
-              </details>
-            )}
-          </div>
+              ) : undefined
+            }
+          >
+            {laboratorios.map((lab) => (
+              <FilaDesplegable
+                key={lab.id}
+                columnas={COLUMNAS}
+                celdas={<CeldasLaboratorio lab={lab} />}
+                nombre={formatearEspacio(lab)}
+                onEditar={
+                  esJefatura && lab.asignable !== false ? () => setEditandoId(lab.id) : undefined
+                }
+                abierta={lab.id === detalle.valor}
+                onAlternar={() => alternar(lab.id)}
+              >
+                {lab.id === detalle.valor && (
+                  <>
+                    {lab.asignacion && (
+                      <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm">
+                        Ahora:{' '}
+                        {formatearSeccion({ ...lab.asignacion, tipoEspacioRequerido: lab.tipo })} ·{' '}
+                        {lab.asignacion.docenteNombre
+                          ? formatearNombre(lab.asignacion.docenteNombre)
+                          : 'Docente por asignar'}{' '}
+                        · hasta las {formatearHora(lab.asignacion.horaFin)}
+                      </p>
+                    )}
+                    {lab.alertas.length > 0 && (
+                      <Aviso tono="advertencia">
+                        {plural(lab.alertas.length, 'alerta pendiente', 'alertas pendientes')}:{' '}
+                        {fraseDeAlerta(
+                          lab.alertas[0].tipo,
+                          lab,
+                          lab.alertas[0].asignacionesAfectadas,
+                        )}
+                      </Aviso>
+                    )}
+                    <DetalleLaboratorio
+                      key={`${lab.id}|${version}`}
+                      laboratorioId={lab.id}
+                      puedeEditar={esJefatura}
+                    />
+                    {lab.habilitado && lab.asignable !== false && (
+                      <button
+                        type="button"
+                        onClick={() => setNoDisponibleId(lab.id)}
+                        className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
+                      >
+                        No disponible un día…
+                      </button>
+                    )}
+                  </>
+                )}
+              </FilaDesplegable>
+            ))}
+          </TablaDesplegable>
         )}
       </ZonaActualizable>
 
-      <Drawer
-        abierto={abierto !== null}
-        onCerrar={() => setAbierto(null)}
-        titulo={abierto ? formatearEspacio(abierto) : ''}
-        subtitulo={abierto ? formatearEspacio(abierto, 'largo') : undefined}
-        tamano="lg"
+      <Modal
+        abierto={enEdicion !== null}
+        onCerrar={() => setEditandoId(null)}
+        titulo={enEdicion ? `Editar ${formatearEspacio(enEdicion)}` : 'Editar laboratorio'}
+        subtitulo="Software instalado y PCs fuera de servicio."
+        hayCambios={cambiosPendientes}
       >
-        {abierto && <DetalleLaboratorio laboratorioId={abierto.id} puedeEditar={esJefatura} />}
-      </Drawer>
+        {enEdicion && (
+          <EditorLaboratorio
+            key={enEdicion.id}
+            laboratorioId={enEdicion.id}
+            onCancelar={() => setEditandoId(null)}
+            onCambiosPendientes={setCambiosPendientes}
+            onGuardado={(mensaje) => {
+              setEditandoId(null);
+              invalidarCacheCarga(`laboratorio:${enEdicion.id}`);
+              setVersion((v) => v + 1);
+              recargar();
+              mostrar('exito', mensaje);
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        abierto={noDisponible !== null}
+        onCerrar={() => setNoDisponibleId(null)}
+        titulo="No disponible un día"
+        subtitulo={noDisponible ? formatearEspacio(noDisponible, 'largo') : undefined}
+      >
+        {noDisponible && <SalonNoDisponible key={noDisponible.id} espacioId={noDisponible.id} />}
+      </Modal>
     </LayoutAdmin>
   );
 };
