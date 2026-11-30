@@ -59,6 +59,8 @@ El estudiante necesita saber **a dónde ir y cuándo**. Todo lo demás (perfil, 
 
 ### ES-03 · El portal del alumno se llama distinto y tiene un menú más largo que el del docente 🟡
 
+> ✅ **Resuelto en `e6769d7`.**
+
 - **Dónde:** cabecera y menú del portal (`pages/InicioEstudiante.tsx:388`, `components/estudiante/NavegacionEstudiante.tsx`).
 - **Qué pasa:** la pantalla se llama «Área del estudiante» y la del docente, «Portal del docente». El menú del alumno tiene 8 entradas (Inicio, Horario, Perfil, Mapa, Ruta, Telegram, Ayuda, Configuración) y el del docente, 5. Configuración solo tiene dos interruptores.
 - **Por qué importa:** en móvil, 8 entradas no caben en la barra inferior y las de uso diario compiten con las de una sola vez.

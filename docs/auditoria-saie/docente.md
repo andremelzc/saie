@@ -57,6 +57,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### DO-04 · El formulario «Aulas en el piso 1» ocupa el Inicio para siempre 🟡
 
+> ✅ **Resuelto en `5f3405f`.**
+
 - **Dónde:** Inicio del docente (`InicioDocentePage.tsx:274`, `components/docente/AccesibilidadDocente.tsx`).
 - **Qué pasa:** el formulario completo está siempre en el Inicio, aunque se usa una vez por periodo, como mucho.
 - **Por qué importa:** desplaza hacia abajo lo que el docente consulta a diario.
@@ -84,6 +86,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Listo cuando:** la vista de día del docente abre en un día con clases y no muestra su nombre.
 
 ### DO-06 · Los pedidos del docente están repartidos en tres lugares 🟠
+
+> ✅ **Resuelto en `5f3405f`.**
 
 - **Dónde:** «Aulas en el piso 1» en el Inicio, «Dictar en laboratorio» como pestaña «Laboratorio» del Horario (`HorarioDocentePage.tsx:37` y `:140`) y «Solicitudes de software» en su propia pantalla.
 - **Qué pasa:** cada tipo de pedido está en un lugar distinto. La pestaña «Laboratorio» no dice que ahí se pide algo.
@@ -140,6 +144,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 
 ### DO-09 · El pedido de software no deja elegir la sección ni ver el catálogo 🟠
 
+> ✅ **Resuelto en `5f3405f`.**
+
 - **Dónde:** Solicitudes de software del docente (`pages/docente/SolicitudesSoftwareDocentePage.tsx`) y `solicitudSoftware.service.ts`.
 - **Qué pasa:**
   - el formulario pide nombre, versión y categoría, pero no la sección. `seccionId` es opcional en el esquema (`solicitudSoftware.service.ts:62`) y solo llega por la API, así que la aprobación «Agregar a la sección» de Coordinación no se usa nunca desde la interfaz;
@@ -186,6 +192,8 @@ El docente consulta su horario y sus aulas, revisa su laboratorio, reporta incid
 - **Listo cuando:** un texto que no es un enlace se rechaza bajo el campo.
 
 ### AC-12 · «Mis incidencias» no muestra lo que el docente reportó 🟡
+
+> ✅ **Resuelto en `5f3405f`.**
 
 - **Dónde:** Incidencias del docente.
 - **Qué pasa:** se ven código, tipo, estado, aula, clase y respuesta; faltan descripción, foto, enlace y prioridad.

@@ -164,6 +164,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 
 ### J-11 · Las tarjetas de laboratorio no abren ningún detalle 🟠
 
+> ✅ **Resuelto en `ac7a154`.**
+
 - **Dónde:** Laboratorios (`LaboratoriosAdminPage.tsx`).
 - **Qué pasa:** «34 programas» no dice cuáles; no hay horario de la semana, así que no se sabe cuándo está libre para instalar o dar mantenimiento; no se ven sus incidencias ni su historial.
 - **Por qué importa:** para cualquier decisión, Jefatura tiene que buscar en tres pantallas.
@@ -171,6 +173,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Listo cuando:** desde la tarjeta se ve todo lo del laboratorio sin salir de la pantalla.
 
 ### J-12 · Laboratorios de dos pabellones mezclados por número 🟠
+
+> ✅ **Resuelto en `ac7a154`.**
 
 - **Dónde:** Laboratorios.
 - **Qué pasa:** el orden mezcla pabellones por número de aula: «Aula 206 - Data center» (Nuevo) junto a «Aula 206 - Laboratorio 09» (Antiguo), y «Laboratorio 01» a «08» existen en los dos pabellones.
@@ -180,6 +184,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Relacionado:** T-03, C-11.
 
 ### J-13 · La barra de aforo está llena y verde en todos los laboratorios 🟡
+
+> ✅ **Resuelto en `ac7a154`.**
 
 - **Dónde:** tarjetas de Laboratorios.
 - **Qué pasa:** «Aforo real 40 de 40 nominal» con la barra completa en todos, porque no hay PCs fuera de servicio. El Data center muestra «0 de 0», «34 programas» y «Reportar cambio», aunque no es asignable.
@@ -204,6 +210,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 ### 3.2 «Cambio de laboratorio»
 
 ### J-15 · «Cambio de laboratorio» parece mover una sección 🟠
+
+> ✅ **Resuelto en `ac7a154`.**
 
 - **Dónde:** menú de Jefatura y `pages/admin/CambioLaboratorio.tsx`.
 - **Qué pasa:** el nombre se lee como «mover una sección a otro laboratorio». En realidad es actualizar el software y las PCs.
@@ -242,6 +250,8 @@ Después de guardar la instalación: aviso «Instalado en Lab 05. La sección qu
 - **Relacionado:** J-08, F-09.
 
 ### J-18 · El formulario está desactivado hasta elegir el laboratorio 🟡
+
+> ✅ **Resuelto en `ac7a154`.**
 
 - **Dónde:** `CambioLaboratorio.tsx`.
 - **Qué pasa:** todo el formulario aparece desactivado bajo un desplegable de 18 opciones.
@@ -296,6 +306,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-08 · Cerrar una incidencia no actualiza el laboratorio 🟠
 
+> ✅ **Resuelto en `85c57d7`.**
+
 - **Dónde:** bandeja de Incidencias (`pages/admin/IncidenciasAdminPage.tsx`).
 - **Qué pasa:** los tipos son «Equipo que no funciona», «Falta software» y «Otro problema». Si una PC se malogró, hay que ir a «Cambio de laboratorio», cambiar el número, volver y cerrar la incidencia con un comentario.
 - **Por qué importa:** son dos pasos en dos pantallas; si se olvida uno, el aforo real queda mal o la incidencia queda abierta.
@@ -319,6 +331,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-20 · La incidencia no dice cuándo es la próxima clase en ese espacio 🟡
 
+> ✅ **Resuelto en `85c57d7`.**
+
 - **Dónde:** detalle de la incidencia.
 - **Qué pasa:** no dice qué secciones usan el espacio ni si la próxima clase empieza pronto.
 - **Por qué importa:** es lo que define la urgencia real, más que la prioridad que eligió el docente.
@@ -332,6 +346,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 ## 5. Flujo D · Alertas y la bandeja única
 
 ### J-06 · «Alertas: 0» mientras una sección espera software 🟠
+
+> ✅ **Resuelto en `7749cf8`.**
 
 - **Dónde:** Inicio y Alertas de Jefatura.
 - **Qué pasa:** el Inicio dice «Alertas pendientes: 0» y el filtro «Software (0)», mientras hay una sección bloqueada por software. En el código son cosas distintas (las alertas solo nacen de un cambio de Jefatura que afecta a una asignación vigente), pero para Jefatura ambas son «falta software».
@@ -391,6 +407,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-23 · Lo más urgente no es una métrica 🟠
 
+> ✅ **Resuelto en `7749cf8`.**
+
 - **Dónde:** Inicio de Jefatura.
 - **Qué pasa:** las secciones que esperan software están en una tarjeta más abajo, no entre las métricas.
 - **Por qué importa:** Jefatura mira las cifras primero; si lo urgente no está ahí, se atiende tarde.
@@ -400,6 +418,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-24 · La lista de accesos repite el menú 🟡
 
+> ✅ **Resuelto en `7749cf8`.**
+
 - **Dónde:** Inicio de Jefatura.
 - **Qué pasa:** «Ver todos mis laboratorios», «Alertas de mis laboratorios», «Reportar cambio de laboratorio», «Catálogo de software» y «Cambiar mi clave» repiten el menú. El catálogo y el cambio de clave solo se alcanzan desde ahí.
 - **Por qué importa:** dos caminos al mismo lugar suman ruido, y dos destinos (el catálogo y el cambio de clave) quedan escondidos fuera del menú.
@@ -408,6 +428,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 - **Relacionado:** J-26, J-33, L-01.
 
 ### J-25 · El mapa del Inicio pinta todas las aulas y no dice la hora 🟡
+
+> ✅ **Resuelto en `7749cf8`.**
 
 - **Dónde:** «Tus laboratorios en el mapa de ocupación» (`InicioAdmin.tsx:556`).
 - **Qué pasa:** pinta todas las aulas del edificio en verde «Disponible», aunque el foco de Jefatura son los laboratorios (2 en el piso 1). No dice a qué hora corresponde la ocupación.
@@ -438,6 +460,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 
 ### J-26 · El catálogo de software no está en el menú de Jefatura 🟡
 
+> ✅ **Resuelto en `1dc406b`.**
+
 - **Dónde:** `pages/admin/SoftwareAdminPage.tsx`.
 - **Qué pasa:** se llega desde un acceso del Inicio, y la pantalla ofrece «← Volver al inicio».
 - **Por qué importa:** Jefatura consulta el catálogo cada vez que instala; llegar por el Inicio es un paso de más, y «Volver al inicio» deja la pantalla fuera de la navegación.
@@ -446,6 +470,8 @@ Al guardar, el formulario actual solo dice «Cambios guardados: …»; no inform
 - **Relacionado:** J-24, J-27, C-03.
 
 ### J-27 · Jefatura no puede agregar programas al catálogo 🟡
+
+> ✅ **Resuelto en `1dc406b`.**
 
 - **Dónde:** Software.
 - **Qué pasa:** Jefatura instala y sabe qué versión hay, pero no puede agregar un programa; para ella el catálogo es de solo consulta.
@@ -462,6 +488,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 
 ### J-28 · El contenido ocupa menos de la mitad de la pantalla 🟠
 
+> ✅ **Resuelto en `e6769d7`.**
+
 - **Dónde:** todas las pantallas de Jefatura; en Laboratorios es más grave.
 - **Qué pasa:** el contenido ocupa 1216 px de 2560 (47 %). En Laboratorios, eso deja 3 columnas de tarjetas de 397 × 278 px: los 18 laboratorios ocupan 6 filas y obligan a desplazarse unos 1 700 px, mientras sobran 670 px vacíos a cada lado.
 - **Por qué importa:** Jefatura no puede ver todos sus laboratorios a la vez, que es justo lo que necesita para comparar.
@@ -470,6 +498,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 - **Relacionado:** L-01, L-02.
 
 ### J-29 · La barra superior tiene entradas sueltas y repite el rol 🟡
+
+> ✅ **Resuelto en `e6769d7`.**
 
 - **Dónde:** cabecera del panel para Jefatura.
 - **Qué pasa:** 5 entradas sueltas, y el rol se repite: la píldora «Jefatura de Laboratorios» de la cabecera y, otra vez, el subtítulo del H1 en Inicio e Incidencias.
@@ -490,6 +520,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 
 ### J-31 · «Actualizar datos» es el botón más grande de la pantalla 🟡
 
+> ✅ **Resuelto en `c3f2510`.**
+
 - **Dónde:** Alertas, Incidencias y Laboratorios.
 - **Qué pasa:** un botón de 166 × 48 px en el lugar de la acción principal, más grande que cualquier acción real.
 - **Por qué importa:** el botón más grande es el que menos se necesita; desplaza la vista de lo que sí hay que hacer.
@@ -499,6 +531,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 
 ### J-32 · Cada bandeja filtra distinto 🟡
 
+> ✅ **Resuelto en `f1110e7`.**
+
 - **Dónde:** Alertas, Incidencias y Laboratorios.
 - **Qué pasa:** en Alertas, 4 pestañas de 145 px; en Incidencias, 3 pestañas de 117 px más un desplegable de prioridad de 320 × 48 px; en Laboratorios, 3 controles de 48 px en una grilla a todo el ancho.
 - **Por qué importa:** cada bandeja se usa distinto y los controles más grandes no son los más usados.
@@ -507,6 +541,8 @@ Medido en el deploy con una pantalla de 2560 px de ancho.
 - **Relacionado:** D-02, J-09, T-10, T-11.
 
 ### J-33 · Las métricas se abren con un enlace pequeño y los accesos repiten el menú 🟡
+
+> ✅ **Resuelto en `f1110e7` y `6508ce1`.** Lo reemplaza el rediseño del panel.
 
 - **Dónde:** Inicio de Jefatura.
 - **Qué pasa:** las métricas se abren con un enlace de texto de 16 px («Ver alertas →»), no con toda la tarjeta; debajo, 5 accesos de 497 × 66 px repiten el menú (J-24).

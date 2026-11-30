@@ -36,6 +36,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-01 · Una sección se escribe de cuatro formas, y ninguna dice el curso 🟠
 
+> ✅ **Resuelto en `19bf098` y `4062eb6`.**
+
 - **Dónde:** Inicio de Coordinación y de Jefatura (`pages/admin/InicioAdmin.tsx`), Secciones, Historial, Informe, Alertas y los portales.
 - **Qué pasa:** la misma sección aparece como «202SW0707 · 2-LAB», «Grupo 2 · Laboratorio», «2-LAB» o «202SW0702 · Grupo 2». Donde va el código, no va el nombre del curso.
 - **Por qué importa:** el código del curso y «2-LAB» son claves internas. Quien lee no sabe de qué curso se trata ni puede reconocer la sección sin cruzarla con otra pantalla. En una alerta o en una tarjeta en revisión, eso decide si se actúa o no.
@@ -73,6 +75,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-04 · El estado de una asignación tiene tres vocabularios 🟡
 
+> ✅ **Resuelto en `19bf098`.**
+
 - **Dónde:** Secciones, Historial (`pages/admin/AuditoriaAdmin.tsx`), `components/ui/EstadoAsignacion.tsx` y `utils/diccionarios.ts`.
 - **Qué pasa:** el mismo estado se dice «Aula confirmada», «En revisión» o «Anterior», según la pantalla.
 - **Por qué importa:** «Anterior» no dice si la asignación fue reemplazada, retirada o perdida.
@@ -80,6 +84,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Listo cuando:** los tres estados se nombran igual en todo el panel.
 
 ### T-05 · Nombres de personas y cursos en mayúsculas 🟡
+
+> ✅ **Resuelto en `19bf098`.**
 
 - **Dónde:** Secciones, Inicio de Jefatura, Informe y el detalle de sección.
 - **Qué pasa:** los nombres se muestran como vienen del SUM: «APELLIDO APELLIDO , NOMBRE NOMBRE», con un espacio antes de la coma, y los cursos en mayúsculas.
@@ -89,6 +95,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-06 · Tres familias tipográficas que no combinan 🟡
 
+> ✅ **Resuelto en `19bf098`.**
+
 - **Dónde:** `frontend/src/index.css` (`--font-serif`, línea 35) y las clases `font-serif` y `font-mono` de cada pantalla.
 - **Qué pasa:** Playfair Display en el H1, Inter en el resto y una monoespaciada en 9 archivos para los códigos. Ver el diagnóstico completo en §2.
 - **Por qué importa:** la jerarquía se aplana (el H2 tiene el tamaño del cuerpo) y cada portal se ve distinto.
@@ -96,6 +104,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Listo cuando:** `font-serif` y `font-mono` ya no aparecen en la UI, y los títulos usan los tokens de la escala.
 
 ### T-07 · «Actualizar datos» ocupa el lugar de la acción principal 🟡
+
+> ✅ **Resuelto en `c3f2510`.**
 
 - **Dónde:** 12 usos en el panel, entre ellos Alertas, Incidencias y Laboratorios.
 - **Qué pasa:** un botón de 166 × 48 px en el lugar donde va la acción principal de la pantalla.
@@ -106,6 +116,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-08 · Cada tabla abre el detalle de una forma distinta 🟡
 
+> ✅ **Resuelto en `61228bd`, `01d92db` y `833adca`.**
+
 - **Dónde:** Espacios, Secciones, Historial e Incidencias.
 - **Qué pasa:** un enlace «Ver detalle», un botón «Editar» con borde o la fila completa clicable, según la pantalla.
 - **Por qué importa:** el usuario tiene que descubrir en cada pantalla dónde pulsar.
@@ -114,6 +126,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Relacionado:** C-09.
 
 ### T-09 · Los botones de un mismo grupo tienen anchos distintos 🟡
+
+> ✅ **Resuelto en `833adca`.**
 
 - **Dónde:** tarjetas del Inicio de Coordinación (`FilaEscalada` en `InicioAdmin.tsx`) y otras tarjetas con dos o más acciones.
 - **Qué pasa:** «Revisar laboratorios» mide 278 px y «Reintentar», 103 px, en la misma fila.
@@ -124,6 +138,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-10 · Las pestañas tienen dos estilos 🟡
 
+> ✅ **Resuelto en `2de9aad` y `6508ce1`.** Lo reemplaza el rediseño del panel.
+
 - **Dónde:** pestañas en píldora de radio 8 en algunas bandejas y pestañas de ancho completo en otras.
 - **Qué pasa:** unas pantallas usan pestañas en píldora de radio 8 y otras, pestañas de ancho completo, para lo mismo: elegir una vista.
 - **Por qué importa:** el mismo control con dos formas parece dos controles distintos.
@@ -131,6 +147,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Listo cuando:** no quedan pestañas implementadas a mano.
 
 ### T-11 · Campos de alturas distintas en la misma fila ⚪
+
+> ✅ **Resuelto en `f1110e7`, `61228bd` y `01d92db`.**
 
 - **Dónde:** filtros de varias pantallas.
 - **Qué pasa:** un `input` de 48 px junto a un `select` de 44 px.
@@ -151,6 +169,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 
 ### T-13 · El botón de enviar cambia de lugar entre formularios ⚪
 
+> ✅ **Resuelto en `833adca` y `31b643d`.**
+
 - **Dónde:** formularios del panel y de los portales.
 - **Qué pasa:** en algunos formularios ocupa todo el ancho y en otros es pequeño, a la izquierda.
 - **Por qué importa:** el usuario busca el botón en un lugar distinto en cada formulario.
@@ -158,6 +178,8 @@ Todos los formateadores viven en `utils/etiquetas.ts`. Se agrega a la guía de r
 - **Listo cuando:** todos los formularios del panel siguen la regla.
 
 ### T-14 · Las acciones destructivas se ven igual que las demás 🟡
+
+> ✅ **Resuelto en `c3f2510`, `833adca` y `31b643d`.**
 
 - **Dónde:** «Cerrar periodo» (A-06), «Desactivar», «Retirar».
 - **Qué pasa:** cerrar un periodo, desactivar o retirar usan el mismo botón que cualquier otra acción y, en algunos casos, no piden confirmación.
@@ -213,6 +235,8 @@ Reglas:
 
 ### L-01 · La navegación esconde la mitad de los destinos de Coordinación 🟠
 
+> ✅ **Resuelto en `e6769d7`.**
+
 - **Dónde:** barra superior del panel (`components/admin/LayoutAdmin.tsx`, `BarraPestanas.tsx`, `pestanasDeRol` en `utils/admin.ts`).
 - **Qué pasa:** Coordinación tiene 18 destinos: 8 se ven en la barra, 3 van a «Más» incluso en una pantalla de 2560 px, 6 solo se alcanzan desde la tarjeta «Accesos» del Inicio y 1 no tiene entrada.
 - **Por qué importa:** pantallas como Periodos, Historial o Claves no se encuentran sin pasar por el Inicio; un usuario nuevo no sabe que existen.
@@ -226,6 +250,8 @@ Reglas:
 
 ### L-02 · El contenido usa menos de la mitad de una pantalla ancha 🟠
 
+> ✅ **Resuelto en `e6769d7`.**
+
 - **Dónde:** `components/ui/Contenedor.tsx` (`max-w-7xl` en paneles y tableros).
 - **Qué pasa:** el contenido queda fijo en 1216 px: el 63 % de una pantalla de 1920 px y el 47 % de una de 2560.
 - **Por qué importa:** las tablas de 228 filas y las 18 tarjetas de Laboratorios obligan a desplazarse mientras sobran márgenes vacíos.
@@ -235,6 +261,8 @@ Reglas:
 
 ### L-03 · Nada queda fijo al desplazarse en pantallas largas 🟠
 
+> ✅ **Resuelto en `e6769d7`.**
+
 - **Dónde:** Espacios (unos 3 900 px de alto), Historial (4 800) e Informe (20 000); `components/ui/TablaDatos.tsx`.
 - **Qué pasa:** al bajar se pierden el título, los filtros y las cabeceras de la tabla.
 - **Por qué importa:** en la fila 150 del Informe no se sabe qué columna es cuál ni se puede filtrar sin volver arriba.
@@ -243,6 +271,8 @@ Reglas:
 
 ### L-04 · El detalle tapa la tabla 🟡
 
+> ✅ **Resuelto en `61228bd`, `01d92db` y `3e61e55`.**
+
 - **Dónde:** `components/ui/Drawer.tsx`, usado en Secciones, Espacios e Historial.
 - **Qué pasa:** el detalle se abre en un cajón modal que tapa la tabla; para ver otra fila hay que cerrarlo.
 - **Por qué importa:** revisar varias filas seguidas (por ejemplo, todas las secciones en revisión) obliga a abrir y cerrar el cajón una y otra vez.
@@ -250,6 +280,8 @@ Reglas:
 - **Listo cuando:** en una pantalla ancha se puede pasar de una fila a otra sin cerrar el detalle.
 
 ### L-05 · El Historial se llena de ruido 🟡
+
+> ✅ **Resuelto en `01d92db`, `3e61e55` y `ade501a`.**
 
 - **Dónde:** Historial, pestañas «Asignaciones» y «Registro de actividad» (`pages/admin/AuditoriaAdmin.tsx`, `utils/historial.ts`).
 - **Qué pasa:**
@@ -382,6 +414,8 @@ Reglas:
 - **Relacionado:** F-02.
 
 ### F-19 · Docentes y alumnos no pueden cambiar su clave por iniciativa propia 🟠
+
+> ✅ **Resuelto en `e6769d7`.**
 
 - **Dónde:** la ruta `/cambiar-clave` (`config/rutas.ts:10`, `AppRoutes.tsx:83`) y los menús de los portales.
 - **Qué pasa:** la ruta existe para los cuatro roles, pero solo se llega a ella cuando el sistema obliga a cambiar la clave inicial (`RutaProtegida.tsx:44`). Ningún enlace del portal del docente ni del alumno lleva ahí. El panel sí tiene «Claves» y Jefatura tiene «Cambiar mi clave».

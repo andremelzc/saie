@@ -73,6 +73,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-02 · Carga de datos dice «Sin cargar» cuando los datos existen 🟠
 
+> ✅ **Resuelto en `f1dba71`, `7b3e023` y `f989da1`.**
+
 - **Dónde:** Carga de datos (`pages/admin/CargaDatos.tsx`).
 - **Qué pasa:** «Matrículas» y «Docentes» aparecen como «Sin cargar», pero esos datos existen en la base (se crearon con el seed o con altas individuales).
 - **Por qué importa:** Coordinación puede volver a importar sobre datos buenos, y con DA-01 eso borra matrículas.
@@ -83,6 +85,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-03 · El aviso de la carga mezcla dos ideas y no dice cómo desbloquear 🟡
 
+> ✅ **Resuelto en `f1dba71`, `f989da1` y `a516a36`.**
+
 - **Dónde:** `CargaDatos.tsx`.
 - **Qué pasa:** «Sigue el orden 1 → 2 → 3 → 4. Si un archivo tiene filas con problemas… no se asignan aulas en ese periodo». Mezcla el orden de carga con el bloqueo de la asignación, y no dice qué hacer.
 - **Por qué importa:** Coordinación lee que «no se asignan aulas», pero no sabe qué archivo ni qué fila lo impide, así que no puede desbloquear la asignación sin abrir cada carga.
@@ -92,6 +96,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-04 · Los textos de ayuda de la carga se repiten cuatro veces 🟡
 
+> ✅ **Resuelto en `f989da1`.**
+
 - **Dónde:** las cuatro tarjetas de `CargaDatos.tsx`.
 - **Qué pasa:** «Se aceptan archivos .csv de hasta 10 MB…» y «Elige un archivo para habilitar la importación» aparecen en cada tarjeta.
 - **Por qué importa:** el texto repetido hace que la pantalla parezca más compleja de lo que es y esconde lo que distingue a cada tarjeta.
@@ -99,6 +105,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Listo cuando:** cada texto de ayuda aparece una sola vez.
 
 ### A-05 · La carga y la asignación no forman un recorrido 🟡
+
+> ✅ **Resuelto en `f1dba71`, `f989da1` y `a516a36`.**
 
 - **Dónde:** la asignación vive en el Inicio y la carga en otra pantalla.
 - **Qué pasa:** no hay un hilo de «paso X del periodo»; Coordinación tiene que saber que después de cargar se asigna desde el Inicio.
@@ -109,6 +117,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-06 · «Cerrar periodo» tiene el mismo estilo que «Actualizar datos» 🟡
 
+> ✅ **Resuelto en `2e85c9b`.**
+
 - **Dónde:** Periodos (`pages/admin/PeriodosAdmin.tsx`).
 - **Qué pasa:** la acción que cierra un periodo para siempre se ve igual que la de recargar.
 - **Por qué importa:** cerrar un periodo no se puede deshacer (F-01); con el mismo estilo que un botón inofensivo, se puede pulsar por error.
@@ -117,6 +127,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Relacionado:** T-14, F-01.
 
 ### A-07 · Periodos pone el alta arriba, aunque se usa dos veces al año ⚪
+
+> ✅ **Resuelto en `2e85c9b`.**
 
 - **Dónde:** `PeriodosAdmin.tsx`.
 - **Qué pasa:** el formulario «Registrar periodo» ocupa la parte de arriba y la lista de periodos, que es lo que se consulta, queda debajo.
@@ -137,6 +149,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 
 ### A-09 · El Informe no se puede buscar ni filtrar 🟡
 
+> ✅ **Resuelto en `ea6b37e` y `c90f224`.**
+
 - **Dónde:** `ReporteSalones.tsx`.
 - **Qué pasa:** 228 filas sin búsqueda, filtro ni agrupación, y la fila «Sin aula» no enlaza a resolverla.
 - **Por qué importa:** para encontrar una sección o un aula en el Informe hay que usar la búsqueda del navegador, y la única fila que pide acción (sin aula) no lleva a resolverla.
@@ -147,6 +161,8 @@ Coordinación prepara el periodo, asigna las aulas, resuelve las secciones que q
 - **Listo cuando:** se puede encontrar una sección del Informe sin desplazarse por las 228 filas.
 
 ### A-10 · La columna Software del Informe está vacía en la mitad de las filas ⚪
+
+> ✅ **Resuelto en `ea6b37e`.**
 
 - **Dónde:** `ReporteSalones.tsx`.
 - **Qué pasa:** dice «—» en 121 de 228 filas (las de aulas teóricas).
@@ -284,6 +300,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### B-01 · La tarjeta pide hablar con Jefatura, pero el sistema no tiene cómo 🟠
 
+> ✅ **Resuelto en `7749cf8`.**
+
 - **Dónde:** tarjeta de la sección en revisión (`FilaEscalada` en `InicioAdmin.tsx`).
 - **Qué pasa:** el texto dice «Pide a Jefatura que los instale», pero no hay ninguna acción para pedírselo; se hace por fuera del sistema.
 - **Por qué importa:** el pedido no queda registrado, nadie sabe si Jefatura lo recibió, y la sección puede quedar semanas en revisión.
@@ -295,6 +313,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** J-01, J-03, J-19.
 
 ### B-02 · Coordinación no puede asignar un aula a mano 🟠
+
+> ✅ **Resuelto en `a860a5c`.**
 
 - **Dónde:** la misma tarjeta y el detalle de la sección.
 - **Qué pasa:** si Jefatura no puede instalar, la sección queda sin aula, aunque Coordinación sepa de un laboratorio que serviría.
@@ -408,6 +428,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-03 · «En uso» no dice qué laboratorios tienen cada programa 🟠
 
+> ✅ **Resuelto en `1dc406b`.**
+
 - **Dónde:** Software (`pages/admin/SoftwareAdminPage.tsx`).
 - **Qué pasa:** la columna dice «3 laboratorios» pero no cuáles.
 - **Por qué importa:** para resolver una sección en revisión, Coordinación necesita saber dónde está el programa.
@@ -417,6 +439,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-04 · La categoría «Otro» agrupa 17 de 47 programas 🟡
 
+> ✅ **Resuelto en `1dc406b`.**
+
 - **Dónde:** catálogo de software; enum `CategoriaSoftware` en `schema.prisma:117` (SISTEMA_OPERATIVO, IDE, LENGUAJE, BASE_DATOS, REDES, SIMULACION, OFIMATICA, OTRO).
 - **Qué pasa:** la categoría «Otro» agrupa 17 de los 47 programas del catálogo.
 - **Por qué importa:** filtrar por categoría no sirve si un tercio está en «Otro»; con J-16, la lista de casillas se agrupa por categoría.
@@ -424,6 +448,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** «Otro» tiene menos de 5 programas.
 
 ### C-05 · Espacios con el mismo nombre en los dos pabellones 🟠
+
+> ✅ **Resuelto en `6d60789`.**
 
 - **Dónde:** Secciones, Inicio y Mapa.
 - **Qué pasa:** hay dos «Laboratorio 01» (y 02, 03, 04, 08), y dos Aulas 101 a 205 y 301. Secciones e Inicio dicen «Aula 203» sin pabellón; el Mapa usa «NUE-206».
@@ -434,6 +460,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-06 · Tres vocabularios para el estado de un espacio 🟡
 
+> ✅ **Resuelto en `6d60789`.**
+
 - **Dónde:** Espacios, Laboratorios y Mapa.
 - **Qué pasa:** «En servicio / Fuera de servicio», «Disponible / No asignable» y «se ven sin datos».
 - **Por qué importa:** «No asignable» y «Fuera de servicio» parecen lo mismo, y no se sabe si un espacio está roto, ocupado o excluido del motor.
@@ -441,6 +469,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** el estado de un espacio se dice igual en las tres pantallas.
 
 ### C-07 · El Data center figura como laboratorio 🟡
+
+> ✅ **Resuelto en `ac7a154`.**
 
 - **Dónde:** Espacios, Laboratorios, métricas de Jefatura.
 - **Qué pasa:** «Aula 206 - Data center» es un laboratorio con aforo 0 y 34 programas.
@@ -451,6 +481,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-08 · La barra verde llena en todas las tarjetas de Laboratorios no aporta ⚪
 
+> ✅ **Resuelto en `ac7a154`.**
+
 - **Dónde:** tarjetas de Laboratorios (`pages/admin/LaboratoriosAdminPage.tsx`).
 - **Qué pasa:** la barra de aforo está llena y verde en todas las tarjetas, porque ningún laboratorio tiene PCs fuera de servicio.
 - **Por qué importa:** un elemento que se ve igual en todas las tarjetas no informa nada y ocupa espacio.
@@ -459,6 +491,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** J-13.
 
 ### C-09 · Espacios repite «No aplica» y «Ver detalle» en cada fila 🟡
+
+> ✅ **Resuelto en `6d60789`.**
 
 - **Dónde:** `pages/admin/EspaciosAdmin.tsx`.
 - **Qué pasa:** «PCs malogradas: No aplica» en 36 de 50 filas y «Ver detalle» repetido 50 veces.
@@ -469,6 +503,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-10 · El subtítulo de Espacios habla de un solo pabellón ⚪
 
+> ✅ **Resuelto en `6d60789`.**
+
 - **Dónde:** `EspaciosAdmin.tsx`.
 - **Qué pasa:** el subtítulo de Espacios dice «…del pabellón», en singular, aunque la lista incluye los dos pabellones.
 - **Por qué importa:** sugiere que faltan los espacios de un pabellón, justo en la pantalla donde ya faltan espacios por C-01.
@@ -476,6 +512,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** el subtítulo nombra los dos pabellones.
 
 ### C-11 · Cada pantalla ordena los espacios distinto ⚪
+
+> ✅ **Resuelto en `ac7a154`.**
 
 - **Dónde:** «Cambio de laboratorio» (`CambioLaboratorio.tsx`), Espacios (`EspaciosAdmin.tsx`) y Laboratorios.
 - **Qué pasa:** Cambio de laboratorio ordena por pabellón; Espacios, por nombre.
@@ -486,6 +524,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### C-12 · «Cambio de laboratorio» y «Dictar en laboratorio» se confunden 🟡
 
+> ✅ **Resuelto en `ac7a154`.**
+
 - **Dónde:** menús de Coordinación y de Jefatura.
 - **Qué pasa:** las dos entradas del menú empiezan con «laboratorio» y ninguna dice qué hace: una edita el software y las PCs; la otra pide dictar la teoría en el laboratorio.
 - **Por qué importa:** un usuario busca «cambiar de laboratorio a una sección» y abre cualquiera de las dos; ninguna hace eso.
@@ -494,6 +534,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** J-15, DO-11.
 
 ### C-13 · El mapa es pequeño y sus etiquetas no identifican el espacio 🟡
+
+> ✅ **Resuelto en `6d60789`.**
 
 - **Dónde:** Mapa (`pages/admin/MapaAdminPage.tsx`).
 - **Qué pasa:** el mapa queda en unos 530 px, y sus etiquetas («LAB», «Adm.») no dicen qué espacio es.
@@ -551,6 +593,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### D-01 · «Ver incidencias →» abre «Acceso no autorizado» 🔴
 
+> ✅ **Resuelto en `75af5a5`.** Junto con F-02.
+
 - **Dónde:** Inicio de Coordinación (`InicioAdmin.tsx`).
 - **Qué pasa:** la métrica «Incidencias pendientes» enlaza a una página que Coordinación no puede abrir.
 - **Por qué importa:** la métrica cuenta algo que Coordinación no puede atender, y su enlace termina en un error.
@@ -561,6 +605,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### D-02 · Cuatro esquemas de pestañas para el mismo patrón 🟡
 
+> ✅ **Resuelto en `2de9aad`.**
+
 - **Dónde:** Alertas, Accesibilidad, Dictar en laboratorio y Solicitudes de software.
 - **Qué pasa:** cada bandeja divide los pedidos de otra forma (tabla de arriba).
 - **Por qué importa:** cada bandeja se aprende de nuevo, y es fácil no ver una solicitud porque está en una pestaña que en otra bandeja se llama distinto.
@@ -569,6 +615,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** J-09, J-32, DO-06.
 
 ### D-03 · Accesibilidad aparece en dos lugares 🟡
+
+> ✅ **Resuelto en `2de9aad`.**
 
 - **Dónde:** pestaña «Accesibilidad» de Alertas y la pantalla Accesibilidad.
 - **Qué pasa:** el subtítulo de Alertas solo habla de software y capacidad, pero tiene una pestaña de Accesibilidad, y además existe la pantalla propia.
@@ -579,6 +627,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### D-04 · «0 pendientes» repite «Todas (0)» ⚪
 
+> ✅ **Resuelto en `2de9aad`.**
+
 - **Dónde:** bandejas de solicitudes de Coordinación.
 - **Qué pasa:** junto a las pestañas aparece «0 pendientes», que repite la cifra de la pestaña «Todas (0)».
 - **Por qué importa:** una cifra repetida suma ruido y obliga a comprobar si las dos dicen lo mismo.
@@ -587,6 +637,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### D-05 · El motivo del docente no tiene etiqueta y no dice quién resolvió ⚪
 
+> ✅ **Resuelto en `2de9aad`.**
+
 - **Dónde:** tarjetas de las bandejas de solicitudes.
 - **Qué pasa:** el texto del docente aparece sin etiqueta, mezclado con el resto de la tarjeta, y una solicitud resuelta no dice quién la resolvió ni cuándo.
 - **Por qué importa:** no se distingue lo que escribió el docente de lo que dice el sistema, y no queda constancia de quién tomó la decisión.
@@ -594,6 +646,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** cada tarjeta etiqueta el motivo del docente y, si está resuelta, quién y cuándo.
 
 ### D-06 · Las solicitudes que solo resuelve Coordinación no tienen contador 🟠
+
+> ✅ **Resuelto en `2de9aad`.**
 
 - **Dónde:** Inicio y menú de Coordinación.
 - **Qué pasa:** accesibilidad, cambios de tipo de aula y software no tienen contador en ninguna parte.
@@ -617,6 +671,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### E-01 · No hay directorio de usuarios 🟠
 
+> ✅ **Resuelto en `b72633c` y `f83c2f5`.**
+
 - **Dónde:** Claves (`pages/admin/ClavesAdminPage.tsx`).
 - **Qué pasa:** para restablecer una clave hay que escribir un código a ciegas; no hay listas de docentes ni de alumnos.
 - **Segunda pasada (28 nov.):** la confirmación repite lo escrito («Se generará una clave nueva para «abc !»»); el nombre aparece recién cuando la clave anterior ya no sirve.
@@ -627,6 +683,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### E-02 · «Claves y contraseñas» mezcla mi cuenta con la de otros 🟡
 
+> ✅ **Resuelto en `b72633c` y `f83c2f5`.**
+
 - **Dónde:** `ClavesAdminPage.tsx`.
 - **Qué pasa:** la misma pantalla tiene «Cambiar mi clave» y «Restablecer la clave de un docente o alumno».
 - **Por qué importa:** son dos tareas distintas, con riesgos distintos; juntas, es fácil cambiar la propia clave creyendo restablecer la de otro, o al revés.
@@ -635,6 +693,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** E-01, F-19.
 
 ### E-03 · Alta de alumnos y Alta de docentes son pantallas sueltas 🟡
+
+> ✅ **Resuelto en `b72633c` y `f83c2f5`.**
 
 - **Dónde:** `AltaAlumnoPage.tsx` y `AltaDocentePage.tsx`.
 - **Qué pasa:** cada alta es una pantalla propia, a la que se llega desde la tarjeta «Accesos» del Inicio; después de crear a la persona no hay una lista donde verla.
@@ -645,6 +705,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 
 ### E-04 · No se puede desactivar una cuenta 🟡
 
+> ✅ **Resuelto en `b72633c` y `f83c2f5`.**
+
 - **Dónde:** modelo `Cuenta` (`schema.prisma:333`), que no tiene estado.
 - **Qué pasa:** no hay forma de quitarle el acceso a una persona sin borrar sus datos; el modelo `Cuenta` no tiene un estado activo o inactivo.
 - **Por qué importa:** un docente que deja la Facultad conserva el acceso; la única salida es borrar datos.
@@ -652,6 +714,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Listo cuando:** una cuenta desactivada no puede iniciar sesión y conserva sus datos.
 
 ### E-05 · Asteriscos de obligatorio inconsistentes ⚪
+
+> ✅ **Resuelto en `8857ec8`.**
 
 - **Dónde:** formularios de alta y de edición del panel.
 - **Qué pasa:** unos formularios marcan los campos obligatorios con asterisco y otros no; algunos subtítulos repiten el rol («Coordinación Académica») en lugar de explicar la pantalla.
@@ -671,6 +735,8 @@ Caso real: **Redes y Transmisión de Datos · Grupo 2 · Laboratorio** (`202SW07
 - **Relacionado:** E-03, IM-07.
 
 ### AC-15 · Alta y Claves no siguen la disposición del resto del panel 🟡
+
+> ✅ **Resuelto en `e6769d7`.**
 
 - **Dónde:** *Alta de docentes* y *Claves y contraseñas*, en escritorio.
 - **Qué pasa:** el contenido es una columna angosta pegada a la izquierda, bajo el título va el nombre del rol en vez de una descripción, no se marca ninguna entrada del menú y tras un alta «Volver al inicio» se estira a todo el ancho, más grande que la acción principal.
@@ -729,6 +795,8 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 
 ### DA-01 · Importar un CSV parcial borra datos 🟠
 
+> ✅ **Resuelto en `f1dba71`, `7b3e023` y `f989da1`.**
+
 - **Dónde:** Carga de datos e importadores (`backend/src/importers/`, `importacion.service.ts`).
 - **Qué pasa:** dejar una sección fuera del CSV de cursos la **inactiva**, y las matrículas de cada sección incluida en el CSV **se reemplazan** por completo.
 - **Por qué importa:** un archivo con una sola sección nueva desactiva las demás del curso; un CSV con un alumno deja a la sección con ese único alumno. La vista previa (Issue 1.17) muestra a quién quita, con el botón en rojo, pero no hay modo «agregar» ni forma de deshacerlo.
@@ -740,6 +808,8 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 
 ### DA-02 · No se puede crear una sección ni un curso sin CSV 🟠
 
+> ✅ **Resuelto en `b72633c` y `de954ed`.**
+
 - **Dónde:** Secciones; no existe `POST /admin/secciones` ni `POST /admin/cursos`.
 - **Qué pasa:** abrir una sección nueva a mitad de la matrícula exige armar un CSV; si el CSV trae solo esa sección, las demás del curso quedan inactivas (DA-01).
 - **Por qué importa:** las secciones nuevas aparecen sobre todo durante la matrícula, cuando no hay tiempo de armar archivos; y el camino del CSV puede desactivar secciones vigentes.
@@ -747,6 +817,8 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 - **Listo cuando:** se crea una sección desde la pantalla, con su horario y docente, sin archivos.
 
 ### DA-03 · No se puede matricular ni retirar a un alumno 🟠
+
+> ✅ **Resuelto en `b72633c`, `de954ed` y `537ac92`.**
 
 - **Dónde:** no hay endpoints de matrícula individual.
 - **Qué pasa:** la única forma es un CSV, que reemplaza todas las matrículas de la sección (DA-01).
@@ -756,6 +828,8 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 
 ### DA-04 · La importación del PDF del SUM no tiene pantalla 🟡
 
+> ✅ **Resuelto en `4062eb6`.**
+
 - **Dónde:** `propuesta_importacion_pdf_sum.md` (opción B, analizada).
 - **Qué pasa:** el reporte de programación del SUM trae cursos, secciones, horarios y docentes, pero hay que convertirlo a cuatro CSV a mano.
 - **Por qué importa:** convertir el reporte a mano es lento y es donde se cuelan los errores (como las filas 106 y 107 de F-12).
@@ -763,6 +837,8 @@ Debajo, una **tarjeta de la última asignación** (A-01), que reemplaza la tarje
 - **Listo cuando:** el PDF del SUM se importa en el asistente y pasa por los mismos validadores.
 
 ### DA-05 · Las cuatro tarjetas de carga pesan igual y no hay historial de importaciones 🟡
+
+> ✅ **Resuelto en `f1dba71`, `7b3e023` y `f989da1`.**
 
 - **Dónde:** `CargaDatos.tsx`.
 - **Qué pasa:** cursos, horarios y docentes se cargan una vez por periodo y las matrículas varias veces, pero las cuatro tarjetas pesan igual. No hay registro de qué se importó ni forma de deshacerlo.
@@ -978,6 +1054,8 @@ Lo que sí debe conservarse del prototipo: el estado del periodo con avisos que 
 ## 9. Exportación a PDF
 
 ### P-01 · El PDF exportado no parece un documento institucional 🟡
+
+> ✅ **Resuelto en `14a51dc`, `c90f224` y `d2cbc89`.**
 
 - **Dónde:** Informe de salones, botón «Imprimir o guardar como PDF» (`ReporteSalones.tsx:58`, `window.print()`).
 - **Qué pasa:** el PDF sale sin cabecera ni número de página, con 228 filas en una sola tabla, Playfair + Inter y un badge ámbar que se pierde en blanco y negro; el navegador agrega su URL al pie (comparación completa en §9.1).
