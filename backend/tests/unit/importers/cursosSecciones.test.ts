@@ -113,7 +113,7 @@ describe('Importador de Cursos y Secciones (Issue 1.3 / 4.28)', () => {
     expect(mockPrisma.software.findUnique).not.toHaveBeenCalled();
   });
 
-  it('reporta SOFTWARE_NO_REGISTRADO y no crea la sección si el nombre no está en el catálogo', async () => {
+  it('reporta el software que no está en el catálogo y no crea la sección', async () => {
     const datos = [
       {
         codigoCurso: '2020101',
@@ -129,7 +129,7 @@ describe('Importador de Cursos y Secciones (Issue 1.3 / 4.28)', () => {
 
     expect(resultado.seccionesProcesadas).toBe(0);
     expect(resultado.errores).toHaveLength(1);
-    expect(resultado.errores[0]).toContain('SOFTWARE_NO_REGISTRADO');
+    expect(resultado.errores[0]).toContain('software que no está en el catálogo');
     expect(resultado.errores[0]).toContain('Figma');
     expect(mockPrisma.curso.upsert).not.toHaveBeenCalled();
   });
@@ -168,6 +168,8 @@ describe('Importador de Cursos y Secciones (Issue 1.3 / 4.28)', () => {
 
     expect(resultado.cursosProcesados).toBe(0);
     expect(resultado.errores).toHaveLength(1);
-    expect(resultado.errores[0]).toContain('Fila 1 (2020999-S1): Fallo de BD en curso');
+    expect(resultado.errores[0]).toContain(
+      'Fila 2 (2020999 · Grupo S1 · Teoría): Fallo de BD en curso',
+    );
   });
 });

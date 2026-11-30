@@ -111,11 +111,13 @@ describe('motor y reorganización con prioridad (Issue 2.26)', () => {
         expect.objectContaining({
           seccionId: 'B',
           espaciosAnteriores: [],
-          espaciosNuevos: [{ id: 'aula-101', identificador: 'Aula 101' }],
+          espaciosNuevos: [expect.objectContaining({ id: 'aula-101', identificador: 'Aula 101' })],
         }),
         expect.objectContaining({
           seccionId: 'A',
-          espaciosAnteriores: [{ id: 'aula-101', identificador: 'Aula 101' }],
+          espaciosAnteriores: [
+            expect.objectContaining({ id: 'aula-101', identificador: 'Aula 101' }),
+          ],
           espaciosNuevos: [],
         }),
       ]),

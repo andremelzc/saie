@@ -24,11 +24,22 @@ function solicitudDB(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** DO-09: todo pedido es para una sección de laboratorio del propio docente. */
+const SECCION_ID = '00000000-0000-4000-8000-000000000001';
+const SECCION_PROPIA = {
+  id: SECCION_ID,
+  periodo: '2026-2',
+  docenteId: 'doc-1',
+  tipoEspacioRequerido: 'LABORATORIO',
+};
+
 const prismaMock: any = {
   docente: { findUnique: jest.fn().mockResolvedValue(DOCENTE) },
-  seccion: { findUnique: jest.fn().mockResolvedValue(null) },
+  seccion: { findUnique: jest.fn().mockResolvedValue(SECCION_PROPIA) },
+  periodo: { findUnique: jest.fn().mockResolvedValue({ estado: 'VIGENTE' }) },
   software: {
     findUnique: jest.fn().mockResolvedValue(null),
+    findMany: jest.fn().mockResolvedValue([]),
     create: jest.fn().mockImplementation(async ({ data }) => ({
       id: 'sw-nuevo',
       activo: true,
@@ -42,7 +53,12 @@ const prismaMock: any = {
     count: jest.fn().mockResolvedValue(0),
     update: jest.fn().mockImplementation(async ({ data }) => solicitudDB(data)),
   },
-  seccionSoftware: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+  seccionSoftware: {
+    findUnique: jest.fn().mockResolvedValue(null),
+    createMany: jest.fn().mockResolvedValue({ count: 1 }),
+  },
+  // L-05: cada decisión de Coordinación queda en el Historial.
+  registroAuditoria: { create: jest.fn().mockResolvedValue({}) },
   $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prismaMock)),
 };
 
@@ -74,6 +90,7 @@ const cuerpoValido = {
   version: '',
   categoria: 'SIMULACION',
   justificacion: 'Para el laboratorio de señales',
+  seccionId: SECCION_ID,
 };
 
 beforeEach(() => {
@@ -81,7 +98,7 @@ beforeEach(() => {
   prismaMock.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prismaMock));
   // `mockClear` no borra las implementaciones: se reestablece lo que cada prueba modifica.
   prismaMock.docente.findUnique.mockResolvedValue(DOCENTE);
-  prismaMock.seccion.findUnique.mockResolvedValue(null);
+  prismaMock.seccion.findUnique.mockResolvedValue(SECCION_PROPIA);
   prismaMock.software.findUnique.mockResolvedValue(null);
   prismaMock.solicitudSoftware.findUnique.mockResolvedValue(null);
   prismaMock.solicitudSoftware.findMany.mockResolvedValue([]);
@@ -156,7 +173,7 @@ describe('Solicitudes de software — portal del docente (Issue 4.29)', () => {
     expect(prismaMock.solicitudSoftware.create).not.toHaveBeenCalled();
   });
 
-  it('409 e informa el id existente si el software ya está en el catálogo', async () => {
+  it('409 si el software ya está en el catálogo: se pide como requisito (DO-09)', async () => {
     prismaMock.software.findUnique.mockResolvedValue({ id: 'sw-matlab', activo: true });
 
     const res = await request(app)
@@ -165,7 +182,7 @@ describe('Solicitudes de software — portal del docente (Issue 4.29)', () => {
       .send(cuerpoValido);
 
     expect(res.status).toBe(409);
-    expect(res.body.message).toContain('sw-matlab');
+    expect(res.body.message).toContain('ya está en el catálogo');
     expect(prismaMock.solicitudSoftware.create).not.toHaveBeenCalled();
   });
 

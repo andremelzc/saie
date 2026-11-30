@@ -64,12 +64,12 @@ describe('TarjetaAlerta', () => {
   it('pliega los cursos afectados y los expande', () => {
     render(<TarjetaAlerta alerta={{ ...alerta, asignacionesAfectadas: cursos }} />);
 
-    expect(screen.getByText(/Algoritmos · 01/)).toBeInTheDocument();
-    expect(screen.getByText(/Estructuras · 02/)).toBeInTheDocument();
-    expect(screen.queryByText(/Bases de datos · 03/)).toBeNull();
+    expect(screen.getByText(/Algoritmos · Grupo 01/)).toBeInTheDocument();
+    expect(screen.getByText(/Estructuras · Grupo 02/)).toBeInTheDocument();
+    expect(screen.queryByText(/Bases de datos · Grupo 03/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /\+1 curso/ }));
-    expect(screen.getByText(/Bases de datos · 03/)).toBeInTheDocument();
+    expect(screen.getByText(/Bases de datos · Grupo 03/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ver menos' })).toHaveAttribute(
       'aria-expanded',
       'true',

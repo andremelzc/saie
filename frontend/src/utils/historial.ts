@@ -119,7 +119,8 @@ export function insigniaDecision(
   if (/\brechazad[oa]\b/i.test(r.detalle)) {
     return { etiqueta: `${base} rechazado`, tono: 'advertencia' };
   }
-  if (/\banulad[oa]\b/i.test(r.detalle)) return { etiqueta: `${base} anulada`, tono: 'advertencia' };
+  if (/\banulad[oa]\b/i.test(r.detalle))
+    return { etiqueta: `${base} anulada`, tono: 'advertencia' };
   return null;
 }
 

@@ -23,6 +23,7 @@ function seccion(
 function crearDb(secciones: ReturnType<typeof seccion>[] = []) {
   return {
     curso: {},
+    alumno: { findMany: jest.fn().mockResolvedValue([]) },
     seccion: { findMany: jest.fn().mockResolvedValue(secciones) },
     software: { findUnique: jest.fn().mockResolvedValue(null) },
     periodo: { findMany: jest.fn().mockResolvedValue([{ codigo: '2026-2', estado: 'VIGENTE' }]) },
@@ -45,7 +46,7 @@ function matricula(codigoAlumno: string, codigoCurso: string, codigoSeccion: str
   return {
     codigoAlumno,
     nombre: 'Alumno',
-    correo: 'alumno@unmsm.edu.pe',
+    correo: `${codigoAlumno}@unmsm.edu.pe`,
     codigoCurso,
     codigoSeccion,
     periodo: '2026-2',
@@ -75,15 +76,16 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
         db,
       );
 
+      // La fila 1 de la hoja es la cabecera: la primera fila de datos es la 2.
       expect(r.errores).toHaveLength(4);
       expect(r.errores[0]).toBe(
-        'Fila 2: La hora de inicio (10:00) debe ser menor a la hora de fin (08:00)',
+        'Fila 3: La hora de inicio (10:00) debe ser menor a la hora de fin (08:00)',
       );
       expect(r.errores[1]).toBe(
-        'Fila 3: No existe la sección 1 para el curso C9 en el periodo 2026-2',
+        'Fila 4: No existe la sección 1 para el curso C9 en el periodo 2026-2',
       );
-      expect(r.errores[2]).toContain('Fila 4: la franja LUNES 08:00 de C1-1 se repite');
-      expect(r.errores[3]).toMatch(/^Fila 5: /);
+      expect(r.errores[2]).toMatch(/^Fila 5: .*se repite/);
+      expect(r.errores[3]).toMatch(/^Fila 6: /);
     });
 
     it('rechaza un día inválido con un mensaje en español', async () => {
@@ -93,7 +95,7 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
         crearDb([seccion('C1', '1', null)]),
       );
       expect(r.errores).toEqual([
-        'Fila 1: El día debe ser LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO o DOMINGO',
+        'Fila 2: El día debe ser LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO o DOMINGO',
       ]);
     });
 
@@ -107,7 +109,8 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
     });
 
     it('advierte si un docente tendría dos clases a la vez dentro del archivo', async () => {
-      const db = crearDb([seccion('C1', '1', 'doc-1'), seccion('C2', '1', 'doc-1')]);
+      // Sin franjas previas en la base: el choque sale solo del archivo.
+      const db = crearDb([seccion('C1', '1', 'doc-1', []), seccion('C2', '1', 'doc-1', [])]);
       const r = await validarImportacion(
         'horarios',
         [horario('C1', '1'), horario('C2', '1', { horaInicio: '09:00', horaFin: '11:00' })],
@@ -115,7 +118,7 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
       );
       expect(r.errores).toEqual([]);
       expect(r.advertencias).toEqual([
-        'El docente de C1-1 y C2-1 tendría dos clases a la vez (LUNES 08:00-10:00 y LUNES 09:00-11:00)',
+        'El docente de C1 · Grupo 1 · Teoría y C2 · Grupo 1 · Teoría tendría dos clases a la vez (Lunes 08:00–10:00 y Lunes 09:00–11:00)',
       ]);
     });
 
@@ -123,7 +126,7 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
       const db = crearDb([seccion('C1', '1', 'doc-1', []), seccion('C2', '1', 'doc-1')]);
       const r = await validarImportacion('horarios', [horario('C1', '1')], db);
       expect(r.advertencias).toHaveLength(1);
-      expect(r.advertencias[0]).toContain('C1-1 y C2-1');
+      expect(r.advertencias[0]).toContain('C1 · Grupo 1 · Teoría y C2 · Grupo 1 · Teoría');
     });
 
     it('no advierte si las clases de distintos docentes coinciden', async () => {
@@ -138,12 +141,12 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
       const db = crearDb([seccion('C1', '1', null), seccion('C2', '1', null)]);
       const r = await validarImportacion(
         'matriculas',
-        [matricula('A1', 'C1', '1'), matricula('A1', 'C2', '1')],
+        [matricula('22200101', 'C1', '1'), matricula('22200101', 'C2', '1')],
         db,
       );
       expect(r.errores).toEqual([]);
       expect(r.advertencias).toEqual([
-        'El alumno A1 tendría dos clases a la vez: C1-1 y C2-1 (LUNES 08:00-10:00)',
+        'El alumno 22200101 tendría dos clases a la vez: C1 · Grupo 1 · Teoría y C2 · Grupo 1 · Teoría (Lunes 08:00–10:00)',
       ]);
     });
 
@@ -151,12 +154,16 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
       const db = crearDb([seccion('C1', '1', null)]);
       const r = await validarImportacion(
         'matriculas',
-        [matricula('A1', 'C1', '1'), matricula('A1', 'C1', '1'), matricula('A2', 'C9', '1')],
+        [
+          matricula('22200101', 'C1', '1'),
+          matricula('22200101', 'C1', '1'),
+          matricula('22200102', 'C9', '1'),
+        ],
         db,
       );
       expect(r.errores).toEqual([
-        'Fila 2: la matrícula de A1 en C1-1 se repite (ya aparece en la fila 1)',
-        'Fila 3: No existe la sección 1 para el curso C9 en el periodo 2026-2',
+        'Fila 3: La matrícula de 22200101 en C1 · Grupo 1 · Teoría se repite (ya aparece en la fila 2)',
+        'Fila 4: No existe la sección 1 para el curso C9 en el periodo 2026-2',
       ]);
     });
 
@@ -187,15 +194,15 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
       );
       expect(db.software.findUnique).toHaveBeenCalledTimes(1);
       expect(r.errores).toEqual([
-        'Fila 1 (C1-1-LAB): SOFTWARE_NO_REGISTRADO Matlab',
-        'Fila 2 (C1-2-LAB): SOFTWARE_NO_REGISTRADO Matlab',
+        'Fila 2 (C1 · Grupo 1 · Laboratorio): software que no está en el catálogo: Matlab',
+        'Fila 3 (C1 · Grupo 2 · Laboratorio): software que no está en el catálogo: Matlab',
       ]);
     });
 
     it('rechaza secciones repetidas en el mismo archivo', async () => {
       const r = await validarImportacion('cursos-secciones', [fila(), fila()], crearDb());
       expect(r.errores).toEqual([
-        'Fila 2: la sección C1-1-LAB (2026-2) se repite (ya aparece en la fila 1)',
+        'Fila 3: La sección C1 · Grupo 1 · Laboratorio (2026-2) se repite (ya aparece en la fila 2)',
       ]);
     });
   });
@@ -213,7 +220,7 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
         dbConPeriodos([]),
       );
       expect(r.errores).toContain(
-        'Fila 1: El periodo 2030-1 no está registrado. Regístralo primero en Periodos',
+        'Fila 2: El periodo 2030-1 no está registrado. Regístralo primero en Periodos',
       );
     });
 
@@ -223,7 +230,7 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
           tipo === 'horarios'
             ? horario('C1', '1')
             : tipo === 'matriculas'
-              ? matricula('A1', 'C1', '1')
+              ? matricula('22200101', 'C1', '1')
               : {
                   codigoCurso: 'C1',
                   nombreCurso: 'Curso',
@@ -237,7 +244,7 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
           dbConPeriodos([{ codigo: '2026-2', estado: 'CERRADO' }]),
         );
         expect(r.errores).toContain(
-          'Fila 1: El periodo 2026-2 está cerrado y solo admite consulta',
+          'Fila 2: El periodo 2026-2 está cerrado y solo admite consulta',
         );
       }
     });
@@ -262,11 +269,11 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
       });
       const r = await validarImportacion(
         'docentes',
-        [docente('D1', 'Muñoz'), docente('D2', 'Mu�oz')],
+        [docente('024287', 'Muñoz'), docente('024288', 'Mu�oz')],
         crearDb(),
       );
       expect(r.errores).toEqual([
-        'Fila 2: El archivo tiene caracteres dañados: guárdalo como CSV UTF-8 en Excel',
+        'Fila 3: El archivo tiene caracteres dañados: guárdalo como CSV UTF-8 en Excel',
       ]);
     });
   });
@@ -274,13 +281,13 @@ describe('Validación previa de importaciones (Issue 1.16, riesgos R34 y R36)', 
   describe('docentes', () => {
     it('rechaza docentes repetidos', async () => {
       const docente = {
-        codigoDocente: 'D1',
+        codigoDocente: '024287',
         nombre: 'Docente',
         correoInstitucional: 'd1@unmsm.edu.pe',
         departamento: 'Software',
       };
       const r = await validarImportacion('docentes', [docente, docente], crearDb());
-      expect(r.errores).toEqual(['Fila 2: el docente D1 se repite (ya aparece en la fila 1)']);
+      expect(r.errores).toEqual(['Fila 3: El docente 024287 se repite (ya aparece en la fila 2)']);
     });
   });
 });

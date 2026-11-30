@@ -58,7 +58,7 @@ describe('MapaOcupacionPage', () => {
     expect(vi.mocked(obtenerMapaOcupacion)).toHaveBeenCalledWith('Antiguo Pabellón', 3, null);
     // El mismo nombre en los dos pabellones se enlaza con su figura, no con la del otro.
     expect(
-      within(plano).getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }),
+      within(plano).getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }),
     ).toBeInTheDocument();
     expect(
       within(plano).getByRole('button', { name: 'Aula 101, pabellón antiguo, ocupado' }),
@@ -72,21 +72,22 @@ describe('MapaOcupacionPage', () => {
     montar();
     const plano = await screen.findByRole('group', { name: /Plano del piso 1/ });
 
-    expect(screen.getByText(/Elige un aula o laboratorio/)).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Detalle del espacio' })).toBeNull();
     fireEvent.click(within(plano).getByRole('button', { name: /^Aula 101, pabellón nuevo/ }));
 
     const detalle = screen.getByRole('complementary', { name: 'Detalle del espacio' });
     expect(within(detalle).getByRole('heading', { name: 'Aula 101' })).toBeVisible();
 
     fireEvent.click(within(detalle).getByRole('button', { name: 'Cerrar detalle' }));
-    expect(screen.getByText(/Elige un aula o laboratorio/)).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Detalle del espacio' })).toBeNull();
   });
 
   it('cambia de piso', async () => {
     montar();
     await screen.findByRole('group', { name: /Plano del piso 1/ });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Piso 2' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /^Piso / }));
+    fireEvent.click(screen.getByRole('option', { name: 'Piso 2' }));
 
     expect(screen.getByRole('group', { name: /Plano del piso 2/ })).toBeInTheDocument();
   });

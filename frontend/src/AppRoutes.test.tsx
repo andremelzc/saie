@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthProvider';
 import AppRoutes from './AppRoutes';
@@ -8,6 +8,9 @@ import { borrarSesion, guardarSesion, obtenerToken } from './services/sesion';
 import type { RolCuenta } from './types/auth';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { ahoraEnSegundos, crearToken } from './test/helpers';
+
+// Las páginas se cargan diferidas: con la instrumentación de cobertura tardan más de 1 s.
+configure({ asyncUtilTimeout: 3000 });
 
 function renderizar(ruta: string) {
   return render(
@@ -103,10 +106,10 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       ['DOCENTE', '/docente', 'Portal del docente'],
       ['DOCENTE', '/docente/horario', 'Mi horario y asignaciones'],
       ['DOCENTE', '/docente/espacios', 'Explorar espacios y equipos'],
-      ['DOCENTE', '/docente/incidencias', 'Reportar una incidencia'],
+      ['DOCENTE', '/docente/incidencias', 'Mis incidencias'],
       ['JEFATURA_LABORATORIOS', '/admin/incidencias', 'Incidencias'],
-      ['COORDINACION_ACADEMICA', '/admin/laboratorios', 'Laboratorios y equipos'],
-      ['JEFATURA_LABORATORIOS', '/admin/laboratorios', 'Laboratorios y equipos'],
+      ['COORDINACION_ACADEMICA', '/admin/laboratorios', 'Laboratorios'],
+      ['JEFATURA_LABORATORIOS', '/admin/laboratorios', 'Laboratorios'],
       ['COORDINACION_ACADEMICA', '/admin/software', 'Catálogo de software'],
       ['JEFATURA_LABORATORIOS', '/admin/software', 'Catálogo de software'],
     ] as const)('%s autorizado ve "%s"', async (rol, ruta, titulo) => {
@@ -132,12 +135,13 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       },
     );
 
-    // Altas y claves ya no están «en desarrollo» (Issues 4.17, 4.18, 4.21 y 4.26): se comprueba el acceso.
+    // E-02 y E-03: las altas y las claves viven en «Docentes y alumnos» (o en el cambio de la
+    // clave propia, para Jefatura); las rutas antiguas llevan allí.
     it.each([
-      ['COORDINACION_ACADEMICA', '/admin/alumnos/nuevo', 'Alta de alumnos'],
-      ['COORDINACION_ACADEMICA', '/admin/docentes/nuevo', 'Alta de docentes'],
-      ['COORDINACION_ACADEMICA', '/admin/claves', 'Claves y contraseñas'],
-      ['JEFATURA_LABORATORIOS', '/admin/claves', 'Claves y contraseñas'],
+      ['COORDINACION_ACADEMICA', '/admin/alumnos/nuevo', 'Nuevo alumno'],
+      ['COORDINACION_ACADEMICA', '/admin/docentes/nuevo', 'Nuevo docente'],
+      ['COORDINACION_ACADEMICA', '/admin/claves', 'Docentes y alumnos'],
+      ['JEFATURA_LABORATORIOS', '/admin/claves', 'Cambia tu clave'],
     ] as const)('%s entra a "%s"', async (rol, ruta, titulo) => {
       iniciarSesionDePrueba(rol);
       renderizar(ruta);
@@ -193,11 +197,7 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       });
       renderizar('/admin/mapa');
       expect(
-        await screen.findByRole(
-          'heading',
-          { name: 'Mapa de ocupación por piso' },
-          { timeout: 5000 },
-        ),
+        await screen.findByRole('heading', { name: 'Espacios' }, { timeout: 5000 }),
       ).toBeInTheDocument();
       // El mapa pide seis consultas y dibuja los planos: con la máquina cargada pasa de 1 s.
       expect(
@@ -205,21 +205,18 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       ).toBeInTheDocument();
     }, 10000);
 
-    // Estas dos pantallas ya no están «en desarrollo» (Issue 4.29): se comprueba el acceso por rol.
-    it('Coordinación entra a la bandeja de solicitudes de software', async () => {
+    // D-03: los pedidos de software llegan a la bandeja única de «Solicitudes».
+    it('Coordinación entra a la bandeja de solicitudes', async () => {
       iniciarSesionDePrueba('COORDINACION_ACADEMICA');
-      renderizar('/admin/solicitudes-software');
-      expect(
-        await screen.findByRole('heading', { name: 'Solicitudes de software' }),
-      ).toBeInTheDocument();
+      vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [] } } as never);
+      renderizar('/admin/solicitudes');
+      expect(await screen.findByRole('heading', { name: 'Solicitudes' })).toBeInTheDocument();
     });
 
     it('el docente entra a sus solicitudes de software', async () => {
       iniciarSesionDePrueba('DOCENTE');
       renderizar('/docente/solicitudes-software');
-      expect(
-        await screen.findByRole('heading', { name: 'Solicitudes de software' }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Mis solicitudes' })).toBeInTheDocument();
     });
 
     it('un alumno no entra a las solicitudes de software del docente', async () => {
@@ -290,7 +287,7 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       renderizar('/login/alumno');
 
       expect(
-        await screen.findByRole('heading', { name: 'Área del estudiante' }),
+        await screen.findByRole('heading', { name: 'Portal del estudiante' }),
       ).toBeInTheDocument();
     });
   });
@@ -305,7 +302,9 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       iniciarSesionDePrueba(rol);
       renderizar(ruta);
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+      // «Cerrar sesión» va en el menú de la cuenta.
+      fireEvent.click(await screen.findByRole('button', { name: /Mi cuenta/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
       expect(await screen.findByRole('heading', { name: tituloLogin })).toBeInTheDocument();
       expect(obtenerToken()).toBeNull();
@@ -334,7 +333,7 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       iniciarSesionDePrueba('ALUMNO', 60);
       renderizar('/estudiante');
       expect(
-        await screen.findByRole('heading', { name: 'Área del estudiante' }),
+        await screen.findByRole('heading', { name: 'Portal del estudiante' }),
       ).toBeInTheDocument();
 
       act(() => {

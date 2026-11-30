@@ -189,7 +189,7 @@ describe('CSV de ejemplo frente a los esquemas reales de los importadores (Issue
     const [fila] = extraerFilas(
       'docentes',
       'codigoDocente;nombre;correoInstitucional;departamento\n' +
-        'D001;Luis Gómez;lgomez@unmsm.edu.pe;Sistemas\n',
+        '024287;Luis Gómez;lgomez@unmsm.edu.pe;Sistemas\n',
     );
     expect(DocenteSchema.safeParse(fila).success).toBe(true);
   });
@@ -442,6 +442,7 @@ describe('ejecutarImportacion (Issue 1.6)', () => {
         filasAceptadas: 1,
         filasRechazadas: 1,
         resultado: 'CON_ERRORES',
+        cuentasCreadas: 0,
       },
     });
   });

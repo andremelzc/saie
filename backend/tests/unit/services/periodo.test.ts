@@ -37,7 +37,12 @@ function dbMock(periodos: ReturnType<typeof fila>[] = []) {
       })),
     },
     asignacion: { updateMany: jest.fn().mockResolvedValue({ count: 3 }) },
+    alerta: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     registroAuditoria: { create: jest.fn().mockResolvedValue({}) },
+    // F-01: un periodo se puede activar si tiene secciones, horarios y matrículas.
+    seccion: { count: jest.fn().mockResolvedValue(5) },
+    horario: { count: jest.fn().mockResolvedValue(5) },
+    matricula: { count: jest.fn().mockResolvedValue(5) },
   };
   db.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(db));
   return db;
@@ -84,6 +89,8 @@ describe('listarPeriodos', () => {
       fechaInicio: null,
       fechaFin: null,
       estado: 'VIGENTE',
+      conteos: { secciones: 5, horarios: 5, matriculas: 5 },
+      listo: true,
     });
   });
 
@@ -200,7 +207,7 @@ describe('registrarPeriodo', () => {
 });
 
 describe('activarPeriodo (R51)', () => {
-  it('cierra el vigente anterior, archiva sus asignaciones y activa el nuevo en un solo paso', async () => {
+  it('deja concluido el vigente anterior (con sus asignaciones) y activa el nuevo en un solo paso', async () => {
     const db = dbMock([
       fila('2026-2', EstadoPeriodo.VIGENTE),
       fila('2027-1', EstadoPeriodo.EN_PREPARACION),
@@ -211,16 +218,18 @@ describe('activarPeriodo (R51)', () => {
     expect(db.$transaction).toHaveBeenCalledTimes(1);
     expect(db.periodo.update).toHaveBeenCalledWith({
       where: { id: 'id-2026-2' },
-      data: { estado: EstadoPeriodo.CERRADO },
+      data: { estado: EstadoPeriodo.CONCLUIDO },
     });
-    expect(db.asignacion.updateMany).toHaveBeenCalledWith({
-      where: {
-        seccion: { periodo: '2026-2' },
-        estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] },
-      },
-      data: { estado: EstadoAsignacion.HISTORICA },
-    });
+    // F-01: concluir no archiva: así una activación equivocada se revierte activándolo de nuevo.
+    expect(db.asignacion.updateMany).not.toHaveBeenCalled();
     expect(db.registroAuditoria.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('422 si el periodo todavía no tiene secciones, horarios y matrículas', async () => {
+    const db = dbMock([fila('2027-1', EstadoPeriodo.EN_PREPARACION)]);
+    db.matricula.count.mockResolvedValue(0);
+    await expect(activarPeriodo('2027-1', auth, db)).rejects.toMatchObject({ status: 422 });
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it('activa el primer periodo cuando no hay vigente', async () => {
@@ -248,15 +257,28 @@ describe('activarPeriodo (R51)', () => {
 describe('cerrarPeriodo', () => {
   it('cierra el periodo y archiva sus asignaciones', async () => {
     const db = dbMock([fila('2026-2', EstadoPeriodo.VIGENTE)]);
-    const r = await cerrarPeriodo('2026-2', auth, db);
+    const r = await cerrarPeriodo('2026-2', '2026-2', auth, db);
     expect(r.estado).toBe('CERRADO');
     expect(db.asignacion.updateMany).toHaveBeenCalledTimes(1);
+    expect(db.alerta.updateMany).toHaveBeenCalledTimes(1);
     expect(db.registroAuditoria.create).toHaveBeenCalledTimes(1);
   });
 
   it('404 si no existe y 409 si ya está cerrado', async () => {
     const db = dbMock([fila('2026-1', EstadoPeriodo.CERRADO)]);
-    await expect(cerrarPeriodo('2030-1', auth, db)).rejects.toMatchObject({ status: 404 });
-    await expect(cerrarPeriodo('2026-1', auth, db)).rejects.toMatchObject({ status: 409 });
+    await expect(cerrarPeriodo('2030-1', '2030-1', auth, db)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(cerrarPeriodo('2026-1', '2026-1', auth, db)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it('400 si la confirmación no es exactamente el código del periodo', async () => {
+    const db = dbMock([fila('2026-2', EstadoPeriodo.VIGENTE)]);
+    await expect(cerrarPeriodo('2026-2', '2026', auth, db)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 });

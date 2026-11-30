@@ -61,11 +61,14 @@ function crearPrisma() {
       findMany: jest.fn().mockResolvedValue([]),
       update: jest.fn().mockImplementation(({ data }) => Promise.resolve(data)),
     },
-    fichaMedica: { upsert: jest.fn().mockReturnValue('upsert-ficha') },
+    // La condición del alumno ahora vive en el alumno, no en la ficha médica.
+    alumno: { update: jest.fn().mockReturnValue('marcar-alumno') },
     matricula: {
       updateMany: jest.fn().mockReturnValue('marcar-matriculas'),
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // La decisión queda en el registro de actividad.
+    registroAuditoria: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn().mockResolvedValue([]),
   };
 }
@@ -158,7 +161,7 @@ describe('declaraciones de accesibilidad (Issue 3.60)', () => {
           where: {
             estado: EstadoSolicitud.APROBADA,
             OR: [
-              { alumno: { fichaMedica: { condicionAccesible: true } } },
+              { alumno: { condicionAccesible: true } },
               { docente: { condicionAccesible: true } },
             ],
           },
@@ -273,7 +276,7 @@ describe('declaraciones de accesibilidad (Issue 3.60)', () => {
       });
     });
 
-    it('aprobar marca la ficha y las matrículas, reasigna sus secciones y guarda el resultado', async () => {
+    it('aprobar marca al alumno y sus matrículas, reasigna sus secciones y guarda el resultado', async () => {
       const prisma = crearPrisma();
       prisma.solicitudAccesibilidad.findUnique.mockResolvedValue({
         id: 'sol-1',
@@ -302,13 +305,12 @@ describe('declaraciones de accesibilidad (Issue 3.60)', () => {
 
       expect(prisma.$transaction).toHaveBeenCalledWith([
         expect.anything(),
-        'upsert-ficha',
+        'marcar-alumno',
         'marcar-matriculas',
       ]);
-      expect(prisma.fichaMedica.upsert).toHaveBeenCalledWith({
-        where: { alumnoId: 'alu-1' },
-        create: { alumnoId: 'alu-1', condicionAccesible: true },
-        update: { condicionAccesible: true },
+      expect(prisma.alumno.update).toHaveBeenCalledWith({
+        where: { id: 'alu-1' },
+        data: { condicionAccesible: true, condicionAccesibleHasta: undefined },
       });
       expect(prisma.matricula.updateMany).toHaveBeenCalledWith({
         where: { alumnoId: 'alu-1' },

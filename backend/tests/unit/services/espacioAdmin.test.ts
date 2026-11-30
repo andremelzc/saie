@@ -493,9 +493,12 @@ describe('actualizarEspacio (Issue 4.15)', () => {
 
       expect(db.__tx.alerta.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          tipo: 'CAPACIDAD',
+          tipo: 'ESPACIO_DESHABILITADO',
+          estado: 'PENDIENTE',
           espacioId: 'e1',
-          motivo: expect.stringContaining('202SW0805 sec. 2-LAB (el espacio fue deshabilitado)'),
+          motivo: expect.stringContaining(
+            '202SW0805 · Grupo 2 · Laboratorio (el espacio fue deshabilitado)',
+          ),
           asignacionesAfectadas: { create: [{ asignacionId: 'asig-1' }] },
         }),
       });
@@ -562,7 +565,7 @@ describe('actualizarEspacio (Issue 4.15)', () => {
     });
     // El texto legible no trae identificadores internos.
     expect(audit.mock.calls[0][0].data.detalle).toBe(
-      'Espacio Lab 01 Mod editado: identificador: Lab 01 → Lab 01 Mod; aforoNominal: 30 → 35',
+      'Espacio Lab 01 Mod editado: código: Lab 01 → Lab 01 Mod; capacidad: 30 → 35',
     );
   });
 
@@ -577,9 +580,15 @@ describe('actualizarEspacio (Issue 4.15)', () => {
     db.__tx.espacioContiguo.findMany.mockResolvedValue([{ espacioB: { identificador: 'Lab 02' } }]);
     db.__tx.espacio = {
       ...db.__tx.espacio,
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ id: 'e3', identificador: 'Lab 03', tipo: TipoEspacio.LABORATORIO }]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'e3',
+          identificador: 'Lab 03',
+          tipo: TipoEspacio.LABORATORIO,
+          pabellon: 'A',
+          piso: 1,
+        },
+      ]),
     };
     await actualizarEspacio('e1', { contiguos: ['e3'] }, authCoord, db);
 

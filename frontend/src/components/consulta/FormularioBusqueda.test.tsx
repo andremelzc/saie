@@ -5,13 +5,12 @@ import { detectarTipoCodigo } from '../../utils/consulta';
 import api from '../../services/api';
 import type { ConsultaAlumnoResponseDTO, ConsultaCursoResponseDTO } from '../../types/consulta';
 
+// F-20: el alumno se consulta con POST (código y fecha de nacimiento) y el curso con GET. Las
+// dos llamadas comparten el mock, así cada prueba prepara la respuesta una sola vez.
+const consultar = vi.hoisted(() => vi.fn());
 vi.mock('../../services/api', () => ({
-  default: {
-    get: vi.fn(),
-  },
-  api: {
-    get: vi.fn(),
-  },
+  default: { get: consultar, post: consultar },
+  api: { get: consultar, post: consultar },
 }));
 
 describe('detectarTipoCodigo (Issue #134 / 3.5)', () => {
@@ -39,6 +38,9 @@ describe('detectarTipoCodigo (Issue #134 / 3.5)', () => {
     expect(detectarTipoCodigo('CC--101')).toBeNull();
   });
 });
+
+const escribirFecha = (fecha = '15/03/2002') =>
+  fireEvent.change(screen.getByLabelText(/Fecha de nacimiento/i), { target: { value: fecha } });
 
 describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
   beforeEach(() => {
@@ -144,13 +146,17 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     render(<FormularioBusqueda onBuscar={onBuscarMock} />);
 
     const input = screen.getByLabelText(/Código de alumno o curso/i);
-    const boton = screen.getByRole('button', { name: /buscar/i });
 
     fireEvent.change(input, { target: { value: '20200001' } });
-    fireEvent.click(boton);
+    // F-20: el código de alumno pide además la fecha de nacimiento; el botón va tras ella.
+    escribirFecha();
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }));
 
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledWith('/v1/consulta/alumno/20200001');
+      expect(api.post).toHaveBeenCalledWith('/v1/consulta/alumno', {
+        codigo: '20200001',
+        fechaNacimiento: '2002-03-15',
+      });
     });
 
     expect(onBuscarMock).toHaveBeenCalledWith(
@@ -202,6 +208,8 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     fireEvent.change(screen.getByLabelText(/Código de alumno o curso/i), {
       target: { value: '20200001' },
     });
+    // F-20: el código de alumno pide además la fecha de nacimiento; el botón va tras ella.
+    escribirFecha();
     fireEvent.click(screen.getByRole('button', { name: /buscar/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/No se pudo conectar/i);
@@ -226,10 +234,11 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     render(<FormularioBusqueda onError={onErrorMock} />);
 
     const input = screen.getByLabelText(/Código de alumno o curso/i);
-    const boton = screen.getByRole('button', { name: /buscar/i });
 
     fireEvent.change(input, { target: { value: '20200001' } });
-    fireEvent.click(boton);
+    // F-20: el código de alumno pide además la fecha de nacimiento; el botón va tras ella.
+    escribirFecha();
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -288,6 +297,8 @@ describe('FormularioBusqueda (Issue #134 / 3.5)', () => {
     fireEvent.change(screen.getByLabelText(/Código de alumno o curso/i), {
       target: { value: '20200001' },
     });
+    // F-20: el código de alumno pide además la fecha de nacimiento; el botón va tras ella.
+    escribirFecha();
     fireEvent.click(screen.getByRole('button', { name: /buscar/i }));
 
     await waitFor(() => expect(onError).toHaveBeenCalled());

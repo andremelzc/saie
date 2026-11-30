@@ -1,4 +1,8 @@
-const prismaMock: any = {};
+// Las matrículas sin nombre, correo o periodo se completan con el alumno y el periodo vigente.
+const prismaMock: any = {
+  alumno: { findMany: jest.fn().mockResolvedValue([]) },
+  periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-2' }) },
+};
 
 jest.mock('../../src/lib/prisma', () => ({
   __esModule: true,
@@ -88,6 +92,8 @@ describe('POST /api/v1/import/:tipo (Issue 1.6)', () => {
       prismaMock,
       'cuenta-1',
       expect.any(Function),
+      true,
+      expect.objectContaining({ modo: 'agregar' }),
     );
   });
 
@@ -104,6 +110,8 @@ describe('POST /api/v1/import/:tipo (Issue 1.6)', () => {
       prismaMock,
       'cuenta-1',
       expect.any(Function),
+      true,
+      expect.objectContaining({ modo: 'agregar' }),
     );
   });
 
@@ -122,6 +130,8 @@ describe('POST /api/v1/import/:tipo (Issue 1.6)', () => {
       prismaMock,
       'cuenta-1',
       expect.any(Function),
+      true,
+      expect.objectContaining({ modo: 'agregar' }),
     );
   });
 

@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AltaAlumnoPage from './AltaAlumnoPage';
-import AltaDocentePage from './AltaDocentePage';
+import FormularioAltaAlumno from '../../components/admin/datos/FormularioAltaAlumno';
+import FormularioAltaDocente from '../../components/admin/datos/FormularioAltaDocente';
+
+// E-03: el alta va en un modal de «Datos académicos»; las rutas sueltas solo redirigen.
+const AltaAlumnoPage = () => <FormularioAltaAlumno onCerrar={() => undefined} />;
+const AltaDocentePage = () => <FormularioAltaDocente onCerrar={() => undefined} />;
 import { crearAlumno, crearDocente } from '../../services/admin';
 import { esperarSinViolacionesGraves } from '../../test/axe';
 
@@ -58,14 +62,14 @@ describe('AltaAlumnoPage (Issue 4.17)', () => {
 
     escribir(/Código de alumno/, ' 20200001 ');
     escribir(/Nombre completo/, 'Ana Pérez');
-    escribir(/^Correo/, 'ana@unmsm.pe');
+    escribir(/^Correo/, 'ana@unmsm.edu.pe');
     fireEvent.click(screen.getByRole('button', { name: 'Dar de alta al alumno' }));
 
     expect(await screen.findByText(/Se dio de alta al alumno Ana Pérez/)).toBeVisible();
     expect(alta).toHaveBeenCalledWith({
       codigo: '20200001',
       nombre: 'Ana Pérez',
-      correo: 'ana@unmsm.pe',
+      correo: 'ana@unmsm.edu.pe',
     });
     expect(screen.getByText(/primer ingreso/)).toBeVisible();
 
@@ -84,7 +88,7 @@ describe('AltaAlumnoPage (Issue 4.17)', () => {
 
     escribir(/Código de alumno/, '20200001');
     escribir(/Nombre completo/, 'Ana Pérez');
-    escribir(/^Correo/, 'ana@unmsm.pe');
+    escribir(/^Correo/, 'ana@unmsm.edu.pe');
     fireEvent.click(screen.getByRole('button', { name: 'Dar de alta al alumno' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un alumno');
@@ -128,7 +132,7 @@ describe('AltaDocentePage (Issue 4.18)', () => {
   it('da de alta al docente con todos sus datos', async () => {
     altaDocente.mockResolvedValueOnce({
       id: 'd1',
-      codigo: 'D001',
+      codigo: '024287',
       nombre: 'Luis Rojas',
       rol: 'DOCENTE',
       claveInicial: 'Kq7mPz4rTn',
@@ -136,17 +140,17 @@ describe('AltaDocentePage (Issue 4.18)', () => {
     });
     montar(<AltaDocentePage />);
 
-    escribir(/Código de docente/, 'D001');
+    escribir(/Código de docente/, '024287');
     escribir(/Nombre completo/, 'Luis Rojas');
-    escribir(/Correo institucional/, 'lrojas@unmsm.pe');
+    escribir(/Correo institucional/, 'lrojas@unmsm.edu.pe');
     escribir(/Departamento académico/, 'Ingeniería de Software');
     fireEvent.click(screen.getByRole('button', { name: 'Dar de alta al docente' }));
 
     await waitFor(() =>
       expect(altaDocente).toHaveBeenCalledWith({
-        codigoDocente: 'D001',
+        codigoDocente: '024287',
         nombre: 'Luis Rojas',
-        correoInstitucional: 'lrojas@unmsm.pe',
+        correoInstitucional: 'lrojas@unmsm.edu.pe',
         departamento: 'Ingeniería de Software',
       }),
     );

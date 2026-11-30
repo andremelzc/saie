@@ -6,7 +6,9 @@ const prismaMock: any = {
   espacioResponsable: { findUnique: jest.fn(), findMany: jest.fn() },
   espacioContiguo: { findMany: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() },
   asignacion: { findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
-  seccion: { findMany: jest.fn() },
+  seccion: { findMany: jest.fn(), count: jest.fn() },
+  horario: { count: jest.fn() },
+  matricula: { count: jest.fn() },
   periodo: {
     findMany: jest.fn(),
     findFirst: jest.fn(),
@@ -15,7 +17,7 @@ const prismaMock: any = {
     update: jest.fn(),
   },
   importacion: { findFirst: jest.fn() },
-  alerta: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  alerta: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
   incidencia: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
   registroAuditoria: { create: jest.fn() },
   $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prismaMock)),
@@ -52,6 +54,12 @@ const bearer = (rol: RolCuenta, sub = 'cuenta-1') => `Bearer ${firmarToken({ sub
 beforeEach(() => {
   jest.clearAllMocks();
   prismaMock.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prismaMock));
+  // F-17: las listas de pendientes son del periodo vigente.
+  prismaMock.periodo.findFirst.mockResolvedValue({ codigo: '2026-2' });
+  // F-01: datos cargados de cada periodo (secciones, horarios y matrículas).
+  for (const modelo of ['seccion', 'horario', 'matricula']) {
+    prismaMock[modelo].count.mockResolvedValue(0);
+  }
 });
 
 describe('Endpoints Sprint 4 (Issue #267)', () => {
@@ -298,14 +306,27 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
           .get('/api/v1/admin/periodos')
           .set('Authorization', bearer(rol));
         expect(res.status).toBe(200);
+        const sinDatos = { conteos: { secciones: 0, horarios: 0, matriculas: 0 }, listo: false };
         expect(res.body).toEqual({
           success: true,
           data: {
             vigente: '2026-2',
             periodos: ['2026-2', '2026-1'],
             registrados: [
-              { codigo: '2026-2', fechaInicio: null, fechaFin: null, estado: 'VIGENTE' },
-              { codigo: '2026-1', fechaInicio: null, fechaFin: null, estado: 'CERRADO' },
+              {
+                codigo: '2026-2',
+                fechaInicio: null,
+                fechaFin: null,
+                estado: 'VIGENTE',
+                ...sinDatos,
+              },
+              {
+                codigo: '2026-1',
+                fechaInicio: null,
+                fechaFin: null,
+                estado: 'CERRADO',
+                ...sinDatos,
+              },
             ],
           },
         });
@@ -360,7 +381,7 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
         expect(prismaMock.periodo.create).not.toHaveBeenCalled();
       });
 
-      it('activar cierra el vigente y activa el indicado', async () => {
+      it('activar concluye el vigente y activa el indicado (F-01)', async () => {
         const anterior = fila('2026-2', 'VIGENTE');
         const nuevo = fila('2027-1', 'EN_PREPARACION');
         prismaMock.periodo.findUnique.mockResolvedValue(nuevo);
@@ -369,7 +390,10 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
           ...(where.id === nuevo.id ? nuevo : anterior),
           ...data,
         }));
-        prismaMock.asignacion.updateMany.mockResolvedValue({ count: 2 });
+        // El periodo a activar ya tiene secciones, horarios y matrículas.
+        for (const modelo of ['seccion', 'horario', 'matricula']) {
+          prismaMock[modelo].count.mockResolvedValue(3);
+        }
 
         const res = await request(app)
           .post('/api/v1/admin/periodos/2027-I/activar')
@@ -377,7 +401,12 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
 
         expect(res.status).toBe(200);
         expect(res.body.data).toMatchObject({ codigo: '2027-1', estado: 'VIGENTE' });
-        expect(prismaMock.asignacion.updateMany).toHaveBeenCalledTimes(1);
+        // El anterior queda concluido y conserva sus asignaciones.
+        expect(prismaMock.periodo.update).toHaveBeenCalledWith({
+          where: { id: anterior.id },
+          data: { estado: 'CONCLUIDO' },
+        });
+        expect(prismaMock.asignacion.updateMany).not.toHaveBeenCalled();
       });
 
       it('cerrar deja el periodo en solo consulta', async () => {
@@ -389,9 +418,19 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
         }));
         prismaMock.asignacion.updateMany.mockResolvedValue({ count: 0 });
 
+        prismaMock.alerta.updateMany.mockResolvedValue({ count: 0 });
+
+        // F-01: cerrar exige escribir el código del periodo.
+        const sinConfirmar = await request(app)
+          .post('/api/v1/admin/periodos/2026-2/cerrar')
+          .set('Authorization', coordinacion)
+          .send({ confirmacion: '2026' });
+        expect(sinConfirmar.status).toBe(400);
+
         const res = await request(app)
           .post('/api/v1/admin/periodos/2026-2/cerrar')
-          .set('Authorization', coordinacion);
+          .set('Authorization', coordinacion)
+          .send({ confirmacion: '2026-2' });
 
         expect(res.status).toBe(200);
         expect(res.body.data.estado).toBe('CERRADO');
@@ -513,17 +552,17 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
       prismaMock.cuenta.findUnique.mockResolvedValue(null);
       prismaMock.alumno.create.mockResolvedValue({
         id: 'al-nuevo',
-        codigo: 'A2026111',
+        codigo: '20261111',
         nombre: 'Nuevo Alumno',
       });
 
       const res = await request(app)
         .post('/api/v1/admin/alumnos')
         .set('Authorization', bearer(RolCuenta.COORDINACION_ACADEMICA))
-        .send({ codigo: 'A2026111', nombre: 'Nuevo Alumno', correo: 'nalumno@test.edu' });
+        .send({ codigo: '20261111', nombre: 'Nuevo Alumno', correo: 'nalumno@unmsm.edu.pe' });
 
       expect(res.status).toBe(201);
-      expect(res.body.data.codigo).toBe('A2026111');
+      expect(res.body.data.codigo).toBe('20261111');
       expect(res.body.data.debeCambiarClave).toBe(true);
     });
 
@@ -532,7 +571,7 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
       prismaMock.cuenta.findUnique.mockResolvedValue(null);
       prismaMock.docente.create.mockResolvedValue({
         id: 'doc-nuevo',
-        codigoDocente: 'D2026111',
+        codigoDocente: '0261111',
         nombre: 'Nuevo Docente',
       });
 
@@ -540,14 +579,14 @@ describe('Endpoints Sprint 4 (Issue #267)', () => {
         .post('/api/v1/admin/docentes')
         .set('Authorization', bearer(RolCuenta.COORDINACION_ACADEMICA))
         .send({
-          codigoDocente: 'D2026111',
+          codigoDocente: '0261111',
           nombre: 'Nuevo Docente',
-          correoInstitucional: 'ndocente@test.edu',
+          correoInstitucional: 'ndocente@unmsm.edu.pe',
           departamento: 'Sistemas',
         });
 
       expect(res.status).toBe(201);
-      expect(res.body.data.codigo).toBe('D2026111');
+      expect(res.body.data.codigo).toBe('0261111');
       expect(res.body.data.rol).toBe(RolCuenta.DOCENTE);
     });
   });

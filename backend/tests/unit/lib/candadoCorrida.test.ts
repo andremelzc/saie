@@ -88,6 +88,7 @@ describe('Candado de corridas seguro con el pooler (lib/candadoCorrida)', () => 
         findFirst: jest.fn().mockResolvedValue({ codigo: '2026-2' }),
         findUnique: jest.fn().mockResolvedValue({ estado: 'VIGENTE' }),
       },
+      seccion: { count: jest.fn().mockResolvedValue(3) },
     } as any;
 
     await expect(ejecutarAsignacionADemanda(undefined, prisma)).rejects.toThrow('falla del motor');

@@ -222,7 +222,9 @@ describe('leerDatosParaCatalogo', () => {
     const datos = await leerDatosParaCatalogo(prisma);
 
     expect(prisma.periodo.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { estado: { not: EstadoPeriodo.CERRADO } } }),
+      expect.objectContaining({
+        where: { estado: { in: [EstadoPeriodo.EN_PREPARACION, EstadoPeriodo.VIGENTE] } },
+      }),
     );
     expect(prisma.seccion.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

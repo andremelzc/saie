@@ -10,6 +10,7 @@ import {
   subirImagenIncidencia,
 } from '../../services/docente';
 import { horarioDocente } from '../../test/fixtures/docente';
+import { elegirEnDesplegable } from '../../test/desplegable';
 import IncidenciasDocentePage from './IncidenciasDocentePage';
 
 vi.mock('../../context/useAuth', () => ({
@@ -39,11 +40,15 @@ const montar = () =>
     </MemoryRouter>,
   );
 
-async function llenarYEnviar(archivo?: File) {
+/** El formulario va en un modal que se abre con «Reportar incidencia». */
+async function abrirFormulario() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Reportar incidencia' }));
   await screen.findByRole('button', { name: 'Enviar reporte' });
-  fireEvent.change(screen.getByLabelText(/Tipo de incidencia/), {
-    target: { value: 'EQUIPO_NO_OPERATIVO' },
-  });
+}
+
+async function llenarYEnviar(archivo?: File) {
+  await abrirFormulario();
+  elegirEnDesplegable('Tipo de incidencia', 'Equipo que no funciona');
   fireEvent.change(screen.getByLabelText(/Descripción/), {
     target: { value: 'La PC 5 no enciende.' },
   });
@@ -81,7 +86,7 @@ describe('Foto de la incidencia (Issue 7.19)', () => {
 
   it('rechaza un archivo que no es imagen o que pesa más de 2 MB', async () => {
     montar();
-    await screen.findByRole('button', { name: 'Enviar reporte' });
+    await abrirFormulario();
     const campo = screen.getByLabelText(/Foto del problema/);
 
     fireEvent.change(campo, { target: { files: [foto('application/pdf')] } });

@@ -44,7 +44,7 @@ describe('registrarManejadores (Issues 3.26 y 4.60)', () => {
   });
 
   it('sin token de Telegram no suscribe nada y lo avisa', async () => {
-    delete process.env.TELEGRAM_BOT_TOKEN;
+    process.env.TELEGRAM_BOT_TOKEN = ''; // vacío, no borrado: Prisma vuelve a cargar el .env local
     const { registrarManejadores, bus, avisos, advertencia } = cargar();
 
     registrarManejadores();
@@ -59,7 +59,7 @@ describe('registrarManejadores (Issues 3.26 y 4.60)', () => {
 
   it('con token pero sin chat de Jefatura solo avisa a los alumnos', async () => {
     process.env.TELEGRAM_BOT_TOKEN = 'token';
-    delete process.env.TELEGRAM_CHAT_JEFATURA;
+    process.env.TELEGRAM_CHAT_JEFATURA = ''; // vacío, no borrado: Prisma vuelve a cargar el .env local
     const { registrarManejadores, bus, avisos, notificador, advertencia } = cargar();
 
     registrarManejadores();

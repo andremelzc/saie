@@ -159,7 +159,7 @@ describe('espaciosDesdeOcupacion', () => {
       enlace,
     );
     expect(r.espacios).toEqual([]);
-    expect(r.deshabilitados).toEqual(['ANT-207']);
+    expect(r.deshabilitados).toEqual(['Aula 207 · Antiguo']);
   });
 });
 

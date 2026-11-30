@@ -80,7 +80,9 @@ export async function listarSolicitudesDocente(
       estado: f.estado,
       creadaEn: f.fechaSolicitud.toISOString(),
       resumen: `${
-        f.sentido === SentidoFusion.A_TEORIA ? 'Dictar todo en aula teórica' : 'Dictar todo en laboratorio'
+        f.sentido === SentidoFusion.A_TEORIA
+          ? 'Dictar todo en aula teórica'
+          : 'Dictar todo en laboratorio'
       }: ${seccionTexto(f.seccionTeoria)}`,
       motivo: f.justificacion,
       respuesta: f.motivoRechazo ?? f.resultado,

@@ -12,6 +12,7 @@ import {
 } from '../../services/docente';
 import { horarioDocente, incidencia } from '../../test/fixtures/docente';
 import { esperarSinViolacionesGraves } from '../../test/axe';
+import { desplegable, elegirEnDesplegable } from '../../test/desplegable';
 import InicioDocentePage from './InicioDocentePage';
 import HorarioDocentePage from './HorarioDocentePage';
 import EspaciosDocentePage from './EspaciosDocentePage';
@@ -45,6 +46,12 @@ const misIncidencias = vi.mocked(obtenerMisIncidencias);
 
 /** Lunes 09:30 (hora local): IS101 está en curso hasta las 10:00. */
 const LUNES_930 = new Date(2026, 10, 9, 9, 30);
+
+/** El formulario va en un modal que se abre con «Reportar incidencia». */
+async function abrirFormulario() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Reportar incidencia' }));
+  return screen.findByRole('button', { name: 'Enviar reporte' });
+}
 
 const montar = (nodo: React.ReactNode) =>
   render(
@@ -123,7 +130,7 @@ describe('Aviso de cambio de aula (Issue 7.18)', () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
 
     const aviso = await screen.findByRole('region', { name: 'Cambio de aula' });
-    expect(within(aviso).getByText(/IS101 · Grupo 1 · Laboratorio/)).toBeInTheDocument();
+    expect(within(aviso).getByText(/Algoritmos · Grupo 1 · Laboratorio/)).toBeInTheDocument();
     expect(within(aviso).getByText(/L-204 · Pabellón L, piso 2/)).toBeInTheDocument();
     expect(within(aviso).getByText(/L-301 · Pabellón L, piso 3/)).toBeInTheDocument();
 
@@ -158,8 +165,8 @@ describe('Horario y asignaciones del docente (Issue 7.8)', () => {
   it('lista todas las secciones activas con horario, espacio y alumnos', async () => {
     montar(<HorarioDocentePage ahora={LUNES_930} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Asignaciones' }));
-    expect(screen.getByRole('heading', { name: 'IS101 · Sección 1' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'IS202 · Sección 2' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Algoritmos · Grupo 1/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Bases de datos · Grupo 2/ })).toBeInTheDocument();
     expect(screen.getByText('32 alumnos')).toBeInTheDocument();
     expect(screen.getByText('Miércoles 08:00–10:00')).toBeInTheDocument();
   });
@@ -225,9 +232,7 @@ describe('Espacios y equipos del docente (Issue 7.9)', () => {
     expect(within(lista).getByText('Ocupado')).toBeInTheDocument();
     expect(within(lista).getByText(/de 30 puestos/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Tipo de espacio'), {
-      target: { value: 'LABORATORIO' },
-    });
+    elegirEnDesplegable('Tipo de espacio', 'Laboratorios');
     await waitFor(() =>
       expect(explorar).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'LABORATORIO' })),
     );
@@ -237,13 +242,13 @@ describe('Espacios y equipos del docente (Issue 7.9)', () => {
     // AC-14: arranca en la clase en curso (lunes 08:00–10:00).
     montar(<EspaciosDocentePage ahora={LUNES_930} />);
     await screen.findByRole('list', { name: 'Espacios encontrados' });
-    fireEvent.click(screen.getByLabelText('Consultar otro día u hora'));
+    elegirEnDesplegable('Cuándo', 'Otro día u hora');
     await waitFor(() =>
       expect(explorar).toHaveBeenLastCalledWith(
         expect.objectContaining({ dia: 'LUNES', horaInicio: '08:00', horaFin: '10:00' }),
       ),
     );
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '07:00' } });
+    elegirEnDesplegable('Hasta', '07:00');
     expect(screen.getByRole('alert')).toHaveTextContent('posterior a la de inicio');
   });
 
@@ -268,9 +273,7 @@ describe('Espacios y equipos del docente (Issue 7.9)', () => {
     montar(<EspaciosDocentePage />);
     await screen.findByRole('list', { name: 'Espacios encontrados' });
     explorar.mockRejectedValue(new Error('Error interno del servidor'));
-    fireEvent.change(screen.getByLabelText('Tipo de espacio'), {
-      target: { value: 'LABORATORIO' },
-    });
+    elegirEnDesplegable('Tipo de espacio', 'Laboratorios');
     expect(await screen.findByRole('button', { name: /Reintentar/ })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Espacios encontrados' })).toBeInTheDocument();
     expect(screen.queryByText('Sin espacios que coincidan')).not.toBeInTheDocument();
@@ -332,12 +335,10 @@ describe('Espacios y equipos del docente (Issue 7.9)', () => {
 describe('Reportar incidencia (Issue 7.10)', () => {
   it('exige tipo y descripción antes de habilitar el envío', async () => {
     montar(<IncidenciasDocentePage ahora={LUNES_930} />);
-    const enviar = await screen.findByRole('button', { name: 'Enviar reporte' });
+    const enviar = await abrirFormulario();
     expect(enviar).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText(/Tipo de incidencia/), {
-      target: { value: 'EQUIPO_NO_OPERATIVO' },
-    });
+    elegirEnDesplegable('Tipo de incidencia', 'Equipo que no funciona');
     expect(enviar).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Descripción/), {
       target: { value: 'Las PCs 5 y 6 no encienden.' },
@@ -354,11 +355,9 @@ describe('Reportar incidencia (Issue 7.10)', () => {
       mensaje: 'Incidencia registrada',
     });
     montar(<IncidenciasDocentePage ahora={LUNES_930} />);
-    await screen.findByRole('button', { name: 'Enviar reporte' });
-    fireEvent.change(screen.getByLabelText(/Tipo de incidencia/), {
-      target: { value: 'SOFTWARE_FALTANTE' },
-    });
-    fireEvent.change(screen.getByLabelText('Prioridad'), { target: { value: 'ALTA' } });
+    await abrirFormulario();
+    elegirEnDesplegable('Tipo de incidencia', 'Falta software');
+    elegirEnDesplegable('Prioridad', /^Alta/);
     fireEvent.change(screen.getByLabelText(/Descripción/), {
       target: { value: '  Falta Docker en todas las PCs.  ' },
     });
@@ -380,14 +379,15 @@ describe('Reportar incidencia (Issue 7.10)', () => {
 
   it('al cambiar de clase ofrece el espacio de esa clase', async () => {
     montar(<IncidenciasDocentePage ahora={LUNES_930} />);
-    await screen.findByRole('button', { name: 'Enviar reporte' });
-    fireEvent.change(screen.getByLabelText('Clase afectada'), { target: { value: 'asg-2' } });
-    expect(screen.getByLabelText('Espacio')).toHaveValue('esp-a101');
+    await abrirFormulario();
+    elegirEnDesplegable('Clase afectada', /^Bases de datos · Grupo 2/);
+    expect(desplegable('Espacio')).toHaveTextContent(/A-101|Aula 101/);
   });
 
   it('sin clases asignadas explica por qué no puede reportar', async () => {
     horario.mockResolvedValue(horarioDocente({ asignacionesActivas: [] }));
     montar(<IncidenciasDocentePage ahora={LUNES_930} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reportar incidencia' }));
     expect(await screen.findByText('No tienes clases con aula asignada')).toBeInTheDocument();
   });
 });
@@ -412,7 +412,10 @@ describe('Mis incidencias (Issue 7.14)', () => {
     expect(within(seccion).getByText('Pendiente')).toBeInTheDocument();
     expect(within(seccion).getByText('Resuelta')).toBeInTheDocument();
     expect(within(seccion).getAllByText(/L-204/).length).toBeGreaterThan(0);
-    expect(within(seccion).getAllByText(/IS101/).length).toBeGreaterThan(0);
+    // La clase y el comentario de cierre están en el detalle de cada fila.
+    fireEvent.click(within(seccion).getByRole('button', { name: /^Ver detalle de INC-AAAA1111/ }));
+    expect(within(seccion).getAllByText(/Algoritmos/).length).toBeGreaterThan(0);
+    fireEvent.click(within(seccion).getByRole('button', { name: /^Ver detalle de INC-BBBB2222/ }));
     expect(within(seccion).getByText('Se reemplazaron las PCs 5 y 6.')).toBeInTheDocument();
   });
 
@@ -438,9 +441,9 @@ describe('Mis incidencias (Issue 7.14)', () => {
       mensaje: 'Incidencia registrada',
     });
     montar(<IncidenciasDocentePage ahora={LUNES_930} />);
-    await screen.findByRole('button', { name: 'Enviar reporte' });
+    await abrirFormulario();
     await waitFor(() => expect(misIncidencias).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText(/Tipo de incidencia/), { target: { value: 'OTRO' } });
+    elegirEnDesplegable('Tipo de incidencia', 'Otro problema');
     fireEvent.change(screen.getByLabelText(/Descripción/), {
       target: { value: 'El proyector no enciende.' },
     });
@@ -476,7 +479,7 @@ describe('Accesibilidad del portal docente con axe', () => {
       {
         nombre: 'IncidenciasDocentePage',
         nodo: <IncidenciasDocentePage ahora={LUNES_930} />,
-        texto: 'Nueva incidencia',
+        texto: 'Reportar incidencia',
       },
     ];
     for (const p of pantallas) {

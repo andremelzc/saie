@@ -13,6 +13,16 @@ jest.mock('../../../src/services/asignacionDemanda.service', () => ({
   ejecutarAsignacionADemanda: jest.fn(),
 }));
 
+// AC-01: antes de aprobar se simula el motor sobre el grupo junto; aquí siempre cabe.
+jest.mock('../../../src/services/motor.service', () => ({
+  calcularAsignacionSeccion: jest.fn().mockResolvedValue({
+    resultado: { estado: 'VIGENTE', espacioIds: ['esp-l01'], motivoEscalamiento: null },
+    espacioIdsAnteriores: [],
+    alumnos: 2,
+    espacios: [],
+  }),
+}));
+
 const COORDINACION = {
   sub: 'cuenta-coord',
   rol: RolCuenta.COORDINACION_ACADEMICA,
@@ -50,6 +60,7 @@ function seccionLab(o: Record<string, unknown> = {}) {
   return {
     id: 'sec-lab',
     cursoId: 'curso-1',
+    docenteId: 'doc-1',
     codigoSeccion: '2-LAB',
     periodo: '2026-2',
     tipoEspacioRequerido: 'LABORATORIO',
@@ -74,6 +85,7 @@ function solicitud(o: Record<string, unknown> = {}) {
     docenteId: 'doc-1',
     seccionTeoriaId: 'sec-teo',
     seccionLaboratorioId: 'sec-lab',
+    sentido: 'A_LABORATORIO',
     justificacion: 'Toda la práctica es con Git y Docker en las PCs',
     estado: 'PENDIENTE',
     fechaSolicitud: new Date('2026-11-24T10:00:00Z'),
@@ -107,7 +119,11 @@ describe('«Dictar todo en laboratorio»: solicitud del docente (Issue 7.17)', (
     } as any;
   }
 
-  const entrada = { seccionTeoriaId: UUID_TEORIA, justificacion: 'Toda la práctica es en PCs' };
+  const entrada = {
+    seccionId: UUID_TEORIA,
+    sentido: 'A_LABORATORIO' as const,
+    justificacion: 'Toda la práctica es en PCs',
+  };
 
   it('exige una justificación de al menos 10 caracteres', () => {
     expect(CrearFusionSchema.safeParse({ ...entrada, justificacion: 'corta' }).success).toBe(false);
@@ -133,6 +149,7 @@ describe('«Dictar todo en laboratorio»: solicitud del docente (Issue 7.17)', (
           docenteId: 'doc-1',
           seccionTeoriaId: 'sec-teo',
           seccionLaboratorioId: 'sec-lab',
+          sentido: 'A_LABORATORIO',
           justificacion: 'Toda la práctica es en PCs',
         },
       }),
@@ -203,6 +220,7 @@ describe('«Dictar todo en laboratorio»: Coordinación resuelve (Issue 7.17)', 
       espacio: {
         findMany: jest.fn().mockResolvedValue([{ id: 'esp-l01', identificador: 'L-01' }]),
       },
+      registroAuditoria: { create: jest.fn().mockResolvedValue({}) },
       $transaction: jest.fn(async (fn: any) => fn(tx)),
     } as any;
     return { prisma, tx };
@@ -251,14 +269,11 @@ describe('«Dictar todo en laboratorio»: Coordinación resuelve (Issue 7.17)', 
       where: { seccionId: 'sec-teo', estado: { in: ['VIGENTE', 'ESCALADA'] } },
       data: { estado: 'HISTORICA' },
     });
-    expect(tx.registroAuditoria.create).toHaveBeenCalledTimes(2);
-    expect(tx.registroAuditoria.create.mock.calls[0][0].data.cambios).toEqual([
-      {
-        campo: 'horarios',
-        anterior: ['Jueves 20:00–22:00'],
-        nuevo: ['Jueves 20:00–22:00', 'Jueves 18:00–20:00'],
-      },
-    ]);
+    // L-05: la aprobación queda como una sola decisión en el Historial, con sus cambios.
+    expect(prisma.registroAuditoria.create).toHaveBeenCalledTimes(1);
+    const decision = prisma.registroAuditoria.create.mock.calls[0][0].data;
+    expect(decision).toMatchObject({ tipoEvento: 'DECISION_TIPO_AULA', seccionId: 'sec-lab' });
+    expect(decision.detalle).toContain('Jueves 20:00–22:00, Jueves 18:00–20:00');
 
     expect(ejecutar).toHaveBeenCalledWith('sec-lab', prisma);
     expect(dto.resultado).toBe('L-01 en todas sus franjas');

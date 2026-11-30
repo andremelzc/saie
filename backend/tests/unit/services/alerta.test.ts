@@ -102,11 +102,32 @@ describe('Persistencia única de alertas (Issue 4.5)', () => {
     );
   });
 
-  it('crea una alerta nueva si el conjunto de asignaciones afectadas es distinto', async () => {
+  it('rehace la alerta pendiente si cambia el conjunto de asignaciones afectadas (F-05)', async () => {
     const db = dbMock([{ id: 'existente', asignacionesAfectadas: [{ asignacionId: 'a1' }] }]);
 
     const res = await registrarAlerta(
       { tipo: TipoAlerta.SOFTWARE, espacioId: 'L1', motivo: 'm', asignacionIds: ['a1', 'a2'] },
+      db,
+    );
+
+    expect(res?.creada).toBe(false);
+    expect(db.alerta.create).not.toHaveBeenCalled();
+    expect(db.alerta.update).toHaveBeenCalledWith({
+      where: { id: 'existente' },
+      data: expect.objectContaining({
+        asignacionesAfectadas: {
+          deleteMany: {},
+          create: [{ asignacionId: 'a1' }, { asignacionId: 'a2' }],
+        },
+      }),
+    });
+  });
+
+  it('las de accesibilidad abren una alerta nueva si las asignaciones son otras (F-05)', async () => {
+    const db = dbMock([{ id: 'existente', asignacionesAfectadas: [{ asignacionId: 'a1' }] }]);
+
+    const res = await registrarAlerta(
+      { tipo: TipoAlerta.ACCESIBILIDAD, espacioId: 'L1', motivo: 'm', asignacionIds: ['a2'] },
       db,
     );
 
@@ -147,7 +168,7 @@ describe('Persistencia única de alertas (Issue 4.5)', () => {
     expect(motivo).toContain('Software incompatible');
     expect(motivo).toContain('Lab 01');
     expect(motivo).toContain('ISW101');
-    expect(motivo).toContain('sec. 2');
+    expect(motivo).toContain('Grupo 2');
     expect(motivo).toContain('Docker');
   });
 

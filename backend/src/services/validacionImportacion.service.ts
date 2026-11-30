@@ -256,12 +256,10 @@ function avisarChoquesDeDocentes(
   for (const [k, s] of secciones) {
     if (!s.docenteId || enArchivo.has(k) || !franjasPorDocente.has(s.docenteId)) continue;
     for (const h of s.horarios) {
-      franjasPorDocente
-        .get(s.docenteId)!
-        .push({
-          seccion: `${rotuloSeccionPorCodigo(s.curso.codigo, s.codigoSeccion)}`,
-          horario: h,
-        });
+      franjasPorDocente.get(s.docenteId)!.push({
+        seccion: `${rotuloSeccionPorCodigo(s.curso.codigo, s.codigoSeccion)}`,
+        horario: h,
+      });
     }
   }
   const avisados = new Set<string>();

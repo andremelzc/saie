@@ -10,6 +10,7 @@ import {
   obtenerEspacios,
 } from '../../services/admin';
 import type { EspacioAdminDTO } from '../../types/admin';
+import { desplegable, elegirEnDesplegable } from '../../test/desplegable';
 
 vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ sesion: { rol: 'COORDINACION_ACADEMICA' }, cerrarSesion: vi.fn() }),
@@ -42,12 +43,12 @@ const espacio = (o: Partial<EspacioAdminDTO>): EspacioAdminDTO => ({
   ...o,
 });
 
-/**
- * El listado se dibuja dos veces (tabla desde `lg` y tarjetas por debajo, elegidas con CSS); en
- * jsdom no hay CSS, así que se consulta solo la tabla. Sin tabla (vacío) se busca en todo el DOM.
- */
-const enLista = () =>
-  within(screen.queryByRole('region', { name: 'Listado de espacios' }) ?? document.body);
+/** La tabla de espacios; sin tabla (vacío) se busca en todo el DOM. */
+const enLista = () => within(screen.queryByRole('list', { name: 'Espacios' }) ?? document.body);
+
+/** Cada espacio es una fila desplegable; el lápiz de la fila abre la edición. */
+const abrirFila = (codigo: string) =>
+  fireEvent.click(enLista().getByRole('button', { name: `Ver detalle de ${codigo}` }));
 
 const montar = (ruta = '/admin/espacios') =>
   render(
@@ -76,42 +77,42 @@ describe('Gestión de espacios (Issue 4.15)', () => {
 
   it('un enlace con ?espacio= abre el detalle de ese espacio (Issue 4.51)', async () => {
     montar('/admin/espacios?espacio=LAB-301');
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).getAllByText('LAB-301').length).toBeGreaterThan(0);
+    expect(
+      await screen.findByRole('button', { name: 'Cerrar detalle de LAB-301' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Ningún programa registrado.')).toBeInTheDocument();
   });
 
   it('un código inexistente en la URL muestra un aviso y la lista sigue visible (Issue 4.51)', async () => {
     montar('/admin/espacios?espacio=NO-EXISTE');
     expect(await screen.findByText(/No encontramos el espacio «NO-EXISTE»/)).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ningún programa registrado.')).not.toBeInTheDocument();
     expect(enLista().getByText('AULA-101')).toBeInTheDocument();
   });
 
-  it('lista los espacios con tipo, ubicación, PCs y estado', async () => {
+  it('lista los espacios con tipo, ubicación, capacidad y estado', async () => {
     montar();
     expect((await screen.findAllByText('AULA-101')).length).toBeGreaterThan(0);
     expect(enLista().getByText('Aula teórica')).toBeInTheDocument();
-    expect(screen.getByText('Laboratorio')).toBeInTheDocument();
-    // El pabellón se muestra tal como viene en la base ("Antiguo Pabellón"), sin prefijos.
-    expect(screen.getAllByText(/^A · Piso 1$/)).toHaveLength(2);
+    expect(enLista().getByText('Laboratorio')).toBeInTheDocument();
+    // El pabellón se muestra tal como viene en la base, sin prefijos.
+    expect(enLista().getAllByText(/^A · Piso 1$/)).toHaveLength(2);
     expect(screen.queryByText(/Pab\./)).toBeNull();
-    expect(enLista().getByText('3')).toBeInTheDocument();
-    expect(enLista().getByText('No aplica')).toBeInTheDocument();
+    expect(enLista().getAllByText('40')).toHaveLength(2);
     expect(enLista().getByText('En servicio')).toBeInTheDocument();
     expect(enLista().getByText('Fuera de servicio')).toBeInTheDocument();
-    // Un solo resumen; los totales por tipo están en el filtro (Issue 4.40, DEN-09).
-    expect(screen.getByRole('option', { name: 'Todos (2)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Aulas teóricas (1)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Laboratorios (1)' })).toBeInTheDocument();
-    expect(screen.getByText('1 fuera de servicio')).toBeInTheDocument();
+    expect(screen.getByText('2 espacios')).toBeInTheDocument();
+    // Los totales por tipo y por estado están en sus filtros (Issue 4.40, DEN-09).
+    fireEvent.click(desplegable('Tipo de espacio'));
+    expect(screen.getByRole('option', { name: /^Todos los tipos\s*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Aulas teóricas\s*1/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Laboratorios\s*1/ })).toBeInTheDocument();
   });
 
   it('filtra por tipo de espacio', async () => {
     montar();
     await screen.findAllByText('AULA-101');
-    fireEvent.change(screen.getByLabelText('Tipo de espacio'), {
-      target: { value: 'LABORATORIO' },
-    });
+    elegirEnDesplegable('Tipo de espacio', /^Laboratorios/);
     expect(enLista().queryByText('AULA-101')).toBeNull();
     expect(enLista().getByText('LAB-301')).toBeInTheDocument();
   });
@@ -123,7 +124,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     expect(enLista().queryByText('AULA-101')).toBeNull();
     expect(enLista().getByText('LAB-301')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Buscar espacio'), { target: { value: 'zzz' } });
-    expect(screen.getByText('Sin coincidencias')).toBeInTheDocument();
+    expect(screen.getByText('Ningún espacio coincide con los filtros.')).toBeInTheDocument();
   });
 
   it('filtra por pabellón y piso, y limpia los filtros', async () => {
@@ -141,49 +142,39 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('AULA-101');
 
-    fireEvent.change(screen.getByLabelText('Pabellón'), { target: { value: 'B' } });
+    elegirEnDesplegable('Pabellón', 'B');
     expect(enLista().queryByText('AULA-101')).toBeNull();
     expect(enLista().getByText('LAB-301')).toBeInTheDocument();
-    expect(screen.getByText(/de 2 coinciden/)).toHaveTextContent('1 de 2 coinciden');
+    expect(screen.getByText('1 de 2 espacios')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Piso'), { target: { value: '3' } });
+    elegirEnDesplegable('Piso', 'Piso 3');
     expect(enLista().getByText('LAB-301')).toBeInTheDocument();
 
-    // Cada filtro activo aparece como chip (Issue 4.40).
-    const chips = screen.getByRole('group', { name: 'Filtros activos' });
-    expect(within(chips).getByText('B')).toBeInTheDocument();
-    expect(within(chips).getByText('Piso 3')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
-    expect(screen.queryByRole('group', { name: 'Filtros activos' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull();
     expect(enLista().getByText('AULA-101')).toBeInTheDocument();
     expect(enLista().getByText('LAB-301')).toBeInTheDocument();
   });
 
-  it('filtra solo los espacios deshabilitados', async () => {
+  it('filtra solo los espacios fuera de servicio', async () => {
     montar();
     await screen.findAllByText('AULA-101');
 
-    fireEvent.click(screen.getByLabelText('Solo fuera de servicio'));
+    elegirEnDesplegable('Estado', /^Fuera de servicio/);
     expect(enLista().queryByText('AULA-101')).toBeNull();
     expect(enLista().getByText('LAB-301')).toBeInTheDocument();
-    expect(screen.getByText(/de 2 coinciden/)).toHaveTextContent('1 de 2 coinciden');
+    expect(screen.getByText('1 de 2 espacios')).toBeInTheDocument();
   });
 
-  it('distingue «No aplica» de «Sin registrar» en las PCs', async () => {
+  it('distingue las PCs sin registrar de las malogradas en un laboratorio', async () => {
     obtener.mockResolvedValue([
-      espacio({}),
-      espacio({
-        id: 'e2',
-        identificador: 'LAB-301',
-        tipo: 'LABORATORIO',
-        pcsMalogradas: null,
-      }),
+      espacio({ id: 'e2', identificador: 'LAB-301', tipo: 'LABORATORIO', pcsMalogradas: null }),
+      espacio({ id: 'e3', identificador: 'LAB-302', tipo: 'LABORATORIO', pcsMalogradas: 3 }),
     ]);
     montar();
     await screen.findAllByText('LAB-301');
-    expect(enLista().getByText('No aplica')).toBeInTheDocument();
-    expect(enLista().getByText('Sin registrar')).toBeInTheDocument();
+    expect(enLista().getByText('PCs sin registrar')).toBeInTheDocument();
+    expect(enLista().getByText('3 PCs malogradas')).toBeInTheDocument();
   });
 
   it('muestra el aforo sin definir como una raya y no como cero', async () => {
@@ -193,25 +184,29 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('SALON-1');
     expect(enLista().getByText('—')).toBeInTheDocument();
-    expect(screen.queryByText('0')).toBeNull();
+    expect(enLista().queryByText('0')).toBeNull();
   });
 
   it('abre el detalle de solo lectura de un espacio', async () => {
+    obtener.mockResolvedValue([
+      espacio({ id: 'e2', identificador: 'LAB-301', tipo: 'LABORATORIO', pcsMalogradas: 3 }),
+    ]);
     montar();
     await screen.findAllByText('LAB-301');
 
-    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de LAB-301/ }));
-    const dialogo = screen.getByRole('dialog', { name: /LAB-301/ });
-    expect(within(dialogo).getByText('Datos del espacio')).toBeVisible();
-    expect(within(dialogo).getByText('3 PCs')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Sin software registrado.')).toBeInTheDocument();
-    expect(within(dialogo).getByRole('link', { name: 'Cambio de laboratorio' })).toHaveAttribute(
+    abrirFila('LAB-301');
+    expect(screen.getByText('Ningún programa registrado.')).toBeInTheDocument();
+    expect(screen.getByText('3: entran 37 alumnos')).toBeInTheDocument();
+    expect(screen.getByText(/Tu rol no puede editar este espacio/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cambio de laboratorio' })).toHaveAttribute(
       'href',
       '/admin/laboratorio',
     );
+    // Sin campos editables no hay lápiz.
+    expect(enLista().queryByRole('button', { name: 'Editar LAB-301' })).toBeNull();
 
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(enLista().getByRole('button', { name: 'Cerrar detalle de LAB-301' }));
+    expect(screen.queryByText('Ningún programa registrado.')).toBeNull();
   });
 
   it('muestra el error y permite reintentar', async () => {
@@ -223,42 +218,26 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     expect(obtener).toHaveBeenCalledTimes(2);
   });
 
-  it('abre el formulario de edición con los campos del rol', async () => {
-    obtener.mockResolvedValue([
-      espacio({
-        camposEditables: ['identificador', 'aforoNominal'],
-      }),
-    ]);
+  /** El lápiz de la fila abre la edición en un modal. */
+  const abrirEdicion = async () => {
+    obtener.mockResolvedValue([espacio({ camposEditables: ['identificador', 'aforoNominal'] })]);
     montar();
     await screen.findAllByText('AULA-101');
+    fireEvent.click(enLista().getByRole('button', { name: 'Editar AULA-101' }));
+    return screen.getByRole('dialog', { name: /Editar AULA-101/ });
+  };
 
-    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de AULA-101/ }));
-    const dialogo = screen.getByRole('dialog', { name: /AULA-101/ });
-    expect(within(dialogo).getByText(/Puedes editar: el código, la capacidad/)).toBeInTheDocument();
-
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Editar espacio' }));
+  it('abre el formulario de edición con los campos del rol', async () => {
+    const dialogo = await abrirEdicion();
     expect(within(dialogo).getByLabelText(/Código del espacio/)).toHaveValue('AULA-101');
-    expect(within(dialogo).getByLabelText(/Capacidad \(aforo nominal\)/)).toHaveValue(40);
+    expect(within(dialogo).getByLabelText(/^Capacidad/)).toHaveValue(40);
     // Un campo que el rol no puede editar no aparece en el formulario.
     expect(within(dialogo).queryByLabelText(/PCs fuera de servicio/)).toBeNull();
   });
 
   it('guarda los cambios, avisa y refresca la lista', async () => {
-    obtener.mockResolvedValue([
-      espacio({
-        camposEditables: ['identificador', 'aforoNominal'],
-      }),
-    ]);
-    montar();
-    await screen.findAllByText('AULA-101');
-
-    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de AULA-101/ }));
-    const dialogo = screen.getByRole('dialog', { name: /AULA-101/ });
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Editar espacio' }));
-
-    fireEvent.change(within(dialogo).getByLabelText(/Capacidad \(aforo nominal\)/), {
-      target: { value: '45' },
-    });
+    const dialogo = await abrirEdicion();
+    fireEvent.change(within(dialogo).getByLabelText(/^Capacidad/), { target: { value: '45' } });
 
     editar.mockResolvedValue({
       espacio: espacio({ camposEditables: ['identificador', 'aforoNominal'], aforoNominal: 45 }),
@@ -273,22 +252,9 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     await waitFor(() => expect(obtener).toHaveBeenCalledTimes(2));
   });
 
-  it('informa de las alertas que generó el cambio', async () => {
-    obtener.mockResolvedValue([
-      espacio({
-        camposEditables: ['identificador', 'aforoNominal'],
-      }),
-    ]);
-    montar();
-    await screen.findAllByText('AULA-101');
-
-    fireEvent.click(enLista().getByRole('button', { name: /Ver detalle de AULA-101/ }));
-    const dialogo = screen.getByRole('dialog', { name: /AULA-101/ });
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Editar espacio' }));
-
-    fireEvent.change(within(dialogo).getByLabelText(/Capacidad \(aforo nominal\)/), {
-      target: { value: '20' },
-    });
+  it('informa en el detalle del espacio de las alertas que generó el cambio', async () => {
+    const dialogo = await abrirEdicion();
+    fireEvent.change(within(dialogo).getByLabelText(/^Capacidad/), { target: { value: '20' } });
 
     editar.mockResolvedValue({
       espacio: espacio({ camposEditables: ['identificador', 'aforoNominal'], aforoNominal: 20 }),
@@ -307,6 +273,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('30 alumnos para aforo 20')).toBeInTheDocument();
+    expect(screen.getByText('El cambio generó una alerta:')).toBeInTheDocument();
   });
 
   it('crea un espacio nuevo desde el panel', async () => {
@@ -319,11 +286,9 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     fireEvent.change(within(dialogo).getByLabelText(/Código del espacio/), {
       target: { value: 'AULA-202' },
     });
-    fireEvent.change(within(dialogo).getByLabelText(/^Pabellón/), { target: { value: 'A' } });
-    fireEvent.change(within(dialogo).getByLabelText(/^Piso/), { target: { value: '2' } });
-    fireEvent.change(within(dialogo).getByLabelText(/Capacidad \(aforo nominal\)/), {
-      target: { value: '30' },
-    });
+    elegirEnDesplegable('Pabellón', 'A', dialogo);
+    elegirEnDesplegable('Piso', '2', dialogo);
+    fireEvent.change(within(dialogo).getByLabelText(/^Capacidad/), { target: { value: '30' } });
 
     crear.mockResolvedValue(espacio({ id: 'e9', identificador: 'AULA-202', piso: 2 }));
 

@@ -5,17 +5,23 @@ import TelegramAlumnoPage from './TelegramAlumnoPage';
 import { AuthProvider } from '../context/AuthProvider';
 import { guardarSesion } from '../services/sesion';
 import { ahoraEnSegundos, crearToken } from '../test/helpers';
-import { desvincularTelegram, obtenerTelegram } from '../services/estudiante';
+import {
+  desvincularTelegram,
+  generarCodigoTelegram,
+  obtenerTelegram,
+} from '../services/estudiante';
 import type { EstadoTelegramDTO } from '../types/perfil';
 
 vi.mock('../services/estudiante', () => ({
   obtenerTelegram: vi.fn(),
   desvincularTelegram: vi.fn(),
+  generarCodigoTelegram: vi.fn(),
   mensajeDeError: () => 'Inténtalo de nuevo en unos minutos.',
 }));
 
 const obtener = vi.mocked(obtenerTelegram);
 const baja = vi.mocked(desvincularTelegram);
+const generar = vi.mocked(generarCodigoTelegram);
 
 const estado = (cambios: Partial<EstadoTelegramDTO> = {}): EstadoTelegramDTO => ({
   vinculado: false,
@@ -47,13 +53,25 @@ describe('TelegramAlumnoPage', () => {
     baja.mockReset();
   });
 
-  it('sin vincular: explica los pasos y enlaza al bot', async () => {
+  it('sin vincular: genera un código de un solo uso y enlaza al bot (ES-05)', async () => {
     obtener.mockResolvedValue(estado());
+    generar.mockResolvedValue({
+      codigo: '482913',
+      venceEn: new Date(Date.now() + 10 * 60_000).toISOString(),
+      enlace: 'https://t.me/saie_bot?start=482913',
+    });
     montar();
 
     expect(await screen.findByText('Sin vincular')).toBeInTheDocument();
-    expect(screen.getByText('22200101 miClave')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Abrir el bot en Telegram/ })).toHaveAttribute(
+    expect(screen.getByText(/El bot nunca te pedirá tu clave/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Generar código' }));
+
+    expect(await screen.findByTestId('codigo-telegram')).toHaveTextContent('482913');
+    expect(screen.getByRole('link', { name: 'Abrir el bot y vincular' })).toHaveAttribute(
+      'href',
+      'https://t.me/saie_bot?start=482913',
+    );
+    expect(screen.getByRole('link', { name: '@saie_bot' })).toHaveAttribute(
       'href',
       'https://t.me/saie_bot',
     );

@@ -24,7 +24,7 @@ describe('Algoritmo de Ruta de Referencia (Issue 3.14)', () => {
   );
 
   describe('Criterio: Secuencia de tramos y estimación de tiempo', () => {
-    it('debe generar los 3 tramos (entrada, cambio de piso, espacio) para piso superior a 1', () => {
+    it('debe generar los tramos (entrada, pasadizo, cambio de piso, espacio) para piso superior a 1', () => {
       const ruta = calcularRutaReferencia({
         asignacionId: 'asig-1',
         espacios: [
@@ -43,31 +43,38 @@ describe('Algoritmo de Ruta de Referencia (Issue 3.14)', () => {
       expect(ruta.estado).toBe('DISPONIBLE');
       expect(ruta.pabellon).toBe('Nuevo Pabellón');
       expect(ruta.pisoDestino).toBe(2);
-      expect(ruta.tramos).toHaveLength(3);
+      expect(ruta.tramos).toHaveLength(4);
 
-      // Tramo 1: Entrada
+      // Tramo 1: Entrada principal (en el pabellón antiguo)
       expect(ruta.tramos[0].tipo).toBe('ENTRADA_PABELLON');
       expect(ruta.tramos[0].tiempoEstimadoSegundos).toBe(
         TIEMPO_CAMINATA_CONFIG.TIEMPO_BASE_ENTRADA_SEGUNDOS,
       );
 
-      // Tramo 2: Cambio de piso por escalera
-      expect(ruta.tramos[1].tipo).toBe('CAMBIO_PISO');
-      expect(ruta.tramos[1].descripcion).toContain('escaleras principales');
+      // Tramo 2: Pasadizo hacia el pabellón nuevo
+      expect(ruta.tramos[1].tipo).toBe('PUERTA');
       expect(ruta.tramos[1].tiempoEstimadoSegundos).toBe(
+        TIEMPO_CAMINATA_CONFIG.TIEMPO_PASADIZO_SEGUNDOS,
+      );
+
+      // Tramo 3: Cambio de piso por escalera
+      expect(ruta.tramos[2].tipo).toBe('CAMBIO_PISO');
+      expect(ruta.tramos[2].descripcion).toContain('escaleras principales');
+      expect(ruta.tramos[2].tiempoEstimadoSegundos).toBe(
         TIEMPO_CAMINATA_CONFIG.TIEMPO_POR_PISO_ESCALERA_SEGUNDOS * (2 - 1),
       );
 
-      // Tramo 3: Espacio
-      expect(ruta.tramos[2].tipo).toBe('ESPACIO_ASIGNADO');
-      expect(ruta.tramos[2].identificador).toBe('Lab 201');
-      expect(ruta.tramos[2].tiempoEstimadoSegundos).toBe(
+      // Tramo 4: Espacio
+      expect(ruta.tramos[3].tipo).toBe('ESPACIO_ASIGNADO');
+      expect(ruta.tramos[3].identificador).toBe('Lab 201');
+      expect(ruta.tramos[3].tiempoEstimadoSegundos).toBe(
         TIEMPO_CAMINATA_CONFIG.TIEMPO_TRANSITO_PISO_SEGUNDOS,
       );
 
       // Tiempo total
       const tiempoEsperado =
         TIEMPO_CAMINATA_CONFIG.TIEMPO_BASE_ENTRADA_SEGUNDOS +
+        TIEMPO_CAMINATA_CONFIG.TIEMPO_PASADIZO_SEGUNDOS +
         TIEMPO_CAMINATA_CONFIG.TIEMPO_POR_PISO_ESCALERA_SEGUNDOS +
         TIEMPO_CAMINATA_CONFIG.TIEMPO_TRANSITO_PISO_SEGUNDOS;
       expect(ruta.tiempoEstimadoTotalSegundos).toBe(tiempoEsperado);
@@ -121,10 +128,11 @@ describe('Algoritmo de Ruta de Referencia (Issue 3.14)', () => {
 
       expect(ruta.estado).toBe('DISPONIBLE');
       expect(ruta.pisoDestino).toBe(1);
-      // Solo 2 tramos: Entrada y Espacio asignado (sin cambio de piso)
-      expect(ruta.tramos).toHaveLength(2);
+      // Entrada, pasadizo y espacio asignado (sin cambio de piso)
+      expect(ruta.tramos).toHaveLength(3);
       expect(ruta.tramos[0].tipo).toBe('ENTRADA_PABELLON');
-      expect(ruta.tramos[1].tipo).toBe('ESPACIO_ASIGNADO');
+      expect(ruta.tramos[1].tipo).toBe('PUERTA');
+      expect(ruta.tramos[2].tipo).toBe('ESPACIO_ASIGNADO');
       expect(ruta.tramos.some((t) => t.tipo === 'CAMBIO_PISO')).toBe(false);
     });
 
@@ -185,11 +193,14 @@ describe('Algoritmo de Ruta de Referencia (Issue 3.14)', () => {
       });
 
       expect(ruta.estado).toBe('DISPONIBLE');
-      // 1 tramo de entrada + 3 tramos de espacios del bloque
-      expect(ruta.tramos).toHaveLength(4);
+      // Entrada + un solo destino; las aulas del bloque van como alternativas, en orden
+      expect(ruta.tramos).toHaveLength(2);
       expect(ruta.tramos[1].identificador).toBe('Aula 101');
-      expect(ruta.tramos[2].identificador).toBe('Aula 102');
-      expect(ruta.tramos[3].identificador).toBe('Aula 103');
+      expect(ruta.tramos[1].alternativas?.map((a) => a.identificador)).toEqual([
+        'Aula 101',
+        'Aula 102',
+        'Aula 103',
+      ]);
     });
 
     it('Caso borde: ordenarEspaciosPorContiguedad con lista de 1 o sin grafo', () => {

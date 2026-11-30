@@ -45,13 +45,13 @@ describe('frases del motor (Issue 4.49)', () => {
         registro(`Asignación automática exitosa a espacios: [${A1}] (Puntaje cercanía: 3)`),
         espacios,
       ).frase,
-    ).toBe('CC-101 · 1 pasó a Aula 102 · Pabellón C, piso 3');
+    ).toBe('Intro · Grupo 1 pasó a Aula 102 · Pabellón C, piso 3');
 
     const enCorrida = fraseDeRegistro(
       registro(`[Origen: MANUAL] Corrida Batch [${CORRIDA}] - Asignada a: [${A1}, ${A2}]`),
       espacios,
     );
-    expect(enCorrida.frase).toBe('CC-101 · 1 pasó a Aula 102 y Aula 103 · Pabellón C, piso 3');
+    expect(enCorrida.frase).toBe('Intro · Grupo 1 pasó a Aula 102 y Aula 103 · Pabellón C, piso 3');
     expect(enCorrida.contexto).toMatch(/^Asignación automática del /);
     expect(enCorrida.tecnico).toContain(CORRIDA);
   });
@@ -59,14 +59,14 @@ describe('frases del motor (Issue 4.49)', () => {
   it('lee las escaladas con su motivo en lenguaje llano', () => {
     const { frase } = fraseDeRegistro(
       registro(
-        `[Origen: MANUAL] Corrida Batch [${CORRIDA}] - Escalada: [SIN_HORARIO] No tiene horario`,
+        `[Origen: MANUAL] Corrida Batch [${CORRIDA}] - Escalada: [SIN_HORARIOS_DEFINIDOS] No tiene horario`,
         {
           tipoEvento: 'ESCALAMIENTO',
         },
       ),
       espacios,
     );
-    expect(frase).toMatch(/^CC-101 · 1 pasó a revisión\. .+: No tiene horario$/);
+    expect(frase).toMatch(/^Intro · Grupo 1 pasó a revisión\. Sin horarios definidos/);
   });
 
   it('lee el veredicto del verificador sin códigos de regla', () => {

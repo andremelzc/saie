@@ -1,109 +1,65 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ClavesAdminPage from './ClavesAdminPage';
-import { restablecerClave } from '../../services/admin';
-import { esperarSinViolacionesGraves } from '../../test/axe';
+import AltaAlumnoPage from './AltaAlumnoPage';
+import AltaDocentePage from './AltaDocentePage';
+import { RUTAS, rutaDatosAcademicos } from '../../config/rutas';
 
 const auth = vi.hoisted(() => ({ rol: 'COORDINACION_ACADEMICA' }));
 
 vi.mock('../../context/useAuth', () => ({
-  useAuth: () => ({
-    sesion: { token: 't', rol: auth.rol, debeCambiarClave: false },
-    cerrarSesion: vi.fn(),
-    iniciarSesion: vi.fn(),
-  }),
+  useAuth: () => ({ sesion: { token: 't', rol: auth.rol, debeCambiarClave: false } }),
 }));
-vi.mock('../../services/admin', () => ({ restablecerClave: vi.fn() }));
 
-const restablecer = vi.mocked(restablecerClave);
+/** Muestra la dirección a la que llegó la redirección. */
+const Destino = () => {
+  const { pathname, search } = useLocation();
+  return <p data-testid="destino">{`${pathname}${search}`}</p>;
+};
 
-const montar = () =>
+const montar = (pagina: React.ReactNode) =>
   render(
-    <MemoryRouter>
-      <ClavesAdminPage />
+    <MemoryRouter initialEntries={['/origen']}>
+      <Routes>
+        <Route path="/origen" element={pagina} />
+        <Route path="*" element={<Destino />} />
+      </Routes>
     </MemoryRouter>,
   );
 
-describe('ClavesAdminPage (Issues 4.21 y 4.26)', () => {
+/**
+ * E-02 y E-03: «Claves y contraseñas» y las altas sueltas ya no son pantallas propias. Cambiar la
+ * clave propia va en el menú de la cuenta; restablecer la de otro y dar de alta, en «Datos
+ * académicos». Las rutas antiguas se conservan para los enlaces guardados y solo redirigen.
+ */
+describe('Rutas antiguas de claves y altas (E-02, E-03)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     auth.rol = 'COORDINACION_ACADEMICA';
   });
 
-  it('Jefatura solo cambia su propia clave: no ve el restablecimiento', () => {
+  it('Coordinación pasa de «Claves» a los docentes de Datos académicos', () => {
+    montar(<ClavesAdminPage />);
+    expect(screen.getByTestId('destino')).toHaveTextContent(rutaDatosAcademicos('docentes'));
+  });
+
+  it('Jefatura pasa de «Claves» a cambiar su propia clave', () => {
     auth.rol = 'JEFATURA_LABORATORIOS';
-    montar();
-
-    expect(screen.getByRole('heading', { name: 'Cambiar mi clave' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: /Restablecer la clave/ })).toBeNull();
+    montar(<ClavesAdminPage />);
+    expect(screen.getByTestId('destino')).toHaveTextContent(RUTAS.cambiarClave);
   });
 
-  it('pide el código o correo antes de confirmar', () => {
-    montar();
-    fireEvent.click(screen.getByRole('button', { name: 'Restablecer clave' }));
-
-    expect(screen.getByText('Escribe el código o el correo del usuario.')).toBeVisible();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(restablecer).not.toHaveBeenCalled();
+  it('las altas sueltas abren el formulario dentro de su lista', () => {
+    montar(<AltaAlumnoPage />);
+    expect(screen.getByTestId('destino')).toHaveTextContent(
+      rutaDatosAcademicos('alumnos', { nuevo: true }),
+    );
   });
 
-  it('confirma, restablece y muestra la clave inicial una sola vez', async () => {
-    restablecer.mockResolvedValueOnce({
-      codigo: '20200001',
-      nombre: 'Ana Pérez',
-      rol: 'ALUMNO',
-      claveInicial: 'K7mP2xQw9R',
-      debeCambiarClave: true,
-    });
-    montar();
-
-    fireEvent.change(screen.getByLabelText(/Código o correo del usuario/), {
-      target: { value: ' 20200001 ' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Restablecer clave' }));
-
-    // Nada se restablece hasta confirmar.
-    expect(restablecer).not.toHaveBeenCalled();
-    const dialogo = await screen.findByRole('alertdialog');
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Sí, restablecer' }));
-
-    expect(await screen.findByTestId('clave-inicial')).toHaveTextContent('K7mP2xQw9R');
-    expect(restablecer).toHaveBeenCalledWith('20200001');
-    expect(screen.getByText(/Se muestra una sola vez/)).toBeVisible();
-
-    fireEvent.click(screen.getByRole('button', { name: /Listo, ya la anoté/ }));
-    expect(screen.queryByText('K7mP2xQw9R')).toBeNull();
-  });
-
-  it('explica por qué falla: cuenta de sistema, usuario inexistente…', async () => {
-    restablecer.mockRejectedValueOnce({
-      response: {
-        status: 403,
-        data: {
-          success: false,
-          message: 'Las cuentas de Coordinación y Jefatura no se restablecen',
-        },
-      },
-    });
-    montar();
-
-    fireEvent.change(screen.getByLabelText(/Código o correo del usuario/), {
-      target: { value: 'coordinacion' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Restablecer clave' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Sí, restablecer' }));
-
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('no se restablecen'));
-    expect(screen.queryByTestId('clave-inicial')).toBeNull();
-  });
-
-  it('no tiene violaciones de accesibilidad grave, tampoco con errores', async () => {
-    const { container } = montar();
-    await esperarSinViolacionesGraves(container, { nombre: 'ClavesAdminPage' });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cambiar clave' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Restablecer clave' }));
-    await esperarSinViolacionesGraves(container, { nombre: 'ClavesAdminPage (con errores)' });
+  it('el alta de docentes también', () => {
+    montar(<AltaDocentePage />);
+    expect(screen.getByTestId('destino')).toHaveTextContent(
+      rutaDatosAcademicos('docentes', { nuevo: true }),
+    );
   });
 });

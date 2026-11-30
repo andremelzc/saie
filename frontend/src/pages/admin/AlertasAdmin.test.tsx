@@ -9,6 +9,34 @@ import { borrarSesion, guardarSesion } from '../../services/sesion';
 import TarjetaAlerta from '../../components/admin/TarjetaAlerta';
 import { ahoraEnSegundos, crearToken } from '../../test/helpers';
 import type { AlertaDTO } from '../../types/admin';
+import { desplegable } from '../../test/desplegable';
+import { vaciarCacheCarga } from '../../hooks/useCarga';
+
+/**
+ * Responde cada GET según su ruta: las alertas, las secciones sin aula (ninguna) y la simulación
+ * de la reubicación (no disponible, así se confirma sin ella).
+ */
+function responderGet(alertas: AlertaDTO[]) {
+  return vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    if (url.includes('simulacion')) throw new Error('sin simulación');
+    if (url.includes('secciones-escaladas')) {
+      return { data: { success: true, data: { periodo: null, total: 0, secciones: [] } } };
+    }
+    return { data: { success: true, data: alertas } };
+  });
+}
+
+/** Cada alerta es una fila desplegable; su tarjeta se ve al abrirla. La pantalla es diferida. */
+async function abrirAlerta(espacio = 'LAB-301') {
+  fireEvent.click(
+    await screen.findByRole(
+      'button',
+      { name: new RegExp(`^${espacio} .*Ver detalle$`) },
+      { timeout: 3000 },
+    ),
+  );
+  return screen.findByRole('article');
+}
 
 const base: AlertaDTO = {
   id: 'a1',
@@ -34,7 +62,7 @@ describe('Tarjeta de alerta (Issue 4.9)', () => {
     expect(screen.getByText('LAB-301 · Pabellón A')).toBeInTheDocument();
     expect(screen.getByText('Software')).toBeInTheDocument();
     expect(screen.getByText(/^Falta MATLAB R2024a en LAB-301/)).toBeInTheDocument();
-    expect(screen.getByRole('listitem')).toHaveTextContent('Algoritmos · 01');
+    expect(screen.getByRole('listitem')).toHaveTextContent('Algoritmos · Grupo 01');
     expect(screen.getByText(/Detectada el/)).toBeInTheDocument();
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
   });
@@ -69,6 +97,8 @@ describe('Tarjeta de alerta (Issue 4.9)', () => {
 describe('Lista de alertas (Issue 4.10)', () => {
   beforeEach(() => {
     borrarSesion();
+    // Cada prueba parte sin las alertas que dejó la anterior en la caché.
+    vaciarCacheCarga();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
@@ -98,7 +128,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
       debeCambiarClave: false,
       expiresIn: '8h',
     });
-    vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [base] } } as never);
+    responderGet([base]);
     const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: { success: true } } as never);
 
     render(
@@ -109,7 +139,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
       </MemoryRouter>,
     );
 
-    const tarjeta = await screen.findByRole('article');
+    const tarjeta = await abrirAlerta();
     fireEvent.click(within(tarjeta).getByRole('button', { name: 'Marcar como resuelta' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, marcar como resuelta' }));
 
@@ -117,22 +147,17 @@ describe('Lista de alertas (Issue 4.10)', () => {
     expect(
       await screen.findByText('Alerta de LAB-301 · Pabellón A marcada como resuelta.'),
     ).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Alertas' })).toBeNull());
   });
 
-  it('muestra el contador global y filtra por tipo con sus conteos', async () => {
+  it('muestra el total y filtra por motivo con sus cifras', async () => {
     guardarSesion({
       token: crearToken(ahoraEnSegundos() + 3600, 'COORDINACION_ACADEMICA'),
       rol: 'COORDINACION_ACADEMICA',
       debeCambiarClave: false,
       expiresIn: '8h',
     });
-    vi.spyOn(api, 'get').mockResolvedValue({
-      data: {
-        success: true,
-        data: [base, { ...base, id: 'a2', tipo: 'CAPACIDAD', motivo: 'Aforo excedido' }],
-      },
-    } as never);
+    responderGet([base, { ...base, id: 'a2', tipo: 'CAPACIDAD', motivo: 'Aforo excedido' }]);
 
     render(
       <MemoryRouter initialEntries={['/admin/alertas']}>
@@ -142,14 +167,19 @@ describe('Lista de alertas (Issue 4.10)', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('button', { name: /Todas \(2\)/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Software \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Capacidad \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByText(/pendientes/)).toHaveTextContent('2 pendientes');
+    const lista = await screen.findByRole('list', { name: 'Alertas' }, { timeout: 3000 });
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('2 alertas')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Software \(1\)/ }));
-    expect(screen.getByRole('article', { name: /software/i })).toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: /capacidad/i })).toBeNull();
+    // El motivo es un desplegable con la cifra de cada opción.
+    fireEvent.click(desplegable('Motivo'));
+    expect(screen.getByRole('option', { name: /Todos los motivos.*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Falta software.*1/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /No caben.*1/ }));
+
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(lista).getByText('No caben')).toBeInTheDocument();
+    expect(screen.getByText('1 de 2 alertas')).toBeInTheDocument();
   });
 
   it('muestra el error al resolver y permite reintentar la acción', async () => {
@@ -159,7 +189,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
       debeCambiarClave: false,
       expiresIn: '8h',
     });
-    vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [base] } } as never);
+    responderGet([base]);
     const patch = vi
       .spyOn(api, 'patch')
       .mockRejectedValueOnce(new Error('x'))
@@ -173,7 +203,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
       </MemoryRouter>,
     );
 
-    const tarjeta = await screen.findByRole('article');
+    const tarjeta = await abrirAlerta();
     fireEvent.click(within(tarjeta).getByRole('button', { name: 'Marcar como resuelta' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, marcar como resuelta' }));
 
@@ -195,7 +225,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
         debeCambiarClave: false,
         expiresIn: '8h',
       });
-      vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [base] } } as never);
+      responderGet([base]);
       render(
         <MemoryRouter initialEntries={['/admin/alertas']}>
           <AuthProvider>
@@ -228,7 +258,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
       } as never);
       montarCon('COORDINACION_ACADEMICA');
 
-      const tarjeta = await screen.findByRole('article');
+      const tarjeta = await abrirAlerta();
       fireEvent.click(within(tarjeta).getByRole('button', { name: 'Reubicar secciones' }));
       fireEvent.click(screen.getByRole('button', { name: 'Sí, reubicar' }));
 
@@ -236,14 +266,14 @@ describe('Lista de alertas (Issue 4.10)', () => {
         expect(post).toHaveBeenCalledWith('/v1/admin/alertas/a1/reubicar', {}, { timeout: 60000 }),
       );
       expect(await screen.findByText('Alerta resuelta: 1 sección reubicada.')).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
+      await waitFor(() => expect(screen.queryByRole('list', { name: 'Alertas' })).toBeNull());
     });
 
     it('muestra el error si la reubicación falla', async () => {
       vi.spyOn(api, 'post').mockRejectedValue(new Error('fallo de red'));
       montarCon('COORDINACION_ACADEMICA');
 
-      const tarjeta = await screen.findByRole('article');
+      const tarjeta = await abrirAlerta();
       fireEvent.click(within(tarjeta).getByRole('button', { name: 'Reubicar secciones' }));
       fireEvent.click(screen.getByRole('button', { name: 'Sí, reubicar' }));
 
@@ -254,7 +284,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
     it('Jefatura no ve la acción de reubicar', async () => {
       montarCon('JEFATURA_LABORATORIOS');
 
-      const tarjeta = await screen.findByRole('article');
+      const tarjeta = await abrirAlerta();
       expect(within(tarjeta).queryByRole('button', { name: 'Reubicar secciones' })).toBeNull();
     });
   });

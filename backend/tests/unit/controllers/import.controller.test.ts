@@ -53,6 +53,7 @@ describe('Import Controller (Issue 1.6)', () => {
     const req = {
       params: { tipo: 'horarios' },
       body: mockFilas,
+      query: {},
       auth: { sub: 'cuenta-9', rol: 'COORDINACION_ACADEMICA' },
     } as unknown as Request;
     const res = mockResponse();
@@ -72,6 +73,8 @@ describe('Import Controller (Issue 1.6)', () => {
       expect.anything(),
       'cuenta-9',
       expect.any(Function),
+      true,
+      expect.objectContaining({ modo: 'agregar', origen: 'json' }),
     );
   });
 
@@ -82,6 +85,7 @@ describe('Import Controller (Issue 1.6)', () => {
     const req = {
       params: { tipo: 'docentes' },
       body: [],
+      query: {},
     } as unknown as Request;
     const res = mockResponse();
 

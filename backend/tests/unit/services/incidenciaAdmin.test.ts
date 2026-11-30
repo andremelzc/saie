@@ -37,6 +37,9 @@ function incidenciaCompleta(overrides: Record<string, any> = {}) {
 
 function listDbMock(incidencias: any[] = []) {
   return {
+    // J-20: la próxima clase de cada espacio se busca en el periodo vigente (sin clases aquí).
+    periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-2' }) },
+    asignacion: { findMany: jest.fn().mockResolvedValue([]) },
     incidencia: {
       findMany: jest.fn().mockResolvedValue(incidencias),
     },
@@ -126,17 +129,12 @@ describe('Listado de incidencias (Issue 7.6)', () => {
     );
   });
 
-  it('Jefatura solo ve las de los laboratorios a su cargo (filtra por espacioResponsable)', async () => {
+  it('F-02: Jefatura es el soporte de todos los espacios y ve todas las incidencias', async () => {
     const db = listDbMock([]);
     await listarIncidencias({}, authJefatura, db);
 
-    expect(db.incidencia.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          espacio: { responsables: { some: { cuentaId: 'jef1' } } },
-        }),
-      }),
-    );
+    const consulta = db.incidencia.findMany.mock.calls[0][0];
+    expect(consulta.where).toEqual({ estado: 'PENDIENTE' });
   });
 
   it('la respuesta mapea los campos del DTO correctamente', async () => {
@@ -169,13 +167,17 @@ describe('Cierre de incidencia (Issue 7.6)', () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it('403 si Jefatura no es responsable del espacio', async () => {
-    const inc = { id: 'inc1', estado: 'PENDIENTE', espacioId: 'e1' };
+  it('F-02: Jefatura cierra la incidencia aunque el espacio no esté a su cargo', async () => {
+    const inc = incidenciaCompleta({ id: 'inc1', estado: 'PENDIENTE', espacioId: 'e1' });
     const db = closeDbMock(inc, null); // no responsable
 
-    await expect(
-      cerrarIncidencia('inc1', { estado: 'RESUELTA', comentario: 'Listo' }, authJefatura, db),
-    ).rejects.toMatchObject({ status: 403 });
+    const res = await cerrarIncidencia(
+      'inc1',
+      { estado: 'RESUELTA', comentario: 'Listo' },
+      authJefatura,
+      db,
+    );
+    expect(res.estado).toBe('RESUELTA');
   });
 
   it('409 si la incidencia ya fue cerrada', async () => {

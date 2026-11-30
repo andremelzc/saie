@@ -153,7 +153,7 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
 
       const calculo = screen.getByRole('article', { name: 'Cálculo II' });
       expect(within(calculo).getByText('MA-201 · 1 sección · Periodo 2026-II')).toBeVisible();
-      expect(within(calculo).getByText('Sección B')).toBeVisible();
+      expect(within(calculo).getByText('Grupo B')).toBeVisible();
       expect(within(calculo).getByText('Mg. Jorge Salazar Ruiz')).toBeVisible();
       expect(within(calculo).getByText('Mar 08:00–10:00')).toBeVisible();
       expect(within(calculo).getByText('Jue 08:00–10:00')).toBeVisible();
@@ -181,8 +181,8 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
       expect(screen.getByText('1 curso matriculado')).toBeVisible();
       const calculo = screen.getByRole('article', { name: 'Cálculo II' });
       expect(within(calculo).getByText('MA-201 · 2 secciones · Periodo 2026-II')).toBeVisible();
-      expect(within(calculo).getByText('Sección B')).toBeVisible();
-      expect(within(calculo).getByText('Sección B-LAB')).toBeVisible();
+      expect(within(calculo).getByText('Grupo B')).toBeVisible();
+      expect(within(calculo).getByText('Grupo B · Laboratorio')).toBeVisible();
     });
 
     it('avisa cuando el espacio está pendiente o la asignación está en revisión', () => {

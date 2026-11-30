@@ -658,7 +658,12 @@ const AuditoriaQuerySchema = z
     tipos: z
       .string()
       .trim()
-      .transform((v) => v.split(',').map((t) => t.trim()).filter(Boolean))
+      .transform((v) =>
+        v
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
+      )
       .pipe(z.array(z.enum(TipoEventoAuditoria, { error: 'El tipo de evento no es válido' })))
       .optional(),
     desde: z.coerce.date().optional(),

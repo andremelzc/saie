@@ -102,7 +102,12 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
   { nombre: 'GNU Octave', categoria: SIMULACION, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   { nombre: 'R + RStudio', categoria: SIMULACION, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   { nombre: 'StarUML', categoria: DISENO_MODELADO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
-  { nombre: 'Bizagi Modeler', categoria: DISENO_MODELADO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
+  {
+    nombre: 'Bizagi Modeler',
+    categoria: DISENO_MODELADO,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
   {
     nombre: 'Figma',
     categoria: DISENO_MODELADO,
@@ -110,11 +115,31 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
     grupo: 'GENERAL',
     descripcion: 'Se usa en el navegador',
   },
-  { nombre: 'Docker Desktop', categoria: HERRAMIENTAS_DESARROLLO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
+  {
+    nombre: 'Docker Desktop',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
   { nombre: 'VirtualBox', categoria: VIRTUALIZACION, tipoLicencia: LIBRE, grupo: 'GENERAL' },
-  { nombre: 'Postman', categoria: HERRAMIENTAS_DESARROLLO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
-  { nombre: 'Apache JMeter', categoria: HERRAMIENTAS_DESARROLLO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
-  { nombre: 'Selenium IDE', categoria: HERRAMIENTAS_DESARROLLO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
+  {
+    nombre: 'Postman',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
+  {
+    nombre: 'Apache JMeter',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: LIBRE,
+    grupo: 'GENERAL',
+  },
+  {
+    nombre: 'Selenium IDE',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: LIBRE,
+    grupo: 'GENERAL',
+  },
   { nombre: 'ANTLR', categoria: LENGUAJE, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   {
     nombre: 'WinFlexBison',
@@ -123,7 +148,12 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
     grupo: 'GENERAL',
     descripcion: 'Flex y Bison',
   },
-  { nombre: 'UiPath Studio Community', categoria: AUTOMATIZACION, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
+  {
+    nombre: 'UiPath Studio Community',
+    categoria: AUTOMATIZACION,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
   { nombre: 'GanttProject', categoria: GESTION_PROYECTOS, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   { nombre: 'Blender', categoria: DISENO_MODELADO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
 
@@ -156,7 +186,12 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
   },
   { nombre: 'Weka', categoria: DATOS_ANALITICA, tipoLicencia: LIBRE, grupo: 'DATOS_IA' },
   { nombre: 'KNIME', categoria: DATOS_ANALITICA, tipoLicencia: LIBRE, grupo: 'DATOS_IA' },
-  { nombre: 'Power BI Desktop', categoria: DATOS_ANALITICA, tipoLicencia: EDUCATIVA, grupo: 'DATOS_IA' },
+  {
+    nombre: 'Power BI Desktop',
+    categoria: DATOS_ANALITICA,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'DATOS_IA',
+  },
 ];
 
 const nuevo = (...numeros: number[]): ReferenciaLaboratorio[] =>

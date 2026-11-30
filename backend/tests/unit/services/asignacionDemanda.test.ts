@@ -41,11 +41,17 @@ function resultado(seccionId: string, estado: string, extra: Record<string, unkn
 
 function prismaMock(seccion: unknown = { id: 's1', periodo: '2026-1' }, periodo = '2026-1') {
   return {
-    seccion: { findUnique: jest.fn().mockResolvedValue(seccion) },
+    // F-01: la corrida del periodo comprueba primero que haya secciones activas.
+    seccion: {
+      findUnique: jest.fn().mockResolvedValue(seccion),
+      count: jest.fn().mockResolvedValue(3),
+    },
     periodo: {
       findFirst: jest.fn().mockResolvedValue(periodo ? { codigo: periodo } : null),
       findUnique: jest.fn().mockResolvedValue({ estado: 'VIGENTE' }),
     },
+    // A-01: el resumen de la corrida se guarda junto a su comprobación.
+    registroAuditoria: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
   } as any;
 }
 

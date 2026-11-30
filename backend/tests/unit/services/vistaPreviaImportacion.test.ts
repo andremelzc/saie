@@ -10,9 +10,9 @@ const validar = jest.mocked(validarImportacion);
 function crearPrisma() {
   return {
     seccion: { findMany: jest.fn().mockResolvedValue([]) },
-    alumno: { count: jest.fn().mockResolvedValue(0) },
+    alumno: { findMany: jest.fn().mockResolvedValue([]) },
     curso: { findMany: jest.fn().mockResolvedValue([]) },
-    docente: { count: jest.fn().mockResolvedValue(0) },
+    docente: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 type PrismaFalso = ReturnType<typeof crearPrisma>;
@@ -44,19 +44,32 @@ const cursoSeccion = (codigoCurso: string, codigoSeccion: string, periodo = '202
   tipoEspacioRequerido: 'AULA_TEORICA',
 });
 
-describe('calcularVistaPrevia (Issue 1.17)', () => {
+/** Sección como la devuelve la consulta de la vista previa. */
+const seccionBD = (codigoSeccion: string, extra: Record<string, unknown> = {}) => ({
+  codigoSeccion,
+  periodo: '2026-2',
+  curso: { codigo: 'CC-101' },
+  _count: { asignaciones: 0 },
+  ...extra,
+});
+
+describe('calcularVistaPrevia (Issue 1.17, §8.5)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     validar.mockResolvedValue({ errores: [], advertencias: [] });
   });
 
-  it('con errores no calcula cambios ni consulta la base', async () => {
+  it('con errores no da cifras ni frases y marca la fila con errores', async () => {
     validar.mockResolvedValue({ errores: ['Fila 2: código inválido'], advertencias: ['aviso'] });
     const prisma = crearPrisma();
 
-    const vista = await calcularVistaPrevia('matriculas', [matricula('A1')], comoPrisma(prisma));
+    const vista = await calcularVistaPrevia(
+      'matriculas',
+      [matricula('22200101')],
+      comoPrisma(prisma),
+    );
 
-    expect(vista).toEqual({
+    expect(vista).toMatchObject({
       tipo: 'matriculas',
       filasRecibidas: 1,
       errores: ['Fila 2: código inválido'],
@@ -64,37 +77,46 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
       cambios: {},
       frases: [],
       retiros: [],
+      modo: 'agregar',
     });
-    expect(prisma.seccion.findMany).not.toHaveBeenCalled();
+    expect(vista.filas).toEqual([
+      expect.objectContaining({
+        fila: 2,
+        estado: 'con-errores',
+        errores: ['Fila 2: código inválido'],
+      }),
+    ]);
+    expect(vista.conteos.conErrores).toBe(1);
   });
 
   describe('matrículas', () => {
-    it('cuenta las nuevas, los retiros y los alumnos nuevos de las secciones del archivo', async () => {
-      const prisma = crearPrisma();
+    const conMatriculas = (prisma: PrismaFalso) =>
       prisma.seccion.findMany.mockResolvedValue([
-        {
-          codigoSeccion: '1',
-          periodo: '2026-2',
-          curso: { codigo: 'CC-101' },
+        seccionBD('1', {
           matriculas: [
-            { alumno: { codigo: 'A1', nombre: 'Ana' } },
-            { alumno: { codigo: 'A2', nombre: 'Pedro Ruiz' } },
+            { movilidadReducida: false, alumno: { codigo: '22200101', nombre: 'Ana' } },
+            { movilidadReducida: false, alumno: { codigo: '22200102', nombre: 'Pedro Ruiz' } },
           ],
-        },
-        // Una sección que la consulta devuelve pero que no está en el archivo: no se toca.
+        }),
+      ]);
+
+    it('al sincronizar cuenta las nuevas, los retiros y los alumnos nuevos', async () => {
+      const prisma = crearPrisma();
+      conMatriculas(prisma);
+      prisma.alumno.findMany.mockResolvedValue([
         {
-          codigoSeccion: '9',
-          periodo: '2026-2',
-          curso: { codigo: 'CC-101' },
-          matriculas: [{ alumno: { codigo: 'A9', nombre: 'Otro' } }],
+          codigo: '22200101',
+          nombre: 'Alumno 22200101',
+          correo: '22200101@unmsm.edu.pe',
+          condicionAccesible: false,
         },
       ]);
-      prisma.alumno.count.mockResolvedValue(1);
 
       const vista = await calcularVistaPrevia(
         'matriculas',
-        [matricula('A1'), matricula('A3'), { fila: 'inválida' }],
+        [matricula('22200101'), matricula('22200103'), { fila: 'inválida' }],
         comoPrisma(prisma),
+        'sincronizar',
       );
 
       expect(vista.cambios).toEqual({
@@ -102,18 +124,33 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
         matriculasRetiradas: 1,
         alumnosNuevos: 1,
       });
-      expect(vista.retiros).toEqual(['CC-101 sec. 1: A2 Pedro Ruiz']);
+      expect(vista.retiros).toEqual(['CC-101 · Grupo 1 · Teoría: 22200102 Pedro Ruiz']);
       expect(vista.frases).toEqual([
         'Se agregará 1 matrícula',
         'Se quitará 1 matrícula (alumnos que ya no figuran en su sección)',
         'Se registrará 1 alumno nuevo',
       ]);
-      expect(prisma.alumno.count).toHaveBeenCalledWith({
-        where: { codigo: { in: ['A1', 'A3'] } },
-      });
+      expect(vista.conteos).toMatchObject({ nuevas: 1, sinCambios: 1, seRetiran: 1 });
+      expect(prisma.alumno.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { codigo: { in: ['22200101', '22200103'] } } }),
+      );
     });
 
-    it('sin filas válidas no consulta la base', async () => {
+    it('al agregar (por defecto) no retira a nadie', async () => {
+      const prisma = crearPrisma();
+      conMatriculas(prisma);
+
+      const vista = await calcularVistaPrevia(
+        'matriculas',
+        [matricula('22200101')],
+        comoPrisma(prisma),
+      );
+
+      expect(vista.cambios.matriculasRetiradas).toBe(0);
+      expect(vista.retiros).toEqual([]);
+    });
+
+    it('sin filas válidas no consulta la base y no muestra frases en cero', async () => {
       const prisma = crearPrisma();
       const vista = await calcularVistaPrevia('matriculas', [{}], comoPrisma(prisma));
       expect(vista.cambios).toEqual({
@@ -121,9 +158,9 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
         matriculasRetiradas: 0,
         alumnosNuevos: 0,
       });
-      expect(vista.frases).toHaveLength(2);
+      expect(vista.frases).toEqual([]);
       expect(prisma.seccion.findMany).not.toHaveBeenCalled();
-      expect(prisma.alumno.count).not.toHaveBeenCalled();
+      expect(prisma.alumno.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -131,17 +168,13 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
     it('distingue franjas nuevas, con otra hora de fin y retiradas', async () => {
       const prisma = crearPrisma();
       prisma.seccion.findMany.mockResolvedValue([
-        {
-          codigoSeccion: '1',
-          periodo: '2026-2',
-          curso: { codigo: 'CC-101' },
+        seccionBD('1', {
           horarios: [
             { diaSemana: 'LUNES', horaInicio: '08:00', horaFin: '10:00' },
             { diaSemana: 'MARTES', horaInicio: '10:00', horaFin: '11:00' },
             { diaSemana: 'JUEVES', horaInicio: '18:00', horaFin: '20:00' },
           ],
-        },
-        { codigoSeccion: '9', periodo: '2026-2', curso: { codigo: 'CC-101' }, horarios: [] },
+        }),
       ]);
 
       const vista = await calcularVistaPrevia(
@@ -152,6 +185,7 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
           horario('MIERCOLES', '08:00', '10:00'),
         ],
         comoPrisma(prisma),
+        'sincronizar',
       );
 
       expect(vista.cambios).toEqual({
@@ -159,39 +193,59 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
         horariosActualizados: 1,
         horariosRetirados: 1,
       });
-      expect(vista.retiros).toEqual(['CC-101 sec. 1: JUEVES 18:00-20:00']);
+      expect(vista.retiros).toEqual(['CC-101 · Grupo 1 · Teoría: Jueves 18:00–20:00']);
       expect(vista.frases).toEqual([
         'Se agregará 1 franja de horario',
         'Se cambiará la hora de fin de 1 franja',
         'Se quitará 1 franja que ya no figura (cambios de horario)',
       ]);
+      expect(vista.filas.find((f) => f.estado === 'con-cambios')?.cambios).toEqual([
+        { campo: 'Horario', antes: 'Martes 10:00–11:00', despues: 'Martes 10:00–12:00' },
+      ]);
     });
 
-    it('sin cambios de hora de fin omite esa frase', async () => {
+    it('una franja nueva en una sección con aula avisa que necesita reasignación', async () => {
       const prisma = crearPrisma();
+      prisma.seccion.findMany.mockResolvedValue([
+        seccionBD('1', { horarios: [], _count: { asignaciones: 1 } }),
+      ]);
+
       const vista = await calcularVistaPrevia(
         'horarios',
         [horario('LUNES', '08:00', '10:00')],
         comoPrisma(prisma),
       );
-      expect(vista.cambios.horariosNuevos).toBe(0);
-      expect(vista.frases).toHaveLength(2);
+
+      expect(vista.filas[0]).toMatchObject({ estado: 'nueva', necesitaReasignacion: true });
     });
   });
 
   describe('cursos y secciones', () => {
+    const seccionCurso = (codigoSeccion: string, periodo: string, activa: boolean) => ({
+      codigoSeccion,
+      periodo,
+      activa,
+      tipoEspacioRequerido: 'AULA_TEORICA',
+      softwareRequerido: [],
+      docente: null,
+      _count: { asignaciones: 0 },
+    });
+
     it('cuenta cursos y secciones nuevas, reactivadas e inactivadas por curso y periodo', async () => {
       const prisma = crearPrisma();
       prisma.curso.findMany.mockResolvedValue([
         {
           codigo: 'CC-101',
+          nombre: 'Algoritmos',
+          ciclo: null,
+          creditos: null,
           secciones: [
-            { codigoSeccion: '1', periodo: '2026-2', activa: true },
-            { codigoSeccion: '3', periodo: '2026-2', activa: false },
-            { codigoSeccion: '4', periodo: '2026-2', activa: true },
-            { codigoSeccion: '5', periodo: '2026-2', activa: false },
+            seccionCurso('1', '2026-2', true),
+            seccionCurso('3', '2026-2', false),
+            seccionCurso('4', '2026-2', true),
+            seccionCurso('5', '2026-2', false),
             // Otro periodo: no se compara con el archivo.
-            { codigoSeccion: '7', periodo: '2026-1', activa: true },
+            seccionCurso('7', '2026-1', true),
           ],
         },
       ]);
@@ -205,6 +259,7 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
           cursoSeccion('CC-999', '1'),
         ],
         comoPrisma(prisma),
+        'sincronizar',
       );
 
       expect(vista.cambios).toEqual({
@@ -214,7 +269,7 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
         seccionesInactivadas: 1,
       });
       expect(vista.retiros).toEqual([
-        'CC-101 sec. 4 (2026-2): pasará a inactiva y liberará su aula',
+        'CC-101 · Grupo 4 · Teoría (2026-2): pasará a inactiva y liberará su aula',
       ]);
       expect(vista.frases).toEqual([
         'Se creará 1 curso',
@@ -238,19 +293,27 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
   });
 
   describe('docentes', () => {
+    const docente = (codigoDocente: string, nombre = 'Rosa') => ({
+      codigoDocente,
+      nombre,
+      correoInstitucional: `d${codigoDocente}@unmsm.edu.pe`,
+      departamento: 'Software',
+    });
+
     it('separa los docentes nuevos de los que solo se actualizan', async () => {
       const prisma = crearPrisma();
-      prisma.docente.count.mockResolvedValue(1);
-      const docente = (codigoDocente: string) => ({
-        codigoDocente,
-        nombre: 'Rosa',
-        correoInstitucional: `${codigoDocente}@unmsm.edu.pe`,
-        departamento: 'Software',
-      });
+      prisma.docente.findMany.mockResolvedValue([
+        {
+          codigoDocente: '024288',
+          nombre: 'Rosa Antigua',
+          correoInstitucional: 'd024288@unmsm.edu.pe',
+          departamento: 'Software',
+        },
+      ]);
 
       const vista = await calcularVistaPrevia(
         'docentes',
-        [docente('D1'), docente('D2'), docente('D2')],
+        [docente('024287'), docente('024288')],
         comoPrisma(prisma),
       );
 
@@ -260,13 +323,16 @@ describe('calcularVistaPrevia (Issue 1.17)', () => {
         'Se registrará 1 docente nuevo',
         'Se actualizarán los datos de 1 docente',
       ]);
+      expect(vista.filas[1].cambios).toEqual([
+        { campo: 'Nombre', antes: 'Rosa Antigua', despues: 'Rosa' },
+      ]);
     });
 
     it('sin filas válidas no consulta la base', async () => {
       const prisma = crearPrisma();
       const vista = await calcularVistaPrevia('docentes', [{}], comoPrisma(prisma));
       expect(vista.cambios).toEqual({ docentesNuevos: 0, docentesActualizados: 0 });
-      expect(prisma.docente.count).not.toHaveBeenCalled();
+      expect(prisma.docente.findMany).not.toHaveBeenCalled();
     });
   });
 });

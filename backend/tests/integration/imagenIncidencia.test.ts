@@ -128,10 +128,8 @@ describe('Foto de la incidencia (Issue 7.19)', () => {
     expect(res.headers['content-type']).toBe('image/png');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(Buffer.from(res.body).equals(PNG)).toBe(true);
-    // Jefatura solo ve las incidencias de los laboratorios a su cargo.
-    expect(prismaMock.incidencia.count).toHaveBeenCalledWith({
-      where: { id: 'inc-1', espacio: { responsables: { some: { cuentaId: 'cuenta-jef' } } } },
-    });
+    // F-02: Jefatura ve todas las incidencias, no solo las de sus laboratorios.
+    expect(prismaMock.incidencia.count).toHaveBeenCalledWith({ where: { id: 'inc-1' } });
   });
 
   it('404 si la incidencia no tiene foto o no es visible', async () => {

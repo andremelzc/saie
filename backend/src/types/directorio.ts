@@ -152,4 +152,3 @@ export interface ResultadoMatriculaDTO {
   /** Avisos que no impiden guardar, como que el aula asignada ya no alcanza. */
   advertencias: string[];
 }
-

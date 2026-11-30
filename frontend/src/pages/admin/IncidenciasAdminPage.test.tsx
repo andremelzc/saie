@@ -12,6 +12,7 @@ import {
 import { incidencia } from '../../test/fixtures/docente';
 import IncidenciasAdminPage from './IncidenciasAdminPage';
 import { esperarSinViolacionesGraves } from '../../test/axe';
+import { elegirEnDesplegable } from '../../test/desplegable';
 
 vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ sesion: { rol: 'JEFATURA_LABORATORIOS' }, cerrarSesion: vi.fn() }),
@@ -65,41 +66,48 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
     });
   });
 
+  /** Cada incidencia es una fila desplegable; el detalle se abre en la misma lista. */
+  const abrirDetalle = async (codigo = 'INC-1A2B3C4D') =>
+    fireEvent.click(
+      await screen.findByRole('button', { name: `Ver detalle de la incidencia ${codigo}` }),
+    );
+
+  /** El cierre va en un modal que se abre desde el detalle. */
+  const abrirCierre = async () => {
+    await abrirDetalle();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar incidencia' }));
+    return screen.findByRole('dialog', { name: /Cerrar incidencia/ });
+  };
+
   it('lista las pendientes con su prioridad, tipo y espacio', async () => {
     montar();
     const lista = await screen.findByRole('list', { name: 'Incidencias' });
-    expect(within(lista).getAllByRole('article')).toHaveLength(2);
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
     expect(within(lista).getByText('Prioridad alta')).toBeInTheDocument();
-    expect(within(lista).getByText(/^Equipo que no funciona · L-204 · /)).toBeInTheDocument();
+    expect(within(lista).getByText('Equipo que no funciona')).toBeInTheDocument();
+    expect(within(lista).getAllByText(/L-204/).length).toBeGreaterThan(0);
     expect(listar).toHaveBeenCalledWith({ estado: 'PENDIENTE', prioridad: undefined });
   });
 
-  it('muestra el detalle técnico del laboratorio junto a la incidencia', async () => {
+  it('muestra cómo está el laboratorio junto a la incidencia', async () => {
     montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' }));
-    const panel = await screen.findByRole('dialog');
-    expect(within(panel).getByText('Las PCs 5 y 6 no encienden.')).toBeInTheDocument();
-    const tecnico = await within(panel).findByRole('region', {
-      name: 'Detalle técnico del espacio',
-    });
-    expect(within(tecnico).getByText('26')).toBeInTheDocument(); // aforo real = 30 - 4
-    expect(within(tecnico).getByText('4')).toBeInTheDocument(); // PCs inoperativas
-    expect(within(tecnico).getByText('Python 3.12')).toBeInTheDocument();
+    await abrirDetalle();
+    expect(screen.getByText('Las PCs 5 y 6 no encienden.', { selector: 'p' })).toBeInTheDocument();
+    const lugar = (await screen.findByText('Cómo está el lugar')).closest('section')!;
+    expect(lugar).toHaveTextContent('30 PCs · 4 fuera de servicio');
+    expect(lugar).toHaveTextContent('Python 3.12');
     expect(espacio).toHaveBeenCalledWith('esp-l204');
   });
 
-  it('muestra la foto adjunta en la ficha (Issue 7.19)', async () => {
+  it('muestra la foto adjunta en el detalle (Issue 7.19)', async () => {
     listar.mockResolvedValue([incidencia({ tieneImagen: true })]);
     vi.mocked(obtenerImagenIncidencia).mockResolvedValue(new Blob(['x'], { type: 'image/png' }));
     const crear = vi.fn(() => 'blob:foto');
     Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() });
     montar();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' }));
-    const panel = await screen.findByRole('dialog');
-    const foto = await within(panel).findByRole('img', {
-      name: 'Foto de la incidencia INC-1A2B3C4D',
-    });
+    await abrirDetalle();
+    const foto = await screen.findByRole('img', { name: 'Foto de la incidencia INC-1A2B3C4D' });
     expect(foto).toHaveAttribute('src', 'blob:foto');
     expect(obtenerImagenIncidencia).toHaveBeenCalledWith('inc-1');
   });
@@ -109,12 +117,11 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
       incidencia({ estado: 'RESUELTA', comentarioCierre: 'Se cambiaron las fuentes.' }),
     );
     montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' }));
-    const panel = await screen.findByRole('dialog');
-    const resolver = within(panel).getByRole('button', { name: 'Marcar como resuelta' });
+    const modal = await abrirCierre();
+    const resolver = within(modal).getByRole('button', { name: 'Marcar como resuelta' });
     expect(resolver).toBeDisabled();
 
-    fireEvent.change(within(panel).getByLabelText(/Comentario de cierre/), {
+    fireEvent.change(within(modal).getByLabelText(/Comentario de cierre/), {
       target: { value: 'Se cambiaron las fuentes.' },
     });
     fireEvent.click(resolver);
@@ -126,21 +133,28 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
       }),
     );
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' })).toBeNull(),
+      expect(
+        screen.queryByRole('button', { name: 'Ver detalle de la incidencia INC-1A2B3C4D' }),
+      ).toBeNull(),
     );
-    expect(screen.getByText('1 incidencia por atender')).toBeInTheDocument();
+    expect(screen.getByText('1 incidencia')).toBeInTheDocument();
     expect(listar).toHaveBeenCalledTimes(1);
   });
 
-  it('descartar envía el estado DESCARTADA', async () => {
+  it('descartar pide escribir el código y envía el estado DESCARTADA', async () => {
     cerrar.mockResolvedValue(incidencia({ estado: 'DESCARTADA', comentarioCierre: 'Duplicada' }));
     montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' }));
-    const panel = await screen.findByRole('dialog');
-    fireEvent.change(within(panel).getByLabelText(/Comentario de cierre/), {
+    const modal = await abrirCierre();
+    fireEvent.change(within(modal).getByLabelText(/Comentario de cierre/), {
       target: { value: 'Duplicada' },
     });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Descartar' }));
+    fireEvent.click(within(modal).getByRole('button', { name: 'Descartar' }));
+
+    const confirmar = await screen.findByRole('alertdialog');
+    fireEvent.change(within(confirmar).getByLabelText(/Escribe/), {
+      target: { value: 'INC-1A2B3C4D' },
+    });
+    fireEvent.click(within(confirmar).getByRole('button', { name: 'Descartar la incidencia' }));
     await waitFor(() =>
       expect(cerrar).toHaveBeenCalledWith('inc-1', {
         estado: 'DESCARTADA',
@@ -159,35 +173,42 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
       },
     });
     montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' }));
-    const panel = await screen.findByRole('dialog');
-    fireEvent.change(within(panel).getByLabelText(/Comentario de cierre/), {
+    const modal = await abrirCierre();
+    fireEvent.change(within(modal).getByLabelText(/Comentario de cierre/), {
       target: { value: 'Listo' },
     });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Marcar como resuelta' }));
-    expect(await within(panel).findByText(/ya estaba cerrada/)).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(within(modal).getByRole('button', { name: 'Marcar como resuelta' }));
+    expect(await within(modal).findByText(/ya estaba cerrada/)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Cerrar incidencia/ })).toBeInTheDocument();
   });
 
   it('filtra por estado y prioridad', async () => {
     montar();
     await screen.findByRole('list', { name: 'Incidencias' });
     listar.mockResolvedValue([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Resueltas' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Alta' }));
+    elegirEnDesplegable('Estado', 'Resueltas');
+    await waitFor(() =>
+      expect(listar).toHaveBeenLastCalledWith({ estado: 'RESUELTA', prioridad: undefined }),
+    );
+    expect(await screen.findByText('Sin incidencias resueltas')).toBeInTheDocument();
+
+    elegirEnDesplegable('Prioridad', 'Prioridad alta');
     await waitFor(() =>
       expect(listar).toHaveBeenLastCalledWith({ estado: 'RESUELTA', prioridad: 'ALTA' }),
     );
-    expect(await screen.findByText('Sin incidencias resueltas')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Ninguna incidencia coincide con los filtros.'),
+    ).toBeInTheDocument();
   });
 
-  it('la bandeja y el detalle no tienen violaciones de accesibilidad grave', async () => {
+  it('la bandeja y el cierre no tienen violaciones de accesibilidad grave', async () => {
     const { container } = montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Revisar incidencia INC-1A2B3C4D' }));
-    await screen.findByRole('region', { name: 'Detalle técnico del espacio' });
+    await abrirDetalle();
+    await screen.findByText('Cómo está el lugar');
     await esperarSinViolacionesGraves(container, { nombre: 'IncidenciasAdminPage' });
-    await esperarSinViolacionesGraves(screen.getByRole('dialog'), {
-      nombre: 'IncidenciasAdminPage (detalle)',
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar incidencia' }));
+    await esperarSinViolacionesGraves(await screen.findByRole('dialog'), {
+      nombre: 'IncidenciasAdminPage (cierre)',
     });
   });
 });

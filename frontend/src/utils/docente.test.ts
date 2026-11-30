@@ -38,7 +38,7 @@ describe('laboratoriosDelDocente', () => {
         identificador: 'L-204',
         pabellon: 'Nuevo',
         piso: 2,
-        cursos: ['IS101 · 1'],
+        cursos: ['Algoritmos · Grupo 1'],
       },
     ]);
   });

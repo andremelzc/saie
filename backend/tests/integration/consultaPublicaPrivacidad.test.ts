@@ -35,7 +35,8 @@ describe('Consulta pública de alumno: datos personales mínimos (Issue 3.37)', 
       codigo: '20200001',
       nombre: 'Valeria López Quispe',
       correo: 'valeria.lopez@unmsm.edu.pe',
-      fichaMedica: { condicionAccesibilidad: 'MOVILIDAD_REDUCIDA' },
+      fechaNacimiento: new Date('2002-03-15T00:00:00.000Z'),
+      condicionAccesible: true,
       matriculas: [
         {
           movilidadReducida: true,
@@ -51,7 +52,10 @@ describe('Consulta pública de alumno: datos personales mínimos (Issue 3.37)', 
       ],
     });
 
-    const res = await request(app).get('/api/v1/consulta/alumno/20200001');
+    // F-20: la consulta pública pide el código y la fecha de nacimiento.
+    const res = await request(app)
+      .post('/api/v1/consulta/alumno')
+      .send({ codigo: '20200001', fechaNacimiento: '2002-03-15' });
 
     expect(res.status).toBe(200);
     expect(Object.keys(res.body.data.alumno).sort()).toEqual(CAMPOS_PERMITIDOS_DEL_ALUMNO);
@@ -63,7 +67,9 @@ describe('Consulta pública de alumno: datos personales mínimos (Issue 3.37)', 
 
   it('un alumno inexistente sigue respondiendo 404 sin datos personales', async () => {
     prismaMock.alumno.findUnique.mockResolvedValue(null);
-    const res = await request(app).get('/api/v1/consulta/alumno/22200101');
+    const res = await request(app)
+      .post('/api/v1/consulta/alumno')
+      .send({ codigo: '22200101', fechaNacimiento: '2002-03-15' });
     expect(res.status).toBe(404);
     expect(JSON.stringify(res.body)).not.toMatch(PROHIBIDOS);
   });

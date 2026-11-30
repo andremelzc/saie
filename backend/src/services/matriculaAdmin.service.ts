@@ -4,10 +4,7 @@ import { HttpError } from '../lib/http';
 import { esCodigoAlumno } from '../lib/formatosInstitucionales';
 import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
 import { TokenPayload } from '../types/auth';
-import {
-  AlumnoMatriculadoDTO,
-  ResultadoMatriculaDTO,
-} from '../types/directorio';
+import { AlumnoMatriculadoDTO, ResultadoMatriculaDTO } from '../types/directorio';
 import { registrarAccionDePersona } from './auditoriaAcciones.service';
 import { estadoDeCuenta } from './directorio.service';
 import { asegurarPeriodoEscribible } from './periodo.service';

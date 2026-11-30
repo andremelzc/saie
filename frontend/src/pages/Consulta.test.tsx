@@ -9,13 +9,12 @@ import type {
   ConsultaCursoResponseDTO,
 } from '../types/consulta';
 
+// F-20: el alumno se consulta con POST (código y fecha de nacimiento) y el curso con GET. Las
+// dos llamadas comparten el mock, así cada prueba prepara la respuesta una sola vez.
+const consultar = vi.hoisted(() => vi.fn());
 vi.mock('../services/api', () => ({
-  default: {
-    get: vi.fn(),
-  },
-  api: {
-    get: vi.fn(),
-  },
+  default: { get: consultar, post: consultar },
+  api: { get: consultar, post: consultar },
 }));
 
 const aula: AsignacionConsultaItemDTO = {
@@ -100,6 +99,12 @@ function buscar(codigo: string) {
   fireEvent.change(screen.getByLabelText(/Código de alumno o curso/i), {
     target: { value: codigo },
   });
+  // Un código de alumno pide además la fecha de nacimiento (F-20).
+  if (/^\d{8}$/.test(codigo)) {
+    fireEvent.change(screen.getByLabelText(/Fecha de nacimiento/i), {
+      target: { value: '15/03/2002' },
+    });
+  }
   fireEvent.click(screen.getByRole('button', { name: /buscar/i }));
 }
 
@@ -129,7 +134,10 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     expect(screen.getByText('Bases de Datos')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tus clases' })).toBeInTheDocument();
     expect(screen.getByText(/2 clases encontradas para el código 20200001/i)).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/v1/consulta/alumno/20200001');
+    expect(api.post).toHaveBeenCalledWith('/v1/consulta/alumno', {
+      codigo: '20200001',
+      fechaNacimiento: '2002-03-15',
+    });
     // No se muestran datos personales que la consulta no necesita
     expect(screen.queryByText(/alumno@ejemplo\.edu/i)).not.toBeInTheDocument();
   });
@@ -152,8 +160,8 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     // El bloque es el curso, no la sección: un solo grupo con sus dos secciones.
     const bloque = await screen.findByRole('region', { name: 'Curso Fundamentos de Programación' });
     expect(within(bloque).getByText('CC-101 · 2 secciones')).toBeVisible();
-    expect(within(bloque).getByText('Sección S1')).toBeVisible();
-    expect(within(bloque).getByText('Sección S1-LAB')).toBeVisible();
+    expect(within(bloque).getByText('Grupo S1')).toBeVisible();
+    expect(within(bloque).getByText('Grupo S1 · Laboratorio')).toBeVisible();
     expect(
       screen.getByText('1 curso · 2 clases encontradas para el código 20200001.'),
     ).toBeVisible();
