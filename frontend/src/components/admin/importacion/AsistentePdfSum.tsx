@@ -6,13 +6,12 @@ import { Boton } from '../../ui/Boton';
 import { Aviso } from '../../ui/Aviso';
 import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
 import { idPanelPestana, idPestana } from '../../ui/idsPestanas';
-import { TablaDatos, CabeceraTabla } from '../../ui/TablaDatos';
+import { ListaAConfirmar, VistaTabla } from './PiezasLecturaPdf';
+import { ContenidoPdfMatriculas } from './AsistentePdfMatriculas';
 import { ContenidoAsistente } from './AsistenteImportacion';
 import { useAccion } from '../../../hooks/useAccion';
 import { plural } from '../../../utils/texto';
-import { tituloTipoCarga } from '../../../utils/importacion';
-import { TIPO_ESPACIO } from '../../../utils/diccionarios';
-import { etiquetaDia } from '../../../utils/etiquetas';
+import { casosPorRevisar, tituloTipoCarga } from '../../../utils/importacion';
 import { leerPdfSum } from '../../../services/importaciones';
 import type { LecturaPdfSumDTO, TipoImportacion } from '../../../types/admin';
 
@@ -31,7 +30,6 @@ type Pestana = TablaPdf | 'a-confirmar';
 /** Orden de importación: las secciones necesitan a sus docentes y los horarios, a sus secciones. */
 const ORDEN: TablaPdf[] = ['docentes', 'cursos-secciones', 'horarios'];
 
-const FILAS_VISIBLES = 100;
 const TAMANO_MAXIMO = 10 * 1024 * 1024;
 
 export const AsistentePdfSum: React.FC<{
@@ -70,6 +68,8 @@ const ContenidoPdfSum: React.FC<{
   const [lectura, setLectura] = useState<LecturaPdfSumDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pestana, setPestana] = useState<Pestana>('a-confirmar');
+  /** Al terminar, la carga de las matrículas (el reporte de programación no trae alumnos). */
+  const [conMatriculas, setConMatriculas] = useState(false);
   /** `null` mientras se revisa lo leído; luego, la tabla que se está importando. */
   const [importando, setImportando] = useState<number | null>(null);
   const [hechas, setHechas] = useState<Record<TablaPdf, 'importada' | 'omitida' | undefined>>({
@@ -112,7 +112,7 @@ const ContenidoPdfSum: React.FC<{
     onCambios(sinTerminar);
   }, [onCambios, sinTerminar]);
 
-  const pendientes = lectura?.aConfirmar.reduce((n, a) => n + a.detalle.length, 0) ?? 0;
+  const pendientes = lectura ? casosPorRevisar(lectura.aConfirmar) : 0;
 
   // --- Importación de cada tabla con el asistente de siempre ---------------------------------
   if (lectura && archivo && importando !== null) {
@@ -137,13 +137,21 @@ const ContenidoPdfSum: React.FC<{
               {hechas[t] === 'omitida' ? ' (omitida)' : ''}
             </li>
           ))}
+          <li
+            aria-current={conMatriculas ? 'step' : undefined}
+            className={`rounded-full px-3 py-1 text-pequeno ${
+              conMatriculas ? 'bg-saie-primary text-white' : 'bg-saie-canvas text-saie-muted'
+            }`}
+          >
+            {ORDEN.length + 1}. Matrículas (opcional)
+          </li>
         </ol>
-        {pendientes > 0 && (
+        {lectura.aConfirmar.length > 0 && !conMatriculas && (
           <details className="rounded-xl border border-saie-divider p-3">
             <summary className="cursor-pointer font-semibold text-saie-text">
-              A confirmar ({pendientes})
+              A confirmar{pendientes > 0 ? ` (${pendientes})` : ''}
             </summary>
-            <ListaAConfirmar lectura={lectura} />
+            <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
           </details>
         )}
         {tipo ? (
@@ -175,6 +183,16 @@ const ContenidoPdfSum: React.FC<{
               }
             />
           </>
+        ) : conMatriculas ? (
+          <ContenidoPdfMatriculas
+            periodoVigente={lectura.periodo ?? periodoVigente}
+            onCerrar={onCerrar}
+            onImportado={onImportado}
+            onVerHistorial={onVerHistorial}
+            onDeshacer={onDeshacer}
+            onCambios={onCambios}
+            textoSalir="Ahora no"
+          />
         ) : (
           <>
             <Aviso tono="exito">
@@ -184,12 +202,26 @@ const ContenidoPdfSum: React.FC<{
                 .join(', ') || 'No se importó ninguna tabla'}
               . Cada importación quedó en el historial, donde se puede deshacer.
             </Aviso>
+            {/* El reporte de programación no trae los alumnos: el paso siguiente natural. */}
+            <section className="flex flex-col gap-1 rounded-xl border border-saie-divider bg-white px-4 py-3">
+              <h3 className="m-0 text-cuerpo font-semibold text-saie-text">
+                Falta cargar los alumnos
+              </h3>
+              <p className="m-0 text-cuerpo text-saie-muted">
+                El reporte de programación solo dice cuántos matriculados tiene cada sección. Con el
+                reporte de alumnos matriculados (PDF) se cargan sus listas; también puedes hacerlo
+                después desde “Importar”.
+              </p>
+            </section>
             <div className={CLASE_PIE_ASISTENTE}>
+              <Boton variante="cancelar" onClick={onVerHistorial}>
+                Ver en Importaciones
+              </Boton>
               <div className="ml-auto flex flex-wrap gap-2">
-                <Boton variante="cancelar" onClick={onVerHistorial}>
-                  Ver en Importaciones
+                <Boton variante="cancelar" onClick={onCerrar}>
+                  Listo
                 </Boton>
-                <Boton onClick={onCerrar}>Listo</Boton>
+                <Boton onClick={() => setConMatriculas(true)}>Cargar los alumnos</Boton>
               </div>
             </div>
           </>
@@ -220,8 +252,9 @@ const ContenidoPdfSum: React.FC<{
           <p className="m-0 text-cuerpo text-saie-text">
             Periodo <strong>{lectura.periodo ?? 'sin indicar'}</strong>:{' '}
             {plural(lectura.resumen.cursos, 'curso', 'cursos')},{' '}
-            {plural(lectura.resumen.secciones, 'sección', 'secciones')} de{' '}
-            {plural(lectura.resumen.grupos, 'grupo', 'grupos')},{' '}
+            {/* Teoría y laboratorio de un grupo son una sola sección. */}
+            {plural(lectura.resumen.grupos, 'sección', 'secciones')} (
+            {plural(lectura.resumen.secciones, 'clase', 'clases')} entre teoría y laboratorio),{' '}
             {plural(lectura.resumen.franjas, 'franja', 'franjas')} y{' '}
             {plural(lectura.resumen.docentes, 'docente', 'docentes')}.
           </p>
@@ -245,15 +278,18 @@ const ContenidoPdfSum: React.FC<{
             aria-labelledby={idPestana('lectura-pdf-sum', pestana)}
           >
             {pestana === 'a-confirmar' ? (
-              pendientes === 0 ? (
+              lectura.aConfirmar.length === 0 ? (
                 <p className="m-0 text-cuerpo text-saie-muted">
                   El reporte define todo lo que se importa.
                 </p>
               ) : (
-                <ListaAConfirmar lectura={lectura} />
+                <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
               )
             ) : (
-              <VistaTabla lectura={lectura} tabla={pestana} />
+              <VistaTabla
+                tabla={lectura.tablas[pestana]}
+                etiqueta={`${tituloTipoCarga(pestana)} leídos del reporte`}
+              />
             )}
           </div>
           <p className="m-0 text-pequeno text-saie-muted">
@@ -271,58 +307,6 @@ const ContenidoPdfSum: React.FC<{
         </>
       )}
     </div>
-  );
-};
-
-const ListaAConfirmar: React.FC<{ lectura: LecturaPdfSumDTO }> = ({ lectura }) => (
-  <ul className="m-0 flex list-none flex-col gap-3 p-0">
-    {lectura.aConfirmar.map((a) => (
-      <li key={`${a.tema}-${a.titulo}`}>
-        <p className="m-0 font-semibold text-saie-text">
-          {a.titulo} ({a.detalle.length})
-        </p>
-        <ul className="m-0 mt-1 max-h-40 list-disc overflow-y-auto pl-5 text-cuerpo">
-          {a.detalle.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-      </li>
-    ))}
-  </ul>
-);
-
-const VistaTabla: React.FC<{ lectura: LecturaPdfSumDTO; tabla: TablaPdf }> = ({
-  lectura,
-  tabla,
-}) => {
-  const t = lectura.tablas[tabla];
-  // Los valores del sistema se muestran con su nombre (“Aula teórica”, “Miércoles”).
-  const columnaTipo = t.encabezados.indexOf(t.columnasSugeridas.tipoEspacioRequerido ?? '');
-  const columnaDia = t.encabezados.indexOf(t.columnasSugeridas.diaSemana ?? '');
-  const mostrar = (v: string, j: number) =>
-    j === columnaTipo ? (TIPO_ESPACIO[v] ?? v) : j === columnaDia ? etiquetaDia(v) : v;
-  return (
-    <>
-      <TablaDatos etiqueta={`${tituloTipoCarga(tabla)} leídos del reporte`}>
-        <CabeceraTabla compacta columnas={t.encabezados} />
-        <tbody>
-          {t.filas.slice(0, FILAS_VISIBLES).map((fila, i) => (
-            <tr key={i} className="border-t border-saie-divider">
-              {fila.map((v, j) => (
-                <td key={j} className="px-3 py-2">
-                  {v ? mostrar(v, j) : <span className="text-saie-muted">—</span>}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </TablaDatos>
-      {t.filas.length > FILAS_VISIBLES && (
-        <p className="m-0 mt-2 text-pequeno text-saie-muted">
-          Se muestran las primeras {FILAS_VISIBLES} de {t.filas.length}.
-        </p>
-      )}
-    </>
   );
 };
 

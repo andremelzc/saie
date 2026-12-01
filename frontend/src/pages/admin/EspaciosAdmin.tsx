@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SalonNoDisponible } from '../../components/admin/ClasesDeSalon';
 import PestanasVista from '../../components/admin/PestanasVista';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import FormularioEspacio from '../../components/admin/FormularioEspacio';
+import ModalEspacioAdmin from '../../components/admin/ModalEspacioAdmin';
+import { OjoDetalle } from '../../components/ui/OjoDetalle';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
@@ -15,11 +17,9 @@ import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { ICONOS } from '../../components/ui/iconos';
 import { Modal } from '../../components/ui/Modal';
-import {
-  CELDA_FILA,
-  FilaDesplegable,
-  TablaDesplegable,
-} from '../../components/ui/TablaDesplegable';
+import { CELDA_FILA, FilaTabla, TablaDesplegable } from '../../components/ui/TablaDesplegable';
+import { MenuAcciones, type AccionMenu } from '../../components/ui/MenuAcciones';
+import { CLASE_BOTON_ICONO } from '../../components/ui/clasesIcono';
 import { useAvisos } from '../../components/ui/useAvisos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { RUTAS } from '../../config/rutas';
@@ -36,10 +36,11 @@ import { plural } from '../../utils/texto';
 type Filtro = 'TODOS' | TipoEspacio;
 type FiltroEstado = 'TODOS' | 'EN_SERVICIO' | 'FUERA';
 
-const COLUMNAS = 'lg:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,1.4fr)_7rem_12rem_6rem]';
-const TITULOS = ['Espacio', 'Tipo', 'Ubicación', 'Capacidad', 'Estado'];
+const COLUMNAS =
+  'lg:grid-cols-[minmax(0,1.5fr)_8rem_minmax(0,1.2fr)_6rem_minmax(0,1.5fr)_11rem_6rem]';
+const TITULOS = ['Espacio', 'Tipo', 'Ubicación', 'Capacidad', 'Contiguo a', 'Estado'];
 
-/** El color solo para lo que pide atención; en servicio y sin novedades, texto en gris. */
+/** Todos los estados con el mismo badge (color, ícono y texto), también “En servicio”. */
 function estadoDeFila(espacio: EspacioAdminDTO): React.ReactNode {
   if (!espacio.habilitado) return <BadgeEstado tono="peligro">Fuera de servicio</BadgeEstado>;
   if (espacio.tipo === 'LABORATORIO') {
@@ -54,95 +55,69 @@ function estadoDeFila(espacio: EspacioAdminDTO): React.ReactNode {
       );
     }
   }
-  return <span className="text-sm text-saie-muted">En servicio</span>;
+  return <BadgeEstado tono="exito">En servicio</BadgeEstado>;
 }
 
-const CeldasEspacio: React.FC<{ espacio: EspacioAdminDTO }> = ({ espacio }) => (
-  <>
-    <span className={`${CELDA_FILA} text-sm font-semibold text-saie-text`}>
-      {nombreEspacio(espacio.identificador)}
-    </span>
-    <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
-      {etiquetaTipoEspacio(espacio.tipo)}
-    </span>
-    <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
-      {espacio.pabellon} · Piso {espacio.piso}
-    </span>
-    <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
-      <span className="lg:sr-only">Capacidad: </span>
-      {espacio.aforoNominal > 0 ? espacio.aforoNominal : '—'}
-    </span>
-    <span className={CELDA_FILA}>{estadoDeFila(espacio)}</span>
-  </>
-);
-
-/** Una línea del detalle: el rótulo en gris a la izquierda y el dato. */
-const Dato: React.FC<{ rotulo: string; children: React.ReactNode }> = ({ rotulo, children }) => (
-  <>
-    <dt className="text-saie-muted">{rotulo}</dt>
-    <dd className="m-0 min-w-0 text-saie-text">{children}</dd>
-  </>
-);
-
 /**
- * Lo que la fila no dice y sirve para asignar: el software de un laboratorio, las PCs fuera de
- * servicio (bajan su capacidad), los espacios contiguos (para secciones grandes) y el uso
- * previsto. Solo se muestra lo que tiene dato; se edita con el lápiz de la fila.
+ * Las celdas de un espacio. Lo que antes se veía al desplegar la fila va en ella: los contiguos en
+ * su columna y, bajo el nombre, el uso previsto y el software de un laboratorio.
  */
-const DetalleEspacio: React.FC<{
-  espacio: EspacioAdminDTO;
-  /** Espacios del panel: los contiguos llegan como ids y se muestran por su código. */
-  espacios: EspacioAdminDTO[];
-}> = ({ espacio, espacios }) => {
-  const codigoDe = (id: string) => {
-    const otro = espacios.find((e) => e.id === id);
-    return otro ? formatearEspacio(otro) : id;
-  };
-  const esLaboratorio = espacio.tipo === 'LABORATORIO';
-  const software = espacio.softwareInstalado ?? [];
+const CeldasEspacio: React.FC<{ espacio: EspacioAdminDTO; espacios: EspacioAdminDTO[] }> = ({
+  espacio,
+  espacios,
+}) => {
+  const contiguos = espacio.contiguos
+    .map((id) => espacios.find((e) => e.id === id))
+    .filter((e): e is EspacioAdminDTO => Boolean(e))
+    .sort(compararEspacios)
+    .map((e) => nombreEspacio(e.identificador));
+  const software =
+    espacio.tipo === 'LABORATORIO'
+      ? (espacio.softwareInstalado ?? []).map((sw) => `${sw.nombre} ${sw.version ?? ''}`.trim())
+      : [];
   const fuera = espacio.pcsMalogradas ?? 0;
-
   return (
     <>
-      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-        {esLaboratorio && (
-          <Dato rotulo="Software">
+      <span className={CELDA_FILA}>
+        <span className="block text-sm font-semibold text-saie-text">
+          {nombreEspacio(espacio.identificador)}
+        </span>
+        {espacio.descripcionUso && (
+          <span className="block truncate text-xs text-saie-muted" title={espacio.descripcionUso}>
+            {espacio.descripcionUso}
+          </span>
+        )}
+        {espacio.tipo === 'LABORATORIO' && (
+          <span
+            className="block truncate text-xs text-saie-muted"
+            title={software.length > 0 ? software.join(', ') : undefined}
+          >
             {software.length > 0
-              ? software.map((s) => `${s.nombre} ${s.version ?? ''}`.trim()).join(', ')
-              : 'Ningún programa registrado.'}
-          </Dato>
+              ? plural(software.length, 'programa instalado', 'programas instalados')
+              : 'Sin software registrado'}
+          </span>
         )}
-        {esLaboratorio && fuera > 0 && (
-          <Dato rotulo="PCs fuera de servicio">
-            <span className="font-semibold text-saie-warning-strong">
-              {fuera}: entran {Math.max(0, espacio.aforoNominal - fuera)} alumnos
-            </span>
-          </Dato>
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+        {etiquetaTipoEspacio(espacio.tipo)}
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+        {espacio.pabellon} · Piso {espacio.piso}
+      </span>
+      <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
+        <span className="lg:sr-only">Capacidad: </span>
+        {espacio.aforoNominal > 0 ? espacio.aforoNominal : '—'}
+        {fuera > 0 && (
+          <span className="block text-xs text-saie-warning-strong">
+            entran {Math.max(0, espacio.aforoNominal - fuera)}
+          </span>
         )}
-        {espacio.contiguos.length > 0 && (
-          <Dato rotulo="Contiguo a">{espacio.contiguos.map(codigoDe).join(', ')}</Dato>
-        )}
-        {espacio.descripcionUso && <Dato rotulo="Uso previsto">{espacio.descripcionUso}</Dato>}
-      </dl>
-
-      {espacio.camposEditables.length === 0 && (
-        <p className="m-0 text-sm text-saie-muted">
-          Tu rol no puede editar este espacio.
-          {esLaboratorio && (
-            <>
-              {' '}
-              Para cambiar su software o sus PCs, usa{' '}
-              <Link
-                to={RUTAS.cambioLaboratorio}
-                className="font-semibold text-saie-primary underline-offset-2 hover:underline"
-              >
-                Cambio de laboratorio
-              </Link>
-              .
-            </>
-          )}
-        </p>
-      )}
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-text`}>
+        <span className="lg:sr-only">Contiguo a: </span>
+        {contiguos.length > 0 ? contiguos.join(', ') : <span className="text-saie-muted">—</span>}
+      </span>
+      <span className={CELDA_FILA}>{estadoDeFila(espacio)}</span>
     </>
   );
 };
@@ -181,10 +156,16 @@ export const EspaciosAdmin: React.FC = () => {
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const altaPedida = useAltaDesdeEnlace();
   const [creando, setCreando] = useState(altaPedida);
+  /** El espacio cuya ficha está abierta (el ojo de la fila). */
+  const [fichaId, setFichaId] = useState<string | null>(null);
   /** El salón cuyas clases de un día se están moviendo. */
   const [noDisponibleId, setNoDisponibleId] = useState<string | null>(null);
   const [alertas, setAlertas] = useState<string[]>([]);
   const [cambiosPendientes, setCambiosPendientes] = useState(false);
+  const navegar = useNavigate();
+  // `?espacio=<id>&editar=1` (desde el plano) abre la edición en cuanto carga el listado, una vez.
+  const [params] = useSearchParams();
+  const [editarAlCargar, setEditarAlCargar] = useState(() => params.get('editar') === '1');
 
   // El alta es solo de Coordinación Académica (así lo define el endpoint del backend).
   const esCoordinacion = sesion?.rol === 'COORDINACION_ACADEMICA';
@@ -198,6 +179,15 @@ export const EspaciosAdmin: React.FC = () => {
     detalle.valor === null
       ? null
       : (todos.find((e) => e.id === detalle.valor) ?? espacioPorNombreUnico(todos, detalle.valor));
+  if (editarAlCargar && datos !== null && !cargando) {
+    setEditarAlCargar(false);
+    if (seleccionado && seleccionado.camposEditables.length > 0) {
+      setEditandoId(seleccionado.id);
+      // Detrás del modal, la lista queda solo con ese espacio (“Quitar filtros” la devuelve).
+      setTexto(seleccionado.identificador);
+      setPabellon(seleccionado.pabellon);
+    }
+  }
   const detalleNoEncontrado =
     detalle.valor !== null && datos !== null && !cargando && seleccionado === null;
   const pabellones = [...new Set(base.map((e) => e.pabellon))].sort((a, b) =>
@@ -238,14 +228,6 @@ export const EspaciosAdmin: React.FC = () => {
     setCreando(false);
   }
 
-  function alternar(espacio: EspacioAdminDTO) {
-    setAlertas([]);
-    if (espacio.id === seleccionado?.id) detalle.cerrar();
-    // L-04: de una fila a otra sin entrada nueva en el historial.
-    else if (detalle.valor !== null) detalle.reemplazar(espacio.id);
-    else detalle.abrir(espacio.id);
-  }
-
   function manejarGuardado(resultado: ResultadoEdicionEspacioDTO) {
     const esNuevo = creando;
     setGuardadoReciente(resultado.espacio);
@@ -268,34 +250,30 @@ export const EspaciosAdmin: React.FC = () => {
 
   const enEdicion = todos.find((e) => e.id === editandoId) ?? null;
   const noDisponible = todos.find((e) => e.id === noDisponibleId) ?? null;
+  const ficha = todos.find((e) => e.id === fichaId) ?? null;
 
-  function contenidoDeFila(espacio: EspacioAdminDTO) {
-    return (
-      <>
-        {alertas.length > 0 && (
-          <Aviso tono="advertencia">
-            <p className="m-0 font-semibold">
-              El cambio generó {alertas.length === 1 ? 'una alerta' : `${alertas.length} alertas`}:
-            </p>
-            <ul className="m-0 mt-1 list-disc pl-5">
-              {[...new Set(alertas)].map((motivo) => (
-                <li key={motivo}>{motivo}</li>
-              ))}
-            </ul>
-          </Aviso>
-        )}
-        <DetalleEspacio espacio={espacio} espacios={todos} />
-        {espacio.habilitado && (
-          <button
-            type="button"
-            onClick={() => setNoDisponibleId(espacio.id)}
-            className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
-          >
-            No disponible un día…
-          </button>
-        )}
-      </>
-    );
+  /** Las opciones de un espacio, en el menú que abre su flecha (antes, un detalle desplegado). */
+  function opcionesDeFila(espacio: EspacioAdminDTO): AccionMenu[] {
+    const opciones: (AccionMenu | false)[] = [
+      espacio.habilitado && {
+        etiqueta: 'No disponible un día',
+        onSeleccionar: () => setNoDisponibleId(espacio.id),
+      },
+      {
+        etiqueta: 'Ver en el plano',
+        onSeleccionar: () =>
+          navegar(
+            `${RUTAS.mapaAdmin}?espacio=${encodeURIComponent(espacio.id)}&piso=${espacio.piso}`,
+          ),
+      },
+      // Jefatura cambia el software y las PCs desde “Cambio de laboratorio”.
+      espacio.tipo === 'LABORATORIO' &&
+        espacio.camposEditables.length === 0 && {
+          etiqueta: 'Cambiar software o PCs',
+          onSeleccionar: () => navegar(RUTAS.cambioLaboratorio),
+        },
+    ];
+    return opciones.filter((o): o is AccionMenu => Boolean(o));
   }
 
   // El listado tiene tres estados: cargando, sin espacios registrados y la tabla.
@@ -340,24 +318,56 @@ export const EspaciosAdmin: React.FC = () => {
         }
       >
         {visibles.map((e) => (
-          <FilaDesplegable
+          <FilaTabla
             key={e.id}
             columnas={COLUMNAS}
-            celdas={<CeldasEspacio espacio={e} />}
-            nombre={nombreEspacio(e.identificador)}
-            onEditar={
-              e.camposEditables.length > 0
-                ? () => {
-                    setAlertas([]);
-                    setEditandoId(e.id);
-                  }
-                : undefined
+            celdas={<CeldasEspacio espacio={e} espacios={todos} />}
+            marcada={e.id === seleccionado?.id}
+            acciones={
+              <>
+                <button
+                  type="button"
+                  aria-label={`Ver la ficha de ${nombreEspacio(e.identificador)}`}
+                  aria-haspopup="dialog"
+                  title="Ver detalle"
+                  onClick={() => setFichaId(e.id)}
+                  className={CLASE_BOTON_ICONO}
+                >
+                  <OjoDetalle />
+                </button>
+                {e.camposEditables.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={`Editar ${nombreEspacio(e.identificador)}`}
+                    title="Editar"
+                    onClick={() => {
+                      setAlertas([]);
+                      setEditandoId(e.id);
+                    }}
+                    className={CLASE_BOTON_ICONO}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                  </button>
+                )}
+                <MenuAcciones
+                  icono="flecha"
+                  etiqueta={`Opciones de ${nombreEspacio(e.identificador)}`}
+                  acciones={opcionesDeFila(e)}
+                />
+              </>
             }
-            abierta={e.id === seleccionado?.id}
-            onAlternar={() => alternar(e)}
-          >
-            {e.id === seleccionado?.id && contenidoDeFila(e)}
-          </FilaDesplegable>
+          />
         ))}
       </TablaDesplegable>
     );
@@ -451,6 +461,19 @@ export const EspaciosAdmin: React.FC = () => {
       </FilaFiltros>
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
+      {alertas.length > 0 && (
+        <Aviso tono="advertencia">
+          <p className="m-0 font-semibold">
+            El cambio de {seleccionado ? formatearEspacio(seleccionado) : 'el espacio'} generó{' '}
+            {alertas.length === 1 ? 'una alerta' : `${alertas.length} alertas`}:
+          </p>
+          <ul className="m-0 mt-1 list-disc pl-5">
+            {[...new Set(alertas)].map((motivo) => (
+              <li key={motivo}>{motivo}</li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
       {detalleNoEncontrado && (
         <Aviso tono="advertencia" className="flex flex-wrap items-center justify-between gap-3">
           <span>
@@ -476,6 +499,7 @@ export const EspaciosAdmin: React.FC = () => {
           enEdicion ? `${etiquetaTipoEspacio(enEdicion.tipo)} · piso ${enEdicion.piso}` : undefined
         }
         hayCambios={cambiosPendientes}
+        tamano="formulario"
       >
         <FormularioEspacio
           key={enEdicion?.id ?? 'nuevo'}
@@ -488,11 +512,36 @@ export const EspaciosAdmin: React.FC = () => {
         />
       </Modal>
 
+      <ModalEspacioAdmin
+        espacio={
+          ficha && {
+            id: ficha.id,
+            espacioId: ficha.id,
+            tipo: ficha.tipo,
+            estado: 'DISPONIBLE',
+            nombre: ficha.identificador,
+            aforo: ficha.aforoNominal,
+          }
+        }
+        espacios={todos}
+        esJefatura={sesion?.rol === 'JEFATURA_LABORATORIOS'}
+        onCerrar={() => setFichaId(null)}
+        desdeLista={{
+          onEditar: () => {
+            if (!ficha) return;
+            setFichaId(null);
+            setAlertas([]);
+            setEditandoId(ficha.id);
+          },
+        }}
+      />
+
       <Modal
         abierto={noDisponible !== null}
         onCerrar={() => setNoDisponibleId(null)}
         titulo="No disponible un día"
         subtitulo={noDisponible ? formatearEspacio(noDisponible, 'largo') : undefined}
+        tamano="formulario"
       >
         {noDisponible && <SalonNoDisponible key={noDisponible.id} espacioId={noDisponible.id} />}
       </Modal>

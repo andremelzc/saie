@@ -1,11 +1,12 @@
 import { OCUPACION_ESPACIO } from '../../utils/diccionarios';
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { SalonNoDisponible } from '../../components/admin/ClasesDeSalon';
 import { DetalleLaboratorio } from '../../components/admin/DetalleLaboratorio';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import PestanasVista from '../../components/admin/PestanasVista';
-import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
+import { Boton } from '../../components/ui/Boton';
 import { BotonQuitarFiltros } from '../../components/ui/BotonQuitarFiltros';
 import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
 import { Desplegable } from '../../components/ui/Desplegable';
@@ -27,7 +28,7 @@ import { useValorDiferido } from '../../hooks/useValorDiferido';
 import { CLAVE_LABORATORIOS_ESTADO, obtenerLaboratoriosConEstado } from '../../services/admin';
 import type { LaboratorioConEstadoDTO } from '../../services/admin';
 import type { EstadoOcupacionEspacio } from '../../types/mapa';
-import { fraseDeAlerta } from '../../utils/alertas';
+import { nombreAfectada, tituloDeAlerta } from '../../utils/alertas';
 import {
   compararEspacios,
   formatearEspacio,
@@ -134,6 +135,19 @@ export const LaboratoriosAdminPage: React.FC = () => {
   const [version, setVersion] = useState(0);
   const { mostrar } = useAvisos();
   const textoDiferido = useValorDiferido(texto);
+  // `?editar=<id>` (desde el plano) abre la edición de ese laboratorio en cuanto carga, una vez,
+  // con la lista filtrada en él.
+  const [params] = useSearchParams();
+  const [editarAlCargar, setEditarAlCargar] = useState(() => params.get('editar'));
+  if (editarAlCargar && datos) {
+    setEditarAlCargar(null);
+    const lab = datos.find((l) => l.id === editarAlCargar);
+    if (lab && esJefatura && lab.asignable !== false) {
+      setEditandoId(lab.id);
+      setTexto(lab.identificador);
+      setPabellon(lab.pabellon);
+    }
+  }
 
   const todos = datos ?? [];
   const pabellones = [...new Set(todos.map((l) => l.pabellon))].sort((a, b) =>
@@ -286,6 +300,7 @@ export const LaboratoriosAdminPage: React.FC = () => {
                 columnas={COLUMNAS}
                 celdas={<CeldasLaboratorio lab={lab} />}
                 nombre={formatearEspacio(lab)}
+                subtituloDetalle={`Laboratorio · ${lab.pabellon}, piso ${lab.piso}`}
                 onEditar={
                   esJefatura && lab.asignable !== false ? () => setEditandoId(lab.id) : undefined
                 }
@@ -293,42 +308,46 @@ export const LaboratoriosAdminPage: React.FC = () => {
                 onAlternar={() => alternar(lab.id)}
               >
                 {lab.id === detalle.valor && (
-                  <>
-                    {lab.asignacion && (
-                      <p className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-sm">
-                        Ahora:{' '}
-                        {formatearSeccion({ ...lab.asignacion, tipoEspacioRequerido: lab.tipo })} ·{' '}
-                        {lab.asignacion.docenteNombre
-                          ? formatearNombre(lab.asignacion.docenteNombre)
-                          : 'Docente por asignar'}{' '}
-                        · hasta las {formatearHora(lab.asignacion.horaFin)}
-                      </p>
-                    )}
-                    {lab.alertas.length > 0 && (
-                      <Aviso tono="advertencia">
-                        {plural(lab.alertas.length, 'alerta pendiente', 'alertas pendientes')}:{' '}
-                        {fraseDeAlerta(
-                          lab.alertas[0].tipo,
-                          lab,
-                          lab.alertas[0].asignacionesAfectadas,
+                  <DetalleLaboratorio
+                    key={`${lab.id}|${version}`}
+                    laboratorioId={lab.id}
+                    puedeEditar={esJefatura}
+                    ahora={
+                      lab.asignacion && {
+                        clase: formatearSeccion({
+                          ...lab.asignacion,
+                          tipoEspacioRequerido: lab.tipo,
+                        }),
+                        detalle: `${
+                          lab.asignacion.docenteNombre
+                            ? formatearNombre(lab.asignacion.docenteNombre)
+                            : 'Docente por asignar'
+                        } · hasta las ${formatearHora(lab.asignacion.horaFin)}`,
+                      }
+                    }
+                    alertas={lab.alertas.map((a) => ({
+                      titulo: tituloDeAlerta(a.tipo, a.asignacionesAfectadas),
+                      secciones: (a.asignacionesAfectadas ?? []).map((x) => nombreAfectada(x)),
+                    }))}
+                    acciones={
+                      <>
+                        {lab.habilitado && lab.asignable !== false && (
+                          <Boton
+                            variante="secundario"
+                            tamano="sm"
+                            onClick={() => setNoDisponibleId(lab.id)}
+                          >
+                            No disponible un día
+                          </Boton>
                         )}
-                      </Aviso>
-                    )}
-                    <DetalleLaboratorio
-                      key={`${lab.id}|${version}`}
-                      laboratorioId={lab.id}
-                      puedeEditar={esJefatura}
-                    />
-                    {lab.habilitado && lab.asignable !== false && (
-                      <button
-                        type="button"
-                        onClick={() => setNoDisponibleId(lab.id)}
-                        className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
-                      >
-                        No disponible un día…
-                      </button>
-                    )}
-                  </>
+                        {esJefatura && lab.asignable !== false && (
+                          <Boton tamano="sm" onClick={() => setEditandoId(lab.id)}>
+                            Editar laboratorio
+                          </Boton>
+                        )}
+                      </>
+                    }
+                  />
                 )}
               </FilaDesplegable>
             ))}

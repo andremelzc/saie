@@ -23,9 +23,9 @@
   --color-saie-success: #2e7d32;
   --color-saie-success-soft: #e8f5e9;
   --color-saie-success-strong: #1b5e20;
-  --color-saie-danger: #d32f2f;
-  --color-saie-danger-soft: #fdecea;
-  --color-saie-danger-strong: #b71c1c;
+  --color-saie-danger: #a8231c;
+  --color-saie-danger-soft: #f9ecea;
+  --color-saie-danger-strong: #8a1c16;
   --color-saie-warning-soft: #fdf0e1;
   --color-saie-warning-strong: #92400e;
   --color-saie-info: #1f5fa8;
@@ -225,6 +225,22 @@ html {
   animation: saie-velo 180ms ease-out both;
 }
 
+/* El modal entra subiendo un poco mientras aparece; el paso de un modal (asignar a mano, el
+   historial…) entra con un fundido, para que el cambio se note sin saltar. */
+@keyframes saie-modal {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.saie-modal {
+  animation: saie-modal 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Edge/IE dibujan su propio ojo en los campos de contraseña; SAIE ya tiene el suyo. */
 input::-ms-reveal,
 input::-ms-clear {
@@ -254,6 +270,9 @@ input::-ms-clear {
   }
   input[type='search']::-webkit-search-cancel-button:hover {
     background-color: var(--color-saie-primary);
+  }
+  input[data-sin-x-nativa]::-webkit-search-cancel-button {
+    display: none;
   }
 }
 

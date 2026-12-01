@@ -18,21 +18,18 @@ import type {
   DocenteDetalleDTO,
   SeccionDePersonaDTO,
 } from '../../../types/datosAcademicos';
-import {
-  formatearBloqueHorario,
-  formatearNombre,
-  formatearSeccion,
-} from '../../../utils/etiquetas';
-import { formatearFechaCivil, formatearFechaCorta } from '../../../utils/fechas';
+import { formatearBloqueHorario, formatearNombre } from '../../../utils/etiquetas';
+import { formatearDiaMes, formatearFechaCivil } from '../../../utils/fechas';
 import CampoFormulario from '../CampoFormulario';
 import { AvisoError } from '../LayoutAdmin';
 import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
 import { CLASE_AYUDA, CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../../ui/campos';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
-import { CLASE_PIE_MODAL } from '../../ui/Modal';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { ClaveGenerada } from './ClaveGenerada';
+import { BadgeCuenta } from './BadgeCuenta';
+import { DatosClave, SeccionDetalle } from '../detalle/PiezasDetalle';
 import type { TipoLista } from './ListaPersonas';
 
 type Detalle = DocenteDetalleDTO | AlumnoDetalleDTO;
@@ -45,40 +42,74 @@ function enlaceSeccion(s: SeccionDePersonaDTO): string {
   return `${RUTAS.seccionesAdmin}?${params.toString()}`;
 }
 
+/** “Lunes 09:00–11:00, Lunes 11:00–13:00”: las franjas de una o más secciones. */
+function textoHorarios(secciones: SeccionDePersonaDTO[]): string {
+  const franjas = secciones.flatMap((s) => s.horarios);
+  return franjas.length === 0
+    ? 'sin horario'
+    : franjas.map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)).join(', ');
+}
+
+/** El grupo de una sección sin el tipo: “1” de “1-LAB”. */
+const grupoDe = (s: SeccionDePersonaDTO) => s.codigoSeccion.replace(/-LAB$/i, '');
+
+/** Cuántas secciones son de verdad: la teoría y el laboratorio de un grupo cuentan como una. */
+const contarGrupos = (secciones: SeccionDePersonaDTO[]) =>
+  new Set(secciones.map((s) => `${s.codigoCurso}|${grupoDe(s)}`)).size;
+
 /**
- * Las secciones de la persona, una por línea: el nombre enlaza a su detalle y, en gris, el horario
- * (y el docente, en las matrículas). Sin recuadros: el detalle no es más grande que la fila.
+ * Las secciones de la persona, una fila por curso y grupo: la teoría y el laboratorio de un mismo
+ * grupo van juntos (antes eran dos filas casi iguales). Cada parte enlaza a su sección; debajo, en
+ * gris, el horario (y el docente, en las matrículas).
  */
 const ListaSecciones: React.FC<{
   secciones: (SeccionDePersonaDTO & { docente?: string | null })[];
   vacio: string;
-}> = ({ secciones, vacio }) =>
-  secciones.length === 0 ? (
-    <p className="m-0 text-sm text-saie-muted">{vacio}</p>
-  ) : (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-      {secciones.map((s) => (
-        <li key={s.seccionId}>
-          <Link
-            to={enlaceSeccion(s)}
-            className="font-semibold text-saie-primary underline-offset-2 hover:underline"
-          >
-            {formatearSeccion(s)}
-          </Link>
-          {!s.activa && <span className="text-saie-muted"> (desactivada)</span>}
-          <span className="text-saie-muted">
-            {' · '}
-            {s.horarios.length === 0
-              ? 'sin horario'
-              : s.horarios
-                  .map((h) => formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin))
-                  .join(', ')}
-            {s.docente ? ` · ${formatearNombre(s.docente)}` : ''}
-          </span>
-        </li>
-      ))}
+}> = ({ secciones, vacio }) => {
+  if (secciones.length === 0) return <p className="m-0 text-sm text-saie-muted">{vacio}</p>;
+  const grupos = new Map<string, typeof secciones>();
+  for (const s of secciones) {
+    const clave = `${s.codigoCurso}|${grupoDe(s)}`;
+    grupos.set(clave, [...(grupos.get(clave) ?? []), s]);
+  }
+  return (
+    <ul className="m-0 list-none divide-y divide-saie-divider rounded-lg border border-saie-divider p-0 text-sm">
+      {[...grupos.entries()].map(([clave, partes]) => {
+        const primera = partes[0];
+        const docente = partes.find((x) => x.docente)?.docente;
+        return (
+          <li key={clave} className="flex flex-col gap-0.5 px-3 py-2">
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-semibold text-saie-text">
+                {formatearNombre(primera.nombreCurso)} · Grupo {grupoDe(primera)}
+              </span>
+              {partes.map((x, i) => (
+                <React.Fragment key={x.seccionId}>
+                  {i > 0 && (
+                    <span aria-hidden="true" className="text-saie-muted">
+                      ·
+                    </span>
+                  )}
+                  <Link
+                    to={enlaceSeccion(x)}
+                    className="text-saie-primary underline-offset-2 hover:underline"
+                  >
+                    {x.tipoEspacioRequerido === 'LABORATORIO' ? 'Laboratorio' : 'Teoría'}
+                    {!x.activa && ' (desactivada)'}
+                  </Link>
+                </React.Fragment>
+              ))}
+            </span>
+            <span className="text-saie-muted">
+              {textoHorarios(partes)}
+              {docente ? ` · ${formatearNombre(docente)}` : ''}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
+};
 
 /** Datos editables: nombre, correo y (en docentes) departamento. El código no cambia. */
 const EditarDatos: React.FC<{
@@ -127,10 +158,7 @@ const EditarDatos: React.FC<{
   };
 
   return (
-    <form onSubmit={(e) => void guardar(e)} noValidate className="flex grow flex-col gap-4">
-      <p className={CLASE_AYUDA}>
-        Código <span className="saie-codigo">{detalle.codigo}</span>: no se puede cambiar.
-      </p>
+    <form onSubmit={(e) => void guardar(e)} noValidate className="flex flex-col gap-3">
       {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
       <CampoFormulario
         compacto
@@ -163,7 +191,10 @@ const EditarDatos: React.FC<{
           maxLength={200}
         />
       )}
-      <div className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap justify-end gap-2`}>
+      <p className={CLASE_AYUDA}>
+        El código (<span className="saie-codigo">{detalle.codigo}</span>) no se puede cambiar.
+      </p>
+      <div className="flex flex-wrap justify-end gap-2">
         <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={accion.cargando}>
           Cancelar
         </Boton>
@@ -186,8 +217,12 @@ export interface DetallePersonaProps {
   id: string;
   /** Algo cambió en la cuenta: la lista se vuelve a pedir. */
   onCambio: () => void;
-  /** Fuera de su fila (llegó por un enlace) hay que decir de quién es. */
-  conNombre?: boolean;
+  /** Se abrió con el lápiz de la fila: empieza editando sus datos. */
+  editarAlAbrir?: boolean;
+  /** Hay datos escritos sin guardar: cerrar el modal pide confirmar. */
+  onCambiosPendientes?: (hay: boolean) => void;
+  /** Cuando se cargan sus datos: su nombre y código, para el título del modal. */
+  onCabecera?: (cabecera: { id: string; nombre: string; codigo: string }) => void;
 }
 
 function useDetallePersona(tipo: TipoLista, id: string) {
@@ -199,54 +234,28 @@ function useDetallePersona(tipo: TipoLista, id: string) {
   return useCarga(cargar, { clave: `persona:${tipo}|${id}` });
 }
 
-/** La edición, dentro de un modal: se piden los datos actuales y se corrigen. */
-export const EditarPersona: React.FC<{
-  tipo: TipoLista;
-  id: string;
-  onGuardado: () => void;
-  onCancelar: () => void;
-  onCambiosPendientes?: (hay: boolean) => void;
-}> = ({ tipo, id, ...props }) => {
-  const { datos, error, recargar } = useDetallePersona(tipo, id);
-  if (error) return <AvisoError mensaje={error} onReintentar={recargar} />;
-  if (!datos || datos.id !== id) return <EsqueletoCarga texto="Cargando…" forma="formulario" />;
-  return (
-    <EditarDatos
-      detalle={datos}
-      {...props}
-      onGuardado={() => {
-        // Para que la fila y la próxima edición no muestren los datos anteriores.
-        invalidarCacheCarga(`persona:${tipo}|${id}`);
-        props.onGuardado();
-      }}
-    />
-  );
-};
-
-/** Una línea del detalle: el rótulo en gris a la izquierda y el dato. */
-const Dato: React.FC<{ rotulo: string; children: React.ReactNode }> = ({ rotulo, children }) => (
-  <>
-    <dt className="text-saie-muted">{rotulo}</dt>
-    <dd className="m-0 min-w-0 text-saie-text">{children}</dd>
-  </>
-);
-
-/** Las acciones del detalle son enlaces del tamaño del texto, no botones. */
-const CLASE_ACCION =
-  'cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline';
-
 /**
- * E-02 / E-04: lo que la fila no dice de un docente o un alumno, dentro de la fila abierta: sus
- * datos, las secciones que dicta o en las que está matriculado, y las acciones de su cuenta
- * (restablecer la clave, desactivar o reactivar el acceso).
+ * E-02 / E-04: el detalle de un docente o un alumno, en un modal: sus datos, las secciones que
+ * dicta o en las que está matriculado, y los botones de su cuenta (editar, restablecer la clave,
+ * desactivar o reactivar el acceso).
  */
 export const DetallePersona: React.FC<DetallePersonaProps> = ({
   tipo,
   id,
   onCambio,
-  conNombre = false,
+  editarAlAbrir = false,
+  onCambiosPendientes,
+  onCabecera,
 }) => {
   const { datos, error, recargar } = useDetallePersona(tipo, id);
+  const [editando, setEditando] = useState(editarAlAbrir);
+  const nombreCargado = datos && datos.id === id ? formatearNombre(datos.nombre) : null;
+  const codigoCargado = datos && datos.id === id ? datos.codigo : null;
+  useEffect(() => {
+    if (nombreCargado && codigoCargado) {
+      onCabecera?.({ id, nombre: nombreCargado, codigo: codigoCargado });
+    }
+  }, [id, nombreCargado, codigoCargado, onCabecera]);
   const detalle = datos && datos.id === id ? datos : null;
 
   const [confirmarClave, setConfirmarClave] = useState(false);
@@ -295,88 +304,120 @@ export const DetallePersona: React.FC<DetallePersonaProps> = ({
   const hasta = formatearFechaCivil(detalle.accesibilidad.condicionAccesibleHasta);
   const { cuenta } = detalle;
 
-  return (
-    <>
-      {conNombre && <h2 className="m-0 text-base font-bold text-saie-text">{quien}</h2>}
-      {/* Solo lo que la fila no dice: el correo, y la cuenta o la accesibilidad si hay algo. */}
-      <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-        <Dato rotulo="Correo">
-          <span className="break-all">{detalle.correo}</span>
-        </Dato>
-        {cuenta.estado === 'SIN_CUENTA' && (
-          <Dato rotulo="Cuenta">
-            <span className="font-semibold text-saie-warning-strong">
-              No tiene cuenta: no puede iniciar sesión.
-            </span>
-          </Dato>
-        )}
-        {cuenta.estado !== 'SIN_CUENTA' && cuenta.usuarioLogin !== detalle.codigo && (
-          <Dato rotulo="Usuario">
-            <span className="saie-codigo">{cuenta.usuarioLogin}</span>
-          </Dato>
-        )}
-        {cuenta.fechaBaja && (
-          <Dato rotulo="Acceso">
-            Desactivado el {formatearFechaCorta(cuenta.fechaBaja)}
-            {cuenta.motivoBaja ? ` · ${cuenta.motivoBaja}` : ''}
-          </Dato>
-        )}
-        {detalle.accesibilidad.condicionAccesible && (
-          <Dato rotulo="Accesibilidad">
-            Necesita clases en el piso 1{hasta ? ` hasta el ${hasta}` : ''}.
-          </Dato>
-        )}
-        <Dato rotulo={detalle.rol === 'DOCENTE' ? 'Secciones' : 'Matrículas'}>
-          {detalle.rol === 'DOCENTE' ? (
-            <ListaSecciones
-              secciones={detalle.secciones}
-              vacio="Ninguna sección en el periodo vigente."
-            />
-          ) : (
-            <ListaSecciones
-              secciones={detalle.matriculas}
-              vacio="Ninguna sección en el periodo vigente. Para matricularlo, abre la sección y usa Ver alumnos."
-            />
-          )}
-        </Dato>
-      </dl>
+  /** El estado de la cuenta en una frase, junto a sus botones. */
+  const estadoCuenta =
+    cuenta.estado === 'SIN_CUENTA'
+      ? 'No puede iniciar sesión.'
+      : cuenta.estado === 'DESACTIVADA'
+        ? // El estado ya lo dice la insignia: aquí, desde cuándo y por qué.
+          [
+            cuenta.fechaBaja && `Desde el ${formatearDiaMes(cuenta.fechaBaja).replace(/\.$/, '')}`,
+            cuenta.motivoBaja,
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'Sin motivo registrado.'
+        : `Entra con el usuario ${cuenta.usuarioLogin}.`;
 
-      {claveNueva ? (
-        <ClaveGenerada
-          resultado={claveNueva}
-          onListo={() => {
-            setClaveNueva(null);
-            trasCambio();
-          }}
-        />
-      ) : (
-        cuenta.estado !== 'SIN_CUENTA' && (
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            {cuenta.estado === 'DESACTIVADA' ? (
-              <button type="button" className={CLASE_ACCION} onClick={() => setReactivando(true)}>
-                Reactivar acceso…
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={CLASE_ACCION}
-                  onClick={() => setConfirmarClave(true)}
-                >
-                  Restablecer clave…
-                </button>
-                <button
-                  type="button"
-                  className={`${CLASE_ACCION} ml-auto text-saie-muted!`}
-                  onClick={() => setDesactivando(true)}
-                >
-                  Desactivar acceso…
-                </button>
-              </>
-            )}
+  return (
+    <div className="flex flex-col gap-5">
+      {/* 1. Sus datos; con “Editar”, se corrigen aquí mismo (sin abrir otro modal). */}
+      <SeccionDetalle
+        titulo="Datos"
+        extremo={
+          !editando && (
+            <Boton variante="secundario" tamano="sm" onClick={() => setEditando(true)}>
+              Editar datos
+            </Boton>
+          )
+        }
+      >
+        {editando ? (
+          <EditarDatos
+            detalle={detalle}
+            onCambiosPendientes={onCambiosPendientes}
+            onCancelar={() => setEditando(false)}
+            onGuardado={() => {
+              setEditando(false);
+              invalidarCacheCarga(`persona:${tipo}|${id}`);
+              trasCambio();
+            }}
+          />
+        ) : (
+          <DatosClave
+            datos={[
+              { etiqueta: 'Correo', valor: <span className="break-all">{detalle.correo}</span> },
+              detalle.rol === 'DOCENTE' && {
+                etiqueta: 'Departamento',
+                valor: detalle.departamento,
+              },
+              detalle.accesibilidad.condicionAccesible && {
+                etiqueta: 'Accesibilidad',
+                valor: `Clases en el piso 1${hasta ? ` hasta el ${hasta}` : ''}`,
+              },
+            ]}
+          />
+        )}
+      </SeccionDetalle>
+
+      {/* 2. Sus secciones del periodo: una por renglón, con su horario. */}
+      <SeccionDetalle
+        titulo={
+          detalle.rol === 'DOCENTE'
+            ? `Secciones que dicta (${contarGrupos(detalle.secciones)})`
+            : `Matrículas (${contarGrupos(detalle.matriculas)})`
+        }
+      >
+        {detalle.rol === 'DOCENTE' ? (
+          <ListaSecciones
+            secciones={detalle.secciones}
+            vacio="Ninguna sección en el periodo vigente."
+          />
+        ) : (
+          <ListaSecciones
+            secciones={detalle.matriculas}
+            vacio="Ninguna sección en el periodo vigente. Para matricularlo, abre la sección y usa Ver alumnos."
+          />
+        )}
+      </SeccionDetalle>
+
+      {/* 3. Su cuenta: cómo está y lo que se puede hacer con ella, juntos. */}
+      <SeccionDetalle titulo="Cuenta">
+        {claveNueva ? (
+          <ClaveGenerada
+            resultado={claveNueva}
+            onListo={() => {
+              setClaveNueva(null);
+              trasCambio();
+            }}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-saie-text">
+              <BadgeCuenta estado={cuenta.estado} />
+              <span className={cuenta.estado === 'SIN_CUENTA' ? 'text-saie-muted' : ''}>
+                {estadoCuenta}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {cuenta.estado === 'DESACTIVADA' && (
+                <Boton tamano="sm" onClick={() => setReactivando(true)}>
+                  Reactivar acceso
+                </Boton>
+              )}
+              {cuenta.estado !== 'SIN_CUENTA' && cuenta.estado !== 'DESACTIVADA' && (
+                <>
+                  <Boton variante="secundario" tamano="sm" onClick={() => setConfirmarClave(true)}>
+                    Restablecer clave
+                  </Boton>
+                  <Boton variante="peligro" tamano="sm" onClick={() => setDesactivando(true)}>
+                    Desactivar acceso
+                  </Boton>
+                </>
+              )}
+            </div>
           </div>
-        )
-      )}
+        )}
+      </SeccionDetalle>
 
       <DialogoConfirmacion
         abierto={confirmarClave}
@@ -441,7 +482,7 @@ export const DetallePersona: React.FC<DetallePersonaProps> = ({
         onConfirmar={() => void reactivar()}
         onCancelar={() => setReactivando(false)}
       />
-    </>
+    </div>
   );
 };
 

@@ -13,7 +13,10 @@ import type { PlanInstalacion } from '../../utils/planInstalacion';
 import { formatearBloqueHorario, formatearEspacio, formatearEspacios } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import { fechaIsoEnLima, sumarDiasIso, textoDeFecha } from '../../utils/clasesEnFecha';
+import { BadgeEstado } from '../ui/BadgeEstado';
+import { Boton } from '../ui/Boton';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
+import { BloqueProblema, SeccionDetalle } from './detalle/PiezasDetalle';
 import { EsqueletoCarga, EstadoVacio } from '../ui/EstadosCarga';
 import { EstadoError } from '../ui/EstadoError';
 import { ICONOS } from '../ui/iconos';
@@ -150,83 +153,93 @@ const nombreCorto = (lab: LaboratorioCandidatoDTO, conPabellon: boolean) =>
 /** Los laboratorios de la frase, sin el aula: “Lab 01, Lab 02 y Lab 03 · Antiguo”. */
 const quitarAula = (texto: string) => texto.replace(/\s\(Aula [^)]+\)/g, '');
 
-/** Qué hay que hacer y dónde, en una sola frase. */
-function instruccion(plan: PlanInstalacion, programas: string, alumnos: number): React.ReactNode {
-  if (plan.origen === 'SIN_GRUPO') {
-    return plan.otros.length === 0
-      ? 'Ningún laboratorio está libre en todo su horario.'
-      : `Ningún laboratorio alcanza solo para ${alumnos} alumnos: instala ${programas} en varios que estén juntos.`;
-  }
-  const donde = quitarAula(formatearEspacios(plan.grupo));
-  if (plan.grupo.length > 1) {
-    return (
-      <>
-        Instala <strong>{programas}</strong> en <strong>{donde}</strong>: ninguno alcanza solo para
-        los {alumnos} alumnos.
-      </>
-    );
-  }
-  const porque =
-    plan.origen === 'ANTES'
-      ? ', donde se dictaba'
-      : plan.origen === 'PEDIDOS'
-        ? ', como pidió Coordinación'
-        : ', que está libre y alcanza';
-  return (
-    <>
-      Instala <strong>{programas}</strong> en <strong>{donde}</strong>
-      {porque}.
-    </>
-  );
-}
-
 const CLASE_ENLACE =
   'cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline';
 
+/** Qué hay que hacer y por qué ahí, en una frase corta: el dónde va en la lista de abajo. */
+function instruccion(plan: PlanInstalacion, programas: string, alumnos: number): React.ReactNode {
+  const varios = plan.grupo.length > 1;
+  switch (plan.origen) {
+    case 'ANTES':
+      return varios
+        ? `Instala ${programas} en los laboratorios donde se dictaba: juntos suman ${plan.pcs} lugares para ${alumnos} alumnos.`
+        : `Instala ${programas} en el laboratorio donde se dictaba.`;
+    case 'PEDIDOS':
+      return varios
+        ? `Instala ${programas} en los laboratorios que pidió Coordinación: juntos suman ${plan.pcs} lugares para ${alumnos} alumnos.`
+        : `Instala ${programas} en el laboratorio que pidió Coordinación.`;
+    case 'UNO':
+      return `Instala ${programas} en este laboratorio: está libre a esa hora y alcanza para ${alumnos} alumnos.`;
+    case 'CONTIGUOS':
+      return varios
+        ? `Ningún laboratorio alcanza solo para ${alumnos} alumnos. Instala ${programas} en estos ${plan.grupo.length}, que están juntos y suman ${plan.pcs} lugares.`
+        : `Instala ${programas} en este laboratorio: está libre a esa hora y alcanza para ${alumnos} alumnos.`;
+    default:
+      return `Ningún laboratorio alcanza solo para ${alumnos} alumnos. Instala ${programas} en varios que estén juntos.`;
+  }
+}
+
 /**
- * Los laboratorios como enlaces en una línea, del tamaño del texto de la fila: “Ya lo instalé en:
- * Lab 01 · Lab 02 · ✓ Lab 03”. Cada enlace abre la ventana donde se marca el software.
+ * Un laboratorio donde instalar: su nombre y lugares, y a la derecha su estado: “Instalado” o el
+ * botón para registrar que ya se instaló (abre el laboratorio con el software marcado).
  */
-const EnlacesLaboratorios: React.FC<{
-  rotulo: string;
-  labs: LaboratorioCandidatoDTO[];
-  conPabellon?: boolean;
+const FilaLaboratorio: React.FC<{
+  lab: LaboratorioCandidatoDTO;
+  conPabellon: boolean;
+  /** Cuántos programas pide la sección. */
+  todos: number;
   onInstalar: (instalacion: Instalacion) => void;
-}> = ({ rotulo, labs, conPabellon = false, onInstalar }) => (
-  <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-    <span className="text-saie-muted">{rotulo}</span>
-    {labs.map((lab, i) => (
-      <React.Fragment key={lab.id}>
-        {i > 0 && (
-          <span aria-hidden="true" className="text-saie-muted">
-            ·
-          </span>
-        )}
-        {lab.faltan.length === 0 ? (
-          <span className="font-semibold text-saie-success-strong">
-            <span aria-hidden="true">✓ </span>
-            {nombreCorto(lab, conPabellon)}
-            <span className="sr-only"> ya tiene el software</span>
-          </span>
-        ) : (
-          <button
-            type="button"
-            className={CLASE_ENLACE}
-            title={`Marcar el software instalado en ${formatearEspacio(lab)}`}
-            onClick={() =>
-              onInstalar({
-                laboratorioId: lab.id,
-                nombre: formatearEspacio(lab),
-                marcar: lab.faltanIds,
-              })
-            }
-          >
-            {nombreCorto(lab, conPabellon)}
-          </button>
-        )}
-      </React.Fragment>
+}> = ({ lab, conPabellon, todos, onInstalar }) => (
+  <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2">
+    <span className="flex min-w-0 flex-col">
+      <span className="font-semibold text-saie-text">{nombreCorto(lab, conPabellon)}</span>
+      <span className="text-saie-muted">
+        {plural(lab.aforoReal, 'lugar', 'lugares')}
+        {/* Solo si le falta una parte: si le falta todo, ya lo dice la instrucción. */}
+        {lab.faltan.length > 0 &&
+          lab.faltan.length < todos &&
+          ` · le falta ${lab.faltan.join(', ')}`}
+      </span>
+    </span>
+    {lab.faltan.length === 0 ? (
+      <BadgeEstado tono="exito" tamano="sm">
+        Instalado
+      </BadgeEstado>
+    ) : (
+      <Boton
+        variante="secundario"
+        tamano="sm"
+        onClick={() =>
+          onInstalar({
+            laboratorioId: lab.id,
+            nombre: formatearEspacio(lab),
+            marcar: lab.faltanIds,
+          })
+        }
+      >
+        Marcar instalado
+      </Boton>
+    )}
+  </li>
+);
+
+const ListaLaboratorios: React.FC<{
+  labs: LaboratorioCandidatoDTO[];
+  conPabellon: boolean;
+  todos: number;
+  onInstalar: (instalacion: Instalacion) => void;
+}> = ({ labs, conPabellon, todos, onInstalar }) => (
+  <ul className="m-0 flex list-none flex-col divide-y divide-saie-divider rounded-lg border border-saie-divider p-0">
+    {labs.map((lab) => (
+      <FilaLaboratorio
+        key={lab.id}
+        lab={lab}
+        conPabellon={conPabellon}
+        todos={todos}
+        onInstalar={onInstalar}
+      />
     ))}
-  </span>
+  </ul>
 );
 
 const Detalle: React.FC<{
@@ -249,50 +262,88 @@ const Detalle: React.FC<{
     .join(' y ');
   const [pedido] = s.pedidos;
   const notas = [...new Set(s.pedidos.flatMap((p) => (p.nota ? [p.nota] : [])))];
-  const visibles = [...plan.grupo, ...plan.otros];
-  // Sin grupo claro, los libres son las únicas opciones: van a la vista, no plegados.
+  // Sin grupo claro (backend antiguo), los libres son las únicas opciones.
   const principales = plan.grupo.length > 0 ? plan.grupo : plan.otros;
   const otros = plan.grupo.length > 0 ? plan.otros : [];
-  // Lo que puede cambiar cómo se instala, en gris. Quién lo pidió y cuándo se aprobó no cambia
-  // la tarea, así que no se muestra.
-  const notasPie = notas.map((n) => `Nota de Coordinación: ${n}`);
+  // El pabellón va en el nombre si los laboratorios no son todos del mismo.
+  const conPabellon =
+    new Set(principales.map((l) => l.pabellon)).size > 1 || plan.grupo.length === 0;
+  const faltan = plan.grupo.length - plan.listos;
 
-  // Todo del tamaño de la fila (14 px): el detalle no es más grande que de donde viene.
   return (
-    <div className="flex flex-col gap-2 text-sm text-saie-text">
-      <p className="m-0">{instruccion(plan, programas, datos.alumnosMatriculados)}</p>
+    <div className="flex flex-col gap-4 text-sm text-saie-text">
+      {plan.origen === 'NINGUNO' ? (
+        // Instalar no lo arregla: se dice claro y de quién es la decisión.
+        <BloqueProblema titulo="Instalar no basta" tono="advertencia">
+          <p className="m-0">
+            No hay laboratorios libres a esa hora que juntos alcancen para{' '}
+            {plural(datos.alumnosMatriculados, 'alumno', 'alumnos')}. Le toca a Coordinación:
+            dividir la sección o asignarla a mano.
+          </p>
+        </BloqueProblema>
+      ) : (
+        <p className="m-0">{instruccion(plan, programas, datos.alumnosMatriculados)}</p>
+      )}
 
-      {visibles.length === 0 && datos.ocupadosConSoftware.length > 0 && (
+      {principales.length > 0 && (
+        <SeccionDetalle
+          titulo={
+            plan.grupo.length === 0
+              ? 'Laboratorios libres a esa hora'
+              : conPabellon
+                ? 'Dónde instalarlo'
+                : `Dónde instalarlo · ${principales[0].pabellon}, piso ${principales[0].piso}`
+          }
+          extremo={
+            plan.grupo.length > 1 && (
+              <span className="text-saie-muted">
+                {faltan === 0 ? 'Listo en todos' : `Faltan ${faltan} de ${plan.grupo.length}`}
+              </span>
+            )
+          }
+        >
+          <ListaLaboratorios
+            labs={principales}
+            conPabellon={conPabellon}
+            todos={s.falta.length}
+            onInstalar={onInstalar}
+          />
+        </SeccionDetalle>
+      )}
+
+      {datos.ocupadosConSoftware.length > 0 && principales.length === 0 && (
         <p className="m-0 text-saie-muted">
           Ya lo tienen, pero están ocupados a esa hora:{' '}
           {quitarAula(formatearEspacios(datos.ocupadosConSoftware))}.
         </p>
       )}
 
-      {notasPie.map((n) => (
+      {notas.map((n) => (
         <p key={n} className="m-0 text-saie-muted">
-          {n}
+          <span className="font-semibold text-saie-text">Nota de Coordinación:</span> {n}
         </p>
       ))}
 
-      {/* Una sola línea de acciones: dónde marcarlo instalado y, a la derecha, el rechazo. */}
-      {(principales.length > 0 || pedido) && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            {principales.length > 0 && (
-              <EnlacesLaboratorios
-                rotulo="Ya lo instalé en:"
-                labs={principales}
-                conPabellon={plan.grupo.length === 0}
-                onInstalar={onInstalar}
-              />
-            )}
-            {otros.length > 0 && !verOtros && (
-              <button type="button" className={CLASE_ENLACE} onClick={() => setVerOtros(true)}>
-                Otro laboratorio libre…
-              </button>
-            )}
-          </span>
+      {otros.length > 0 && verOtros && (
+        <SeccionDetalle titulo="Otros libres a esa hora">
+          <ListaLaboratorios
+            labs={otros}
+            conPabellon
+            todos={s.falta.length}
+            onInstalar={onInstalar}
+          />
+        </SeccionDetalle>
+      )}
+
+      {(pedido || (otros.length > 0 && !verOtros)) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-saie-divider pt-3">
+          {otros.length > 0 && !verOtros ? (
+            <button type="button" className={CLASE_ENLACE} onClick={() => setVerOtros(true)}>
+              Ver otros laboratorios libres
+            </button>
+          ) : (
+            <span />
+          )}
           {pedido && (
             <button
               type="button"
@@ -303,15 +354,6 @@ const Detalle: React.FC<{
             </button>
           )}
         </div>
-      )}
-
-      {otros.length > 0 && verOtros && (
-        <EnlacesLaboratorios
-          rotulo="Otros libres a esa hora:"
-          labs={otros}
-          conPabellon
-          onInstalar={onInstalar}
-        />
       )}
     </div>
   );

@@ -135,9 +135,12 @@ export const EsqueletoCarga: React.FC<{
       {forma === 'tabla' && (
         <>
           <div aria-hidden="true" className={`hidden overflow-hidden lg:block ${CAJA}`}>
-            <div className={`grid items-center gap-x-4 bg-saie-canvas px-4 py-3 ${columnas}`}>
+            <div className={`grid items-center gap-x-4 bg-saie-primary-dark px-4 py-3 ${columnas}`}>
               {columnasDeDatos.map((c) => (
-                <span key={c} className={`${BARRA} h-3 w-16 max-w-full`} />
+                <span
+                  key={c}
+                  className="saie-pulso block h-3 w-16 max-w-full rounded-md bg-white/25"
+                />
               ))}
             </div>
             {indices.map((fila) => (

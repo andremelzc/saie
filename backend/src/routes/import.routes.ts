@@ -4,7 +4,10 @@ import {
   consultarTrabajoImportacion,
   importarDatos,
   iniciarImportacion,
+  descargarPlantillaLibro,
   leerExcel,
+  leerLibro,
+  leerPdfMatriculas,
   leerPdfSum,
   previsualizarImportacion,
 } from '../controllers/import.controller';
@@ -33,6 +36,11 @@ router.use(express.raw({ type: 'application/pdf', limit: LIMITE_CUERPO }));
 
 // DA-04: leer el reporte del SUM y devolver sus tablas (antes de `/:tipo`).
 router.post('/pdf-sum', leerPdfSum);
+// §8.6 A: el reporte de alumnos matriculados por asignatura (también antes de `/:tipo`).
+router.post('/pdf-matriculas', leerPdfMatriculas);
+// Libro de carga: un Excel con una hoja por tabla, leído de una vez (también antes de `/:tipo`).
+router.post('/libro', leerLibro);
+router.get('/libro/plantilla', descargarPlantillaLibro);
 
 // POST /api/v1/import/:tipo — cursos-secciones | horarios | matriculas | docentes (Issue 1.6)
 router.post('/:tipo', importarDatos);

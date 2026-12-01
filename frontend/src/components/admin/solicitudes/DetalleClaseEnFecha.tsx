@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { RUTAS } from '../../../config/rutas';
 import DialogoRechazoSolicitud from '../DialogoRechazoSolicitud';
-import { AntesDespues, EstructuraDetalle, LineaRoja } from './EstructuraDetalle';
+import { AntesDespues, EstructuraDetalle, LineaMotivo } from './EstructuraDetalle';
+import { BloqueProblema } from '../detalle/PiezasDetalle';
 import { Boton } from '../../ui/Boton';
-import { MenuAcciones } from '../../ui/MenuAcciones';
 import { useAccion } from '../../../hooks/useAccion';
 import { invalidarCacheCarga } from '../../../hooks/useCarga';
 import { anularClaseEnFecha, resolverClaseEnFecha } from '../../../services/clasesEnFecha';
@@ -32,15 +30,11 @@ export const DetalleClaseEnFecha: React.FC<{
   const habitual = recuperacion ? 'Ese día no tiene clase' : lugarDe(c.espaciosHabituales);
   const nuevo = lugarDe(c.espacios);
 
-  // T-14: anular una clase ya aprobada no se deshace: va en ⋯, en rojo, y pide el motivo.
+  // T-14: anular una clase ya aprobada no se deshace: botón en rojo, y pide el motivo.
   const menuAnular = (
-    <MenuAcciones
-      variante="boton"
-      etiqueta={`Más acciones de la clase de ${c.curso.codigo}`}
-      acciones={[
-        { etiqueta: 'Anular la clase', peligro: true, onSeleccionar: () => setAnulando(true) },
-      ]}
-    />
+    <Boton variante="peligro" tamano="sm" onClick={() => setAnulando(true)}>
+      Anular la clase
+    </Boton>
   );
 
   async function ejecutar(fn: () => Promise<unknown>, exito: string) {
@@ -57,6 +51,7 @@ export const DetalleClaseEnFecha: React.FC<{
   return (
     <EstructuraDetalle
       pendiente={pendiente}
+      tituloCambio={c.sinAula ? 'Qué pasa' : undefined}
       cita={{
         quien: c.pedidaPorDocente ? 'el docente' : 'la administración',
         texto: c.motivo,
@@ -126,52 +121,53 @@ export const DetalleClaseEnFecha: React.FC<{
     >
       {c.sinAula ? (
         <>
-          <LineaRoja etiqueta="Se quedó sin aula">
-            tras una asignación: {cuando}, {plural(c.alumnos, 'alumno', 'alumnos')}.
-          </LineaRoja>
+          <BloqueProblema titulo={`Se quedó sin aula para el ${cuando.toLowerCase()}`}>
+            <p className="m-0">
+              Una asignación ocupó el espacio que tenía ({plural(c.alumnos, 'alumno', 'alumnos')}).
+              Por eso no se puede aprobar así.
+            </p>
+          </BloqueProblema>
           <p className="m-0 text-sm text-saie-text">
-            Búscale lugar en{' '}
-            <Link
-              to={RUTAS.moverClasesAdmin}
-              className="font-semibold text-saie-primary underline hover:decoration-2"
-            >
-              Salón no disponible
-            </Link>
-            {c.estado === 'PENDIENTE' ? ' o recházala.' : ' o anúlala.'}
+            {c.estado === 'PENDIENTE'
+              ? 'Recházala con el motivo: el docente podrá pedir otro espacio para ese día.'
+              : 'Anúlala con el motivo: se avisará al docente y a los alumnos.'}
           </p>
         </>
       ) : pendiente ? (
         <>
-          <p className="m-0 text-sm font-semibold text-saie-text">{cuando}</p>
-          <AntesDespues antes={habitual} despues={nuevo} />
+          <AntesDespues
+            etiquetaAntes="Su aula de siempre"
+            etiquetaDespues={cuando}
+            antes={habitual}
+            despues={nuevo}
+          />
         </>
       ) : c.estado === 'APROBADA' ? (
-        <p className="m-0 text-sm text-saie-text">
-          <span className="font-semibold">{cuando}:</span> la clase es en {nuevo}
-          {recuperacion ? ' (recuperación)' : ` en vez de ${habitual}`}. Se avisó a los alumnos.
-        </p>
+        <>
+          <AntesDespues
+            etiquetaAntes="Su aula de siempre"
+            etiquetaDespues={cuando}
+            antes={habitual}
+            despues={nuevo}
+          />
+          <p className="m-0 text-sm text-saie-muted">Se avisó a los alumnos.</p>
+        </>
       ) : (
         <>
-          {c.motivoRechazo && (
-            <LineaRoja
-              etiqueta={c.estado === 'ANULADA' ? 'Motivo de la anulación:' : 'Motivo del rechazo:'}
-            >
-              {c.motivoRechazo}
-            </LineaRoja>
-          )}
-          <p className="m-0 text-sm text-saie-text">
+          {c.motivoRechazo && <LineaMotivo>{c.motivoRechazo}</LineaMotivo>}
+          <p className="m-0 text-sm text-saie-muted">
             {recuperacion ? 'No habrá clase de recuperación.' : `La clase sigue en ${habitual}.`}
           </p>
         </>
       )}
-      {(c.holgado && !c.sinAula) || aprobadasDelDocente !== undefined ? (
+      {pendiente && ((c.holgado && !c.sinAula) || aprobadasDelDocente !== undefined) ? (
         <p className="m-0 text-sm text-saie-muted">
           {[
             c.holgado && !c.sinAula
-              ? `El espacio tiene más del doble de lugares que alumnos (${c.alumnos}).`
+              ? `El espacio es más del doble de grande que la clase (${plural(c.alumnos, 'alumno', 'alumnos')}).`
               : null,
             aprobadasDelDocente !== undefined
-              ? `El docente lleva ${plural(aprobadasDelDocente, 'clase de un día aprobada', 'clases de un día aprobadas')} en el periodo.`
+              ? `Ya le aprobaste ${plural(aprobadasDelDocente, 'clase de un día', 'clases de un día')} este periodo.`
               : null,
           ]
             .filter(Boolean)

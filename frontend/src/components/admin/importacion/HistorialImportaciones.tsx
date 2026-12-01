@@ -201,6 +201,7 @@ export const HistorialImportaciones: React.FC<{
             nombre={`la importación de ${tituloTipoCarga(lote.tipo).toLowerCase()} del ${formatearFechaCorta(lote.fecha)}`}
             abierta={abierta === lote.id}
             onAlternar={() => setAbierta(abierta === lote.id ? null : lote.id)}
+            enLinea
           >
             {abierta === lote.id && <DetalleImportacion lote={lote} onDeshacer={onDeshacer} />}
           </FilaDesplegable>

@@ -305,6 +305,11 @@ export interface CandidatosSeccionDTO {
   programas: string[];
   libres: LaboratorioCandidatoDTO[];
   ocupadosConSoftware: LaboratorioOcupadoDTO[];
+  /**
+   * El grupo que el motor aceptaría si todos tuvieran el software (uno que alcanza solo o varios
+   * contiguos), o `null` si ni instalando hay dónde ponerla. No llega de un backend antiguo.
+   */
+  grupoSugerido?: { ids: string[]; lugares: number } | null;
 }
 
 export interface SeccionesEscaladasDTO {
@@ -606,6 +611,9 @@ export interface AConfirmarPdfSumDTO {
     | 'software'
     | 'matriculas'
     | 'aula'
+    | 'alumnos'
+    | 'seccion'
+    | 'hojas'
     | 'sin-leer';
   titulo: string;
   detalle: string[];
@@ -616,6 +624,30 @@ export interface LecturaPdfSumDTO {
   periodo: string | null;
   resumen: { cursos: number; grupos: number; secciones: number; franjas: number; docentes: number };
   tablas: Record<'docentes' | 'cursos-secciones' | 'horarios', TablaImportacionDTO>;
+  aConfirmar: AConfirmarPdfSumDTO[];
+}
+
+/**
+ * §8.6 A: POST /v1/import/pdf-matriculas — el reporte de alumnos matriculados como la tabla del
+ * asistente de matrículas (cada alumno, en la teoría y en el laboratorio de su grupo).
+ */
+export interface LecturaPdfMatriculasDTO {
+  periodo: string | null;
+  resumen: { secciones: number; alumnos: number; alumnosNuevos: number; matriculas: number };
+  tabla: TablaImportacionDTO;
+  aConfirmar: AConfirmarPdfSumDTO[];
+}
+
+/**
+ * Libro de carga: un Excel con una hoja por tabla (docentes, cursos y secciones, horarios y
+ * matrículas), leído de una vez. Cada tabla se importa con el asistente de siempre, en orden.
+ */
+export interface LecturaLibroCargaDTO {
+  /** El periodo de las filas, si es uno solo. */
+  periodo: string | null;
+  /** La hoja de la que salió cada tabla. */
+  hojas: Partial<Record<TipoImportacion, string>>;
+  tablas: Partial<Record<TipoImportacion, TablaImportacionDTO>>;
   aConfirmar: AConfirmarPdfSumDTO[];
 }
 

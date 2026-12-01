@@ -1,2 +1,3 @@
 ﻿codigoAlumno,nombre,correo,movilidadReducida,codigoCurso,codigoSeccion,periodo,crearCuentaAcceso
-00000000,ALUMNO DE EJEMPLO,alumno.ejemplo@example.edu,false,2020101,1,2027-1,true
+26200001,Luis Quispe Flores,luis.quispef@unmsm.edu.pe,false,202SW0104,1,2026-2,true
+26200001,Luis Quispe Flores,luis.quispef@unmsm.edu.pe,false,202SW0104,1-LAB,2026-2,true

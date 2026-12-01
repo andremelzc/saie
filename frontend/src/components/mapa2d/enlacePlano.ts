@@ -155,6 +155,7 @@ export function espaciosDesdeOcupacion(
       piso: dto.piso,
       aforo: e.aforoNominal,
       detalle: detalleDe(e),
+      ...(e.alertas && e.alertas.length > 0 && { alertas: e.alertas.map((a) => a.motivo) }),
       ocupadoHasta: e.asignacion?.horaFin,
       // Para el cuadro que sale al apuntar un espacio ocupado: qué clase lo usa y quién la dicta.
       ...(e.asignacion && {

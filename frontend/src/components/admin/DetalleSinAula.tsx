@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AvisoError } from './LayoutAdmin';
 import { AsignarAMano } from './AsignarAMano';
 import { PedirInstalacion } from './PedirInstalacion';
 import { Boton } from '../ui/Boton';
-import { rutaHistorialSeccion } from '../../config/rutas';
+import { LineaTiempoSeccion } from './LineaTiempoSeccion';
 import { useAccion } from '../../hooks/useAccion';
 import { obtenerEspacios, reintentarSeccion } from '../../services/admin';
 import type {
@@ -21,6 +20,9 @@ import {
 import { textoDeFecha } from '../../utils/clasesEnFecha';
 import { compararEspacios, formatearEspacios, formatearNombre } from '../../utils/etiquetas';
 import { formatearDiaMes, formatearFechaCorta } from '../../utils/fechas';
+import { BloqueProblema, DatosClave, PieDetalle } from './detalle/PiezasDetalle';
+import { ICONOS } from '../ui/iconos';
+import { Icono } from '../ui/Icono';
 
 /** Resultado de reintentar una sección: sigue en revisión, se le asignó aula o conserva la suya. */
 function textoResultado(resumen: ResumenAsignacionDTO, anterior: SeccionEscaladaDTO): string {
@@ -101,7 +103,7 @@ function vacantesDelMotivo(descripcion: string): number | null {
  * La causa, debajo de la consecuencia: por qué el motor no encontró espacio. El día y la hora ya
  * están en la fila; los alumnos solo se nombran cuando la causa es el aforo.
  */
-function causaMotivo(seccion: SeccionEscaladaDTO): string {
+function causaMotivo(seccion: SeccionEscaladaDTO, sinProgramas = false): string {
   const { codigo, descripcion } = describirMotivoEscalamiento(seccion.motivoEscalamiento);
   const alumnos = textoAlumnos(seccion.seccion.alumnosMatriculados);
   const esLaboratorio = seccion.seccion.tipoEspacioRequerido === 'LABORATORIO';
@@ -111,13 +113,14 @@ function causaMotivo(seccion: SeccionEscaladaDTO): string {
   const todos = esLaboratorio ? 'todos' : 'todas';
   const juntos = esLaboratorio ? 'juntos' : 'juntas';
   const pedidos = softwareFaltanteDeMotivo(seccion.motivoEscalamiento);
-  const programas = (
-    pedidos.length > 0
-      ? pedidos
-      : (seccion.seccion.softwareRequerido ?? []).map((s) => `${s.nombre} ${s.version}`.trim())
-  )
-    .map((p) => `“${p}”`)
-    .join(', ');
+  const programas = sinProgramas
+    ? ''
+    : (pedidos.length > 0
+        ? pedidos
+        : (seccion.seccion.softwareRequerido ?? []).map((s) => `${s.nombre} ${s.version}`.trim())
+      )
+        .map((p) => `“${p}”`)
+        .join(', ');
   const vacantes = vacantesDelMotivo(descripcion);
   switch (seccion.motivoTipo ?? codigo) {
     case 'SOFTWARE_FALTANTE':
@@ -162,7 +165,7 @@ export const DetalleSinAula: React.FC<{
   onCambio: () => void;
 }> = ({ seccion, resultado, onResultado, onCambio }) => {
   const accion = useAccion();
-  const [formulario, setFormulario] = useState<'pedir' | 'mano' | null>(null);
+  const [formulario, setFormulario] = useState<'pedir' | 'mano' | 'historial' | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
   async function reintentar() {
@@ -193,26 +196,94 @@ export const DetalleSinAula: React.FC<{
   const desde = formatearDiaMes(seccion.esperaDesde ?? seccion.fechaEscalamiento);
   const lugar = esLaboratorio ? 'laboratorio' : 'aula';
   const anteriores = [...(seccion.asignacionAnterior ?? [])].sort(compararEspacios);
+  const conSoftware = esLaboratorio && (seccion.seccion.softwareRequerido?.length ?? 0) > 0;
+
+  // Asignar a mano, pedir la instalación o ver el historial ocupan el modal en lugar del detalle,
+  // con “Volver al detalle”: no se apilan debajo de él.
+  if (formulario === 'mano') {
+    return (
+      <AsignarAMano
+        enPagina
+        seccion={seccion}
+        onCerrar={() => setFormulario(null)}
+        onAsignada={onCambio}
+      />
+    );
+  }
+  if (formulario === 'pedir') {
+    return (
+      <PedirInstalacion
+        enPagina
+        seccion={seccion}
+        onCerrar={() => setFormulario(null)}
+        onPedido={(texto) => {
+          // Caso 2: la sección sigue sin aula; el aviso dice que falta reintentar.
+          setFormulario(null);
+          onResultado(texto);
+          onCambio();
+        }}
+      />
+    );
+  }
+  if (formulario === 'historial') {
+    return (
+      <section className="saie-fundido flex flex-col gap-4">
+        <button
+          type="button"
+          onClick={() => setFormulario(null)}
+          className="inline-flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
+        >
+          <span aria-hidden="true">←</span> Volver al detalle
+        </button>
+        <h3 className="m-0 text-base font-bold text-saie-text">Historial</h3>
+        <LineaTiempoSeccion seccionId={seccion.seccion.id} />
+      </section>
+    );
+  }
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        {/* Primero lo que pasa (la consecuencia), después por qué. */}
-        <p className="m-0 text-sm font-semibold text-saie-text">
-          {`${seccion.seccion.alumnosMatriculados === 1 ? 'El alumno' : `Los ${textoAlumnos(seccion.seccion.alumnosMatriculados)}`} no ${seccion.seccion.alumnosMatriculados === 1 ? 'tiene' : 'tienen'} ${lugar} desde el ${desde.replace(/\.$/, '')}.`}
-        </p>
-        <p className="m-0 text-sm text-saie-text">{causaMotivo(seccion)}</p>
-        {/* El pedido a Jefatura cambia lo que conviene hacer: va junto al motivo. */}
-        {pedidos.length > 0 && faltaSoftware && <LineasPedido pedidos={pedidos} />}
-        <p className="m-0 mt-1 text-sm text-saie-muted">
-          {anteriores.length > 0 && `Antes usaba ${formatearEspacios(anteriores, 'largo')}. `}
-          Docente:{' '}
-          {seccion.seccion.docenteNombre
-            ? formatearNombre(seccion.seccion.docenteNombre)
-            : 'sin docente'}
-          .
-        </p>
-      </div>
+      {/* 1. Qué pasa y por qué; el pedido a Jefatura cambia lo que conviene hacer: va con ellos. */}
+      <BloqueProblema
+        titulo={`${textoAlumnos(seccion.seccion.alumnosMatriculados)} sin ${lugar}`}
+        icono={esLaboratorio ? ICONOS.monitor : ICONOS.edificio}
+      >
+        <p className="m-0">{causaMotivo(seccion, conSoftware)}</p>
+      </BloqueProblema>
+
+      {/* Lo que ya está en marcha, aparte del problema: cambia qué conviene hacer. */}
+      {pedidos.length > 0 && faltaSoftware && (
+        <div className="flex items-start gap-2 text-sm">
+          <Icono trazo={ICONOS.calendario} className="mt-0.5 h-4 w-4 shrink-0 text-saie-muted" />
+          <div className="flex flex-col gap-0.5">
+            <LineasPedido pedidos={pedidos} />
+          </div>
+        </div>
+      )}
+
+      {/* 2. Los datos de la sección, como rótulo y valor. */}
+      <DatosClave
+        datos={[
+          {
+            etiqueta: 'Docente',
+            valor: seccion.seccion.docenteNombre
+              ? formatearNombre(seccion.seccion.docenteNombre)
+              : 'Sin docente',
+          },
+          { etiqueta: 'Alumnos', valor: seccion.seccion.alumnosMatriculados },
+          { etiqueta: `Sin ${lugar} desde`, valor: desde },
+          conSoftware && {
+            etiqueta: 'Software que pide',
+            valor: seccion.seccion
+              .softwareRequerido!.map((sw) => `${sw.nombre} ${sw.version}`.trim())
+              .join(', '),
+          },
+          anteriores.length > 0 && {
+            etiqueta: 'Antes estaba en',
+            valor: formatearEspacios(anteriores, 'largo'),
+          },
+        ]}
+      />
 
       {errorAccion && <AvisoError mensaje={errorAccion} onReintentar={reintentar} />}
       {resultado && (
@@ -221,25 +292,19 @@ export const DetalleSinAula: React.FC<{
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {puedePedir && (
-          <Boton
-            tamano="sm"
-            variante={formulario === 'mano' ? 'secundario' : 'primario'}
-            onClick={() => setFormulario('pedir')}
-            aria-pressed={formulario === 'pedir'}
+      {/* 3. Qué se puede hacer, al pie; el historial, a la izquierda. */}
+      <PieDetalle
+        izquierda={
+          <button
+            type="button"
+            onClick={() => setFormulario('historial')}
+            aria-label={`Historial de ${rotuloSeccion(seccion.seccion)}`}
+            className="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 font-semibold text-saie-primary underline-offset-2 hover:underline"
           >
-            Pedir instalación
-          </Boton>
-        )}
-        <Boton
-          variante={puedePedir ? 'secundario' : 'primario'}
-          tamano="sm"
-          onClick={() => setFormulario('mano')}
-          aria-pressed={formulario === 'mano'}
-        >
-          Asignar a mano
-        </Boton>
+            Ver historial
+          </button>
+        }
+      >
         <Boton
           variante="fantasma"
           tamano="sm"
@@ -250,35 +315,19 @@ export const DetalleSinAula: React.FC<{
         >
           Reintentar
         </Boton>
-        <Link
-          to={rutaHistorialSeccion(seccion.seccion.id, rotuloSeccion(seccion.seccion))}
-          aria-label={`Historial de ${rotuloSeccion(seccion.seccion)}`}
-          className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
+        <Boton
+          variante={puedePedir ? 'secundario' : 'primario'}
+          tamano="sm"
+          onClick={() => setFormulario('mano')}
         >
-          Ver historial
-        </Link>
-      </div>
-
-      {formulario === 'mano' && (
-        <AsignarAMano
-          enPagina
-          seccion={seccion}
-          onCerrar={() => setFormulario(null)}
-          onAsignada={onCambio}
-        />
-      )}
-      {formulario === 'pedir' && (
-        <PedirInstalacion
-          enPagina
-          seccion={seccion}
-          onCerrar={() => setFormulario(null)}
-          onPedido={(texto) => {
-            // Caso 2: la sección sigue sin aula; el aviso dice que falta reintentar.
-            onResultado(texto);
-            onCambio();
-          }}
-        />
-      )}
+          Asignar a mano
+        </Boton>
+        {puedePedir && (
+          <Boton tamano="sm" onClick={() => setFormulario('pedir')}>
+            Pedir instalación
+          </Boton>
+        )}
+      </PieDetalle>
     </>
   );
 };

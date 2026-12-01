@@ -1,6 +1,8 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { BadgeEstado, type TonoBadge } from '../../ui/BadgeEstado';
-import { FlechaDetalle } from '../../ui/FlechaDetalle';
+import { Modal } from '../../ui/Modal';
+import { OjoDetalle } from '../../ui/OjoDetalle';
+import { CLASE_CABECERA_TABLA, CLASE_FILA_ABIERTA } from '../../ui/clasesTabla';
 
 /**
  * La tabla de “Solicitudes”: qué se pide, quién, de qué tipo, en qué estado y cuándo llegó. Por
@@ -15,7 +17,7 @@ const ACCION =
 export const CabeceraSolicitudes: React.FC = () => (
   <div
     aria-hidden="true"
-    className={`${REJILLA} hidden border-b border-saie-divider bg-saie-canvas px-4 py-2.5 text-xs font-semibold text-saie-muted lg:grid`}
+    className={`${REJILLA} hidden border-b border-saie-divider ${CLASE_CABECERA_TABLA} px-4 py-2.5 lg:grid`}
   >
     <span>Solicitud</span>
     <span>Quién</span>
@@ -39,19 +41,15 @@ export interface DatosFilaSolicitud {
 export const FilaSolicitud: React.FC<
   DatosFilaSolicitud & { abierta: boolean; onAlternar: () => void; children: React.ReactNode }
 > = ({ titulo, subtitulo, quien, tipo, estado, enviada, abierta, onAlternar, children }) => {
-  const idDetalle = useId();
   return (
     <li
-      className={`border-b border-saie-divider last:border-b-0 ${abierta ? 'bg-saie-canvas' : ''}`}
+      className={`border-b border-saie-divider last:border-b-0 ${abierta ? CLASE_FILA_ABIERTA : ''}`}
     >
       <button
         type="button"
-        aria-expanded={abierta}
-        aria-controls={abierta ? idDetalle : undefined}
+        aria-haspopup="dialog"
         onClick={onAlternar}
-        className={`${REJILLA} w-full cursor-pointer border-0 px-4 py-3 text-left transition-colors hover:bg-saie-canvas ${
-          abierta ? 'bg-saie-canvas' : 'bg-transparent'
-        }`}
+        className={`${REJILLA} w-full cursor-pointer border-0 px-4 py-3 text-left transition-colors bg-transparent ${abierta ? '' : 'hover:bg-saie-canvas'}`}
       >
         <span className={`${CELDA} min-w-0`}>
           <span className="block text-sm font-semibold text-saie-text">{titulo}</span>
@@ -69,19 +67,20 @@ export const FilaSolicitud: React.FC<
         <span
           className={`${ACCION} inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-saie-primary`}
         >
-          <span className="sr-only">{abierta ? 'Cerrar detalle' : 'Ver detalle'}</span>
-          <FlechaDetalle abierta={abierta} />
+          <span className="sr-only">Ver detalle</span>
+          <OjoDetalle />
         </span>
       </button>
-      {abierta && (
-        <div
-          id={idDetalle}
-          // El detalle, en una tarjeta blanca dentro de la fila abierta: se ve que es de esa fila.
-          className="mx-4 mb-4 flex flex-col gap-3 rounded-lg border border-saie-divider bg-white p-4"
-        >
-          {children}
-        </div>
-      )}
+      {/* El detalle, en un modal: quién lo pide, qué cambia y las acciones. */}
+      <Modal
+        abierto={abierta}
+        onCerrar={onAlternar}
+        titulo={titulo}
+        subtitulo={`${tipo} · ${quien}`}
+        tamano="formulario"
+      >
+        <div className="flex flex-col gap-4">{children}</div>
+      </Modal>
     </li>
   );
 };

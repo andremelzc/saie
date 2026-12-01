@@ -8,9 +8,11 @@ export interface PlanInstalacion {
   grupo: LaboratorioCandidatoDTO[];
   /**
    * Por qué ese grupo: `ANTES` es donde se dictaba; `UNO`, un laboratorio que alcanza solo;
-   * `PEDIDOS`, los que pidió Coordinación; `SIN_GRUPO`, hacen falta varios y no se sabe cuáles.
+   * `PEDIDOS`, los que pidió Coordinación; `CONTIGUOS`, varios juntos que propone el motor;
+   * `NINGUNO`, ni instalando hay dónde ponerla; `SIN_GRUPO`, hacen falta varios y no se sabe
+   * cuáles (backend antiguo).
    */
-  origen: 'ANTES' | 'UNO' | 'PEDIDOS' | 'SIN_GRUPO';
+  origen: 'ANTES' | 'UNO' | 'PEDIDOS' | 'CONTIGUOS' | 'NINGUNO' | 'SIN_GRUPO';
   /** Otros laboratorios libres que servirían (solo si basta con uno, o sin grupo claro). */
   otros: LaboratorioCandidatoDTO[];
   /** PCs que suma el grupo. */
@@ -26,8 +28,8 @@ const sumar = (labs: LaboratorioCandidatoDTO[]) => labs.reduce((n, l) => n + l.a
 
 /**
  * El motor une laboratorios contiguos cuando uno no alcanza, y exige el software en **todos** los
- * del grupo. Por eso se propone el grupo completo y no laboratorios sueltos. La contigüidad no
- * llega al navegador: sin un grupo anterior ni pedidos que basten, no se inventa uno.
+ * del grupo. Por eso se propone el grupo completo y no laboratorios sueltos. Sin un grupo anterior
+ * ni pedidos que basten, se usa el que calcula el backend con la contigüidad (`grupoSugerido`).
  */
 export function planDeInstalacion(
   candidatos: CandidatosSeccionDTO,
@@ -61,6 +63,13 @@ export function planDeInstalacion(
   }
   if (pedidosLibres.length > 0 && sumar(pedidosLibres) >= alumnos) {
     return armar('PEDIDOS', pedidosLibres, []);
+  }
+  if (candidatos.grupoSugerido !== undefined) {
+    if (candidatos.grupoSugerido === null) return armar('NINGUNO', [], []);
+    const sugeridos = candidatos.grupoSugerido.ids.flatMap(
+      (id) => libres.find((l) => l.id === id) ?? [],
+    );
+    return armar('CONTIGUOS', sugeridos, []);
   }
   return armar('SIN_GRUPO', [], libres);
 }

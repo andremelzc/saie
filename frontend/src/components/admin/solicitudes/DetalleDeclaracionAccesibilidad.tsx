@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import DialogoRechazoSolicitud from '../DialogoRechazoSolicitud';
-import { EstructuraDetalle, LineaRoja } from './EstructuraDetalle';
+import { EstructuraDetalle, LineaMotivo } from './EstructuraDetalle';
 import { BadgeEstado, type TonoBadge } from '../../ui/BadgeEstado';
 import { Boton } from '../../ui/Boton';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
@@ -23,37 +23,66 @@ function estadoClase(
   if (x.sinAula) return { texto: 'Sin aula', tono: 'advertencia' };
   if (x.fueraDePiso1) {
     return pendiente
-      ? { texto: 'Se moverá al piso 1', tono: 'advertencia' }
-      : { texto: 'Sigue fuera del piso 1', tono: 'peligro' };
+      ? { texto: 'Pasará al piso 1', tono: 'advertencia' }
+      : { texto: 'Fuera del piso 1', tono: 'peligro' };
   }
-  return { texto: pendiente ? 'Ya está en el piso 1' : 'Piso 1', tono: 'exito' };
+  return { texto: 'Piso 1', tono: 'exito' };
 }
 
-/** Sus clases, una por fila: cuál, dónde está y qué pasa con ella. */
+const FilaClase: React.FC<{ clase: SeccionAccesibilidadDTO; pendiente: boolean }> = ({
+  clase: x,
+  pendiente,
+}) => {
+  const estado = estadoClase(x, pendiente);
+  return (
+    <li className="flex items-center justify-between gap-3 px-3 py-2">
+      <span className="min-w-0">
+        <span className="block font-semibold text-saie-text">{formatearSeccion(x)}</span>
+        <span className="block text-saie-muted">
+          {x.sinAula ? 'Sin aula asignada' : formatearEspacios(x.espacios, 'largo')}
+        </span>
+      </span>
+      <BadgeEstado tono={estado.tono} className="shrink-0">
+        {estado.texto}
+      </BadgeEstado>
+    </li>
+  );
+};
+
+/**
+ * Sus clases: primero las que piden atención (fuera del piso 1 o sin aula); las que ya están en el
+ * piso 1 quedan plegadas, porque no hay nada que hacer con ellas.
+ */
 const TablaClases: React.FC<{ secciones: SeccionAccesibilidadDTO[]; pendiente: boolean }> = ({
   secciones,
   pendiente,
-}) => (
-  <ul className="m-0 flex list-none flex-col p-0 text-sm">
-    {secciones.map((x) => {
-      const estado = estadoClase(x, pendiente);
-      return (
-        <li
-          key={x.seccionId}
-          className="grid grid-cols-1 gap-1 py-0.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.6fr)_11rem] sm:items-center sm:gap-4"
+}) => {
+  const [verTodas, setVerTodas] = useState(false);
+  const atencion = secciones.filter((x) => x.fueraDePiso1 || x.sinAula);
+  const bien = secciones.filter((x) => !x.fueraDePiso1 && !x.sinAula);
+  const visibles = atencion.length === 0 || verTodas ? [...atencion, ...bien] : atencion;
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="m-0 list-none divide-y divide-saie-divider rounded-lg border border-saie-divider p-0 text-sm">
+        {visibles.map((x) => (
+          <FilaClase key={x.seccionId} clase={x} pendiente={pendiente} />
+        ))}
+      </ul>
+      {atencion.length > 0 && bien.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setVerTodas((v) => !v)}
+          aria-expanded={verTodas}
+          className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
         >
-          <span className="font-semibold text-saie-text">{formatearSeccion(x)}</span>
-          <span className="text-saie-muted">
-            {x.sinAula ? 'Sin aula asignada' : formatearEspacios(x.espacios, 'largo')}
-          </span>
-          <span className="sm:justify-self-end">
-            <BadgeEstado tono={estado.tono}>{estado.texto}</BadgeEstado>
-          </span>
-        </li>
-      );
-    })}
-  </ul>
-);
+          {verTodas
+            ? 'Ocultar las que ya están en el piso 1'
+            : `Ver ${bien.length === 1 ? 'la que ya está' : `las ${bien.length} que ya están`} en el piso 1`}
+        </button>
+      )}
+    </div>
+  );
+};
 
 /**
  * Issue 3.60 — una declaración de no poder subir a pisos superiores. Muestra sus clases una por
@@ -108,7 +137,7 @@ export const DetalleDeclaracionAccesibilidad: React.FC<{
           : `${plural(fuera, 'clase se moverá', 'clases se moverán')} al piso 1.`
         : fuera === 0
           ? `${s.secciones.length === 1 ? 'Su clase quedó' : `Sus ${s.secciones.length} clases quedaron`} en el piso 1.`
-          : `${plural(fuera, 'clase sigue', 'clases siguen')} fuera del piso 1: hay una alerta de accesibilidad.`;
+          : `${s.secciones.length - fuera} de ${s.secciones.length} clases quedaron en el piso 1; ${plural(fuera, 'sigue', 'siguen')} fuera (hay una alerta).`;
 
   return (
     <EstructuraDetalle
@@ -153,10 +182,8 @@ export const DetalleDeclaracionAccesibilidad: React.FC<{
     >
       {s.estado === 'RECHAZADA' ? (
         <>
-          {s.motivoRechazo && (
-            <LineaRoja etiqueta="Motivo del rechazo:">{s.motivoRechazo}</LineaRoja>
-          )}
-          <p className="m-0 text-sm text-saie-text">Sus clases siguen donde estaban.</p>
+          {s.motivoRechazo && <LineaMotivo>{s.motivoRechazo}</LineaMotivo>}
+          <p className="m-0 text-sm text-saie-muted">Sus clases siguen donde estaban.</p>
         </>
       ) : (
         <>

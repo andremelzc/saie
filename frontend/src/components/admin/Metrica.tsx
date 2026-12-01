@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export type TonoMetrica = 'neutro' | 'exito' | 'advertencia' | 'peligro';
+export type TonoMetrica = 'neutro' | 'exito' | 'advertencia' | 'peligro' | 'urgente';
 
 const TONOS: Record<TonoMetrica, { cifra: string; icono: string; caja: string; anillo: string }> = {
   neutro: {
@@ -28,6 +28,13 @@ const TONOS: Record<TonoMetrica, { cifra: string; icono: string; caja: string; a
     caja: 'border-saie-divider bg-white',
     anillo: 'border-saie-danger/50 ring-1 ring-saie-danger/30',
   },
+  /** Lo que hay que resolver ya: rojo vivo, que se vea antes que nada. */
+  urgente: {
+    cifra: 'text-saie-danger',
+    icono: 'bg-saie-danger text-white',
+    caja: 'border-saie-danger/40 bg-saie-danger-soft',
+    anillo: '',
+  },
 };
 
 export interface MetricaProps {
@@ -51,7 +58,7 @@ export interface MetricaProps {
   detalle?: string;
   /** Indicador principal del tablero: ocupa más y destaca. */
   principal?: boolean;
-  /** Tablero sin desplazamiento: la cifra a la izquierda y el enlace a la derecha. */
+  /** Tablero sin desplazamiento: menos aire entre las partes. */
   compacta?: boolean;
   className?: string;
 }
@@ -91,23 +98,20 @@ export const Metrica: React.FC<MetricaProps> = ({
 
   return (
     <div
-      className={`relative rounded-xl border p-3 transition-colors ${
-        compacta
-          ? 'grid grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 gap-y-0.5'
-          : 'flex flex-col gap-1'
+      // Arriba, el ícono con el nombre; debajo, la cifra; al pie, el desglose y el enlace.
+      className={`relative flex flex-col rounded-xl border p-3 transition-colors ${
+        compacta ? 'gap-1' : 'gap-2'
       } ${estilo.caja} ${
         principal ? estilo.anillo : ''
       } ${to ? 'hover:border-saie-primary focus-within:ring-2 focus-within:ring-saie-primary' : ''} ${className}`}
     >
-      <dt
-        className={`flex items-center gap-2 text-sm font-medium text-saie-muted ${
-          compacta ? 'col-start-2 row-start-1' : ''
-        }`}
-      >
-        {icono && !compacta && (
+      <dt className="flex items-center gap-2 text-sm font-semibold text-saie-text">
+        {icono && (
           <span
             aria-hidden="true"
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${estilo.icono}`}
+            className={`flex shrink-0 items-center justify-center rounded-lg ${
+              compacta ? 'h-6 w-6' : 'h-7 w-7'
+            } ${estilo.icono}`}
           >
             <svg
               className="h-4 w-4"
@@ -124,11 +128,7 @@ export const Metrica: React.FC<MetricaProps> = ({
         )}
         {etiqueta}
       </dt>
-      <dd
-        className={`m-0 flex flex-wrap items-baseline gap-x-2 ${
-          compacta ? 'col-start-1 row-span-3 row-start-1 min-w-10 justify-center' : ''
-        }`}
-      >
+      <dd className="m-0 flex flex-wrap items-baseline gap-x-2">
         {cargando ? (
           <span role="status" className="saie-esqueleto block h-8 w-14 rounded-md">
             <span className="sr-only">Cargando {etiqueta.toLowerCase()}</span>
@@ -141,9 +141,7 @@ export const Metrica: React.FC<MetricaProps> = ({
             <span className="text-sm text-saie-muted">{sinDato ?? 'Sin datos'}</span>
           </>
         ) : (
-          <span
-            className={`${principal ? 'text-4xl' : 'text-3xl'} font-bold leading-none tabular-nums ${estilo.cifra}`}
-          >
+          <span className={`text-3xl font-bold leading-none tabular-nums ${estilo.cifra}`}>
             {valor}
           </span>
         )}
@@ -153,13 +151,9 @@ export const Metrica: React.FC<MetricaProps> = ({
           </span>
         )}
       </dd>
-      {detalle && !cargando && (
-        <dd className={`m-0 text-sm text-saie-muted ${compacta ? 'col-start-2' : ''}`}>
-          {detalle}
-        </dd>
-      )}
+      {detalle && !cargando && <dd className="m-0 text-sm text-saie-muted">{detalle}</dd>}
       {to && (
-        <dd className={`m-0 ${compacta ? 'col-start-2' : 'mt-auto'}`}>
+        <dd className="m-0 mt-auto">
           {to.startsWith('#') ? (
             <a
               href={to}

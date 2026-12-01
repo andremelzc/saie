@@ -42,6 +42,8 @@ export const CampoBusqueda: React.FC<CampoBusquedaProps> = ({
       </svg>
       <input
         type="search"
+        // El botón “Borrar la búsqueda” ya está al lado: sin la “x” propia del navegador.
+        data-sin-x-nativa=""
         placeholder={placeholder}
         value={valor}
         onChange={(e) => onCambiar(e.target.value)}

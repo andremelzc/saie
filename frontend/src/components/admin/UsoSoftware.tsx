@@ -4,6 +4,8 @@ import { RUTAS } from '../../config/rutas';
 import { useCarga } from '../../hooks/useCarga';
 import { obtenerUsoSoftware } from '../../services/catalogoSoftware';
 import { EsqueletoCarga } from '../ui/EstadosCarga';
+import { BloqueProblema, SeccionDetalle } from './detalle/PiezasDetalle';
+import { plural } from '../../utils/texto';
 import { EstadoError } from '../ui/EstadoError';
 import type { UsoSoftwareDTO } from '../../types/catalogoSoftware';
 import {
@@ -39,29 +41,33 @@ export const UsoSoftware: React.FC<{ softwareId: string }> = ({ softwareId }) =>
 
   const labs = [...datos.laboratorios].sort(compararEspacios);
   const total = datos.secciones.length;
-  const faltan = datos.secciones.filter((s) => s.estado !== 'CUBIERTA');
+  // Una sección sin aula “falta” por este programa solo si ningún laboratorio en servicio lo
+  // tiene; si no, está sin aula por otra causa (otro programa, o no hay lugar a su hora).
+  const enServicio = labs.some((l) => l.habilitado);
+  const faltan = datos.secciones.filter(
+    (s) => s.estado === 'LE_FALTA' || (s.estado === 'SIN_AULA' && !enServicio),
+  );
+  const sinAulaPorOtra = datos.secciones.filter((s) => s.estado === 'SIN_AULA' && enServicio);
+  const porPabellon = [...new Set(labs.map((l) => l.pabellon))].map((p) => ({
+    pabellon: p,
+    labs: labs.filter((l) => l.pabellon === p),
+  }));
   const nombradas = faltan.slice(0, MAXIMO_NOMBRADAS);
   const resto = faltan.length - nombradas.length;
   const periodo = datos.periodo ? ` en ${datos.periodo}` : '';
 
   return (
-    <div className="flex flex-col gap-3 text-sm text-saie-text">
+    <div className="flex flex-col gap-5 text-sm text-saie-text">
       {/* 1. Lo que pide acción, solo si hay algo: a qué secciones les falta. */}
       {faltan.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="font-semibold text-saie-warning-strong">
-              {faltan.length === total
-                ? `A ${total === 1 ? 'la sección' : `las ${total} secciones`} que lo exigen${periodo} les falta`
-                : `A ${faltan.length} de las ${total} secciones que lo exigen${periodo} les falta`}
-            </span>
-            <Link
-              to={RUTAS.pendientesAdmin}
-              className="font-semibold text-saie-primary underline-offset-2 hover:underline"
-            >
-              Resolver en Pendientes
-            </Link>
-          </p>
+        <BloqueProblema
+          tono="advertencia"
+          titulo={
+            faltan.length === total
+              ? `Les falta a ${total === 1 ? 'la sección' : `las ${total} secciones`} que lo exigen${periodo}`
+              : `Les falta a ${faltan.length} de las ${total} secciones que lo exigen${periodo}`
+          }
+        >
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {nombradas.map((s) => (
               <li
@@ -75,18 +81,64 @@ export const UsoSoftware: React.FC<{ softwareId: string }> = ({ softwareId }) =>
             ))}
             {resto > 0 && <li className="text-saie-muted">y {resto} más</li>}
           </ul>
-        </div>
+          <Link
+            to={RUTAS.pendientesAdmin}
+            className="mt-1 inline-block font-semibold text-saie-primary underline-offset-2 hover:underline"
+          >
+            Resolver en Pendientes
+          </Link>
+        </BloqueProblema>
       )}
 
-      {/* 2. Dónde está instalado: en gris si hay algo más urgente arriba. */}
-      <p className={`m-0 ${faltan.length > 0 ? 'text-saie-muted' : ''}`}>
-        <span className="text-saie-muted">Instalado en </span>
-        {labs.length === 0
-          ? 'ningún laboratorio.'
-          : labs
-              .map((l) => `${formatearEspacio(l)}${l.habilitado ? '' : ' (fuera de servicio)'}`)
-              .join(', ')}
-      </p>
+      {/* 2. Dónde está instalado. */}
+      <SeccionDetalle
+        titulo={
+          labs.length === 0
+            ? 'Dónde está instalado'
+            : `Instalado en ${plural(labs.length, 'laboratorio', 'laboratorios')}`
+        }
+      >
+        {labs.length === 0 ? (
+          <p className="m-0 text-saie-muted">Todavía no está en ningún laboratorio.</p>
+        ) : (
+          // Un renglón por pabellón: el nombre a la izquierda, sus laboratorios a la derecha.
+          <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            {porPabellon.map((g) => (
+              <React.Fragment key={g.pabellon}>
+                <dt className="text-saie-muted">{g.pabellon}</dt>
+                <dd className="m-0">
+                  <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                    {g.labs.map((l) => (
+                      <li
+                        key={l.id}
+                        className="rounded-md border border-saie-divider bg-white px-2 py-0.5"
+                      >
+                        {formatearEspacio(l).split(' · ')[0].split(' (')[0]}
+                        {!l.habilitado && (
+                          <span className="text-saie-muted"> · fuera de servicio</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        )}
+      </SeccionDetalle>
+
+      {/* 3. Si nada falta por este programa, cuántas secciones lo exigen. */}
+      {faltan.length === 0 && total > 0 && (
+        <p className="m-0 text-saie-muted">
+          Lo {total === 1 ? 'exige 1 sección' : `exigen ${total} secciones`}
+          {periodo}
+          {sinAulaPorOtra.length === 0
+            ? `, y ${total === 1 ? 'la tiene' : 'todas lo tienen'}.`
+            : `; ${plural(sinAulaPorOtra.length, 'está', 'están')} sin aula por otra causa: ${sinAulaPorOtra
+                .map((x) => formatearSeccion(x))
+                .join(', ')}.`}
+        </p>
+      )}
     </div>
   );
 };

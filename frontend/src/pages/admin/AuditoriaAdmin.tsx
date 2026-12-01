@@ -213,6 +213,7 @@ const GrupoHistorial: React.FC<{
             key={a.id}
             columnas={COLUMNAS}
             nombre={formatearSeccion(a)}
+            subtituloDetalle={`${a.codigoCurso} · periodo ${a.periodo}`}
             abierta={a.id === abiertaId}
             onAlternar={() => onAlternar(a.id)}
             celdas={
@@ -232,9 +233,6 @@ const GrupoHistorial: React.FC<{
               </>
             }
           >
-            <p className="m-0 text-sm text-saie-muted">
-              {a.codigoCurso} · periodo {a.periodo}
-            </p>
             <LineaTiempoSeccion seccionId={a.seccionId} />
           </FilaDesplegable>
         ))}

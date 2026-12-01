@@ -1,6 +1,12 @@
 import React, { useCallback, useContext, useState } from 'react';
 import { ContextoIncrustado } from '../../components/admin/contextoIncrustado';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
+import {
+  BloqueProblema,
+  DatosClave,
+  PieDetalle,
+  SeccionDetalle,
+} from '../../components/admin/detalle/PiezasDetalle';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
@@ -68,8 +74,6 @@ const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
   { valor: 'DESCARTADA', etiqueta: 'Descartadas' },
 ];
 
-const TITULO_BLOQUE = 'm-0 text-sm font-medium text-saie-muted';
-
 const COLUMNAS = 'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_9rem_6rem]';
 const TITULOS = ['Incidencia', 'Lugar', 'Próxima clase', 'Prioridad'];
 
@@ -118,7 +122,7 @@ const Celdas: React.FC<{ inc: IncidenciaAdminDTO }> = ({ inc }) => {
   );
 };
 
-/** Lo que hay hoy en el lugar de la incidencia: para decidir sin abrir otra pantalla. */
+/** Cómo está hoy el lugar de la incidencia: para decidir sin abrir otra pantalla. */
 const EstadoDelLugar: React.FC<{ espacioId: string }> = ({ espacioId }) => {
   const cargar = useCallback(() => obtenerEspacio(espacioId), [espacioId]);
   const { datos, cargando, error, recargar } = useCarga(cargar, {
@@ -130,96 +134,140 @@ const EstadoDelLugar: React.FC<{ espacioId: string }> = ({ espacioId }) => {
   if (!datos) return null;
 
   const esLab = datos.tipo === 'LABORATORIO';
-  const inoperativas = datos.pcsMalogradas ?? 0;
+  const fuera = datos.pcsMalogradas ?? 0;
   const software = datos.softwareInstalado ?? [];
 
   return (
-    <section className="flex min-w-0 flex-col gap-2 text-sm">
-      <h3 className={TITULO_BLOQUE}>Cómo está el lugar</h3>
-      {esLab ? (
-        <>
-          <p className="m-0">
-            <strong className="tabular-nums">{datos.aforoNominal}</strong> PCs
-            {inoperativas > 0 ? (
-              <span className="font-semibold text-saie-warning-strong">
-                {' '}
-                · {inoperativas} fuera de servicio
-              </span>
-            ) : (
-              ' · todas en servicio'
-            )}
-          </p>
-          <p className="m-0">
-            <span className="text-saie-muted">Software: </span>
-            {software.length === 0
-              ? 'sin programas registrados'
-              : software.map((s) => `${s.nombre} ${s.version ?? ''}`.trim()).join(', ')}
-          </p>
-        </>
-      ) : (
-        <p className="m-0">Aula con capacidad para {datos.aforoNominal}.</p>
-      )}
-    </section>
+    <SeccionDetalle titulo={esLab ? 'El laboratorio hoy' : 'El aula hoy'}>
+      <DatosClave
+        datos={[
+          esLab
+            ? {
+                etiqueta: 'PCs operativas',
+                valor: (
+                  <span className={fuera > 0 ? 'font-semibold text-saie-warning-strong' : ''}>
+                    {Math.max(0, datos.aforoNominal - fuera)} de {datos.aforoNominal}
+                    {fuera > 0 && ` · ${plural(fuera, 'malograda', 'malogradas')}`}
+                  </span>
+                ),
+              }
+            : { etiqueta: 'Aforo', valor: plural(datos.aforoNominal, 'lugar', 'lugares') },
+          esLab && {
+            etiqueta: 'Software',
+            valor:
+              software.length === 0 ? (
+                <span className="text-saie-muted">Ningún programa registrado</span>
+              ) : (
+                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                  {software.map((sw) => (
+                    <li
+                      key={`${sw.nombre}-${sw.version ?? ''}`}
+                      className="rounded-md border border-saie-divider bg-white px-2 py-0.5"
+                    >
+                      {sw.nombre}
+                      {sw.version && <span className="text-saie-muted"> {sw.version}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ),
+          },
+        ]}
+      />
+    </SeccionDetalle>
   );
 };
 
-/** El detalle de la fila: qué pasó, quién lo reportó y cómo está el lugar. */
+/**
+ * El detalle de la fila, en el orden en que se decide: 1) cómo terminó o, si sigue abierta y hay
+ * clase pronto, cuándo; 2) qué reporta el docente, con su foto; 3) quién, en qué clase y cuándo;
+ * 4) cómo está el lugar hoy; 5) la acción.
+ */
 const DetalleIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onCerrar: () => void }> = ({
   inc,
   onCerrar,
 }) => {
   // Issue 7.19: la foto se pide solo al abrir el detalle (con el token, como Blob).
   const cargarFoto = useCallback(() => obtenerImagenIncidencia(inc.id), [inc.id]);
+  const pendiente = inc.estado === 'PENDIENTE';
+  const prioridad = describirPrioridadIncidencia(inc.prioridad);
   return (
-    <>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-3 text-sm">
-          <p className="m-0 whitespace-pre-line text-saie-text">{inc.descripcion}</p>
-          {inc.tieneImagen && (
-            <ImagenProtegida
-              key={inc.id}
-              cargar={cargarFoto}
-              alt={`Foto de la incidencia ${inc.identificadorSeguimiento}`}
-            />
-          )}
-          {inc.evidencia &&
-            (esEnlaceWeb(inc.evidencia) ? (
-              <a
-                href={inc.evidencia}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-saie-primary"
-              >
-                Abrir evidencia
-              </a>
-            ) : (
-              <p className="m-0 break-words">Evidencia: {inc.evidencia}</p>
-            ))}
-          <p className="m-0 text-saie-muted">
-            {formatearNombre(inc.docente.nombre)} · {formatearSeccion(inc.asignacion)} · reportada
-            el {formatearFechaAlerta(inc.fechaReporte)} ·{' '}
-            <span className="saie-codigo">{inc.identificadorSeguimiento}</span>
-          </p>
-          {inc.comentarioCierre && (
-            <p className="m-0">
-              <span className="text-saie-muted">
-                {describirEstadoIncidencia(inc.estado).etiqueta}
-                {inc.fechaCierre && ` el ${formatearFechaAlerta(inc.fechaCierre)}`}:{' '}
-              </span>
-              {inc.comentarioCierre}
-            </p>
-          )}
-        </div>
-        <EstadoDelLugar espacioId={inc.espacio.id} />
-      </div>
-      {inc.estado === 'PENDIENTE' && (
-        <div className="flex justify-end border-t border-saie-divider pt-3">
+    <div className="flex flex-col gap-5 text-sm text-saie-text">
+      {/* 1. Cómo terminó (cerrada) o la urgencia real (abierta, con clase pronto). */}
+      {!pendiente && inc.comentarioCierre && (
+        <BloqueProblema
+          tono="neutro"
+          icono={inc.estado === 'RESUELTA' ? ICONOS.checkCirculo : ICONOS.cerrar}
+          titulo={`${describirEstadoIncidencia(inc.estado).etiqueta}${
+            inc.fechaCierre ? ` el ${formatearFechaAlerta(inc.fechaCierre)}` : ''
+          }`}
+        >
+          <p className="m-0">{inc.comentarioCierre}</p>
+        </BloqueProblema>
+      )}
+      {pendiente && inc.proximaClase?.urgente && (
+        <BloqueProblema tono="advertencia" titulo="Hay clase pronto en este lugar">
+          <p className="m-0">{textoProximaClase(inc)}.</p>
+        </BloqueProblema>
+      )}
+
+      {/* 2. Lo que reporta el docente, con sus palabras. */}
+      <SeccionDetalle titulo={`Lo que reporta ${formatearNombre(inc.docente.nombre)}`}>
+        <blockquote className="m-0 whitespace-pre-line rounded-lg bg-saie-canvas px-3 py-2">
+          {inc.descripcion}
+        </blockquote>
+        {inc.tieneImagen && (
+          <ImagenProtegida
+            key={inc.id}
+            cargar={cargarFoto}
+            alt={`Foto de la incidencia ${inc.identificadorSeguimiento}`}
+          />
+        )}
+        {inc.evidencia &&
+          (esEnlaceWeb(inc.evidencia) ? (
+            <a
+              href={inc.evidencia}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="self-start font-semibold text-saie-primary"
+            >
+              Abrir evidencia
+            </a>
+          ) : (
+            <p className="m-0 break-words text-saie-muted">Evidencia: {inc.evidencia}</p>
+          ))}
+      </SeccionDetalle>
+
+      {/* 3. Los datos de la incidencia. */}
+      <DatosClave
+        datos={[
+          { etiqueta: 'Clase', valor: formatearSeccion(inc.asignacion) },
+          { etiqueta: 'Reportada', valor: formatearFechaAlerta(inc.fechaReporte) },
+          { etiqueta: 'Prioridad', valor: prioridad.etiqueta },
+          pendiente &&
+            inc.proximaClase &&
+            !inc.proximaClase.urgente && {
+              etiqueta: 'Próxima clase',
+              valor: textoProximaClase(inc),
+            },
+          {
+            etiqueta: 'Código',
+            valor: <span className="saie-codigo">{inc.identificadorSeguimiento}</span>,
+          },
+        ]}
+      />
+
+      {/* 4. Cómo está el lugar hoy. */}
+      <EstadoDelLugar espacioId={inc.espacio.id} />
+
+      {/* 5. La acción. */}
+      {pendiente && (
+        <PieDetalle>
           <Boton tamano="sm" onClick={onCerrar}>
             Cerrar incidencia
           </Boton>
-        </div>
+        </PieDetalle>
       )}
-    </>
+    </div>
   );
 };
 
@@ -507,6 +555,8 @@ export const IncidenciasAdminPage: React.FC = () => {
                 columnas={COLUMNAS}
                 celdas={<Celdas inc={inc} />}
                 nombre={`la incidencia ${inc.identificadorSeguimiento}`}
+                tituloDetalle={etiquetaTipoIncidencia(inc.tipo)}
+                subtituloDetalle={`${formatearEspacio(inc.espacio)} · ${describirEstadoIncidencia(inc.estado).etiqueta}`}
                 abierta={inc.id === detalle.valor}
                 onAlternar={() => alternar(inc.id)}
               >

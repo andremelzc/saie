@@ -4,6 +4,7 @@ import { useCarga, invalidarCacheCarga } from '../../hooks/useCarga';
 import { useAccion } from '../../hooks/useAccion';
 import { crearPedidoInstalacion, obtenerCandidatosSeccion } from '../../services/admin';
 import { CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { CLASE_PIE_MODAL } from '../ui/Modal';
 import { ContenedorFormulario } from './ContenedorFormulario';
 import { Boton } from '../ui/Boton';
 import { Aviso } from '../ui/Aviso';
@@ -158,36 +159,39 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
               Laboratorios libres a la hora de la sección. Puedes elegir varios si uno no alcanza
               para {alumnos} alumnos.
             </p>
-            {opciones.map((lab) => {
-              const marcado = elegidos.has(lab.id);
-              return (
-                <label
-                  key={lab.id}
-                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${
-                    marcado ? 'border-saie-primary bg-saie-primary/5' : 'border-saie-divider'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-5 w-5 accent-saie-primary"
-                    checked={marcado}
-                    onChange={() => alternar(lab.id)}
-                  />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-semibold text-saie-text">
-                      {formatearEspacio(lab)} · piso {lab.piso}
-                      {usaba(lab) && (
-                        <span className="font-normal text-saie-muted"> · lo usaba</span>
-                      )}
+            {/* En dos columnas: la lista entra en el modal sin hacerlo enorme. */}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {opciones.map((lab) => {
+                const marcado = elegidos.has(lab.id);
+                return (
+                  <label
+                    key={lab.id}
+                    className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-2.5 text-sm ${
+                      marcado ? 'border-saie-primary bg-saie-primary/5' : 'border-saie-divider'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-5 w-5 accent-saie-primary"
+                      checked={marcado}
+                      onChange={() => alternar(lab.id)}
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-semibold text-saie-text">
+                        {formatearEspacio(lab)} · piso {lab.piso}
+                        {usaba(lab) && (
+                          <span className="font-normal text-saie-muted"> · lo usaba</span>
+                        )}
+                      </span>
+                      <span className="text-saie-text">Instalar: {lab.faltan.join(', ')}</span>
+                      <span className="text-saie-muted">
+                        {plural(lab.aforoReal, 'lugar', 'lugares')}
+                      </span>
                     </span>
-                    <span className="text-saie-text">Instalar: {lab.faltan.join(', ')}</span>
-                    <span className="text-saie-muted">
-                      {plural(lab.aforoReal, 'lugar', 'lugares')}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
+                  </label>
+                );
+              })}
+            </div>
             {yaLoTienen.length > 0 && (
               <p className={CLASE_AYUDA}>
                 Ya lo tienen y están libres:{' '}
@@ -235,7 +239,7 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
         {/* T-13: enviar al pie, a la derecha, junto a “Cancelar”. */}
-        <GrupoAcciones className={enPagina ? '' : CLASE_PIE_DRAWER}>
+        <GrupoAcciones className={enPagina ? CLASE_PIE_MODAL : CLASE_PIE_DRAWER}>
           <Boton type="button" variante="cancelar" tamano="sm" onClick={onCerrar}>
             Cancelar
           </Boton>

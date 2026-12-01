@@ -7,12 +7,13 @@ import {
   type OpcionManualDTO,
 } from '../../services/admin';
 import { CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { CLASE_PIE_MODAL } from '../ui/Modal';
 import { ContenedorFormulario } from './ContenedorFormulario';
 import { Boton } from '../ui/Boton';
 import { Aviso } from '../ui/Aviso';
 import { BadgeEstado } from '../ui/BadgeEstado';
 import { EsqueletoCarga } from '../ui/EstadosCarga';
-import { CLASE_AYUDA, CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../ui/campos';
+import { CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../ui/campos';
 import { formatearEspacio } from '../../utils/etiquetas';
 import { plural } from '../../utils/texto';
 import { rotuloSeccion } from '../../utils/admin';
@@ -75,6 +76,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({
   const lista = datos?.opciones ?? [];
   const visibles = verTodas ? lista : lista.slice(0, VISIBLES);
   const seleccion = lista.filter((o) => elegidos.has(o.id));
+  const lugaresElegidos = seleccion.reduce((t, o) => t + o.aforoReal, 0);
   const avisos = datos
     ? avisosDe(seleccion, datos.alumnosMatriculados, datos.tipoEspacioRequerido)
     : [];
@@ -136,47 +138,59 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({
             <legend className={`${CLASE_ETIQUETA} mb-1`}>
               Espacios libres en todas sus franjas
             </legend>
-            <p className={CLASE_AYUDA}>
-              {plural(datos.alumnosMatriculados, 'alumno', 'alumnos')}. Puedes juntar hasta 4
-              espacios.
+            {/* Cuánto suman los elegidos frente a los alumnos: se ve si ya alcanza. */}
+            <p
+              role="status"
+              className={`m-0 text-sm ${
+                seleccion.length === 0
+                  ? 'text-saie-muted'
+                  : lugaresElegidos >= datos.alumnosMatriculados
+                    ? 'font-semibold text-saie-success-strong'
+                    : 'font-semibold text-saie-text'
+              }`}
+            >
+              {seleccion.length === 0
+                ? `Hacen falta ${datos.alumnosMatriculados} lugares. Puedes juntar hasta 4 espacios.`
+                : `Elegidos: ${plural(lugaresElegidos, 'lugar', 'lugares')} de ${datos.alumnosMatriculados}${
+                    lugaresElegidos >= datos.alumnosMatriculados ? ' · alcanza' : ''
+                  }.`}
             </p>
-            {visibles.map((o) => {
-              const alcanza = o.aforoReal >= datos.alumnosMatriculados;
-              return (
-                <label
-                  key={o.id}
-                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${
-                    elegidos.has(o.id)
-                      ? 'border-saie-primary bg-saie-primary/5'
-                      : 'border-saie-divider'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-5 w-5 accent-saie-primary"
-                    checked={elegidos.has(o.id)}
-                    onChange={() => alternar(o.id)}
-                  />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="flex flex-wrap items-center gap-2 font-semibold text-saie-text">
-                      {formatearEspacio(o)} · piso {o.piso}
-                      {o.actual && <BadgeEstado tono="neutro">Su aula actual</BadgeEstado>}
-                    </span>
-                    <span className={alcanza ? 'text-saie-muted' : 'text-saie-danger-strong'}>
-                      {plural(o.aforoReal, 'lugar', 'lugares')}
-                      {!alcanza && ' · no alcanza'}
-                      {o.tipo !== datos.tipoEspacioRequerido &&
-                        (o.tipo === 'LABORATORIO' ? ' · es laboratorio' : ' · es aula teórica')}
-                    </span>
-                    {o.faltan.length > 0 && (
-                      <span className="text-saie-danger-strong">
-                        Le falta: {o.faltan.join(', ')}
+            {/* En dos columnas: la lista entra en el modal sin hacerlo enorme. */}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {visibles.map((o) => {
+                return (
+                  <label
+                    key={o.id}
+                    className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-2.5 text-sm ${
+                      elegidos.has(o.id)
+                        ? 'border-saie-primary bg-saie-primary/5'
+                        : 'border-saie-divider'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-5 w-5 accent-saie-primary"
+                      checked={elegidos.has(o.id)}
+                      onChange={() => alternar(o.id)}
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-2 font-semibold text-saie-text">
+                        {formatearEspacio(o)} · piso {o.piso}
+                        {o.actual && <BadgeEstado tono="neutro">Su aula actual</BadgeEstado>}
                       </span>
-                    )}
-                  </span>
-                </label>
-              );
-            })}
+                      <span className="text-saie-muted">
+                        {plural(o.aforoReal, 'lugar', 'lugares')}
+                        {o.tipo !== datos.tipoEspacioRequerido &&
+                          (o.tipo === 'LABORATORIO' ? ' · es laboratorio' : ' · es aula teórica')}
+                      </span>
+                      {o.faltan.length > 0 && (
+                        <span className="text-saie-warning-strong">Sin {o.faltan.join(', ')}</span>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
             {!verTodas && lista.length > VISIBLES && (
               <Boton
                 type="button"
@@ -228,7 +242,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
         {/* T-13: enviar al pie, a la derecha, junto a “Cancelar”. */}
-        <GrupoAcciones className={enPagina ? '' : CLASE_PIE_DRAWER}>
+        <GrupoAcciones className={enPagina ? CLASE_PIE_MODAL : CLASE_PIE_DRAWER}>
           <Boton type="button" variante="cancelar" onClick={onCerrar}>
             Cancelar
           </Boton>

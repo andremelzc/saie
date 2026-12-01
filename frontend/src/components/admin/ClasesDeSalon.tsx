@@ -55,9 +55,9 @@ export const ClasesDelDia: React.FC<{ espacioId: string; fecha: string }> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="m-0 text-base font-bold">
+                <h3 className="m-0 text-sm font-semibold text-saie-text">
                   {c.horaInicio}–{c.horaFin} · {formatearNombre(c.nombre)}
-                </h2>
+                </h3>
                 <p className="m-0 text-sm text-saie-muted">
                   {plural(c.alumnos, 'alumno', 'alumnos')} · {ETIQUETA_ESTADO[c.estado]}
                   {c.finalizada ? ' · ya terminó' : ''}

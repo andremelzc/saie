@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { Campo } from '../ui/Campo';
 import { CLASE_CAMPO_TEXTO } from '../ui/campos';
 import { Desplegable } from '../ui/Desplegable';
 import { useAccion } from '../../hooks/useAccion';
+import { mensajeDeError } from '../../services/errores';
+import { EsqueletoCarga } from '../ui/EstadosCarga';
 import { buscarOpcionesDeClase, crearClaseEnFecha } from '../../services/clasesEnFecha';
 import type { AmbitoClases } from '../../services/clasesEnFecha';
 import type { FranjaPedida, OpcionesClaseEnFechaDTO } from '../../types/clasesEnFecha';
@@ -23,8 +25,9 @@ export interface ElegirEspacioProps {
 }
 
 /**
- * DO-12: segundo paso de una clase de un solo día. Busca los espacios libres a esa hora (del que
- * mejor se ajusta al que menos), avisa los choques de una recuperación y reserva el elegido.
+ * DO-12: segundo paso de una clase de un solo día. Busca los espacios libres a esa hora en cuanto
+ * se abre y al cambiar el tipo (del que mejor se ajusta al que menos), avisa los choques de una
+ * recuperación y reserva el elegido.
  */
 export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
   ambito,
@@ -37,20 +40,30 @@ export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
   const [elegida, setElegida] = useState('');
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const busqueda = useAccion();
+  const [buscando, setBuscando] = useState(true);
+  // La franja no cambia mientras este paso está montado (el padre lo vuelve a montar con `key`).
+  const [franjaFija] = useState(franja);
   const envio = useAccion();
   const opcion = resultado?.opciones.find((o) => o.espacioIds.join() === elegida);
   const directo = ambito === 'admin';
 
-  async function buscar() {
-    setError(null);
-    setElegida('');
-    const r = await busqueda.ejecutar(() => buscarOpcionesDeClase(ambito, { ...franja, tipo }), {
-      avisarError: false,
-    });
-    if (r?.ok) setResultado(r.valor);
-    else if (r) setError(r.error);
-  }
+  // Los espacios libres se buscan solos: al abrir y cada vez que cambia el tipo.
+  useEffect(() => {
+    let vigente = true;
+    buscarOpcionesDeClase(ambito, { ...franjaFija, tipo })
+      .then((valor) => {
+        if (vigente) setResultado(valor);
+      })
+      .catch((e: unknown) => {
+        if (vigente) setError(mensajeDeError(e));
+      })
+      .finally(() => {
+        if (vigente) setBuscando(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [ambito, franjaFija, tipo]);
 
   async function enviar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -79,31 +92,27 @@ export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <Desplegable
-          etiqueta="Tipo de espacio"
-          valor={tipo}
-          onCambiar={(v) => {
-            setTipo(v as TipoEspacio);
-            setResultado(null);
-            setElegida('');
-          }}
-          opciones={[
-            { valor: 'AULA_TEORICA', etiqueta: 'Aula teórica' },
-            { valor: 'LABORATORIO', etiqueta: 'Laboratorio' },
-          ]}
-        />
-        <Boton
-          type="button"
-          variante="secundario"
-          tamano="sm"
-          onClick={buscar}
-          cargando={busqueda.cargando}
-          textoCargando="Buscando…"
-        >
-          Ver espacios libres
-        </Boton>
-      </div>
+      <Desplegable
+        etiqueta="Tipo de espacio"
+        className="self-start"
+        valor={tipo}
+        onCambiar={(v) => {
+          if (v === tipo) return;
+          setTipo(v as TipoEspacio);
+          setResultado(null);
+          setElegida('');
+          setError(null);
+          setBuscando(true);
+        }}
+        opciones={[
+          { valor: 'AULA_TEORICA', etiqueta: 'Aula teórica' },
+          { valor: 'LABORATORIO', etiqueta: 'Laboratorio' },
+        ]}
+      />
+
+      {buscando && (
+        <EsqueletoCarga texto="Buscando espacios libres…" forma="lista" filas={3} sinBorde />
+      )}
 
       {resultado?.docenteOcupado && (
         <Aviso tono="error">
@@ -175,7 +184,7 @@ export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
               </Campo>
               <Boton
                 type="submit"
-                claseContenedor="self-start"
+                claseContenedor="self-end"
                 cargando={envio.cargando}
                 textoCargando="Enviando…"
               >

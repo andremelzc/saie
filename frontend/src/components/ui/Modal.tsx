@@ -109,7 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className={`relative flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-lg focus:outline-none ${TAMANOS[tamano]}`}
+        className={`saie-modal relative flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-lg focus:outline-none ${TAMANOS[tamano]}`}
       >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-saie-divider px-5 py-4">
           <div className="min-w-0">

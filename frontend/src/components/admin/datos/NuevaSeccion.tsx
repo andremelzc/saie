@@ -15,7 +15,7 @@ import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
 import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../ui/campos';
 import { CLASE_PIE_MODAL, Modal } from '../../ui/Modal';
-import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
+import { Desplegable } from '../../ui/Desplegable';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
 
 export interface NuevaSeccionProps {
@@ -325,34 +325,38 @@ export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada, abiertaAlI
         titulo="Nueva sección"
         subtitulo="Se crea en el periodo vigente, sin aula hasta la próxima asignación."
         hayCambios={hayCambios}
+        tamano="formulario"
       >
         <form onSubmit={(e) => void guardar(e)} noValidate className="flex grow flex-col gap-4">
           {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
           <ElegirCurso curso={curso} onElegir={setCurso} error={errorCurso} />
-          <CampoFormulario
-            compacto
-            id="seccion-codigo"
-            etiqueta="Código de la sección"
-            valor={codigoSeccion}
-            onCambio={setCodigoSeccion}
-            obligatorio
-            maxLength={20}
-            ayuda="Como figura en el SUM (ej. 1 o 2)."
-            error={errorCodigo}
-          />
-          <div className="flex flex-col gap-1">
-            <span className={CLASE_ETIQUETA}>Tipo de aula</span>
-            <SelectorSegmentado
-              etiquetaGrupo="Tipo de aula"
-              opciones={TIPOS}
-              valor={tipo}
-              onCambiar={setTipo}
+          {/* El código es corto: comparte la fila con el tipo de aula. */}
+          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+            <CampoFormulario
+              compacto
+              id="seccion-codigo"
+              etiqueta="Código de la sección"
+              valor={codigoSeccion}
+              onCambio={setCodigoSeccion}
+              obligatorio
+              maxLength={20}
+              ayuda="Como en el SUM (ej. 1)."
+              error={errorCodigo}
             />
-            {tipo === 'LABORATORIO' && (
-              <p className={CLASE_AYUDA}>
-                El software que necesite se agrega después, al editar la sección.
-              </p>
-            )}
+            <div className="flex flex-col gap-1">
+              <Desplegable
+                etiqueta="Tipo de aula"
+                valor={tipo}
+                onCambiar={(v) => setTipo(v as TipoEspacio)}
+                opciones={TIPOS}
+                className="[&_button]:w-full"
+              />
+              {tipo === 'LABORATORIO' && (
+                <p className={CLASE_AYUDA}>
+                  El software que necesite se agrega después, al editar la sección.
+                </p>
+              )}
+            </div>
           </div>
           <ElegirDocente docente={docente} onElegir={setDocente} />
           <EditorHorarioSeccion

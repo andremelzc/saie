@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { leerEnvio, prepararTablaXlsx } from '../services/entradaImportacion.service';
 import { leerReporteSum } from '../services/pdfSum.service';
+import { leerReporteMatriculados } from '../services/pdfMatriculas.service';
+import { leerLibroCarga, plantillaLibroCarga } from '../services/libroCarga.service';
 import { HttpError, responderError } from '../lib/http';
 import {
   iniciarTrabajoImportacion,
@@ -147,6 +149,59 @@ export async function leerPdfSum(req: Request, res: Response): Promise<void> {
     }
     const data = await leerReporteSum(req.body, prisma);
     res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * §8.6 A — POST /api/v1/import/pdf-matriculas: lee el reporte de alumnos matriculados por
+ * asignatura (cuerpo `application/pdf`) y devuelve la tabla de matrículas para el asistente, más lo
+ * que hay que confirmar. No escribe nada ni guarda el PDF.
+ */
+export async function leerPdfMatriculas(req: Request, res: Response): Promise<void> {
+  try {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new HttpError(
+        400,
+        'Envía el reporte en PDF (Content-Type: application/pdf) en el cuerpo',
+      );
+    }
+    const data = await leerReporteMatriculados(req.body, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * POST /api/v1/import/libro: lee el libro de carga (cuerpo `.xlsx`) y devuelve una tabla por hoja
+ * para el asistente, más lo que hay que confirmar. No escribe nada.
+ */
+export async function leerLibro(req: Request, res: Response): Promise<void> {
+  try {
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new HttpError(
+        400,
+        'Envía el libro en Excel (Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet) en el cuerpo',
+      );
+    }
+    const data = await leerLibroCarga(req.body, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** GET /api/v1/import/libro/plantilla: el libro de carga vacío, con un ejemplo por hoja. */
+export async function descargarPlantillaLibro(_req: Request, res: Response): Promise<void> {
+  try {
+    const contenido = await plantillaLibroCarga();
+    res
+      .status(200)
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .attachment('libro_de_carga_saie.xlsx')
+      .send(contenido);
   } catch (error: unknown) {
     responderError(res, error);
   }

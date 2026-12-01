@@ -1,4 +1,5 @@
 import { PrismaClient, TipoEspacio } from '@prisma/client';
+import { contarSecciones } from '../lib/clasesAgrupadas';
 import { HttpError } from '../lib/http';
 import { AvisoEstadoPeriodoDTO, EstadoPeriodoDTO } from '../types/importacion';
 import { obtenerPeriodoVigente } from './periodo.service';
@@ -45,7 +46,10 @@ export async function obtenerEstadoPeriodo(
     ultimaImportacion,
   ] = await Promise.all([
     prisma.curso.count({ where: { secciones: { some: activas } } }),
-    prisma.seccion.count({ where: activas }),
+    // La teoría y el laboratorio de un grupo son una sola sección: se cuentan grupos, no filas.
+    prisma.seccion
+      .findMany({ where: activas, select: { cursoId: true, codigoSeccion: true } })
+      .then(contarSecciones),
     prisma.seccion.count({ where: { periodo: periodo ?? '', activa: false } }),
     prisma.seccion.count({ where: { ...activas, horarios: { none: {} } } }),
     prisma.seccion.count({ where: { ...activas, docenteId: null } }),

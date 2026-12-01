@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { CLASE_FILA_ABIERTA } from './clasesTabla';
 
 /** Lo que dentro de una fila tiene su propia acción: pulsarlo no abre el detalle. */
 const INTERACTIVOS = 'a, button, input, select, textarea, summary, label, [role="menu"]';
@@ -46,9 +47,7 @@ export const FilaClicable: React.FC<FilaClicableProps> = ({
         onAbrir();
       }}
       className={`cursor-pointer border-t border-saie-divider align-top transition-colors ${
-        seleccionada
-          ? 'bg-saie-primary/5 shadow-[inset_3px_0_0_var(--color-saie-primary)]'
-          : 'hover:bg-saie-canvas'
+        seleccionada ? CLASE_FILA_ABIERTA : 'hover:bg-saie-canvas'
       } ${className}`}
     >
       {children}

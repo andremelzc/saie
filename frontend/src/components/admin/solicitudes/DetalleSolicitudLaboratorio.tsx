@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import DialogoRechazoSolicitud from '../DialogoRechazoSolicitud';
-import { AntesDespues, EstructuraDetalle, LineaRoja } from './EstructuraDetalle';
+import { AntesDespues, EstructuraDetalle, LineaMotivo, LineaRoja } from './EstructuraDetalle';
 import { Boton } from '../../ui/Boton';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 import { useAccion } from '../../../hooks/useAccion';
@@ -29,9 +29,10 @@ const LineaSeccion: React.FC<{
   seccion: ReturnType<typeof seccionesDeSolicitud>['origen'];
 }> = ({ nombre, seccion }) => (
   <span className="block">
-    <span className="font-semibold">{nombre}:</span> {textoFranjas(seccion.horarios)}
-    {(seccion.espacios?.length ?? 0) > 0 &&
-      `, en ${formatearEspacios(seccion.espacios ?? [], 'largo')}`}
+    <span className="font-semibold">{nombre}</span> · {textoFranjas(seccion.horarios)}
+    {(seccion.espacios?.length ?? 0) > 0 && (
+      <span className="block text-saie-muted">{formatearEspacios(seccion.espacios ?? [])}</span>
+    )}
   </span>
 );
 
@@ -57,8 +58,8 @@ export const DetalleSolicitudLaboratorio: React.FC<{
   const titulo = `${formatearNombre(s.curso.nombre)} · Grupo ${s.grupo}`;
   const destinoTexto = aTeoria ? 'aula teórica' : 'laboratorio';
   // Teoría y laboratorio son horas de una misma sección (en la base, dos registros: `1` y `1-LAB`).
-  const nombreTeoria = 'Horas de teoría';
-  const nombreLab = 'Horas de laboratorio';
+  const nombreTeoria = 'Teoría';
+  const nombreLab = 'Laboratorio';
   const nombreOrigen = aTeoria ? nombreLab : nombreTeoria;
   const nombreDestino = aTeoria ? nombreTeoria : nombreLab;
   const pasan = aTeoria
@@ -96,11 +97,8 @@ export const DetalleSolicitudLaboratorio: React.FC<{
 
   const despues = (
     <>
-      <span className="block">
-        <span className="font-semibold">Todo en {destinoTexto}:</span>{' '}
-        {textoFranjas([...destino.horarios, ...origen.horarios])}
-      </span>
-      <span className="block text-saie-muted">
+      <span className="block font-semibold">Todo en {destinoTexto}</span>
+      <span className="block font-normal text-saie-muted">
         {simulacion?.estado === 'cargando' && 'Calculando dónde quedará…'}
         {simulacion?.estado === 'listo' &&
           simulacion.datos.cabe &&
@@ -185,10 +183,8 @@ export const DetalleSolicitudLaboratorio: React.FC<{
       )}
       {s.estado === 'RECHAZADA' && (
         <>
-          {s.motivoRechazo && (
-            <LineaRoja etiqueta="Motivo del rechazo:">{s.motivoRechazo}</LineaRoja>
-          )}
-          <p className="m-0 text-sm text-saie-text">La sección sigue como estaba.</p>
+          {s.motivoRechazo && <LineaMotivo>{s.motivoRechazo}</LineaMotivo>}
+          <p className="m-0 text-sm text-saie-muted">La sección sigue como estaba.</p>
         </>
       )}
     </EstructuraDetalle>

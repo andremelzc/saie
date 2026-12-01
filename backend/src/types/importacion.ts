@@ -233,6 +233,9 @@ export interface AConfirmarPdfSumDTO {
     | 'software'
     | 'matriculas'
     | 'aula'
+    | 'alumnos'
+    | 'seccion'
+    | 'hojas'
     | 'sin-leer';
   titulo: string;
   /** Una línea por sección, docente o dato afectado. */
@@ -248,6 +251,31 @@ export interface LecturaPdfSumDTO {
   periodo: string | null;
   resumen: { cursos: number; grupos: number; secciones: number; franjas: number; docentes: number };
   tablas: Record<'docentes' | 'cursos-secciones' | 'horarios', TablaImportacionDTO>;
+  aConfirmar: AConfirmarPdfSumDTO[];
+}
+
+/**
+ * §8.6 A: el reporte de alumnos matriculados leído. Se importa con el asistente de matrículas, ya
+ * con las columnas emparejadas. Cada alumno va en la teoría y en el laboratorio de su grupo.
+ */
+export interface LecturaPdfMatriculasDTO {
+  /** `null` si el reporte no lo dice: el asistente lo pide. */
+  periodo: string | null;
+  resumen: { secciones: number; alumnos: number; alumnosNuevos: number; matriculas: number };
+  tabla: TablaImportacionDTO;
+  aConfirmar: AConfirmarPdfSumDTO[];
+}
+
+/**
+ * Libro de carga: un Excel con una hoja por tabla (docentes, cursos y secciones, horarios y
+ * matrículas), leído de una vez. Cada tabla se importa con el asistente de siempre, en orden.
+ */
+export interface LecturaLibroCargaDTO {
+  /** El periodo de las filas, si es uno solo. */
+  periodo: string | null;
+  /** La hoja de la que salió cada tabla. */
+  hojas: Partial<Record<TipoImportacion, string>>;
+  tablas: Partial<Record<TipoImportacion, TablaImportacionDTO>>;
   aConfirmar: AConfirmarPdfSumDTO[];
 }
 

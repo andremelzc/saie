@@ -302,6 +302,13 @@ function calcularCambios(
   };
 }
 
+/**
+ * El formulario va en bloques (datos, estado, software, contiguos), cada uno tras una línea: antes
+ * era una sola columna larga de campos y listas donde no se veía dónde empezaba cada cosa.
+ */
+const CLASE_BLOQUE = 'flex flex-col gap-2 border-t border-saie-divider pt-4';
+const CLASE_TITULO_BLOQUE = 'm-0 text-sm font-bold text-saie-text';
+
 /** Casilla con su etiqueta: el patrón se repite en el estado, el software y los contiguos. */
 const Casilla: React.FC<{
   id: string;
@@ -426,7 +433,7 @@ const Bloque: React.FC<{ titulo: string; ayuda?: string; children: React.ReactNo
   children,
 }) => (
   <fieldset className="m-0 min-w-0 border-0 p-0">
-    <legend className={`mb-1 p-0 ${CLASE_ETIQUETA}`}>{titulo}</legend>
+    <legend className={`mb-1 p-0 ${CLASE_TITULO_BLOQUE}`}>{titulo}</legend>
     {ayuda && <p className={`${CLASE_AYUDA} mb-1`}>{ayuda}</p>}
     {children}
   </fieldset>
@@ -734,6 +741,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
       className="flex grow flex-col gap-4"
       onBlur={marcarTocado}
     >
+      <h3 className={CLASE_TITULO_BLOQUE}>Datos del espacio</h3>
       {modo === 'crear' && (
         <Desplegable
           id="espacio-tipo"
@@ -843,7 +851,8 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
       </div>
 
       {tiene('habilitado') && (
-        <div>
+        <div className={CLASE_BLOQUE}>
+          <h3 className={CLASE_TITULO_BLOQUE}>Estado</h3>
           <Casilla
             id="espacio-habilitado"
             marcada={form.habilitado}
@@ -860,25 +869,29 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
       )}
 
       {tiene('softwareIds') && (
-        <GrupoSoftware
-          elegidos={form.softwareIds}
-          alternar={alternarSoftware}
-          catalogo={catalogo}
-          filtrado={softwareFiltrado}
-          busqueda={busquedaSoftware}
-          onBusqueda={setBusquedaSoftware}
-        />
+        <div className={CLASE_BLOQUE}>
+          <GrupoSoftware
+            elegidos={form.softwareIds}
+            alternar={alternarSoftware}
+            catalogo={catalogo}
+            filtrado={softwareFiltrado}
+            busqueda={busquedaSoftware}
+            onBusqueda={setBusquedaSoftware}
+          />
+        </div>
       )}
 
       {tiene('contiguos') && (
-        <GrupoContiguos
-          tipo={form.tipo}
-          conUbicacion={form.pabellon !== '' && form.piso !== ''}
-          candidatos={candidatos}
-          elegidos={contiguosVigentes}
-          alternar={alternarContiguo}
-          quitados={contiguosQuitados}
-        />
+        <div className={CLASE_BLOQUE}>
+          <GrupoContiguos
+            tipo={form.tipo}
+            conUbicacion={form.pabellon !== '' && form.piso !== ''}
+            candidatos={candidatos}
+            elegidos={contiguosVigentes}
+            alternar={alternarContiguo}
+            quitados={contiguosQuitados}
+          />
+        </div>
       )}
 
       {error && <Aviso tono="error">{error}</Aviso>}

@@ -104,3 +104,59 @@ export function consecuenciaDeAlerta(
 export function textoProgramas(faltantes: { nombre: string; version: string }[]): string {
   return faltantes.map((f) => `“${`${f.nombre} ${f.version}`.trim()}”`).join(', ');
 }
+
+/**
+ * El titular del detalle de una alerta: lo que provoca, corto y sin repetir el aula (ya está en la
+ * fila) ni los nombres de las secciones (van debajo, en su lista).
+ */
+export function tituloDeAlerta(tipo: TipoAlerta, afectadas: AsignacionAlertaDTO[] = []): string {
+  const n = afectadas.length;
+  if (n === 0) return 'Ninguna sección tiene clase aquí por ahora.';
+  const una = n === 1;
+  const secciones = plural(n, 'sección', 'secciones');
+  if (tipo === 'SOFTWARE') {
+    return `${secciones} ${una ? 'da' : 'dan'} clase sin el software que ${una ? 'pide' : 'piden'}.`;
+  }
+  if (tipo === 'CAPACIDAD') {
+    const fuera = afectadas.reduce(
+      (t, a) => t + Math.max((a.capacidad?.alumnos ?? 0) - (a.capacidad?.admite ?? 0), 0),
+      0,
+    );
+    return fuera > 0
+      ? `${plural(fuera, 'alumno no cabe', 'alumnos no caben')} en el espacio.`
+      : `${secciones} no ${una ? 'cabe' : 'caben'} en el espacio.`;
+  }
+  if (tipo === 'ESPACIO_DESHABILITADO') {
+    return `El espacio está deshabilitado y ${una ? 'tiene 1 sección' : `tiene ${secciones}`} con clase.`;
+  }
+  return 'Alumnos con movilidad reducida tienen clase fuera del piso 1.';
+}
+
+/** Lo que le pasa a cada sección afectada, para su fila: “Falta MATLAB R2024a”, “38 alumnos · caben 30”. */
+/** Si lo que le pasa a la sección sigue siendo un problema (para pintarlo en rojo o en gris). */
+export function afectadaSigueMal(tipo: TipoAlerta, a: AsignacionAlertaDTO): boolean {
+  if (tipo === 'SOFTWARE') return !a.faltantes || a.faltantes.length > 0;
+  if (tipo === 'CAPACIDAD' && a.capacidad) return a.capacidad.alumnos > a.capacidad.admite;
+  return true;
+}
+
+export function problemaDeAfectada(
+  tipo: TipoAlerta,
+  a: AsignacionAlertaDTO,
+  espacio: EspacioConUbicacion,
+): string {
+  if (tipo === 'SOFTWARE') {
+    if (!a.faltantes) return 'Pide software';
+    if (a.faltantes.length === 0) return 'Ya tiene lo que pide';
+    return `Falta ${enumerar(a.faltantes.map((f) => `${f.nombre} ${f.version}`.trim()))}`;
+  }
+  if (tipo === 'CAPACIDAD' && a.capacidad) {
+    const { admite, alumnos } = a.capacidad;
+    if (alumnos <= admite) return `Ya cabe: ${alumnos} de ${plural(admite, 'lugar', 'lugares')}`;
+    return `${plural(alumnos, 'alumno', 'alumnos')} para ${plural(admite, 'lugar', 'lugares')}`;
+  }
+  if (tipo === 'ACCESIBILIDAD') return `Clase en el piso ${espacio.piso}`;
+  // Deshabilitado: el título ya lo dice; repetirlo en cada sección no suma.
+  if (tipo === 'ESPACIO_DESHABILITADO') return '';
+  return '';
+}

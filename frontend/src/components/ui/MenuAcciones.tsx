@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_PELIGRO } from './clasesMenu';
 import { ICONOS } from './iconos';
+import { FlechaDetalle } from './FlechaDetalle';
 
 export interface AccionMenu {
   etiqueta: string;
@@ -16,6 +17,8 @@ export interface MenuAccionesProps {
   etiqueta: string;
   /** `fila` (por defecto): botón de ícono. `boton`: “Más acciones” con texto. */
   variante?: 'fila' | 'boton';
+  /** `flecha`: el botón es la flecha de la fila (gira al abrirse) en vez de “⋯”. */
+  icono?: 'mas' | 'flecha';
   className?: string;
 }
 
@@ -32,6 +35,7 @@ export const MenuAcciones: React.FC<MenuAccionesProps> = ({
   acciones,
   etiqueta,
   variante = 'fila',
+  icono = 'mas',
   className = '',
 }) => {
   const [abierto, setAbierto] = useState(false);
@@ -104,7 +108,7 @@ export const MenuAcciones: React.FC<MenuAccionesProps> = ({
         aria-expanded={abierto}
         aria-controls={abierto ? idMenu : undefined}
         aria-label={etiqueta}
-        title={variante === 'fila' ? 'Más acciones' : undefined}
+        title={variante === 'fila' ? (icono === 'flecha' ? 'Opciones' : 'Más acciones') : undefined}
         onClick={() => setAbierto((a) => !a)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && !abierto) {
@@ -120,18 +124,22 @@ export const MenuAcciones: React.FC<MenuAccionesProps> = ({
             : 'min-h-10 px-4 text-sm font-medium pointer-coarse:min-h-11'
         }`}
       >
-        <svg
-          aria-hidden="true"
-          className="h-5 w-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d={ICONOS.masOpciones} />
-        </svg>
+        {icono === 'flecha' ? (
+          <FlechaDetalle abierta={abierto} />
+        ) : (
+          <svg
+            aria-hidden="true"
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={ICONOS.masOpciones} />
+          </svg>
+        )}
         {variante === 'boton' && <span aria-hidden="true">Más acciones</span>}
       </button>
       {abierto && (
@@ -141,7 +149,7 @@ export const MenuAcciones: React.FC<MenuAccionesProps> = ({
           aria-label={etiqueta}
           tabIndex={-1}
           onKeyDown={alPulsarTecla}
-          className="absolute right-0 top-full z-40 mt-1 flex min-w-52 flex-col rounded-xl border border-saie-border bg-white p-1 shadow-lg"
+          className="absolute right-0 top-full z-40 mt-1 flex w-max min-w-52 flex-col rounded-xl border border-saie-border bg-white p-1 shadow-lg"
         >
           {ordenadas.map((a, i) => (
             <React.Fragment key={a.etiqueta}>

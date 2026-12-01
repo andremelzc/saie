@@ -35,11 +35,13 @@ export const EfectoAprobacion: React.FC<{
       role="status"
       className={`text-sm ${
         sinLaboratorio || datos.aulaActual?.loTiene === false
-          ? 'font-semibold text-saie-warning-strong'
+          ? 'text-saie-warning-strong'
           : 'text-saie-text'
       }`}
     >
-      {datos.aviso}
+      {sinLaboratorio
+        ? 'Ningún laboratorio lo tiene: la sección se quedará sin laboratorio hasta que Jefatura lo instale.'
+        : datos.aviso}
     </span>
   );
 };

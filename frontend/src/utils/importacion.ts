@@ -1,3 +1,4 @@
+import type { AConfirmarPdfSumDTO } from '../types/admin';
 import { PARAMS_SECCIONES, RUTAS, rutaDatosAcademicos } from '../config/rutas';
 import type {
   AvisoEstadoPeriodoDTO,
@@ -111,3 +112,20 @@ export function descargarErroresCsv(nombre: string, errores: string[]): void {
   // Revocar en el siguiente ciclo: algunos navegadores cancelan la descarga si se revoca antes.
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/**
+ * DA-04 / §8.6 A, “A confirmar” de los PDF del SUM: lo que solo informa (no hay nada que
+ * decidir); el resto conviene revisarlo antes de importar.
+ */
+export const TEMAS_INFORMATIVOS = new Set<AConfirmarPdfSumDTO['tema']>([
+  'matriculas',
+  'aula',
+  'alumnos',
+  'hojas',
+]);
+
+/** Los casos que conviene revisar (sin contar los informativos): el número de la pestaña. */
+export const casosPorRevisar = (aConfirmar: AConfirmarPdfSumDTO[]) =>
+  aConfirmar
+    .filter((a) => !TEMAS_INFORMATIVOS.has(a.tema))
+    .reduce((n, a) => n + a.detalle.length, 0);

@@ -211,7 +211,7 @@ function columnaDeEncabezado(texto: string): Columna | null {
   if (/^(cred|creditos|cr)\b/.test(t)) return 'creditos';
   if (/^(sec|seccion|grupo)\b/.test(t)) return 'seccion';
   if (/^tope/.test(t)) return /mat/.test(t) ? 'topeMatriculados' : 'tope';
-  if (/^(mat|matriculados|inscritos)\b/.test(t)) return 'matriculados';
+  if (/^(mat|matri|matric|matriculados|inscritos)\b/.test(t)) return 'matriculados';
   if (/^aula/.test(t)) return 'aula';
   if (/^dia/.test(t)) return /hora|horario/.test(t) ? 'diaHoras' : 'dia';
   if (/^(hora|horas|horario)\b/.test(t)) return 'horas';
@@ -243,13 +243,83 @@ export function leerEncabezado(linea: LineaPdf): InicioColumna[] | null {
 /** Margen (puntos) por el que un valor puede empezar un poco a la izquierda de su encabezado. */
 const MARGEN_COLUMNA = 4;
 
-/** El texto de cada columna en una fila de la tabla. */
-function celdas(linea: LineaPdf, columnas: InicioColumna[]): Partial<Record<Columna, string>> {
-  const salida: Partial<Record<Columna, string>> = {};
-  for (const f of linea.fragmentos) {
+/** Celdas de una fila: el texto de cada columna. */
+type Celdas = Partial<Record<Columna, string>>;
+
+/** A qué columna va un fragmento según dónde empieza (`x`). */
+type UbicarColumna = (x: number) => Columna;
+
+/** Por el inicio del encabezado: el último que empieza a la izquierda del valor. */
+function ubicarPorEncabezado(columnas: InicioColumna[]): UbicarColumna {
+  return (x) => {
     let elegida: InicioColumna | undefined;
-    for (const c of columnas) if (f.x + MARGEN_COLUMNA >= c.x) elegida = c;
-    const columna = (elegida ?? columnas[0]).columna;
+    for (const c of columnas) if (x + MARGEN_COLUMNA >= c.x) elegida = c;
+    return (elegida ?? columnas[0]).columna;
+  };
+}
+
+/** Separación (puntos) entre dos inicios de valores para que sean columnas distintas. */
+const SEPARACION_COLUMNAS = 9;
+
+/**
+ * Por dónde empiezan de verdad los valores. En el reporte del SUM los datos no se alinean con su
+ * encabezado: el docente empieza antes que “Docente” (debajo de “Sec.”), el aula antes que “Aula”
+ * y las horas antes que “Horas Clase”. Se agrupan los inicios de los valores en columnas y se
+ * emparejan en orden con los encabezados, cada grupo con el encabezado más cercano sin cruzarse.
+ * Si hay más grupos que encabezados, se usa el inicio del encabezado.
+ */
+export function ubicarPorDatos(columnas: InicioColumna[], xs: number[]): UbicarColumna {
+  const cuenta = new Map<number, number>();
+  for (const x of xs) cuenta.set(Math.round(x), (cuenta.get(Math.round(x)) ?? 0) + 1);
+  const ordenadas = [...cuenta.keys()].sort((a, b) => a - b);
+  const todos: { desde: number; hasta: number; veces: number }[] = [];
+  for (const x of ordenadas) {
+    const ultimo = todos[todos.length - 1];
+    if (ultimo && x - ultimo.hasta <= SEPARACION_COLUMNAS) {
+      ultimo.hasta = x;
+      ultimo.veces += cuenta.get(x)!;
+    } else todos.push({ desde: x, hasta: x, veces: cuenta.get(x)! });
+  }
+  // Los inicios que aparecen pocas veces son palabras sueltas dentro de una celda (un nombre largo
+  // partido), no columnas: van con la columna que tienen a la izquierda.
+  const maximo = Math.max(0, ...todos.map((g) => g.veces));
+  const grupos = todos.filter((g) => g.veces >= maximo * 0.1);
+  const m = grupos.length;
+  const n = columnas.length;
+  if (m === 0 || m > n) return ubicarPorEncabezado(columnas);
+
+  // Emparejamiento en orden de menor distancia (programación dinámica): grupo i → encabezado j.
+  const costo = (i: number, j: number) => Math.abs(grupos[i].desde - columnas[j].x);
+  const mejor: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(Infinity));
+  for (let j = 0; j <= n; j++) mejor[0][j] = 0;
+  for (let i = 1; i <= m; i++) {
+    for (let j = i; j <= n; j++) {
+      mejor[i][j] = Math.min(mejor[i][j - 1], mejor[i - 1][j - 1] + costo(i - 1, j - 1));
+    }
+  }
+  const asignada: Columna[] = Array(m);
+  for (let i = m, j = n; i > 0; j--) {
+    if (mejor[i][j] === mejor[i - 1][j - 1] + costo(i - 1, j - 1)) {
+      asignada[i - 1] = columnas[j - 1].columna;
+      i--;
+    }
+  }
+  return (x) => {
+    // La columna que empieza a su izquierda (o la primera).
+    const r = Math.round(x) + SEPARACION_COLUMNAS / 2;
+    let indice = 0;
+    grupos.forEach((g, i) => {
+      if (g.desde <= r) indice = i;
+    });
+    return asignada[indice];
+  };
+}
+
+/** El texto de cada columna en una fila de la tabla. */
+function celdas(linea: LineaPdf, ubicar: UbicarColumna): Celdas {
+  const salida: Celdas = {};
+  for (const f of linea.fragmentos) {
+    const columna = ubicar(f.x);
     salida[columna] = salida[columna] ? `${salida[columna]} ${f.texto}` : f.texto;
   }
   return salida;
@@ -324,7 +394,7 @@ export function leerPeriodo(texto: string): string | null {
 }
 
 /** Un código de curso, como `202SW0104`: letras y dígitos, con al menos un dígito. */
-const CODIGO_CURSO = /^(?=[A-Z0-9]*\d)[A-Z0-9]{5,12}$/;
+export const CODIGO_CURSO = /^(?=[A-Z0-9]*\d)[A-Z0-9]{5,12}$/;
 
 /** “202SW0104 ASIGNATURA DE PRUEBA” → código y nombre. */
 function separarCodigo(texto: string, esCodigo: (c: string) => boolean) {
@@ -341,40 +411,119 @@ const entero = (t: string | undefined): number | null => {
 };
 
 /** “01” → “1”: las secciones del SUM se escriben con cero a la izquierda. */
-const codigoSeccion = (t: string) => (/^\d+$/.test(t) ? String(Number(t)) : t.toUpperCase());
+export const codigoSeccion = (t: string) => (/^\d+$/.test(t) ? String(Number(t)) : t.toUpperCase());
 
 /** Docentes sin designar que el SUM escribe en lugar de un nombre. */
 const SIN_DOCENTE = /^(por designar|por asignar|sin docente|a designar|-+)$/i;
 
 /** Pie y cabecera de página que pueden caer dentro de la tabla. */
-const PIE_DE_PAGINA = /^(pagina|pag|fecha|hora|usuario|total|reporte|impreso)\b/i;
+export const PIE_DE_PAGINA =
+  /^(pagina|pag|fecha|hora|usuario|total|reporte|impreso|documento verificable)\b|escanee este codigo/i;
+
+/** “- CÁLCULO I” → “CÁLCULO I”: el SUM separa el código del nombre con un guion. */
+const sinGuion = (t: string) => t.replace(/^\s*[-–]\s*/, '').trim();
+
+/** Una línea de la tabla con sus celdas y dónde está. */
+interface FilaTabla {
+  pagina: number;
+  y: number;
+  texto: string;
+  celdas: Celdas;
+}
+
+/** Un bloque de la tabla: una sección (o la continuación de la anterior) en una o varias líneas. */
+type Bloque = FilaTabla[];
+
+/** La sección de un bloque: tiene sección y, si es la primera, el código del curso. */
+const esFilaDeSeccion = (f: FilaTabla) => Boolean(f.celdas.seccion?.trim());
+
+/**
+ * Agrupa las filas en bloques. En el reporte del SUM cada sección ocupa varias líneas muy juntas
+ * (el nombre del curso y el del docente se parten, y cada franja va en su línea, la primera arriba
+ * de la de la sección), y entre secciones hay más espacio. Se corta donde el espacio es claramente
+ * mayor que el de dentro de un bloque y, además, en cada fila con sección (por si el reporte va una
+ * sección por línea): lo que queda antes de la primera es la continuación de la anterior.
+ */
+export function agruparEnBloques(filas: FilaTabla[][]): Bloque[] {
+  const espacios = filas.flatMap((tramo) =>
+    tramo
+      .slice(1)
+      .map((f, i) => tramo[i].y - f.y)
+      .filter((d) => d > 0),
+  );
+  const minimo = espacios.length > 0 ? Math.min(...espacios) : 0;
+  const corte = minimo * 1.6;
+
+  const bloques: Bloque[] = [];
+  for (const tramo of filas) {
+    let actual: Bloque = [];
+    tramo.forEach((f, i) => {
+      const espacio = i > 0 ? tramo[i - 1].y - f.y : Infinity;
+      if (actual.length > 0 && espacio > corte) {
+        bloques.push(actual);
+        actual = [];
+      }
+      actual.push(f);
+    });
+    if (actual.length > 0) bloques.push(actual);
+  }
+
+  // Un bloque con varias secciones (una por línea) se parte en cada una.
+  return bloques.flatMap((bloque) => {
+    const conSeccion = bloque.filter(esFilaDeSeccion);
+    if (conSeccion.length <= 1) return [bloque];
+    const partes: Bloque[] = [];
+    let actual: Bloque = [];
+    for (const f of bloque) {
+      if (esFilaDeSeccion(f) && actual.some(esFilaDeSeccion)) {
+        partes.push(actual);
+        actual = [];
+      }
+      actual.push(f);
+    }
+    partes.push(actual);
+    return partes;
+  });
+}
+
+/** Une el texto de una columna en todas las líneas del bloque, de arriba abajo. */
+const unir = (bloque: Bloque, ...columnas: Columna[]) =>
+  bloque
+    .flatMap((f) => columnas.map((c) => f.celdas[c]).filter(Boolean))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Interpreta las líneas del reporte. No toca la base. */
 export function interpretarReporte(lineas: LineaPdf[]): ReporteSum {
   const reporte: ReporteSum = { periodo: null, secciones: [], sinLeer: [] };
+
+  // 1. Las líneas de la tabla, en tramos (cada tramo, entre un encabezado o un ciclo y el siguiente),
+  //    y el ciclo de cada tramo.
+  type Tramo = { ciclo: number | null; columnas: InicioColumna[]; lineas: LineaPdf[] };
+  const tramos: Tramo[] = [];
   let columnas: InicioColumna[] | null = null;
   let ciclo: number | null = null;
-  let curso: { codigo: string; nombre: string; creditos: number | null } | null = null;
-  let seccion: SeccionSum | null = null;
+  let tramo: Tramo | null = null;
   let paginaActual = 0;
-
   for (const linea of lineas) {
     const textoLinea = linea.fragmentos.map((f) => f.texto).join(' ');
     if (linea.pagina !== paginaActual) {
       // Cada página repite su cabecera; hasta ver el encabezado de la tabla no se lee nada.
       paginaActual = linea.pagina;
       columnas = null;
+      tramo = null;
     }
     const encabezado = leerEncabezado(linea);
     if (encabezado) {
       columnas = encabezado;
+      tramo = null;
       continue;
     }
     const nuevoCiclo = leerCiclo(textoLinea);
     if (nuevoCiclo !== null) {
       ciclo = nuevoCiclo;
-      curso = null;
-      seccion = null;
+      tramo = null;
       continue;
     }
     if (!columnas) {
@@ -384,79 +533,134 @@ export function interpretarReporte(lineas: LineaPdf[]): ReporteSum {
       continue;
     }
     if (PIE_DE_PAGINA.test(normalizar(textoLinea))) continue;
+    if (!tramo) {
+      tramo = { ciclo, columnas, lineas: [] };
+      tramos.push(tramo);
+    }
+    tramo.lineas.push(linea);
+  }
 
-    const c = celdas(linea, columnas);
-    const textoFranja = [c.diaHoras, c.dia, c.horas].filter(Boolean).join(' ');
-    const franja = textoFranja ? leerFranja(textoFranja) : null;
+  // 2. Las columnas, por dónde empiezan los valores (el mismo encabezado en todo el reporte).
+  const ubicadores = new Map<string, UbicarColumna>();
+  const ubicador = (cols: InicioColumna[]) => {
+    const clave = cols.map((c) => `${c.columna}@${Math.round(c.x)}`).join('|');
+    let u = ubicadores.get(clave);
+    if (!u) {
+      const xs = tramos
+        .filter(
+          (t) =>
+            t.columnas === cols ||
+            t.columnas.map((c) => `${c.columna}@${Math.round(c.x)}`).join('|') === clave,
+        )
+        .flatMap((t) => t.lineas.flatMap((l) => l.fragmentos.map((f) => f.x)));
+      u = ubicarPorDatos(cols, xs);
+      ubicadores.set(clave, u);
+    }
+    return u;
+  };
+  const filasPorTramo = tramos.map((t) => {
+    const ubicar = ubicador(t.columnas);
+    return t.lineas.map<FilaTabla>((l) => ({
+      pagina: l.pagina,
+      y: l.y,
+      texto: l.fragmentos.map((f) => f.texto).join(' '),
+      celdas: celdas(l, ubicar),
+    }));
+  });
+  const cicloDe = new Map<FilaTabla, number | null>();
+  filasPorTramo.forEach((filas, i) => filas.forEach((f) => cicloDe.set(f, tramos[i].ciclo)));
 
-    // Asignatura: en una columna o con su código en otra.
-    const textoAsignatura = [c.codigoCurso, c.asignatura].filter(Boolean).join(' ');
-    let continuacion = false;
+  // 3. Cada bloque es una sección o la continuación de la anterior.
+  let curso: { codigo: string; nombre: string; creditos: number | null } | null = null;
+  let seccion: SeccionSum | null = null;
+  let cicloAnterior: number | null | undefined;
+  for (const bloque of agruparEnBloques(filasPorTramo)) {
+    const cicloBloque = cicloDe.get(bloque[0]) ?? null;
+    if (cicloBloque !== cicloAnterior) {
+      // Un ciclo nuevo no continúa la sección del anterior.
+      curso = null;
+      seccion = null;
+      cicloAnterior = cicloBloque;
+    }
+    const textoAsignatura = unir(bloque, 'codigoCurso', 'asignatura');
+    const textoSeccion = unir(bloque, 'seccion');
+    const textoDocente = unir(bloque, 'codigoDocente', 'docente');
+    const franjas = bloque.flatMap((f) => {
+      const texto = [f.celdas.diaHoras, f.celdas.dia, f.celdas.horas].filter(Boolean).join(' ');
+      return texto ? [texto] : [];
+    });
+
+    let nombreSuelto = '';
     if (textoAsignatura) {
       const { codigo, nombre } = separarCodigo(textoAsignatura, (x) => CODIGO_CURSO.test(x));
       if (codigo) {
-        curso = { codigo, nombre, creditos: entero(c.creditos) };
+        curso = { codigo, nombre: sinGuion(nombre), creditos: entero(unir(bloque, 'creditos')) };
         seccion = null;
-      } else if (curso && !c.seccion) {
-        // El nombre de la asignatura siguió en la línea de abajo (puede compartirla con una franja).
-        curso.nombre = `${curso.nombre} ${nombre}`.trim();
-        if (seccion?.codigoCurso === curso.codigo) seccion.nombreCurso = curso.nombre;
-        continuacion = true;
-      } else if (!c.seccion) {
-        reporte.sinLeer.push(textoLinea);
-        continue;
+      } else {
+        nombreSuelto = sinGuion(nombre);
       }
     }
 
-    if (c.seccion) {
+    if (textoSeccion) {
       if (!curso) {
-        reporte.sinLeer.push(textoLinea);
+        reporte.sinLeer.push(bloque.map((f) => f.texto).join(' '));
         continue;
       }
-      const textoDocente = [c.codigoDocente, c.docente].filter(Boolean).join(' ').trim();
+      if (nombreSuelto) curso.nombre = `${curso.nombre} ${nombreSuelto}`.trim();
       const docente =
         textoDocente && !SIN_DOCENTE.test(textoDocente)
           ? separarCodigo(textoDocente, esCodigoDocente)
           : null;
-      const [tope, matriculados] = c.topeMatriculados
-        ? (c.topeMatriculados.match(/\d+/g) ?? []).map(Number)
-        : [entero(c.tope), entero(c.matriculados)];
+      const textoTopeMat = unir(bloque, 'topeMatriculados');
+      const [tope, matriculados] = textoTopeMat
+        ? (textoTopeMat.match(/\d+/g) ?? []).map(Number)
+        : [entero(unir(bloque, 'tope')), entero(unir(bloque, 'matriculados'))];
       seccion = {
         codigoCurso: curso.codigo,
         nombreCurso: curso.nombre,
-        ciclo,
+        ciclo: cicloBloque,
         creditos: curso.creditos,
-        codigoSeccion: codigoSeccion(c.seccion.trim().split(/\s+/)[0]),
+        codigoSeccion: codigoSeccion(textoSeccion.split(/\s+/)[0]),
         codigoDocente: docente?.codigo ?? null,
-        nombreDocente: docente ? docente.nombre || null : null,
+        nombreDocente: docente ? sinGuion(docente.nombre) || null : null,
         tope: tope ?? null,
         matriculados: matriculados ?? null,
-        aula: c.aula?.trim() || null,
+        // “--”: sin aula.
+        aula:
+          bloque.map((f) => f.celdas.aula?.trim()).find((a) => a && /[A-Z0-9]/i.test(a)) ?? null,
         franjas: [],
         franjasIlegibles: [],
       };
       reporte.secciones.push(seccion);
     } else {
-      if (c.docente && seccion) {
-        // El nombre del docente siguió en la línea de abajo.
-        seccion.nombreDocente = `${seccion.nombreDocente ?? ''} ${c.docente}`.trim();
-        continuacion = true;
+      // Sin sección: sigue la anterior (el nombre del curso o del docente, o más franjas).
+      let siguio = false;
+      if (nombreSuelto && curso) {
+        curso.nombre = `${curso.nombre} ${nombreSuelto}`.trim();
+        if (seccion?.codigoCurso === curso.codigo) seccion.nombreCurso = curso.nombre;
+        siguio = true;
       }
-      if (!textoFranja) {
-        // Ni sección ni franja: si tampoco continuaba un nombre, es texto suelto en la tabla.
-        if (!continuacion) reporte.sinLeer.push(textoLinea);
+      if (textoDocente && seccion) {
+        seccion.nombreDocente = `${seccion.nombreDocente ?? ''} ${sinGuion(textoDocente)}`.trim();
+        siguio = true;
+      }
+      if (franjas.length === 0) {
+        // Un curso con código y sin sección (su nombre en una línea aparte) también sigue.
+        if (!siguio && !(textoAsignatura && curso)) {
+          reporte.sinLeer.push(bloque.map((f) => f.texto).join(' '));
+        }
         continue;
       }
     }
 
-    if (textoFranja) {
+    for (const texto of franjas) {
       if (!seccion) {
-        reporte.sinLeer.push(textoLinea);
-      } else if (franja) {
-        seccion.franjas.push(franja);
-      } else {
-        seccion.franjasIlegibles.push(textoFranja);
+        reporte.sinLeer.push(texto);
+        continue;
       }
+      const franja = leerFranja(texto);
+      if (franja) seccion.franjas.push(franja);
+      else seccion.franjasIlegibles.push(texto);
     }
   }
   return reporte;
@@ -472,7 +676,7 @@ const SUFIJO_LAB = '-LAB';
 type Db = Pick<PrismaClient, 'docente' | 'seccion'>;
 
 /** Una tabla del asistente con los campos del tipo, en su orden, ya emparejados. */
-function tablaDe(
+export function tablaDe(
   tipo: TipoImportacion,
   campos: string[],
   registros: Record<string, string>[],
@@ -500,7 +704,9 @@ const seccionLegible = (s: { codigoCurso: string; nombreCurso: string }, codigo:
 /**
  * Convierte el reporte en las filas de docentes, cursos y secciones y horarios, completando con la
  * base lo que el reporte no trae: el correo y el departamento de los docentes que ya existen y el
- * software de los laboratorios que ya existen (si no, la importación se lo quitaría).
+ * software de cada laboratorio. El software es del curso (no cambia de un periodo a otro): se toma
+ * el del laboratorio del mismo grupo en el periodo y, si no existe, el del curso en el periodo más
+ * reciente. Sin esto, la importación se lo quitaría.
  */
 export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<LecturaPdfSumDTO> {
   const periodo = reporte.periodo;
@@ -533,30 +739,30 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
     };
   });
 
-  // --- Software actual de los laboratorios que ya existen
-  const labsEnBase =
-    periodo === null
-      ? []
-      : await db.seccion.findMany({
-          where: {
-            periodo,
-            codigoSeccion: { endsWith: SUFIJO_LAB },
-            curso: { codigo: { in: [...new Set(reporte.secciones.map((s) => s.codigoCurso))] } },
-          },
-          select: {
-            codigoSeccion: true,
-            curso: { select: { codigo: true } },
-            softwareRequerido: {
-              select: { software: { select: { nombre: true, version: true } } },
-            },
-          },
-        });
-  const softwareDeLab = new Map(
-    labsEnBase.map((s) => [
-      `${s.curso.codigo}|${s.codigoSeccion}`,
-      s.softwareRequerido.map((r) => formatearSoftware(r.software)),
-    ]),
-  );
+  // --- Software de los laboratorios: del mismo grupo o, si no, del curso (el periodo más reciente)
+  const labsEnBase = await db.seccion.findMany({
+    where: {
+      codigoSeccion: { endsWith: SUFIJO_LAB },
+      curso: { codigo: { in: [...new Set(reporte.secciones.map((s) => s.codigoCurso))] } },
+      softwareRequerido: { some: {} },
+    },
+    orderBy: { periodo: 'desc' },
+    select: {
+      codigoSeccion: true,
+      periodo: true,
+      curso: { select: { codigo: true } },
+      softwareRequerido: {
+        select: { software: { select: { nombre: true, version: true } } },
+      },
+    },
+  });
+  const softwareDeLab = new Map<string, string[]>();
+  const softwareDeCurso = new Map<string, string[]>();
+  for (const l of labsEnBase) {
+    const programas = l.softwareRequerido.map((r) => formatearSoftware(r.software));
+    if (l.periodo === periodo) softwareDeLab.set(`${l.curso.codigo}|${l.codigoSeccion}`, programas);
+    if (!softwareDeCurso.has(l.curso.codigo)) softwareDeCurso.set(l.curso.codigo, programas);
+  }
 
   // --- Secciones y horarios
   const filasSecciones: Record<string, string>[] = [];
@@ -565,7 +771,6 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
   const masDeDos: string[] = [];
   const sinFranja: string[] = [];
   const sinDocente: string[] = [];
-  const labsSinSoftware: string[] = [];
   const ilegibles: string[] = [];
   let conAula = 0;
   let matriculadosTotal = 0;
@@ -612,8 +817,8 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
     }
     // La regla del seed: la segunda franja es el laboratorio del grupo.
     const lab = `${s.codigoSeccion}${SUFIJO_LAB}`;
-    const software = softwareDeLab.get(`${s.codigoCurso}|${lab}`);
-    if (!software || software.length === 0) labsSinSoftware.push(seccionLegible(s, lab));
+    const software =
+      softwareDeLab.get(`${s.codigoCurso}|${lab}`) ?? softwareDeCurso.get(s.codigoCurso);
     filasSecciones.push({
       ...comun,
       codigoSeccion: lab,
@@ -644,14 +849,9 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
     docentesNuevos,
   );
   anotar('docente', 'Secciones sin docente designado', sinDocente);
-  anotar(
-    'software',
-    'Laboratorios sin software requerido: indícalo después en Secciones',
-    labsSinSoftware,
-  );
   if (matriculadosTotal > 0) {
     anotar('matriculas', 'El reporte no trae la lista de alumnos', [
-      `Suma ${matriculadosTotal} matriculados en ${reporte.secciones.length} grupos. Carga las matrículas aparte (“Importar ▾” › Matrículas).`,
+      `Suma ${matriculadosTotal} matriculados en ${reporte.secciones.length} secciones. Al terminar puedes cargar el reporte de alumnos matriculados (PDF), o hacerlo después desde “Importar”.`,
     ]);
   }
   if (conAula > 0) {

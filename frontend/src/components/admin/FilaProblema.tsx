@@ -1,13 +1,16 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeEstado, type TonoBadge } from '../ui/BadgeEstado';
-import { FlechaDetalle } from '../ui/FlechaDetalle';
+import { clasesBoton } from '../ui/clasesBoton';
+import { Modal } from '../ui/Modal';
+import { OjoDetalle } from '../ui/OjoDetalle';
 import { rutaProblema } from '../../config/rutas';
 import type { AlertaDTO, SeccionEscaladaDTO } from '../../types/admin';
 import { describirMotivoEscalamiento, rotuloSeccion, textoHorarios } from '../../utils/admin';
 import { ETIQUETA_TIPO_ALERTA, formatearEspacio } from '../../utils/etiquetas';
 import { formatearDiaMes } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
+import { CLASE_CABECERA_TABLA, CLASE_FILA_ABIERTA } from '../ui/clasesTabla';
 
 /** Lo que dice una fila de la lista de alertas, sea una sección sin aula o una alerta. */
 interface DatosFila {
@@ -103,7 +106,7 @@ export const CabeceraProblemas: React.FC<{ titulos?: [string, string] }> = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`${REJILLA_TABLA} hidden border-b border-saie-divider bg-saie-canvas px-4 py-2.5 text-xs font-semibold text-saie-muted lg:grid`}
+    className={`${REJILLA_TABLA} hidden border-b border-saie-divider ${CLASE_CABECERA_TABLA} px-4 py-2.5 lg:grid`}
   >
     <span>{primero}</span>
     <span>{segundo}</span>
@@ -140,9 +143,8 @@ export const FilaPendiente: React.FC<{
   </li>
 );
 
-/** La acción de una fila del Inicio: un enlace de texto, como en el resto del panel. */
-const CLASE_ENLACE_FILA =
-  'col-start-2 row-span-2 row-start-1 inline-flex min-h-11 items-center justify-self-end text-sm font-semibold text-saie-primary underline-offset-2 hover:underline sm:col-start-3 sm:row-span-1';
+/** La acción de una fila del Inicio: un botón pequeño, que se vea que es lo que se pulsa. */
+const CLASE_ENLACE_FILA = `col-start-2 row-span-2 row-start-1 justify-self-end sm:col-start-3 sm:row-span-1 ${clasesBoton('secundario', 'sm')}`;
 
 /** Fila del Inicio: “Resolver” abre esa fila en la pestaña “Alertas”. */
 const FilaEnlace: React.FC<DatosFila & { to: string }> = ({ to, ...datos }) => (
@@ -170,7 +172,7 @@ interface DesplegableProps {
   children: React.ReactNode;
 }
 
-/** Fila de “Alertas”: toda ella abre o cierra el detalle, ahí mismo (la flecha dice si está abierta). */
+/** Fila de “Alertas”: toda ella abre su detalle, en un modal (el ojo lo dice). */
 const FilaDesplegable: React.FC<DatosFila & DesplegableProps> = ({
   abierta,
   onAlternar,
@@ -178,7 +180,6 @@ const FilaDesplegable: React.FC<DatosFila & DesplegableProps> = ({
   children,
   ...datos
 }) => {
-  const idDetalle = useId();
   const fila = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (enfocar) fila.current?.scrollIntoView?.({ block: 'nearest' });
@@ -187,35 +188,32 @@ const FilaDesplegable: React.FC<DatosFila & DesplegableProps> = ({
   return (
     <li
       ref={fila}
-      className={`scroll-mt-40 border-b border-saie-divider last:border-b-0 ${abierta ? 'bg-saie-canvas' : ''}`}
+      className={`scroll-mt-40 border-b border-saie-divider last:border-b-0 ${abierta ? CLASE_FILA_ABIERTA : ''}`}
     >
       <button
         type="button"
-        aria-expanded={abierta}
-        aria-controls={abierta ? idDetalle : undefined}
+        aria-haspopup="dialog"
         onClick={onAlternar}
-        // La fila abierta: fondo crema.
-        className={`${REJILLA_TABLA} w-full cursor-pointer border-0 px-4 py-3 text-left transition-colors hover:bg-saie-canvas ${
-          abierta ? 'bg-saie-canvas' : 'bg-transparent'
-        }`}
+        className={`${REJILLA_TABLA} w-full cursor-pointer border-0 px-4 py-3 text-left transition-colors bg-transparent ${abierta ? '' : 'hover:bg-saie-canvas'}`}
       >
         <CeldasTabla {...datos} />
         <span
           className={`${ACCION} inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-saie-primary`}
         >
-          <span className="sr-only">{abierta ? 'Cerrar detalle' : 'Ver detalle'}</span>
-          <FlechaDetalle abierta={abierta} />
+          <span className="sr-only">Ver detalle</span>
+          <OjoDetalle />
         </span>
       </button>
-      {abierta && (
-        <div
-          id={idDetalle}
-          // El detalle, en una tarjeta blanca dentro de la fila abierta: se ve que es de esa fila.
-          className="mx-4 mb-4 flex flex-col gap-3 rounded-lg border border-saie-divider bg-white p-4"
-        >
-          {children}
-        </div>
-      )}
+      {/* Fuera del botón de la fila: los clics del modal no deben cerrarlo. */}
+      <Modal
+        abierto={abierta}
+        onCerrar={onAlternar}
+        titulo={datos.titulo}
+        subtitulo={`${datos.clase} · ${datos.detalle}`}
+        tamano="formulario"
+      >
+        <div className="flex flex-col gap-4">{children}</div>
+      </Modal>
     </li>
   );
 };

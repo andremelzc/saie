@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAccion } from '../../../hooks/useAccion';
 import { useCarga } from '../../../hooks/useCarga';
 import { matricular, obtenerMatriculados, retirar } from '../../../services/datosAcademicos';
@@ -8,7 +8,7 @@ import { AvisoError } from '../LayoutAdmin';
 import { Aviso } from '../../ui/Aviso';
 import { BadgeEstado } from '../../ui/BadgeEstado';
 import { Boton } from '../../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../../ui/campos';
+import { CLASE_AYUDA } from '../../ui/campos';
 import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { PegarLista } from './PegarLista';
@@ -25,7 +25,7 @@ export interface AlumnosSeccionProps {
 }
 
 /**
- * DA-03: los alumnos de la sección, con “Matricular” por código y “Retirar”, que se puede deshacer
+ * DA-03: los alumnos de la sección, con “Matricular” (uno o varios códigos) y “Retirar”, que se puede deshacer
  * durante unos segundos. Las advertencias (el aula ya no alcanza, un alumno que necesita el piso
  * 1) quedan a la vista: la sección no se reasigna sola.
  */
@@ -33,13 +33,10 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
   const cargar = useCallback(() => obtenerMatriculados(seccionId), [seccionId]);
   const { datos, cargando, error, recargar } = useCarga(cargar);
   const accion = useAccion();
-  const [codigo, setCodigo] = useState('');
   const [abiertoMatricular, setAbiertoMatricular] = useState(false);
-  const [abiertoPegar, setAbiertoPegar] = useState(false);
   const [advertencias, setAdvertencias] = useState<string[]>([]);
   const [retirado, setRetirado] = useState<AlumnoMatriculadoDTO | null>(null);
   const [porRetirar, setPorRetirar] = useState<AlumnoMatriculadoDTO | null>(null);
-  const idCodigo = useId();
 
   // El aviso con “Deshacer” se va solo pasado un rato.
   useEffect(() => {
@@ -72,15 +69,6 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
     return r && !r.ok ? r.error : null;
   };
 
-  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
-
-  const enviar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const error = await matricularCodigo(codigo);
-    setErrorCodigo(error);
-    if (!error) setCodigo('');
-  };
-
   const retirarAlumno = async (a: AlumnoMatriculadoDTO) => {
     const r = await accion.ejecutar(() => retirar(seccionId, a.alumnoId));
     setPorRetirar(null);
@@ -108,25 +96,16 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
         <h3 id="titulo-alumnos-seccion" className="m-0 text-h3 text-saie-text">
           Alumnos{datos ? ` (${alumnos.length})` : ''}
         </h3>
-        {activa && (
-          <div className="flex flex-wrap gap-2">
-            <Boton
-              variante="secundario"
-              tamano="sm"
-              aria-expanded={abiertoMatricular}
-              onClick={() => setAbiertoMatricular((v) => !v)}
-            >
-              Matricular
-            </Boton>
-            <Boton
-              variante="secundario"
-              tamano="sm"
-              aria-expanded={abiertoPegar}
-              onClick={() => setAbiertoPegar((v) => !v)}
-            >
-              Pegar lista
-            </Boton>
-          </div>
+        {/* Abierto el cuadro, su propio botón matricula: no se repite arriba. */}
+        {activa && !abiertoMatricular && (
+          <Boton
+            variante="secundario"
+            tamano="sm"
+            aria-expanded={abiertoMatricular}
+            onClick={() => setAbiertoMatricular((v) => !v)}
+          >
+            Matricular
+          </Boton>
         )}
       </div>
 
@@ -134,56 +113,13 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
         <p className={CLASE_AYUDA}>La sección está desactivada: no admite matrículas nuevas.</p>
       )}
 
-      {activa && abiertoPegar && (
+      {activa && abiertoMatricular && (
         <PegarLista
           seccionId={seccionId}
           onCambio={() => trasCambio([])}
-          onCerrar={() => setAbiertoPegar(false)}
+          onCerrar={() => setAbiertoMatricular(false)}
+          onUnCodigo={(c) => matricularCodigo(c)}
         />
-      )}
-
-      {activa && abiertoMatricular && (
-        <form
-          onSubmit={(e) => void enviar(e)}
-          noValidate
-          className="flex flex-col gap-2 rounded-lg bg-saie-canvas p-3"
-        >
-          <label htmlFor={idCodigo} className={CLASE_ETIQUETA}>
-            Código del alumno
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              id={idCodigo}
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={8}
-              value={codigo}
-              onChange={(e) => {
-                setCodigo(e.target.value);
-                setErrorCodigo(null);
-              }}
-              aria-invalid={errorCodigo ? true : undefined}
-              aria-describedby={`${idCodigo}-ayuda`}
-              placeholder="20200001"
-              className={`${CLASE_CAMPO_FILTRO} max-w-48`}
-            />
-            <Boton
-              type="submit"
-              tamano="sm"
-              cargando={accion.cargando}
-              textoCargando="Matriculando…"
-            >
-              Matricular
-            </Boton>
-          </div>
-          <p
-            id={`${idCodigo}-ayuda`}
-            className={errorCodigo ? 'm-0 text-sm text-saie-danger-strong' : CLASE_AYUDA}
-          >
-            {errorCodigo ??
-              'Si el alumno aún no existe, créalo primero en Docentes y alumnos › Alumnos.'}
-          </p>
-        </form>
       )}
 
       {retirado && (

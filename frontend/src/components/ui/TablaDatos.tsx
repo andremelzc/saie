@@ -1,4 +1,5 @@
 import React from 'react';
+import { CLASE_CABECERA_TABLA } from './clasesTabla';
 
 export interface TablaDatosProps {
   /** Nombre accesible de la tabla (también el de su región desplazable). */
@@ -37,7 +38,7 @@ export interface CabeceraTablaProps {
 
 /** `thead` común: mismo aspecto y `scope="col"` en todas las tablas. */
 export const CabeceraTabla: React.FC<CabeceraTablaProps> = ({ columnas, compacta = false }) => (
-  <thead className="bg-saie-canvas text-xs text-saie-muted">
+  <thead className={CLASE_CABECERA_TABLA}>
     <tr>
       {columnas.map((columna) => (
         <th key={columna} scope="col" className={compacta ? 'px-3 py-2' : 'px-4 py-3'}>

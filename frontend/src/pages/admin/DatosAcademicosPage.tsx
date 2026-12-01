@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import LayoutAdmin from '../../components/admin/LayoutAdmin';
-import DetallePersona, { EditarPersona } from '../../components/admin/datos/DetallePersona';
+import DetallePersona from '../../components/admin/datos/DetallePersona';
 import FormularioAltaAlumno from '../../components/admin/datos/FormularioAltaAlumno';
 import FormularioAltaDocente from '../../components/admin/datos/FormularioAltaDocente';
 import ListaPersonas, { type FiltroEstado } from '../../components/admin/datos/ListaPersonas';
@@ -54,15 +54,9 @@ export const DatosAcademicosPage: React.FC = () => {
   /** Sube al guardar algo fuera de la lista (alta, edición, baja): la lista se vuelve a pedir. */
   const [version, setVersion] = useState(0);
   const refrescar = () => setVersion((v) => v + 1);
-  const [editandoId, setEditandoId] = useState<string | null>(null);
+  /** El detalle se abrió con el lápiz: empieza editando. */
+  const [editarAlAbrir, setEditarAlAbrir] = useState(false);
   const [cambiosPendientes, setCambiosPendientes] = useState(false);
-
-  const alternar = (id: string) => {
-    if (id === persona.valor) persona.cerrar();
-    // De una fila a otra sin entrada nueva en el historial.
-    else if (persona.valor !== null) persona.reemplazar(id);
-    else persona.abrir(id);
-  };
 
   const cambiarPestana = (siguiente: PestanaDatos) => {
     setParams(
@@ -79,6 +73,11 @@ export const DatosAcademicosPage: React.FC = () => {
   };
 
   const esDocentes = pestana === 'docentes';
+  /** El nombre y el código de la persona abierta: el título del modal, cuando ya se cargó. */
+  const [cabecera, setCabecera] = useState<{ id: string; nombre: string; codigo: string } | null>(
+    null,
+  );
+  const cabeceraVigente = cabecera && cabecera.id === persona.valor ? cabecera : null;
 
   return (
     <LayoutAdmin
@@ -111,38 +110,44 @@ export const DatosAcademicosPage: React.FC = () => {
           estadoCuenta={cuenta}
           onCambiarEstadoCuenta={cambiarCuenta}
           abiertaId={persona.valor}
-          onAlternar={alternar}
-          onEditar={setEditandoId}
-          onCerrarDetalle={persona.cerrar}
-          detalle={(id, fueraDeSuFila) => (
-            <DetallePersona
-              key={`${id}|${version}`}
-              tipo={pestana}
-              id={id}
-              onCambio={refrescar}
-              conNombre={fueraDeSuFila}
-            />
-          )}
+          onAbrir={(id) => {
+            setEditarAlAbrir(false);
+            if (persona.valor !== null) persona.reemplazar(id);
+            else persona.abrir(id);
+          }}
+          onEditar={(id) => {
+            setEditarAlAbrir(true);
+            if (persona.valor !== null) persona.reemplazar(id);
+            else persona.abrir(id);
+          }}
         />
       </div>
 
+      {/* El detalle, en un modal: sus datos (editables ahí mismo), sus secciones y su cuenta. */}
       <Modal
-        abierto={editandoId !== null}
-        onCerrar={() => setEditandoId(null)}
-        titulo={esDocentes ? 'Editar docente' : 'Editar alumno'}
+        abierto={persona.valor !== null}
+        onCerrar={() => {
+          setCambiosPendientes(false);
+          persona.cerrar();
+        }}
+        titulo={cabeceraVigente?.nombre ?? (esDocentes ? 'Docente' : 'Alumno')}
+        subtitulo={
+          cabeceraVigente
+            ? `${esDocentes ? 'Docente' : 'Alumno'} · ${cabeceraVigente.codigo}`
+            : undefined
+        }
         hayCambios={cambiosPendientes}
+        tamano="formulario"
       >
-        {editandoId !== null && (
-          <EditarPersona
-            key={editandoId}
+        {persona.valor !== null && (
+          <DetallePersona
             tipo={pestana}
-            id={editandoId}
-            onCancelar={() => setEditandoId(null)}
+            id={persona.valor}
+            key={`${persona.valor}|${version}|${editarAlAbrir}`}
+            onCambio={refrescar}
+            editarAlAbrir={editarAlAbrir}
             onCambiosPendientes={setCambiosPendientes}
-            onGuardado={() => {
-              setEditandoId(null);
-              refrescar();
-            }}
+            onCabecera={setCabecera}
           />
         )}
       </Modal>
@@ -152,6 +157,7 @@ export const DatosAcademicosPage: React.FC = () => {
         onCerrar={alta.cerrar}
         titulo={esDocentes ? 'Nuevo docente' : 'Nuevo alumno'}
         subtitulo="Su usuario será el código. La clave inicial se muestra una sola vez."
+        tamano="formulario"
       >
         {esDocentes ? (
           <FormularioAltaDocente onCreado={refrescar} onCerrar={alta.cerrar} />

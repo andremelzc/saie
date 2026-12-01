@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import type { SeccionSimuladaDTO, SimulacionReubicacionDTO } from '../../types/admin';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
-import { grupoYTipo } from '../../utils/etiquetas';
+import { grupoYTipo, nombreEspacio } from '../../utils/etiquetas';
 
 /** Cuántas secciones con alternativa se listan antes de plegar el resto. */
 const MAX_CON_ALTERNATIVA = 5;
@@ -25,6 +25,18 @@ type Estado =
 
 // T-01: la simulación no trae el nombre del curso; al menos el grupo y el tipo, nunca “2-LAB”.
 const nombre = (s: SeccionSimuladaDTO) => `${s.codigoCurso} · ${grupoYTipo(s)}`;
+
+/**
+ * “Aula 305 - Laboratorio 02 · Antiguo Pabellón, Aula 306 - …” → “Lab 02 (Aula 305), Lab 03 (Aula
+ * 306)”: el servidor manda el nombre completo de cada espacio; aquí basta el corto.
+ */
+function lugaresCortos(texto: string | null | undefined): string {
+  if (!texto) return 'sin aula';
+  return texto
+    .split(/,\s*(?=Aula|Lab|Laboratorio)/i)
+    .map((parte) => nombreEspacio(parte.split(' · ')[0].trim()))
+    .join(', ');
+}
 
 /**
  * F-09: antes de reubicar, muestra qué pasará con cada sección de la alerta: a dónde va cada una y
@@ -81,7 +93,7 @@ const DialogoAbierto: React.FC<DialogoReubicacionProps> = ({
 
   let descripcion: React.ReactNode;
   if (estado.fase === 'cargando') {
-    // Confirmar mientras tanto es seguro: sin alternativa, el servidor conserva el espacio actual.
+    // Mientras calcula no se confirma: primero se ve a dónde iría cada sección.
     descripcion = <p className="m-0">Calculando a dónde iría cada sección…</p>;
   } else if (estado.fase === 'sin-simulacion') {
     descripcion = (
@@ -105,11 +117,16 @@ const DialogoAbierto: React.FC<DialogoReubicacionProps> = ({
           .
         </p>
         {conAlternativa.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 list-none divide-y divide-saie-divider rounded-lg border border-saie-divider p-0">
             {visibles.map((s) => (
-              <li key={s.seccionId}>
-                <span className="font-semibold">{nombre(s)}</span>: {s.actual || 'sin aula'} →{' '}
-                {s.propuesta}
+              // La sección y, debajo, de dónde a dónde va.
+              <li key={s.seccionId} className="flex flex-col px-3 py-2">
+                <span className="font-semibold text-saie-text">{nombre(s)}</span>
+                <span className="text-saie-muted">
+                  {lugaresCortos(s.actual)} <span aria-hidden="true">→</span>
+                  <span className="sr-only">pasa a</span>{' '}
+                  <span className="font-semibold text-saie-text">{lugaresCortos(s.propuesta)}</span>
+                </span>
               </li>
             ))}
             {conAlternativa.length > visibles.length && (
@@ -136,7 +153,7 @@ const DialogoAbierto: React.FC<DialogoReubicacionProps> = ({
                 <div key={s.seccionId} className="rounded-lg bg-saie-canvas p-2">
                   <p className="m-0">
                     <span className="font-semibold">{nombre(s)}</span>
-                    {s.actual && ` · sigue en ${s.actual}`}
+                    {s.actual && ` · sigue en ${lugaresCortos(s.actual)}`}
                   </p>
                   {s.motivo && <p className="m-0 text-saie-muted">{s.motivo}</p>}
                   <label
@@ -167,6 +184,8 @@ const DialogoAbierto: React.FC<DialogoReubicacionProps> = ({
       titulo="¿Reubicar las secciones afectadas?"
       descripcion={descripcion}
       textoConfirmar="Sí, reubicar"
+      // Mientras calcula, todavía no se sabe a dónde irá cada sección.
+      confirmarDeshabilitado={estado.fase === 'cargando'}
       onConfirmar={() => (estado.fase === 'lista' ? onConfirmar([...dejarSinAula]) : onConfirmar())}
       onCancelar={onCancelar}
     />

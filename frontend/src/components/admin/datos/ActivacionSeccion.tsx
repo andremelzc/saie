@@ -9,6 +9,12 @@ import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 export interface ActivacionSeccionProps {
   seccion: SeccionAdminDTO;
   onCambio: () => void;
+  /**
+   * Sin botón propio: el diálogo se abre desde fuera (por ejemplo, desde el menú de la fila) con
+   * `abierto` y se cierra con `onCerrar`.
+   */
+  abierto?: boolean;
+  onCerrar?: () => void;
 }
 
 /**
@@ -16,9 +22,21 @@ export interface ActivacionSeccionProps {
  * queda libre) o volver a activarla. Es un botón al pie del detalle; la confirmación explica el
  * efecto.
  */
-export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({ seccion, onCambio }) => {
+export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({
+  seccion,
+  onCambio,
+  abierto,
+  onCerrar,
+}) => {
   const accion = useAccion();
-  const [confirmando, setConfirmando] = useState(false);
+  const [confirmandoPropio, setConfirmandoPropio] = useState(false);
+  const controlado = abierto !== undefined;
+  const confirmando = controlado ? abierto : confirmandoPropio;
+  const setConfirmando = (valor: boolean) => {
+    if (controlado) {
+      if (!valor) onCerrar?.();
+    } else setConfirmandoPropio(valor);
+  };
   const activa = seccion.activa !== false;
   const nombre = formatearSeccion(seccion);
 
@@ -37,13 +55,15 @@ export const ActivacionSeccion: React.FC<ActivacionSeccionProps> = ({ seccion, o
 
   return (
     <>
-      <Boton
-        variante={activa ? 'fantasma' : 'secundario'}
-        tamano="sm"
-        onClick={() => setConfirmando(true)}
-      >
-        {activa ? 'Desactivar sección' : 'Reactivar sección'}
-      </Boton>
+      {!controlado && (
+        <Boton
+          variante={activa ? 'fantasma' : 'secundario'}
+          tamano="sm"
+          onClick={() => setConfirmando(true)}
+        >
+          {activa ? 'Desactivar sección' : 'Reactivar sección'}
+        </Boton>
+      )}
       <DialogoConfirmacion
         abierto={confirmando}
         titulo={activa ? '¿Desactivar la sección?' : '¿Reactivar la sección?'}

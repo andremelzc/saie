@@ -5,6 +5,8 @@ import type {
   EnvioImportacion,
   EstadoPeriodoDTO,
   HistorialImportacionesDTO,
+  LecturaLibroCargaDTO,
+  LecturaPdfMatriculasDTO,
   LecturaPdfSumDTO,
   ListaMatriculasDTO,
   ResultadoDeshacerDTO,
@@ -66,6 +68,34 @@ export async function leerPdfSum(archivo: File): Promise<LecturaPdfSumDTO> {
     timeout: 60000,
   });
   return data.data;
+}
+
+/**
+ * §8.6 A: lee el reporte de alumnos matriculados por asignatura (PDF) y devuelve la tabla de
+ * matrículas. No guarda nada.
+ */
+export async function leerPdfMatriculas(archivo: File): Promise<LecturaPdfMatriculasDTO> {
+  const { data } = await api.post<Respuesta<LecturaPdfMatriculasDTO>>(
+    '/v1/import/pdf-matriculas',
+    archivo,
+    { headers: { 'Content-Type': 'application/pdf' }, timeout: 60000 },
+  );
+  return data.data;
+}
+
+/** Lee el libro de carga (un Excel con una hoja por tabla) y devuelve sus tablas. No guarda nada. */
+export async function leerLibroCarga(archivo: File): Promise<LecturaLibroCargaDTO> {
+  const { data } = await api.post<Respuesta<LecturaLibroCargaDTO>>('/v1/import/libro', archivo, {
+    headers: { 'Content-Type': TIPO_XLSX },
+    timeout: 60000,
+  });
+  return data.data;
+}
+
+/** GET /v1/import/libro/plantilla: el libro de carga vacío, con un ejemplo por hoja. */
+export async function descargarPlantillaLibro(): Promise<Blob> {
+  const { data } = await api.get<Blob>('/v1/import/libro/plantilla', { responseType: 'blob' });
+  return data;
 }
 
 /** POST /v1/import/:tipo/vista-previa con la tabla del asistente y el modo elegido (DA-01). */

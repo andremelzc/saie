@@ -269,7 +269,8 @@ async function veredictosDeCorridas(
  */
 export async function generarReporteAsignaciones(
   periodoSolicitado: string | undefined,
-  prisma: Pick<PrismaClient, 'seccion' | 'espacio' | 'periodo' | 'claseEnFecha'>,
+  prisma: Pick<PrismaClient, 'seccion' | 'espacio' | 'periodo' | 'claseEnFecha'> &
+    Partial<Pick<PrismaClient, 'alumno'>>,
 ): Promise<ReporteAsignacionesDTO> {
   const periodo = periodoSolicitado ?? (await obtenerPeriodoVigente(prisma));
   if (!periodo) {
@@ -323,6 +324,12 @@ export async function generarReporteAsignaciones(
     filas.filter((f) => f.aula).map((f) => `${f.aula!.pabellon}|${f.aula!.identificador}`),
   ).size;
 
+  // Alumnos distintos del periodo: quien lleva varios cursos (o teoría y laboratorio) cuenta una
+  // vez. Sin el modelo a mano, la suma por sección como aproximación.
+  const alumnosDistintos =
+    (await prisma.alumno?.count({ where: { matriculas: { some: { seccion: { periodo } } } } })) ??
+    filas.reduce((suma, f) => suma + f.alumnosMatriculados, 0);
+
   // DO-12: los cambios de un solo día aprobados del periodo, aparte de la tabla semanal.
   const porFecha =
     (await prisma.claseEnFecha?.findMany({
@@ -348,7 +355,7 @@ export async function generarReporteAsignaciones(
       asignadas: filas.filter((f) => !f.sinAula).length,
       sinAula: filas.filter((f) => f.sinAula).length,
       aulasDistintas: aulasDistintas,
-      alumnos: filas.reduce((suma, f) => suma + f.alumnosMatriculados, 0),
+      alumnos: alumnosDistintos,
     },
   };
 }

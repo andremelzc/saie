@@ -107,13 +107,13 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
       { to: RUTAS.inicioAdmin, etiqueta: 'Inicio', trazo: T_INICIO },
       // J-06: secciones sin software, incidencias y alertas en una sola entrada.
       { to: RUTAS.pendientesAdmin, etiqueta: 'Pendientes', trazo: T_ALERTA },
-      // J-15 / C-12: el software y las PCs se editan desde cada laboratorio; el plano y el
-      // “Salón no disponible” también viven aquí.
+      // J-15 / C-12: el software y las PCs se editan desde cada laboratorio; el plano también
+      // vive aquí.
       {
         to: RUTAS.laboratoriosAdmin,
         etiqueta: 'Laboratorios',
         trazo: T_LAB,
-        tambien: [RUTAS.mapaAdmin, RUTAS.cambioLaboratorio, RUTAS.moverClasesAdmin],
+        tambien: [RUTAS.mapaAdmin, RUTAS.cambioLaboratorio],
       },
       { to: RUTAS.softwareAdmin, etiqueta: 'Software', trazo: T_SECCIONES, secundaria: true },
       // J-36: el historial de asignaciones y cambios de los laboratorios.

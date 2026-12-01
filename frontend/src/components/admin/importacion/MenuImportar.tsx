@@ -14,7 +14,11 @@ export const MenuImportar: React.FC<{
   onGuia: () => void;
   /** DA-04: importar el reporte de programación del SUM (PDF). */
   onPdfSum?: () => void;
-}> = ({ onElegir, onGuia, onPdfSum }) => {
+  /** §8.6 A: importar el reporte de alumnos matriculados (PDF). */
+  onPdfMatriculas?: () => void;
+  /** El libro de carga: un Excel con una hoja por tabla, importado de una vez. */
+  onLibro?: () => void;
+}> = ({ onElegir, onGuia, onPdfSum, onPdfMatriculas, onLibro }) => {
   const [abierto, setAbierto] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -79,8 +83,22 @@ export const MenuImportar: React.FC<{
               </button>
             </li>
           ))}
-          {onPdfSum && (
+          {onLibro && (
             <li className="mt-1 border-t border-saie-divider pt-1">
+              <button
+                type="button"
+                className={CLASE_OPCION_MENU_DOBLE}
+                onClick={() => elegir(onLibro)}
+              >
+                <span className="font-semibold">Libro de carga (Excel)</span>
+                <span className="text-pequeno text-saie-muted">
+                  Docentes, cursos, horarios y matrículas en un solo archivo, una hoja por tabla.
+                </span>
+              </button>
+            </li>
+          )}
+          {onPdfSum && (
+            <li className={onLibro ? '' : 'mt-1 border-t border-saie-divider pt-1'}>
               <button
                 type="button"
                 className={CLASE_OPCION_MENU_DOBLE}
@@ -89,6 +107,20 @@ export const MenuImportar: React.FC<{
                 <span className="font-semibold">Reporte del SUM (PDF)</span>
                 <span className="text-pequeno text-saie-muted">
                   Docentes, cursos, secciones y horarios del reporte de programación.
+                </span>
+              </button>
+            </li>
+          )}
+          {onPdfMatriculas && (
+            <li className={onPdfSum ? '' : 'mt-1 border-t border-saie-divider pt-1'}>
+              <button
+                type="button"
+                className={CLASE_OPCION_MENU_DOBLE}
+                onClick={() => elegir(onPdfMatriculas)}
+              >
+                <span className="font-semibold">Alumnos matriculados (PDF)</span>
+                <span className="text-pequeno text-saie-muted">
+                  Las listas de alumnos de cada sección, del reporte de matriculados.
                 </span>
               </button>
             </li>

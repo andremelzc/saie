@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { EstructuraDetalle, LineaRoja } from './EstructuraDetalle';
+import { EstructuraDetalle, LineaMotivo } from './EstructuraDetalle';
 import { EfectoAprobacion } from '../EfectoAprobacion';
 import { Boton } from '../../ui/Boton';
 import { CLASE_CAMPO_TEXTO, CLASE_ETIQUETA } from '../../ui/campos';
@@ -268,11 +268,11 @@ export const DetalleSolicitudSoftware: React.FC<{
     >
       {pendiente && (
         <>
-          <p className="m-0 text-sm font-semibold text-saie-text">
+          <p className="m-0 text-sm text-saie-text">
             {s.seccion ? (
               <>
-                {formatearSeccion(s.seccion)} necesitará <Programa>{nombre}</Programa> en sus
-                clases.
+                <Programa>{nombre}</Programa> pasa a ser requisito de{' '}
+                <span className="font-semibold">{formatearSeccion(s.seccion)}</span>.
               </>
             ) : (
               <>
@@ -310,10 +310,8 @@ export const DetalleSolicitudSoftware: React.FC<{
       )}
       {s.estado === 'RECHAZADA' && (
         <>
-          {s.motivoRechazo && (
-            <LineaRoja etiqueta="Motivo del rechazo:">{s.motivoRechazo}</LineaRoja>
-          )}
-          <p className="m-0 text-sm text-saie-text">No se agregó al catálogo.</p>
+          {s.motivoRechazo && <LineaMotivo>{s.motivoRechazo}</LineaMotivo>}
+          <p className="m-0 text-sm text-saie-muted">No se agregó al catálogo.</p>
         </>
       )}
     </EstructuraDetalle>

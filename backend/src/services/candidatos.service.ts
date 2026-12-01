@@ -1,8 +1,10 @@
 import { EstadoAsignacion, PrismaClient, TipoEspacio } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { formatearSoftware } from '../lib/software';
+import { buscarBloqueContiguo } from '../rules/buscarBloqueContiguo';
 import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
 import { cumpleRequerimiento } from '../rules/validarSoftware';
+import { construirGrafoContiguedad, obtenerEspaciosContiguos } from './contiguedad.service';
 import { haySolapamientoHorario, HorarioSlot } from './disponibilidad.service';
 import { mapearSoftwareInstalado } from './software.service';
 
@@ -49,6 +51,12 @@ export interface CandidatosSeccionDTO {
   libres: LaboratorioCandidatoDTO[];
   /** Tienen todo el software, pero están ocupados en alguna de sus franjas. */
   ocupadosConSoftware: LaboratorioOcupadoDTO[];
+  /**
+   * El grupo que el motor aceptaría si todos tuvieran el software: un laboratorio que alcanza
+   * solo o varios contiguos (mismo piso y pabellón) libres a esa hora, el que pide instalar en
+   * menos laboratorios. `null` si ni instalando hay dónde ponerla.
+   */
+  grupoSugerido: { ids: string[]; lugares: number } | null;
 }
 
 /**
@@ -175,5 +183,58 @@ export async function obtenerCandidatosSeccion(
     programas: requeridos.map((r) => r.texto),
     libres,
     ocupadosConSoftware,
+    grupoSugerido: await sugerirGrupo(libres, laboratorios, alumnos, prisma),
   };
+}
+
+/**
+ * Entre los libres, el bloque que el motor usaría (la misma búsqueda de laboratorios contiguos)
+ * con menos laboratorios por instalar; a igualdad, el orden del motor (menos espacios, menos
+ * puestos vacíos). Sin la tabla de contigüidad, solo los que alcanzan solos.
+ */
+async function sugerirGrupo(
+  libres: LaboratorioCandidatoDTO[],
+  laboratorios: { id: string; aforoNominal: number; pcsMalogradas: number | null }[],
+  alumnos: number,
+  prisma: PrismaClient,
+): Promise<CandidatosSeccionDTO['grupoSugerido']> {
+  if (libres.length === 0) return null;
+  const relaciones = (await prisma.espacioContiguo?.findMany()) ?? [];
+  const grafo = construirGrafoContiguedad(
+    libres.map((l) => ({
+      id: l.id,
+      tipo: TipoEspacio.LABORATORIO,
+      identificador: l.identificador,
+    })),
+    relaciones.map((c) => ({ idA: c.espacioIdA, idB: c.espacioIdB })),
+  );
+  const nominal = new Map(laboratorios.map((l) => [l.id, l]));
+  const { bloques } = buscarBloqueContiguo({
+    alumnosRequeridos: alumnos,
+    tipoEspacioRequerido: TipoEspacio.LABORATORIO,
+    espaciosDisponibles: libres.map((l) => ({
+      id: l.id,
+      identificador: l.identificador,
+      pabellon: l.pabellon,
+      piso: l.piso,
+      tipo: TipoEspacio.LABORATORIO,
+      aforoNominal: nominal.get(l.id)?.aforoNominal ?? l.aforoReal,
+      pcsMalogradas: nominal.get(l.id)?.pcsMalogradas ?? 0,
+    })),
+    obtenerVecinosContiguos: (id) => {
+      try {
+        return obtenerEspaciosContiguos(id, grafo);
+      } catch {
+        return [];
+      }
+    },
+  });
+  if (bloques.length === 0) return null;
+  const porInstalar = (ids: string[]) =>
+    ids.filter((id) => (libres.find((l) => l.id === id)?.faltan.length ?? 0) > 0).length;
+  // `sort` es estable: a igual cantidad por instalar, queda el orden del motor.
+  const [mejor] = [...bloques].sort(
+    (a, b) => porInstalar(a.espacioIds) - porInstalar(b.espacioIds),
+  );
+  return { ids: mejor.espacioIds, lugares: mejor.capacidadTotal };
 }

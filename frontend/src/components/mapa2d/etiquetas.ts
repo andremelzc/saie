@@ -45,6 +45,8 @@ export interface EspacioMapa2D extends EspacioMapa {
   aforo?: number;
   /** Texto libre de contexto (p. ej. la sección que lo ocupa). */
   detalle?: string;
+  /** Los motivos de sus alertas pendientes, uno por alerta. */
+  alertas?: string[];
   /** C-06: si está ocupado, la hora en que termina la clase (“12:00”). */
   ocupadoHasta?: string;
 }

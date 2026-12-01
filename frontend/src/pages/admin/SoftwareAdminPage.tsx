@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { FormularioSoftware } from '../../components/admin/FormularioSoftware';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { UsoSoftware } from '../../components/admin/UsoSoftware';
+import { DatosClave, PieDetalle } from '../../components/admin/detalle/PiezasDetalle';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
@@ -295,16 +296,24 @@ export const SoftwareAdminPage: React.FC = () => {
                 columnas={COLUMNAS}
                 celdas={<CeldasSoftware s={s} />}
                 nombre={nombreSoftware(s)}
+                subtituloDetalle={`${etiquetaCategoria(s.categoria)} · ${etiquetaLicencia(s.tipoLicencia)}`}
                 onEditar={puedeEditar ? () => setEditando(s) : undefined}
                 abierta={s.id === detalle.valor}
                 onAlternar={() => alternar(s.id)}
               >
                 {s.id === detalle.valor && (
                   <>
-                    {s.descripcion && <p className="m-0 text-sm text-saie-text">{s.descripcion}</p>}
                     <UsoSoftware softwareId={s.id} />
+                    {/* Sus datos de catálogo (la categoría y la licencia van en el encabezado). */}
+                    <DatosClave
+                      datos={[
+                        Boolean(s.fabricante) && { etiqueta: 'Fabricante', valor: s.fabricante },
+                        Boolean(s.descripcion) && { etiqueta: 'Descripción', valor: s.descripcion },
+                        !s.activo && { etiqueta: 'Estado', valor: 'De baja' },
+                      ]}
+                    />
                     {puedeEditar && (
-                      <div className="flex justify-end border-t border-saie-divider pt-3">
+                      <PieDetalle>
                         <Boton
                           variante={s.activo ? 'fantasma' : 'secundario'}
                           tamano="sm"
@@ -312,7 +321,10 @@ export const SoftwareAdminPage: React.FC = () => {
                         >
                           {s.activo ? 'Dar de baja' : 'Reactivar'}
                         </Boton>
-                      </div>
+                        <Boton tamano="sm" onClick={() => setEditando(s)}>
+                          Editar
+                        </Boton>
+                      </PieDetalle>
                     )}
                   </>
                 )}

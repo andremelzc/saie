@@ -14,16 +14,17 @@ import type {
 import { formatearNombre } from '../../../utils/etiquetas';
 import { AvisoError } from '../LayoutAdmin';
 import { BadgeEstado } from '../../ui/BadgeEstado';
-import { Boton } from '../../ui/Boton';
 import { BotonQuitarFiltros } from '../../ui/BotonQuitarFiltros';
 import { CampoBusqueda } from '../../ui/CampoBusqueda';
 import { Desplegable } from '../../ui/Desplegable';
 import { EsqueletoCarga, EstadoVacio } from '../../ui/EstadosCarga';
 import { FilaFiltros } from '../../ui/FilaFiltros';
 import { Paginador } from '../../ui/Paginador';
-import { CELDA_FILA, FilaDesplegable, TablaDesplegable } from '../../ui/TablaDesplegable';
+import { CELDA_FILA, FilaTabla, TablaDesplegable } from '../../ui/TablaDesplegable';
+import { CLASE_BOTON_ICONO } from '../../ui/clasesIcono';
 import { ZonaActualizable } from '../../ui/ZonaActualizable';
 import { ICONOS } from '../../ui/iconos';
+import { OjoDetalle } from '../../ui/OjoDetalle';
 import { BadgeCuenta } from './BadgeCuenta';
 import { ETIQUETA_ESTADO_CUENTA, ORDEN_ESTADOS_CUENTA } from './estadoCuenta';
 
@@ -38,12 +39,11 @@ export interface ListaPersonasProps {
   /** A-03: el filtro de la cuenta, si lo controla la página (vive en la URL). */
   estadoCuenta?: FiltroEstado;
   onCambiarEstadoCuenta?: (estado: FiltroEstado) => void;
-  /** La persona con la fila abierta. */
+  /** La persona cuyo detalle está abierto (en un modal): su fila queda marcada. */
   abiertaId: string | null;
-  onAlternar: (id: string) => void;
+  /** Abre el detalle de la persona, en un modal. */
+  onAbrir: (id: string) => void;
   onEditar: (id: string) => void;
-  onCerrarDetalle: () => void;
-  detalle: (id: string, fueraDeSuFila?: boolean) => React.ReactNode;
 }
 
 const TEXTO: Record<TipoLista, { singular: string; plural: string; ejemplo: string }> = {
@@ -55,15 +55,13 @@ export type FiltroEstado = 'TODOS' | EstadoCuenta;
 
 const esDocente = (f: Fila): f is DocenteDirectorioDTO => 'departamento' in f;
 
-const COLUMNAS = 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_7rem_14rem_6rem]';
-
-/** El color solo para lo que pide atención: sin cuenta o con el acceso desactivado. */
-const estadoDeCuenta = (estado: EstadoCuenta) =>
-  estado === 'DESACTIVADA' || estado === 'SIN_CUENTA' ? (
-    <BadgeCuenta estado={estado} />
-  ) : (
-    <span className="text-sm text-saie-muted">{ETIQUETA_ESTADO_CUENTA[estado]}</span>
-  );
+/**
+ * Sin columna “Cuenta”: casi todas dicen lo mismo (activa). En su lugar va el correo, y la cuenta
+ * solo se nombra, junto al nombre, cuando pide atención (sin cuenta o con el acceso desactivado).
+ */
+const COLUMNAS_DOCENTES =
+  'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.4fr)_minmax(0,1.8fr)_6rem_6rem]';
+const COLUMNAS_ALUMNOS = 'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,2fr)_7rem_6rem]';
 
 const CeldasPersona: React.FC<{ persona: Fila }> = ({ persona: f }) => (
   <>
@@ -71,10 +69,18 @@ const CeldasPersona: React.FC<{ persona: Fila }> = ({ persona: f }) => (
       <span className="block text-sm font-semibold text-saie-text">
         {formatearNombre(f.nombre)}
       </span>
-      <span className="saie-codigo block text-sm text-saie-muted">{f.codigo}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="saie-codigo text-sm text-saie-muted">{f.codigo}</span>
+        {(f.estadoCuenta === 'DESACTIVADA' || f.estadoCuenta === 'SIN_CUENTA') && (
+          <BadgeCuenta estado={f.estadoCuenta} />
+        )}
+      </span>
     </span>
-    <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
-      {esDocente(f) ? f.departamento : <span className="break-all">{f.correo}</span>}
+    {esDocente(f) && (
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>{f.departamento}</span>
+    )}
+    <span className={`${CELDA_FILA} text-sm text-saie-text`}>
+      <span className="break-all">{f.correo}</span>
     </span>
     <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
       <span className="lg:sr-only">Secciones: </span>
@@ -85,13 +91,12 @@ const CeldasPersona: React.FC<{ persona: Fila }> = ({ persona: f }) => (
         </BadgeEstado>
       )}
     </span>
-    <span className={CELDA_FILA}>{estadoDeCuenta(f.estadoCuenta)}</span>
   </>
 );
 
 /**
  * E-01: lista de docentes o de alumnos con búsqueda por código, nombre o correo y filtro por el
- * estado de la cuenta, con sus cifras. Cada fila se despliega para consultar y tiene su lápiz.
+ * estado de la cuenta, con sus cifras. Cada fila tiene su lápiz y abre su detalle en un modal.
  */
 export const ListaPersonas: React.FC<ListaPersonasProps> = ({
   tipo,
@@ -99,10 +104,8 @@ export const ListaPersonas: React.FC<ListaPersonasProps> = ({
   estadoCuenta,
   onCambiarEstadoCuenta,
   abiertaId,
-  onAlternar,
+  onAbrir,
   onEditar,
-  onCerrarDetalle,
-  detalle,
 }) => {
   const [texto, setTexto] = useState('');
   const [estadoLocal, setEstadoLocal] = useState<FiltroEstado>('TODOS');
@@ -133,14 +136,11 @@ export const ListaPersonas: React.FC<ListaPersonasProps> = ({
   const conteos = datos?.conteos;
   const todos = conteos ? Object.values(conteos).reduce((a, b) => a + b, 0) : undefined;
   const filtrando = texto !== '' || estado !== 'TODOS';
-  // La persona de un enlace puede no estar en esta página: su detalle se muestra aparte.
-  const fueraDeLaPagina =
-    abiertaId !== null && datos !== null && !cargando && !filas.some((f) => f.id === abiertaId);
-
+  const columnas = tipo === 'docentes' ? COLUMNAS_DOCENTES : COLUMNAS_ALUMNOS;
   const titulos =
     tipo === 'docentes'
-      ? ['Docente', 'Departamento', 'Secciones', 'Cuenta']
-      : ['Alumno', 'Correo', 'Secciones', 'Cuenta'];
+      ? ['Docente', 'Departamento', 'Correo', 'Secciones']
+      : ['Alumno', 'Correo', 'Secciones'];
 
   const contenido =
     filas.length === 0 && !filtrando ? (
@@ -152,7 +152,7 @@ export const ListaPersonas: React.FC<ListaPersonasProps> = ({
     ) : (
       <TablaDesplegable
         etiqueta={`Lista de ${textos.plural}`}
-        columnas={COLUMNAS}
+        columnas={columnas}
         titulos={titulos}
         vacio={
           filas.length === 0 ? (
@@ -165,19 +165,50 @@ export const ListaPersonas: React.FC<ListaPersonasProps> = ({
           ) : undefined
         }
       >
-        {filas.map((f) => (
-          <FilaDesplegable
-            key={f.id}
-            columnas={COLUMNAS}
-            celdas={<CeldasPersona persona={f} />}
-            nombre={formatearNombre(f.nombre)}
-            onEditar={() => onEditar(f.id)}
-            abierta={f.id === abiertaId}
-            onAlternar={() => onAlternar(f.id)}
-          >
-            {f.id === abiertaId && detalle(f.id)}
-          </FilaDesplegable>
-        ))}
+        {filas.map((f) => {
+          const nombre = formatearNombre(f.nombre);
+          return (
+            <FilaTabla
+              key={f.id}
+              columnas={columnas}
+              celdas={<CeldasPersona persona={f} />}
+              marcada={f.id === abiertaId}
+              acciones={
+                <>
+                  <button
+                    type="button"
+                    aria-label={`Editar ${nombre}`}
+                    title="Editar"
+                    onClick={() => onEditar(f.id)}
+                    className={CLASE_BOTON_ICONO}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Ver el detalle de ${nombre}`}
+                    title="Ver detalle"
+                    onClick={() => onAbrir(f.id)}
+                    className={CLASE_BOTON_ICONO}
+                  >
+                    <OjoDetalle />
+                  </button>
+                </>
+              }
+            />
+          );
+        })}
       </TablaDesplegable>
     );
 
@@ -230,26 +261,13 @@ export const ListaPersonas: React.FC<ListaPersonasProps> = ({
       </FilaFiltros>
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
-      {fueraDeLaPagina && (
-        <section
-          aria-label={`Detalle del ${textos.singular}`}
-          className="flex flex-col gap-3 rounded-lg border border-saie-divider bg-white p-4"
-        >
-          {detalle(abiertaId, true)}
-          <div>
-            <Boton variante="fantasma" tamano="sm" onClick={onCerrarDetalle}>
-              Cerrar detalle
-            </Boton>
-          </div>
-        </section>
-      )}
       <ZonaActualizable actualizando={cargando && datos !== null} inerte={deOtraConsulta}>
         {cargando && !datos ? (
           <EsqueletoCarga
             texto={`Cargando ${textos.plural}…`}
             forma="tabla"
-            columnas={COLUMNAS}
-            celdas={4}
+            columnas={columnas}
+            celdas={titulos.length}
           />
         ) : (
           contenido

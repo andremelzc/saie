@@ -185,6 +185,7 @@ const InicioJefatura: React.FC = () => {
     <LayoutAdmin
       titulo="Inicio"
       subtitulo="Lo que espera a Jefatura hoy y cómo están los laboratorios."
+      acciones={<AccesosDirectos accesos={ACCESOS_JEFATURA} />}
       dashboard
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -196,6 +197,7 @@ const InicioJefatura: React.FC = () => {
             cargando={cargandoResumen}
             sinDato={resumen.error ? 'no disponible' : undefined}
             tono={r?.seccionesSinSoftware ? 'peligro' : 'neutro'}
+            icono={ICONOS.libro}
             to={RUTAS.pendientesAdmin}
             textoEnlace="Ver secciones"
             principal={Boolean(r?.seccionesSinSoftware)}
@@ -212,6 +214,7 @@ const InicioJefatura: React.FC = () => {
             cargando={cargandoResumen}
             sinDato={resumen.error ? 'no disponible' : undefined}
             tono={r?.incidenciasUrgentes ? 'peligro' : r?.incidencias ? 'advertencia' : 'neutro'}
+            icono={ICONOS.errorCirculo}
             to={RUTA_INCIDENCIAS}
             textoEnlace="Ver incidencias"
           />
@@ -222,6 +225,7 @@ const InicioJefatura: React.FC = () => {
             cargando={cargandoResumen}
             sinDato={resumen.error ? 'no disponible' : undefined}
             tono={r?.alertas ? 'advertencia' : 'neutro'}
+            icono={ICONOS.alerta}
             to={RUTA_ALERTAS}
             textoEnlace="Ver alertas"
           />
@@ -238,6 +242,7 @@ const InicioJefatura: React.FC = () => {
             }
             cargando={labs.cargando && !labs.datos}
             tono={inoperativas > 0 ? 'peligro' : 'neutro'}
+            icono={ICONOS.monitor}
             to={RUTAS.laboratoriosAdmin}
             textoEnlace="Ver laboratorios"
           />
@@ -245,7 +250,7 @@ const InicioJefatura: React.FC = () => {
 
         {error && <AvisoError mensaje={error} onReintentar={reintentar} />}
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-1 flex-col">
           <section
             aria-labelledby="titulo-atencion"
             className="flex max-h-full min-h-0 flex-col gap-2 overflow-y-auto rounded-2xl border border-saie-divider bg-white p-4 [@media(max-height:760px)]:gap-0 [@media(max-height:760px)]:py-1"
@@ -279,7 +284,6 @@ const InicioJefatura: React.FC = () => {
               )
             )}
           </section>
-          <AccesosDirectos accesos={ACCESOS_JEFATURA} />
         </div>
       </div>
     </LayoutAdmin>
@@ -295,7 +299,6 @@ const ACCESOS_JEFATURA: Acceso[] = [
   },
   { to: RUTAS.laboratoriosAdmin, etiqueta: 'Editar un laboratorio', icono: ICONOS.monitor },
   { to: RUTAS.mapaAdmin, etiqueta: 'Ver el plano', icono: ICONOS.mapa },
-  { to: RUTAS.moverClasesAdmin, etiqueta: 'Salón no disponible', icono: ICONOS.calendario },
 ];
 
 const ACCESOS: Acceso[] = [
@@ -321,23 +324,19 @@ const ACCESOS: Acceso[] = [
   },
 ];
 
-/** Los atajos, como una lista de enlaces con su ícono pequeño: del tamaño del resto del texto. */
+/**
+ * Los atajos, en la cabecera junto al título: botones pequeños con su ícono, en una fila. Antes
+ * ocupaban una columna entera del tablero para cuatro enlaces.
+ */
 const AccesosDirectos: React.FC<{ accesos: Acceso[] }> = ({ accesos }) => (
-  <nav
-    aria-label="Accesos directos"
-    className="flex max-h-full min-h-0 flex-col gap-2 overflow-y-auto rounded-2xl border border-saie-divider bg-white p-4"
-  >
-    <h2 className="m-0 text-base font-bold text-saie-text">Accesos directos</h2>
-    <ul className="m-0 flex list-none flex-col p-0">
+  <nav aria-label="Accesos directos">
+    <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
       {accesos.map((a) => (
         <li key={a.etiqueta}>
-          <Link
-            to={a.to}
-            className="flex min-h-11 items-center gap-2 text-sm font-semibold text-saie-primary no-underline underline-offset-2 hover:underline"
-          >
+          <BotonEnlace to={a.to} variante="secundario" tamano="sm">
             <Icono trazo={a.icono} className="h-4 w-4 shrink-0" />
             {a.etiqueta}
-          </Link>
+          </BotonEnlace>
         </li>
       ))}
     </ul>
@@ -363,8 +362,6 @@ const InicioCoordinacion: React.FC = () => {
   /** El servidor respondió 409: ya hay una corrida en curso (Issue 4.56). */
   const [otraCorrida, setOtraCorrida] = useState(false);
 
-  const pendientesCapacidad =
-    alertas.datos?.filter((a) => a.estado === 'PENDIENTE' && a.tipo === 'CAPACIDAD').length ?? 0;
   // M-01: las cifras por estado de las secciones del periodo y los pedidos de software pendientes.
   const conteos = useCarga(cargarConteosSecciones, { clave: 'secciones:conteos' });
   const solicitudes = useCarga(obtenerResumenSolicitudes, { clave: CLAVE_RESUMEN_SOLICITUDES });
@@ -454,6 +451,7 @@ const InicioCoordinacion: React.FC = () => {
     <LayoutAdmin
       titulo="Inicio"
       subtitulo="Cómo va la asignación de aulas del periodo y qué hay que resolver."
+      acciones={<AccesosDirectos accesos={ACCESOS} />}
       dashboard
     >
       <div aria-busy={corriendo} className="flex min-h-0 flex-1 flex-col gap-3">
@@ -470,7 +468,7 @@ const InicioCoordinacion: React.FC = () => {
               valor={escaladas.datos && alertas.datos ? totalProblemas : null}
               detalle={detalleProblemas}
               cargando={cargandoProblemas}
-              tono={pendientesCapacidad > 0 ? 'peligro' : totalProblemas ? 'advertencia' : 'neutro'}
+              tono={totalProblemas ? 'urgente' : 'neutro'}
               icono={ICONOS.alerta}
               to={RUTAS.alertasAdmin}
               textoEnlace="Ver alertas"
@@ -563,7 +561,7 @@ const InicioCoordinacion: React.FC = () => {
           />
         )}
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-1 flex-col">
           {/* Lo que hay que resolver: primero lo que no tiene aula. */}
           <section
             aria-labelledby="titulo-atencion"
@@ -648,7 +646,6 @@ const InicioCoordinacion: React.FC = () => {
               )
             )}
           </section>
-          <AccesosDirectos accesos={ACCESOS} />
         </div>
       </div>
 

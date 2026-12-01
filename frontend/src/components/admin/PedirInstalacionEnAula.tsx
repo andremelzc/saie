@@ -7,6 +7,7 @@ import { ContenedorFormulario } from './ContenedorFormulario';
 import { Boton } from '../ui/Boton';
 import { Aviso } from '../ui/Aviso';
 import { GrupoAcciones } from '../ui/GrupoAcciones';
+import { CLASE_PIE_MODAL } from '../ui/Modal';
 import { CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
 import type { AsignacionAlertaDTO } from '../../types/admin';
 import { formatearEspacio, type EspacioConUbicacion } from '../../utils/etiquetas';
@@ -99,7 +100,7 @@ export const PedirInstalacionEnAula: React.FC<PedirInstalacionEnAulaProps> = ({
 
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
-        <GrupoAcciones>
+        <GrupoAcciones className={CLASE_PIE_MODAL}>
           <Boton type="button" variante="cancelar" tamano="sm" onClick={onCerrar}>
             Cancelar
           </Boton>

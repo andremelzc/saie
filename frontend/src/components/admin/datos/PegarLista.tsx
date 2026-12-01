@@ -12,27 +12,52 @@ export interface PegarListaProps {
   /** Se matriculó o se deshizo: la lista de alumnos y el listado de secciones se recargan. */
   onCambio: () => void;
   onCerrar: () => void;
+  /**
+   * Con un solo código se matricula directo, sin vista previa. Devuelve el error, o `null` si se
+   * matriculó.
+   */
+  onUnCodigo: (codigo: string) => Promise<string | null>;
 }
 
+/** Las palabras de la lista: un código por línea, o separados por espacios o comas. */
+const partesDe = (texto: string) => texto.split(/[\s,;]+/).filter(Boolean);
+
 /**
- * §8.6 C — “Pegar lista”: una columna de códigos copiada de cualquier lado. Primero muestra quiénes
- * se matriculan, quiénes ya estaban y qué códigos no existen; al confirmar, matricula por la
- * importación de matrículas en modo “Agregar” (nunca retira a nadie), queda en el historial y se
- * puede deshacer.
+ * §8.6 C — “Matricular”: uno o varios códigos (una columna copiada de cualquier lado). Con uno, se
+ * matricula al instante. Con varios, primero muestra quiénes se matriculan, quiénes ya estaban y
+ * qué códigos no existen; al confirmar, matricula por la importación de matrículas en modo
+ * “Agregar” (nunca retira a nadie), queda en el historial y se puede deshacer.
  */
 const textoMatriculados = (n: number) =>
   n === 1 ? 'Se matriculó a un alumno' : `Se matriculó a ${n} alumnos`;
 
-export const PegarLista: React.FC<PegarListaProps> = ({ seccionId, onCambio, onCerrar }) => {
+export const PegarLista: React.FC<PegarListaProps> = ({
+  seccionId,
+  onCambio,
+  onCerrar,
+  onUnCodigo,
+}) => {
   const idTexto = useId();
   const accion = useAccion();
   const [texto, setTexto] = useState('');
   const [vista, setVista] = useState<ListaMatriculasDTO | null>(null);
   const [guardado, setGuardado] = useState<ListaMatriculasDTO | null>(null);
+  const [errorUno, setErrorUno] = useState<string | null>(null);
+  const [enviandoUno, setEnviandoUno] = useState(false);
+  const partes = partesDe(texto);
+  const uno = partes.length === 1;
 
   const revisar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!texto.trim()) return;
+    if (uno) {
+      setEnviandoUno(true);
+      const error = await onUnCodigo(partes[0]);
+      setEnviandoUno(false);
+      setErrorUno(error);
+      if (!error) setTexto('');
+      return;
+    }
     const r = await accion.ejecutar(() => pegarListaMatriculas(seccionId, texto, false), {
       avisarError: true,
     });
@@ -91,19 +116,26 @@ export const PegarLista: React.FC<PegarListaProps> = ({ seccionId, onCambio, onC
         </label>
         <textarea
           id={idTexto}
-          rows={5}
+          rows={3}
+          // Se abre para escribir: el cursor ya está en el cuadro.
+          autoFocus
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);
             setVista(null);
+            setErrorUno(null);
           }}
+          aria-invalid={errorUno ? true : undefined}
           aria-describedby={`${idTexto}-ayuda`}
           placeholder={'20200001\n20200002'}
           className={CLASE_CAMPO_TEXTO}
         />
-        <p id={`${idTexto}-ayuda`} className={CLASE_AYUDA}>
-          Pega una columna copiada de una hoja o de un correo; se toma el código de 8 dígitos de
-          cada línea. No se retira a nadie.
+        <p
+          id={`${idTexto}-ayuda`}
+          className={errorUno ? 'm-0 text-sm text-saie-danger-strong' : CLASE_AYUDA}
+        >
+          {errorUno ??
+            'Uno por línea; también puedes pegar una columna de una hoja o de un correo. Si un alumno aún no existe, créalo en Docentes y alumnos › Alumnos.'}
         </p>
         {!vista && (
           <div className="flex justify-end gap-2">
@@ -114,10 +146,10 @@ export const PegarLista: React.FC<PegarListaProps> = ({ seccionId, onCambio, onC
               type="submit"
               tamano="sm"
               disabled={!texto.trim()}
-              cargando={accion.cargando}
-              textoCargando="Revisando…"
+              cargando={accion.cargando || enviandoUno}
+              textoCargando={uno ? 'Matriculando…' : 'Revisando…'}
             >
-              Revisar
+              {partes.length > 1 ? `Revisar ${partes.length} códigos` : 'Matricular'}
             </Boton>
           </div>
         )}

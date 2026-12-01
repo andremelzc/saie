@@ -14,6 +14,8 @@ import {
   type AccionPeriodo,
 } from '../../components/admin/importacion/GestionPeriodos';
 import { AsistentePdfSum } from '../../components/admin/importacion/AsistentePdfSum';
+import { AsistentePdfMatriculas } from '../../components/admin/importacion/AsistentePdfMatriculas';
+import { AsistenteLibroExcel } from '../../components/admin/importacion/AsistenteLibroExcel';
 import { GuiaCarga, PlantillasCarga } from '../../components/admin/importacion/GuiaCarga';
 import { Aviso } from '../../components/ui/Aviso';
 import { Boton } from '../../components/ui/Boton';
@@ -70,6 +72,8 @@ export const CargaDatos: React.FC = () => {
   const { hash } = useLocation();
   const [asistente, setAsistente] = useState<TipoImportacion | null>(() => tipoDelHash(hash));
   const [pdfSumAbierto, setPdfSumAbierto] = useState(false);
+  const [pdfMatriculasAbierto, setPdfMatriculasAbierto] = useState(false);
+  const [libroAbierto, setLibroAbierto] = useState(false);
   const [guiaAbierta, setGuiaAbierta] = useState(false);
   const [pestanaAyuda, setPestanaAyuda] = useState<Ayuda>('guia');
 
@@ -192,6 +196,8 @@ export const CargaDatos: React.FC = () => {
             onElegir={setAsistente}
             onGuia={() => setGuiaAbierta(true)}
             onPdfSum={() => setPdfSumAbierto(true)}
+            onPdfMatriculas={() => setPdfMatriculasAbierto(true)}
+            onLibro={() => setLibroAbierto(true)}
           />
         </div>
       }
@@ -209,6 +215,8 @@ export const CargaDatos: React.FC = () => {
         onActivar={(p) => setAccionPeriodo({ tipo: 'activar', periodo: p })}
         onCerrar={(p) => setAccionPeriodo({ tipo: 'cerrar', periodo: p })}
         onRegistrar={() => setRegistrando(true)}
+        onImportar={setAsistente}
+        onPdf={() => setPdfSumAbierto(true)}
       />
 
       {/* Registrar un periodo: dos veces al año. */}
@@ -301,6 +309,38 @@ export const CargaDatos: React.FC = () => {
         }}
       />
 
+      {/* El libro de carga: todas las tablas en un Excel, importadas en orden. */}
+      <AsistenteLibroExcel
+        abierto={libroAbierto}
+        periodoVigente={periodoDestino}
+        onCerrar={() => setLibroAbierto(false)}
+        onImportado={recargarTodo}
+        onVerHistorial={() => {
+          setLibroAbierto(false);
+          irAlHistorial();
+        }}
+        onDeshacer={(id) => {
+          setLibroAbierto(false);
+          setPorDeshacer({ id });
+        }}
+      />
+
+      {/* §8.6 A: las listas de alumnos del reporte de matriculados. */}
+      <AsistentePdfMatriculas
+        abierto={pdfMatriculasAbierto}
+        periodoVigente={periodoDestino}
+        onCerrar={() => setPdfMatriculasAbierto(false)}
+        onImportado={recargarTodo}
+        onVerHistorial={() => {
+          setPdfMatriculasAbierto(false);
+          irAlHistorial();
+        }}
+        onDeshacer={(id) => {
+          setPdfMatriculasAbierto(false);
+          setPorDeshacer({ id });
+        }}
+      />
+
       <DialogoConfirmacion
         abierto={porDeshacer !== null}
         titulo="¿Deshacer esta importación?"
@@ -366,7 +406,18 @@ export const CargaDatos: React.FC = () => {
             id={idPanelPestana('ayuda-carga', pestanaAyuda)}
             aria-labelledby={idPestana('ayuda-carga', pestanaAyuda)}
           >
-            {pestanaAyuda === 'guia' ? <GuiaCarga /> : <PlantillasCarga />}
+            {pestanaAyuda === 'guia' ? (
+              <GuiaCarga
+                onAbrir={(via) => {
+                  setGuiaAbierta(false);
+                  if (via === 'pdf-sum') setPdfSumAbierto(true);
+                  else if (via === 'libro') setLibroAbierto(true);
+                  else setAsistente(via);
+                }}
+              />
+            ) : (
+              <PlantillasCarga />
+            )}
           </div>
         </div>
       </Modal>

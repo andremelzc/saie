@@ -1,14 +1,19 @@
 import React from 'react';
 import { formatearFechaCorta } from '../../../utils/fechas';
+import { SeccionDetalle } from '../detalle/PiezasDetalle';
+
+export { AntesDespues } from '../detalle/PiezasDetalle';
 
 /**
- * El esqueleto común del detalle de una solicitud, en tres partes y siempre en el mismo orden:
- * 1. lo que pasa: “Si la apruebas” (pendiente) o “Resultado” (resuelta), con lugares y horarios;
- * 2. lo que escribió quien la pidió, como cita;
- * 3. el pie: las acciones, o quién la resolvió y cuándo, en pequeño.
+ * El esqueleto común del detalle de una solicitud, siempre en el mismo orden, como se cuenta:
+ * 1. por qué lo pide (lo que escribió quien la pidió);
+ * 2. pendiente, qué cambia si se aprueba; resuelta, la decisión (quién y cuándo) y su resultado;
+ * 3. al pie, las acciones.
  */
 export const EstructuraDetalle: React.FC<{
   pendiente: boolean;
+  /** El título de la parte 2 si no es “Qué cambia si la apruebas” (p. ej. si algo falla). */
+  tituloCambio?: string;
   /** Parte 1. */
   children: React.ReactNode;
   cita?: { quien: string; texto: string | null | undefined };
@@ -20,28 +25,42 @@ export const EstructuraDetalle: React.FC<{
   resolucion?: { estado: string; fecha: string | null | undefined; por?: string };
   /** Diálogos de aprobar y rechazar (no ocupan lugar). */
   dialogos?: React.ReactNode;
-}> = ({ pendiente, children, cita, acciones, accionesResuelta, resolucion, dialogos }) => (
-  // Todo del tamaño de la fila (14 px): lo que pasa primero, la cita en gris y las acciones al pie.
-  <div className="flex flex-col gap-3 text-sm">
-    <section className="flex flex-col gap-1">
-      <h4 className="m-0 text-sm font-normal text-saie-muted">
-        {pendiente ? 'Si la apruebas' : 'Resultado'}
-      </h4>
-      {children}
-    </section>
-
+}> = ({
+  pendiente,
+  tituloCambio,
+  children,
+  cita,
+  acciones,
+  accionesResuelta,
+  resolucion,
+  dialogos,
+}) => (
+  <div className="flex flex-col gap-4 text-sm">
     {cita?.texto && (
-      <p className="m-0 text-saie-muted">
-        Motivo {cita.quien.startsWith('el ') ? `del ${cita.quien.slice(3)}` : `de ${cita.quien}`}:{' '}
-        <span className="text-saie-text">{cita.texto}</span>
-      </p>
+      <SeccionDetalle
+        titulo={`Por qué lo pide ${cita.quien.startsWith('el ') ? cita.quien : `${cita.quien}`}`}
+      >
+        <blockquote className="m-0 rounded-lg bg-saie-canvas px-3 py-2 text-saie-text">
+          {cita.texto}
+        </blockquote>
+      </SeccionDetalle>
     )}
 
-    {pendiente && acciones && <div className="flex flex-wrap justify-end gap-2">{acciones}</div>}
-    {!pendiente && (resolucion || accionesResuelta) && (
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {resolucion && <PieResolucion {...resolucion} />}
-        {accionesResuelta && <div className="ml-auto">{accionesResuelta}</div>}
+    <SeccionDetalle titulo={pendiente ? (tituloCambio ?? 'Qué cambia si la apruebas') : 'Decisión'}>
+      <div className="flex flex-col gap-2">
+        {!pendiente && resolucion && <PieResolucion {...resolucion} />}
+        {children}
+      </div>
+    </SeccionDetalle>
+
+    {pendiente && acciones && (
+      <div className="flex flex-wrap justify-end gap-2 border-t border-saie-divider pt-3">
+        {acciones}
+      </div>
+    )}
+    {!pendiente && accionesResuelta && (
+      <div className="flex flex-wrap justify-end gap-2 border-t border-saie-divider pt-3">
+        {accionesResuelta}
       </div>
     )}
     {dialogos}
@@ -55,20 +74,28 @@ const VERBO: Record<string, string> = {
   RETIRADA: 'Retirada',
 };
 
-/** “Aprobada por Coordinación el 29 nov.”: dato de registro, en gris. */
+/** “Aprobada por Coordinación el 29 nov.”: la decisión, primero en su bloque. */
 const PieResolucion: React.FC<{
   estado: string;
   fecha: string | null | undefined;
   por?: string;
 }> = ({ estado, fecha, por = 'Coordinación' }) => (
-  <p className="m-0 text-sm text-saie-muted">
+  <p className="m-0 text-sm font-semibold text-saie-text">
     {VERBO[estado] ?? estado}
     {estado === 'RETIRADA' ? ' por el docente' : ` por ${por}`}
     {fecha ? ` el ${formatearFechaCorta(fecha).replace(/\.$/, '')}` : ''}.
   </p>
 );
 
-/** Una línea en rojo: el motivo de un rechazo o lo que impide aprobar. */
+/** El motivo de un rechazo o una anulación: un dato, no un error (sin rojo). */
+export const LineaMotivo: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p className="m-0 text-sm text-saie-text">
+    <span className="text-saie-muted">Motivo: </span>
+    {children}
+  </p>
+);
+
+/** Una línea en rojo: lo que impide aprobar o un problema que sigue abierto. */
 export const LineaRoja: React.FC<{ etiqueta?: string; children: React.ReactNode }> = ({
   etiqueta,
   children,
@@ -77,17 +104,4 @@ export const LineaRoja: React.FC<{ etiqueta?: string; children: React.ReactNode 
     {etiqueta && <span className="font-semibold">{etiqueta} </span>}
     {children}
   </p>
-);
-
-/** Antes y después, una línea cada uno: el rótulo en gris y el lugar; el después, en negrita. */
-export const AntesDespues: React.FC<{ antes: React.ReactNode; despues: React.ReactNode }> = ({
-  antes,
-  despues,
-}) => (
-  <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm">
-    <dt className="text-saie-muted">Ahora</dt>
-    <dd className="m-0 text-saie-text">{antes}</dd>
-    <dt className="text-saie-muted">Después</dt>
-    <dd className="m-0 font-semibold text-saie-text">{despues}</dd>
-  </dl>
 );
