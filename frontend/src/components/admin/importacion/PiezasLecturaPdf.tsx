@@ -1,20 +1,19 @@
 import React, { useState } from 'react';
 import { TablaDatos, CabeceraTabla } from '../../ui/TablaDatos';
 import { plural } from '../../../utils/texto';
-import { TIPO_ESPACIO } from '../../../utils/diccionarios';
-import { etiquetaDia } from '../../../utils/etiquetas';
 import { TEMAS_INFORMATIVOS } from '../../../utils/importacion';
-import type { AConfirmarPdfSumDTO, TablaImportacionDTO } from '../../../types/admin';
+import type { AConfirmarPdfSumDTO } from '../../../types/admin';
 
 /**
  * Piezas comunes de los asistentes que leen un PDF del SUM (programación y matriculados): la lista
- * “A confirmar” y la tabla con lo leído.
+ * “A confirmar”.
  */
-
-const FILAS_VISIBLES = 100;
 
 /** Cuántos casos se ven antes de “Ver todos”. */
 const CASOS_VISIBLES = 4;
+
+/** Filas de una tabla de alumnos antes de “Ver todos”. */
+const FILAS_TABLA = 8;
 
 export const ListaAConfirmar: React.FC<{ aConfirmar: AConfirmarPdfSumDTO[] }> = ({
   aConfirmar,
@@ -64,7 +63,14 @@ const PuntoAConfirmar: React.FC<{ punto: AConfirmarPdfSumDTO; tono: 'advertencia
   const efecto = corte >= 0 ? punto.titulo.slice(corte + 2) : null;
   // Un solo caso que es una explicación (no una sección), va como texto.
   const explicacion = punto.detalle.length === 1 && TEMAS_INFORMATIVOS.has(punto.tema);
-  const visibles = todos ? punto.detalle : punto.detalle.slice(0, CASOS_VISIBLES);
+  // Las listas de alumnos (“Nombre (código)”) se leen mejor como tabla.
+  const alumnos =
+    punto.tema === 'alumnos' && !explicacion
+      ? punto.detalle.map((d) => /^(.*) \(([^()]+)\)$/.exec(d))
+      : [];
+  const comoTabla = alumnos.length > 0 && alumnos.every(Boolean);
+  const cuantos = comoTabla ? FILAS_TABLA : CASOS_VISIBLES;
+  const visibles = todos ? punto.detalle : punto.detalle.slice(0, cuantos);
   return (
     <li className="flex gap-3 px-4 py-3">
       <span
@@ -91,12 +97,27 @@ const PuntoAConfirmar: React.FC<{ punto: AConfirmarPdfSumDTO; tono: 'advertencia
           <p className="m-0 text-cuerpo text-saie-text">{punto.detalle[0]}</p>
         ) : (
           <>
-            <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-cuerpo text-saie-text">
-              {visibles.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-            {punto.detalle.length > CASOS_VISIBLES && (
+            {comoTabla ? (
+              // Sin desplazamiento propio: ya se desplaza el modal.
+              <TablaDatos etiqueta={que} className="mt-1 lg:max-h-none! lg:overflow-y-visible!">
+                <CabeceraTabla compacta columnas={['Código', 'Alumno']} />
+                <tbody>
+                  {alumnos.slice(0, visibles.length).map((m) => (
+                    <tr key={m![2]} className="border-t border-saie-divider">
+                      <td className="px-3 py-1.5 text-saie-muted tabular-nums">{m![2]}</td>
+                      <td className="px-3 py-1.5 text-saie-text">{m![1]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </TablaDatos>
+            ) : (
+              <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-cuerpo text-saie-text">
+                {visibles.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            )}
+            {punto.detalle.length > cuantos && (
               <button
                 type="button"
                 onClick={() => setTodos((v) => !v)}
@@ -113,38 +134,36 @@ const PuntoAConfirmar: React.FC<{ punto: AConfirmarPdfSumDTO; tono: 'advertencia
   );
 };
 
-/** Las filas leídas de un PDF, como las importará el asistente. */
-export const VistaTabla: React.FC<{ tabla: TablaImportacionDTO; etiqueta: string }> = ({
-  tabla: t,
+export interface PasoLectura {
+  titulo: string;
+  estado: 'actual' | 'hecho' | 'omitido' | 'pendiente';
+}
+
+/**
+ * Los pasos de una importación de varias tablas (reporte del SUM o libro de carga): primero se
+ * revisa lo leído y luego cada tabla por separado, así que desde la primera pantalla se ve que
+ * nada se guarda de golpe.
+ */
+export const PasosLectura: React.FC<{ pasos: PasoLectura[]; etiqueta: string }> = ({
+  pasos,
   etiqueta,
-}) => {
-  // Los valores del sistema se muestran con su nombre (“Aula teórica”, “Miércoles”).
-  const columnaTipo = t.encabezados.indexOf(t.columnasSugeridas.tipoEspacioRequerido ?? '');
-  const columnaDia = t.encabezados.indexOf(t.columnasSugeridas.diaSemana ?? '');
-  const mostrar = (v: string, j: number) =>
-    j === columnaTipo ? (TIPO_ESPACIO[v] ?? v) : j === columnaDia ? etiquetaDia(v) : v;
-  return (
-    <>
-      {/* Sin desplazamiento propio: ya se desplaza el modal. */}
-      <TablaDatos etiqueta={etiqueta} className="lg:max-h-none! lg:overflow-y-visible!">
-        <CabeceraTabla compacta columnas={t.encabezados} />
-        <tbody>
-          {t.filas.slice(0, FILAS_VISIBLES).map((fila, i) => (
-            <tr key={i} className="border-t border-saie-divider">
-              {fila.map((v, j) => (
-                <td key={j} className="px-3 py-2">
-                  {v ? mostrar(v, j) : <span className="text-saie-muted">—</span>}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </TablaDatos>
-      {t.filas.length > FILAS_VISIBLES && (
-        <p className="m-0 mt-2 text-pequeno text-saie-muted">
-          Se muestran las primeras {FILAS_VISIBLES} de {t.filas.length}.
-        </p>
-      )}
-    </>
-  );
-};
+}) => (
+  <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label={etiqueta}>
+    {pasos.map((p, i) => (
+      <li
+        key={p.titulo}
+        aria-current={p.estado === 'actual' ? 'step' : undefined}
+        className={`rounded-full px-3 py-1 text-pequeno ${
+          p.estado === 'actual'
+            ? 'bg-saie-primary text-white'
+            : p.estado === 'pendiente' || p.estado === 'omitido'
+              ? 'bg-saie-canvas text-saie-muted'
+              : 'bg-saie-success-soft text-saie-success-strong'
+        }`}
+      >
+        {i + 1}. {p.titulo}
+        {p.estado === 'omitido' ? ' (omitido)' : ''}
+      </li>
+    ))}
+  </ol>
+);

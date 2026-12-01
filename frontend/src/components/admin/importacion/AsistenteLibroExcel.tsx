@@ -4,13 +4,11 @@ import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { ZonaArchivo } from './ZonaArchivo';
 import { Boton } from '../../ui/Boton';
 import { Aviso } from '../../ui/Aviso';
-import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
-import { idPanelPestana, idPestana } from '../../ui/idsPestanas';
-import { ListaAConfirmar, VistaTabla } from './PiezasLecturaPdf';
+import { ListaAConfirmar, PasosLectura, type PasoLectura } from './PiezasLecturaPdf';
 import { ContenidoAsistente } from './AsistenteImportacion';
 import { useAccion } from '../../../hooks/useAccion';
 import { plural } from '../../../utils/texto';
-import { casosPorRevisar, tituloTipoCarga } from '../../../utils/importacion';
+import { tituloTipoCarga } from '../../../utils/importacion';
 import { leerLibroCarga } from '../../../services/importaciones';
 import type { LecturaLibroCargaDTO, TipoImportacion } from '../../../types/admin';
 
@@ -21,8 +19,6 @@ import type { LecturaLibroCargaDTO, TipoImportacion } from '../../../types/admin
  * siempre (columnas, vista previa, validadores, historial y “Deshacer”), en el orden en que
  * dependen una de otra. Las aulas se asignan una sola vez, al final.
  */
-
-type Pestana = TipoImportacion | 'a-confirmar';
 
 /** Orden de importación: las secciones necesitan a sus docentes; horarios y matrículas, a sus secciones. */
 const ORDEN: TipoImportacion[] = ['docentes', 'cursos-secciones', 'horarios', 'matriculas'];
@@ -63,7 +59,6 @@ const ContenidoLibro: React.FC<{
   const [archivo, setArchivo] = useState<File | null>(null);
   const [lectura, setLectura] = useState<LecturaLibroCargaDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<Pestana>('a-confirmar');
   /** `null` mientras se revisa lo leído; luego, la posición de la hoja que se importa. */
   const [importando, setImportando] = useState<number | null>(null);
   const [hechas, setHechas] = useState<Partial<Record<TipoImportacion, 'importada' | 'omitida'>>>(
@@ -95,8 +90,6 @@ const ContenidoLibro: React.FC<{
       return;
     }
     setLectura(salida.valor);
-    const primera = ORDEN.find((t) => salida.valor.tablas[t]) ?? 'a-confirmar';
-    setPestana(casosPorRevisar(salida.valor.aConfirmar) > 0 ? 'a-confirmar' : primera);
   }
 
   function siguiente(estado: 'importada' | 'omitida') {
@@ -110,7 +103,21 @@ const ContenidoLibro: React.FC<{
     onCambios(sinTerminar);
   }, [onCambios, sinTerminar]);
 
-  const pendientes = lectura ? casosPorRevisar(lectura.aConfirmar) : 0;
+  // Revisar el libro es el primer paso; luego, cada hoja que trae.
+  const pasos: PasoLectura[] = [
+    { titulo: 'Revisar el libro', estado: importando === null ? 'actual' : 'hecho' },
+    ...(lectura ? orden : ORDEN).map((t, i): PasoLectura => ({
+      titulo: tituloTipoCarga(t),
+      estado:
+        i === importando
+          ? 'actual'
+          : hechas[t] === 'omitida'
+            ? 'omitido'
+            : hechas[t]
+              ? 'hecho'
+              : 'pendiente',
+    })),
+  ];
 
   // --- Importación de cada hoja con el asistente de siempre ----------------------------------
   if (lectura && archivo && importando !== null) {
@@ -120,24 +127,7 @@ const ContenidoLibro: React.FC<{
     const ultimaQueAsigna = [...orden].reverse().find((t) => t !== 'docentes');
     return (
       <div className="flex grow flex-col gap-4">
-        <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Hojas del libro">
-          {orden.map((t, i) => (
-            <li
-              key={t}
-              aria-current={i === importando ? 'step' : undefined}
-              className={`rounded-full px-3 py-1 text-pequeno ${
-                i === importando
-                  ? 'bg-saie-primary text-white'
-                  : hechas[t]
-                    ? 'bg-saie-success-soft text-saie-success-strong'
-                    : 'bg-saie-canvas text-saie-muted'
-              }`}
-            >
-              {i + 1}. {tituloTipoCarga(t)}
-              {hechas[t] === 'omitida' ? ' (omitida)' : ''}
-            </li>
-          ))}
-        </ol>
+        <PasosLectura pasos={pasos} etiqueta="Pasos de la importación del libro" />
         {tipo && tabla ? (
           <ContenidoAsistente
             key={tipo}
@@ -192,6 +182,7 @@ const ContenidoLibro: React.FC<{
   // --- Paso 1: el archivo y lo que se leyó -----------------------------------------------------
   return (
     <div className="flex grow flex-col gap-4">
+      <PasosLectura pasos={pasos} etiqueta="Pasos de la importación del libro" />
       {error && <Aviso tono="error">{error}</Aviso>}
       <ZonaArchivo
         texto={
@@ -225,54 +216,29 @@ const ContenidoLibro: React.FC<{
               .join(', ')}
             .
           </p>
-          <SelectorSegmentado<Pestana>
-            opciones={[
-              ...orden.map((t) => ({
-                valor: t as Pestana,
-                etiqueta: `${tituloTipoCarga(t)} (${lectura.tablas[t]?.filas.length ?? 0})`,
-              })),
-              {
-                valor: 'a-confirmar' as Pestana,
-                etiqueta: `A confirmar${pendientes > 0 ? ` (${pendientes})` : ''}`,
-              },
-            ]}
-            valor={pestana}
-            onCambiar={setPestana}
-            etiquetaGrupo="Lo que se leyó del libro"
-            idBase="lectura-libro"
-            subrayado
-          />
-          <div
-            role="tabpanel"
-            id={idPanelPestana('lectura-libro', pestana)}
-            aria-labelledby={idPestana('lectura-libro', pestana)}
-          >
-            {pestana === 'a-confirmar' ? (
-              lectura.aConfirmar.length === 0 ? (
-                <p className="m-0 text-cuerpo text-saie-muted">
-                  El libro trae las cuatro hojas y no hay nada que confirmar.
-                </p>
-              ) : (
-                <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
-              )
-            ) : lectura.tablas[pestana] ? (
-              <VistaTabla
-                tabla={lectura.tablas[pestana]}
-                etiqueta={`${tituloTipoCarga(pestana)} leídos del libro`}
-              />
-            ) : null}
-          </div>
+          {/* Las filas de cada hoja se ven en su paso; aquí solo lo que hay que decidir antes. */}
+          {lectura.aConfirmar.length > 0 ? (
+            <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
+          ) : (
+            <p className="m-0 text-cuerpo text-saie-muted">
+              El libro trae las cuatro hojas y no hay nada que confirmar.
+            </p>
+          )}
           <p className="m-0 text-pequeno text-saie-muted">
-            Se importa hoja por hoja, en este orden y con la revisión de siempre:{' '}
-            {orden.map((t) => tituloTipoCarga(t).toLowerCase()).join(', ')}. Puedes omitir
-            cualquiera.
+            Todavía no se guarda nada. En los pasos siguientes revisas cada hoja por separado (
+            {orden.map((t) => tituloTipoCarga(t).toLowerCase()).join(', ')}), con sus cambios fila
+            por fila, y la confirmas o la omites.
           </p>
           <div className={CLASE_PIE_ASISTENTE}>
             <div className="ml-auto flex flex-wrap gap-2">
               <Boton variante="cancelar" onClick={onCerrar}>
                 Cancelar
               </Boton>
-              <Boton onClick={() => setImportando(0)}>Empezar a importar</Boton>
+              <Boton onClick={() => setImportando(0)} disabled={orden.length === 0}>
+                {orden.length > 0
+                  ? `Seguir con ${tituloTipoCarga(orden[0]).toLowerCase()}`
+                  : 'Seguir'}
+              </Boton>
             </div>
           </div>
         </>

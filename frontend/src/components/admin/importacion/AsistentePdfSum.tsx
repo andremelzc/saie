@@ -4,14 +4,12 @@ import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { ZonaArchivo } from './ZonaArchivo';
 import { Boton } from '../../ui/Boton';
 import { Aviso } from '../../ui/Aviso';
-import { SelectorSegmentado } from '../../ui/SelectorSegmentado';
-import { idPanelPestana, idPestana } from '../../ui/idsPestanas';
-import { ListaAConfirmar, VistaTabla } from './PiezasLecturaPdf';
+import { ListaAConfirmar, PasosLectura, type PasoLectura } from './PiezasLecturaPdf';
 import { ContenidoPdfMatriculas } from './AsistentePdfMatriculas';
 import { ContenidoAsistente } from './AsistenteImportacion';
 import { useAccion } from '../../../hooks/useAccion';
 import { plural } from '../../../utils/texto';
-import { casosPorRevisar, tituloTipoCarga } from '../../../utils/importacion';
+import { tituloTipoCarga } from '../../../utils/importacion';
 import { leerPdfSum } from '../../../services/importaciones';
 import type { LecturaPdfSumDTO, TipoImportacion } from '../../../types/admin';
 
@@ -25,7 +23,6 @@ import type { LecturaPdfSumDTO, TipoImportacion } from '../../../types/admin';
  */
 
 type TablaPdf = keyof LecturaPdfSumDTO['tablas'];
-type Pestana = TablaPdf | 'a-confirmar';
 
 /** Orden de importación: las secciones necesitan a sus docentes y los horarios, a sus secciones. */
 const ORDEN: TablaPdf[] = ['docentes', 'cursos-secciones', 'horarios'];
@@ -67,7 +64,6 @@ const ContenidoPdfSum: React.FC<{
   const [archivo, setArchivo] = useState<File | null>(null);
   const [lectura, setLectura] = useState<LecturaPdfSumDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pestana, setPestana] = useState<Pestana>('a-confirmar');
   /** Al terminar, la carga de las matrículas (el reporte de programación no trae alumnos). */
   const [conMatriculas, setConMatriculas] = useState(false);
   /** `null` mientras se revisa lo leído; luego, la tabla que se está importando. */
@@ -98,7 +94,6 @@ const ContenidoPdfSum: React.FC<{
       return;
     }
     setLectura(salida.valor);
-    setPestana(salida.valor.aConfirmar.length > 0 ? 'a-confirmar' : 'cursos-secciones');
   }
 
   function siguiente(estado: 'importada' | 'omitida') {
@@ -112,48 +107,33 @@ const ContenidoPdfSum: React.FC<{
     onCambios(sinTerminar);
   }, [onCambios, sinTerminar]);
 
-  const pendientes = lectura ? casosPorRevisar(lectura.aConfirmar) : 0;
+  // Revisar el reporte es el primer paso; luego, cada tabla y, al final, las matrículas.
+  const terminado = importando !== null && importando >= ORDEN.length;
+  const pasos: PasoLectura[] = [
+    { titulo: 'Revisar el reporte', estado: importando === null ? 'actual' : 'hecho' },
+    ...ORDEN.map((t, i): PasoLectura => ({
+      titulo: tituloTipoCarga(t),
+      estado:
+        i === importando
+          ? 'actual'
+          : hechas[t] === 'omitida'
+            ? 'omitido'
+            : hechas[t]
+              ? 'hecho'
+              : 'pendiente',
+    })),
+    {
+      titulo: 'Matrículas (opcional)',
+      estado: conMatriculas ? 'actual' : 'pendiente',
+    },
+  ];
 
   // --- Importación de cada tabla con el asistente de siempre ---------------------------------
   if (lectura && archivo && importando !== null) {
-    const terminado = importando >= ORDEN.length;
     const tipo: TipoImportacion | null = terminado ? null : ORDEN[importando];
     return (
       <div className="flex grow flex-col gap-4">
-        <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Tablas del reporte">
-          {ORDEN.map((t, i) => (
-            <li
-              key={t}
-              aria-current={i === importando ? 'step' : undefined}
-              className={`rounded-full px-3 py-1 text-pequeno ${
-                i === importando
-                  ? 'bg-saie-primary text-white'
-                  : hechas[t]
-                    ? 'bg-saie-success-soft text-saie-success-strong'
-                    : 'bg-saie-canvas text-saie-muted'
-              }`}
-            >
-              {i + 1}. {tituloTipoCarga(t)}
-              {hechas[t] === 'omitida' ? ' (omitida)' : ''}
-            </li>
-          ))}
-          <li
-            aria-current={conMatriculas ? 'step' : undefined}
-            className={`rounded-full px-3 py-1 text-pequeno ${
-              conMatriculas ? 'bg-saie-primary text-white' : 'bg-saie-canvas text-saie-muted'
-            }`}
-          >
-            {ORDEN.length + 1}. Matrículas (opcional)
-          </li>
-        </ol>
-        {lectura.aConfirmar.length > 0 && !conMatriculas && (
-          <details className="rounded-xl border border-saie-divider p-3">
-            <summary className="cursor-pointer font-semibold text-saie-text">
-              A confirmar{pendientes > 0 ? ` (${pendientes})` : ''}
-            </summary>
-            <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
-          </details>
-        )}
+        <PasosLectura pasos={pasos} etiqueta="Pasos de la importación del reporte" />
         {tipo ? (
           <>
             <ContenidoAsistente
@@ -233,6 +213,7 @@ const ContenidoPdfSum: React.FC<{
   // --- Paso 1: el archivo y lo que se leyó -----------------------------------------------------
   return (
     <div className="flex grow flex-col gap-4">
+      <PasosLectura pasos={pasos} etiqueta="Pasos de la importación del reporte" />
       {error && <Aviso tono="error">{error}</Aviso>}
       <ZonaArchivo
         texto={
@@ -258,50 +239,25 @@ const ContenidoPdfSum: React.FC<{
             {plural(lectura.resumen.franjas, 'franja', 'franjas')} y{' '}
             {plural(lectura.resumen.docentes, 'docente', 'docentes')}.
           </p>
-          <SelectorSegmentado<Pestana>
-            opciones={[
-              ...ORDEN.map((t) => ({
-                valor: t as Pestana,
-                etiqueta: `${tituloTipoCarga(t)} (${lectura.tablas[t].filas.length})`,
-              })),
-              { valor: 'a-confirmar' as Pestana, etiqueta: `A confirmar (${pendientes})` },
-            ]}
-            valor={pestana}
-            onCambiar={setPestana}
-            etiquetaGrupo="Lo que se leyó del reporte"
-            idBase="lectura-pdf-sum"
-            subrayado
-          />
-          <div
-            role="tabpanel"
-            id={idPanelPestana('lectura-pdf-sum', pestana)}
-            aria-labelledby={idPestana('lectura-pdf-sum', pestana)}
-          >
-            {pestana === 'a-confirmar' ? (
-              lectura.aConfirmar.length === 0 ? (
-                <p className="m-0 text-cuerpo text-saie-muted">
-                  El reporte define todo lo que se importa.
-                </p>
-              ) : (
-                <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
-              )
-            ) : (
-              <VistaTabla
-                tabla={lectura.tablas[pestana]}
-                etiqueta={`${tituloTipoCarga(pestana)} leídos del reporte`}
-              />
-            )}
-          </div>
+          {/* Las tablas se ven en cada paso; aquí solo lo que hay que decidir antes. */}
+          {lectura.aConfirmar.length > 0 ? (
+            <ListaAConfirmar aConfirmar={lectura.aConfirmar} />
+          ) : (
+            <p className="m-0 text-cuerpo text-saie-muted">
+              El reporte define todo lo que se importa: no hay nada que confirmar.
+            </p>
+          )}
           <p className="m-0 text-pequeno text-saie-muted">
-            Se importa en tres pasos, con la revisión de siempre: docentes, cursos y secciones y
-            horarios. Puedes omitir cualquiera.
+            Todavía no se guarda nada. En los pasos siguientes revisas cada tabla por separado
+            (docentes, cursos y secciones y horarios), con sus cambios fila por fila, y la confirmas
+            o la omites.
           </p>
           <div className={CLASE_PIE_ASISTENTE}>
             <div className="ml-auto flex flex-wrap gap-2">
               <Boton variante="cancelar" onClick={onCerrar}>
                 Cancelar
               </Boton>
-              <Boton onClick={() => setImportando(0)}>Empezar a importar</Boton>
+              <Boton onClick={() => setImportando(0)}>Seguir con docentes</Boton>
             </div>
           </div>
         </>

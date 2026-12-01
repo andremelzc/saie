@@ -76,3 +76,24 @@ export function agruparErroresPorTipo(errores: string[]): GrupoErrorImportacion[
     .map((g) => ({ ...g, titulo: tituloDeGrupo(g.errores) }))
     .sort((a, b) => b.errores.length - a.errores.length);
 }
+
+/** “Fila 12: …” o “Fila 12 (C1 · Grupo 1 · Laboratorio): …”: la fila ya se ve en su columna. */
+const PREFIJO_FILA_CON_ROTULO = /^\s*fila\s+\d+(?:\s*\(.*?\))?\s*[:\-–]\s*/i;
+
+/**
+ * El error de una fila tal como se lee en la revisión: sin el número ni el nombre de la fila (ya
+ * están en sus columnas) y, cuando se sabe, con qué hacer para corregirlo.
+ */
+export function explicarErrorDeFila(mensaje: string): string {
+  const texto = mensaje.replace(PREFIJO_FILA_CON_ROTULO, '').trim();
+  const software = /software que no está en el catálogo:\s*(.+)$/i.exec(texto);
+  if (software) {
+    const nombres = software[1].split(/,\s*/).map((n) => `“${n}”`);
+    const lista =
+      nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0];
+    return nombres.length > 1
+      ? `${lista} no están en el catálogo de software. Regístralos en “Software” o quítalos de esta fila.`
+      : `${lista} no está en el catálogo de software. Regístralo en “Software” o quítalo de esta fila.`;
+  }
+  return conMayuscula(texto);
+}

@@ -16,6 +16,7 @@ import { leerArchivoCsv } from '../../../utils/archivoCsv';
 import { textoAvanceImportacion } from '../../../utils/admin';
 import { plural } from '../../../utils/texto';
 import { ETIQUETA_MODO, descargarErroresCsv, tituloTipoCarga } from '../../../utils/importacion';
+import { explicarErrorDeFila } from '../../../utils/erroresImportacion';
 import { PLANTILLAS, descargarPlantilla } from '../../../config/plantillas';
 import {
   esArchivoExcel,
@@ -80,7 +81,7 @@ const PASOS: { id: Exclude<Paso, 'resultado'>; titulo: string }[] = [
 /** Cuántas filas se pintan por pestaña: el resto se resume (un archivo puede tener miles). */
 const FILAS_VISIBLES = 200;
 
-const Pasos: React.FC<{ actual: Paso }> = ({ actual }) => {
+export const Pasos: React.FC<{ actual: Paso }> = ({ actual }) => {
   const indice = actual === 'resultado' ? PASOS.length : PASOS.findIndex((p) => p.id === actual);
   return (
     <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Pasos de la importación">
@@ -102,6 +103,38 @@ const Pasos: React.FC<{ actual: Paso }> = ({ actual }) => {
     </ol>
   );
 };
+
+/**
+ * Un dato que cambia, dicho en palabras: si antes no había nada, el dato “se completa”; si el
+ * archivo lo deja vacío, “se quita”; si no, el valor anterior en gris y el nuevo resaltado.
+ */
+const CambioDeCampo: React.FC<{ cambio: FilaVistaPreviaDTO['cambios'][number] }> = ({
+  cambio: { campo, antes, despues },
+}) => (
+  <li className="flex flex-wrap items-baseline gap-x-1.5">
+    <span className="text-saie-muted">{campo}:</span>
+    {antes === null || antes === '' ? (
+      <>
+        <strong className="font-semibold text-saie-text">{despues}</strong>
+        <span className="text-pequeno text-saie-success-strong">se completa</span>
+      </>
+    ) : despues === null || despues === '' ? (
+      <>
+        <span className="text-saie-muted">{antes}</span>
+        <span className="text-pequeno text-saie-danger-strong">se quita</span>
+      </>
+    ) : (
+      <>
+        <span className="text-saie-muted">{antes}</span>
+        <span aria-hidden="true" className="text-saie-muted">
+          →
+        </span>
+        <span className="sr-only">pasa a</span>
+        <strong className="font-semibold text-saie-text">{despues}</strong>
+      </>
+    )}
+  </li>
+);
 
 function textoAsignacion(asignacion: NonNullable<ResultadoImportacionDTO['asignacion']>): string {
   const r = asignacion.resumen;
@@ -171,6 +204,11 @@ export const ContenidoAsistente: React.FC<{
   onCambios?: (hay: boolean) => void;
   /** Una acción más del pie, junto a “Atrás” (p. ej. omitir la tabla). */
   accionExtra?: React.ReactNode;
+  /**
+   * Lo que se muestra en “Archivo” en lugar de “Filas leídas de …” (p. ej. el PDF de matriculados,
+   * con su resumen y lo que hay que confirmar).
+   */
+  archivoLeido?: React.ReactNode;
 }> = ({
   tipo,
   periodoVigente,
@@ -183,6 +221,7 @@ export const ContenidoAsistente: React.FC<{
   textoListo = 'Listo',
   onCambios,
   accionExtra,
+  archivoLeido,
 }) => {
   const { ejecutar, cargando } = useAccion();
   const [paso, setPaso] = useState<Paso>('archivo');
@@ -225,6 +264,27 @@ export const ContenidoAsistente: React.FC<{
   const faltanRequeridos =
     tabla?.campos.filter((c) => c.requerido && !columnas[c.campo]).map((c) => c.etiqueta) ?? [];
   const faltaPeriodo = Boolean(campoPeriodo && !columnas.periodo && !periodoFijo.trim());
+  // Si el archivo sigue la plantilla (o viene del PDF o del libro), cada dato ya está en su
+  // columna: no hay nada que preguntar y el emparejamiento queda plegado.
+  const comparable = (t: string) =>
+    t
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s*\(opcional\)$/, '');
+  const columnasUsadas = new Set(Object.values(columnas));
+  const todoCoincide =
+    tabla !== null &&
+    faltanRequeridos.length === 0 &&
+    tabla.campos.every(
+      (c) => !columnas[c.campo] || comparable(columnas[c.campo]) === comparable(c.etiqueta),
+    ) &&
+    // Una columna sin usar podría ser un dato opcional con otro nombre.
+    (tabla.encabezados.every((e) => columnasUsadas.has(e)) ||
+      tabla.campos.every((c) => columnas[c.campo]));
+  const [verColumnas, setVerColumnas] = useState(false);
+  const mostrarColumnas = !todoCoincide || verColumnas;
 
   async function leer(contenido: File | string, hoja?: string) {
     setError(null);
@@ -479,10 +539,12 @@ export const ContenidoAsistente: React.FC<{
 
       {paso === 'archivo' && (
         <>
-          {inicial ? (
+          {inicial && archivoLeido ? (
+            archivoLeido
+          ) : inicial ? (
             <p className="m-0 text-cuerpo text-saie-text">
-              Filas leídas de <strong>{inicial.nombreArchivo}</strong>. Revisa qué columna es cada
-              dato y continúa.
+              Filas leídas de <strong>{inicial.nombreArchivo}</strong>.
+              {todoCoincide ? '' : ' Revisa qué columna es cada dato y continúa.'}
             </p>
           ) : (
             <section aria-label="Archivo" className="flex flex-col gap-3">
@@ -550,11 +612,25 @@ export const ContenidoAsistente: React.FC<{
           {tabla && (
             <section aria-labelledby="paso-columnas" className="flex flex-col gap-3">
               <h3 id="paso-columnas" className="m-0 text-sm font-bold text-saie-text">
-                Qué columna es cada dato
+                {mostrarColumnas ? 'Qué columna es cada dato' : 'Columnas'}
               </h3>
-              <p className="m-0 text-pequeno text-saie-muted">
+              <p className="m-0 flex flex-wrap items-center gap-x-2 text-pequeno text-saie-muted">
                 {plural(filas.length, 'fila leída', 'filas leídas')}
-                {tabla.columnasRecordadas ? ' · se usa la correspondencia de la última vez' : ''}.
+                {mostrarColumnas
+                  ? tabla.columnasRecordadas
+                    ? ' · se usa la correspondencia de la última vez.'
+                    : '.'
+                  : ' · cada dato está en la columna de su nombre.'}
+                {todoCoincide && (
+                  <Boton
+                    variante="fantasma"
+                    tamano="sm"
+                    aria-expanded={verColumnas}
+                    onClick={() => setVerColumnas((v) => !v)}
+                  >
+                    {verColumnas ? 'Ocultar columnas' : 'Cambiar columnas'}
+                  </Boton>
+                )}
               </p>
               {tabla.hojas.length > 1 && archivo && (
                 <Desplegable
@@ -565,28 +641,30 @@ export const ContenidoAsistente: React.FC<{
                   opciones={tabla.hojas.map((h) => ({ valor: h, etiqueta: h }))}
                 />
               )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {tabla.campos.map((c) => (
-                  <Desplegable
-                    key={c.campo}
-                    etiqueta={`${c.etiqueta}${c.requerido ? '' : ' (opcional)'}`}
-                    valor={columnas[c.campo] ?? ''}
-                    invalido={c.requerido && !columnas[c.campo]}
-                    onCambiar={(valor) =>
-                      setColumnas((prev) => {
-                        const nuevo = { ...prev };
-                        if (valor) nuevo[c.campo] = valor;
-                        else delete nuevo[c.campo];
-                        return nuevo;
-                      })
-                    }
-                    opciones={[
-                      { valor: '', etiqueta: 'No viene en el archivo' },
-                      ...tabla.encabezados.map((e) => ({ valor: e, etiqueta: e })),
-                    ]}
-                  />
-                ))}
-              </div>
+              {mostrarColumnas && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {tabla.campos.map((c) => (
+                    <Desplegable
+                      key={c.campo}
+                      etiqueta={`${c.etiqueta}${c.requerido ? '' : ' (opcional)'}`}
+                      valor={columnas[c.campo] ?? ''}
+                      invalido={c.requerido && !columnas[c.campo]}
+                      onCambiar={(valor) =>
+                        setColumnas((prev) => {
+                          const nuevo = { ...prev };
+                          if (valor) nuevo[c.campo] = valor;
+                          else delete nuevo[c.campo];
+                          return nuevo;
+                        })
+                      }
+                      opciones={[
+                        { valor: '', etiqueta: 'No viene en el archivo' },
+                        ...tabla.encabezados.map((e) => ({ valor: e, etiqueta: e })),
+                      ]}
+                    />
+                  ))}
+                </div>
+              )}
               {campoPeriodo && !columnas.periodo && (
                 <label className="flex max-w-xs flex-col gap-1">
                   <span className={CLASE_ETIQUETA}>Periodo de todas las filas</span>
@@ -736,7 +814,11 @@ export const ContenidoAsistente: React.FC<{
             ) : filasDePestana.length === 0 ? (
               <p className="m-0 text-cuerpo text-saie-muted">No hay filas en esta pestaña.</p>
             ) : (
-              <TablaDatos etiqueta={`Filas: ${ETIQUETA_PESTANA[pestana]}`}>
+              // Sin desplazamiento propio: ya se desplaza el modal (un solo scroll).
+              <TablaDatos
+                etiqueta={`Filas: ${ETIQUETA_PESTANA[pestana]}`}
+                className="lg:max-h-none! lg:overflow-y-visible!"
+              >
                 <CabeceraTabla
                   compacta
                   columnas={[
@@ -761,21 +843,19 @@ export const ContenidoAsistente: React.FC<{
                             {f.errores ? (
                               <ul className="m-0 list-none p-0 text-saie-danger-strong">
                                 {f.errores.map((e) => (
-                                  <li key={e}>
-                                    {conLineaOriginal(e).replace(/^Fila \d+:\s*/, '')}
-                                  </li>
+                                  <li key={e}>{explicarErrorDeFila(conLineaOriginal(e))}</li>
                                 ))}
                               </ul>
                             ) : f.cambios.length > 0 ? (
-                              <ul className="m-0 list-none p-0">
+                              <ul className="m-0 flex list-none flex-col gap-1 p-0">
                                 {f.cambios.map((c) => (
-                                  <li key={c.campo}>
-                                    {c.campo}: {c.antes ?? '—'} → {c.despues ?? '—'}
-                                  </li>
+                                  <CambioDeCampo key={c.campo} cambio={c} />
                                 ))}
                               </ul>
                             ) : (
-                              <span className="text-saie-muted">—</span>
+                              <span className="text-saie-muted">
+                                {f.estado === 'nueva' ? 'Se crea' : 'Igual que en SAIE'}
+                              </span>
                             )}
                             {f.necesitaReasignacion && (
                               <BadgeEstado tono="advertencia" className="mt-1">
@@ -784,25 +864,34 @@ export const ContenidoAsistente: React.FC<{
                             )}
                           </td>
                           <td className="px-3 py-2">
-                            {pestana === 'con-errores' && indice !== undefined && (
-                              <div className="flex flex-wrap gap-1">
+                            {/* Cualquier fila se puede retocar aquí (una tilde, un nombre); las
+                                que tienen errores, además, se pueden dejar fuera. */}
+                            {indice !== undefined && (
+                              <div className="flex flex-wrap justify-end gap-1">
                                 <Boton
                                   variante="fantasma"
                                   tamano="sm"
+                                  aria-expanded={corrigiendo === indice}
                                   onClick={() =>
                                     setCorrigiendo(corrigiendo === indice ? null : indice)
                                   }
                                   disabled={excluida}
                                 >
-                                  Corregir
+                                  {corrigiendo === indice
+                                    ? 'Listo'
+                                    : pestana === 'con-errores'
+                                      ? 'Corregir'
+                                      : 'Editar'}
                                 </Boton>
-                                <Boton
-                                  variante="fantasma"
-                                  tamano="sm"
-                                  onClick={() => alternarExclusion(indice)}
-                                >
-                                  {excluida ? 'Incluir' : 'Excluir'}
-                                </Boton>
+                                {pestana === 'con-errores' && (
+                                  <Boton
+                                    variante="fantasma"
+                                    tamano="sm"
+                                    onClick={() => alternarExclusion(indice)}
+                                  >
+                                    {excluida ? 'Incluir' : 'Excluir'}
+                                  </Boton>
+                                )}
                               </div>
                             )}
                           </td>
@@ -860,7 +949,7 @@ export const ContenidoAsistente: React.FC<{
 
           {revisionVieja && (
             <Aviso tono="advertencia">
-              Corregiste o excluiste filas: vuelve a revisar para ver el resultado.
+              Editaste o excluiste filas: vuelve a revisar para ver cómo quedan.
             </Aviso>
           )}
           <div className={CLASE_PIE_ASISTENTE}>
