@@ -19,6 +19,9 @@ import { CATEGORIAS_SOFTWARE, etiquetaCategoria, nombreConVersion } from '../../
 import { plural } from '../../utils/texto';
 import { formatearSeccion } from '../../utils/etiquetas';
 
+/** Estable entre renders: `useCarga` relanza la petición (y oculta el error) si el cargador cambia. */
+const cargarSeccionesDelDocente = () => obtenerSeccionesParaClase('docente');
+
 const ErrorCampo: React.FC<{ id: string; mensaje?: string }> = ({ id, mensaje }) =>
   mensaje ? (
     <span id={id} role="alert" className="text-sm text-saie-danger-strong">
@@ -39,7 +42,7 @@ export const PedirSoftware: React.FC<{
   /** Dentro del asistente de “Nueva solicitud”: “Atrás” vuelve a elegir el tipo. */
   onVolver?: () => void;
 }> = ({ onEnviado, onVolver }) => {
-  const secciones = useCarga(() => obtenerSeccionesParaClase('docente'), {
+  const secciones = useCarga(cargarSeccionesDelDocente, {
     clave: 'secciones-clase-en-fecha',
   });
   const busqueda = useAccion();

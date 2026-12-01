@@ -31,6 +31,9 @@ import {
 import { ESTADO_CLASE_FECHA } from '../../utils/estadosClaseEnFecha';
 import { formatearBloqueHorario, formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 
+/** Estable entre renders: `useCarga` relanza la petición (y oculta el error) si el cargador cambia. */
+const cargarSeccionesDelDocente = () => obtenerSeccionesParaClase('docente');
+
 type Modo = 'CAMBIO' | 'RECUPERACION';
 
 const MODOS = [
@@ -271,7 +274,7 @@ export const ClasesDeUnDia: React.FC<PropsFormularioPedido> = ({
   soloFormulario = false,
   onEnviado,
 }) => {
-  const secciones = useCarga(() => obtenerSeccionesParaClase('docente'), {
+  const secciones = useCarga(cargarSeccionesDelDocente, {
     clave: 'secciones-clase-en-fecha',
   });
   const mias = useCarga(obtenerMisClasesEnFecha, { clave: 'mis-clases-en-fecha' });
