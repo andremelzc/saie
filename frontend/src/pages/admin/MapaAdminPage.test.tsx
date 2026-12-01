@@ -87,9 +87,10 @@ describe('MapaAdminPage', () => {
 
     fireEvent.click(within(plano).getByRole('button', { name: /^Aula 104 - Laboratorio 08,/ }));
 
-    const detalle = screen.getByRole('complementary', { name: 'Detalle del espacio' });
+    // La ficha del espacio se abre en un modal con su nombre.
+    const detalle = await screen.findByRole('dialog', { name: 'Lab 08 (Aula 104)' });
     expect(within(detalle).getByText('Laboratorio')).toBeVisible();
-    expect(within(detalle).getByText('40 personas')).toBeVisible();
+    expect(within(detalle).getByText('40 lugares')).toBeVisible();
     expect(within(detalle).getByText('Redes · Grupo 1 · Laboratorio · Ana Pérez')).toBeVisible();
   });
 

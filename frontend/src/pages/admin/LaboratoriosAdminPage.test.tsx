@@ -71,21 +71,21 @@ describe('Listado de laboratorios (Issue 4.16)', () => {
     ]);
   });
 
-  /** Cada laboratorio es una fila desplegable; su nombre está en el botón «Ver detalle de …». */
+  /** Cada laboratorio es una fila desplegable; su nombre está en el botón «Ver el detalle de …». */
   const filas = async () =>
     within(await screen.findByRole('list', { name: 'Laboratorios' })).queryAllByRole('listitem');
   const nombres = async () =>
     (await filas()).map((f) =>
       within(f)
-        .getByRole('button', { name: /^Ver detalle de / })
+        .getByRole('button', { name: /^Ver el detalle de / })
         .getAttribute('aria-label')!
-        .replace('Ver detalle de ', ''),
+        .replace('Ver el detalle de ', ''),
     );
 
   it('muestra los puestos, los equipos fuera de servicio y el estado de cada laboratorio', async () => {
     montar(<LaboratoriosAdminPage />);
     const lab04 = (await filas()).find((f) =>
-      within(f).queryByRole('button', { name: 'Ver detalle de Lab 04 · Nuevo' }),
+      within(f).queryByRole('button', { name: 'Ver el detalle de Lab 04 · Nuevo' }),
     )!;
     expect(lab04).toHaveTextContent('30');
     expect(lab04).toHaveTextContent('3 fuera de servicio');

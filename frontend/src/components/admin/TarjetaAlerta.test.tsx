@@ -29,8 +29,20 @@ const cursos = [
   {
     asignacionId: 'a3',
     codigoCurso: 'IS103',
-    nombreCurso: 'Bases de datos',
+    nombreCurso: 'Redes',
     codigoSeccion: '03',
+  },
+  {
+    asignacionId: 'a4',
+    codigoCurso: 'IS104',
+    nombreCurso: 'Compiladores',
+    codigoSeccion: '04',
+  },
+  {
+    asignacionId: 'a5',
+    codigoCurso: 'IS105',
+    nombreCurso: 'Bases de datos',
+    codigoSeccion: '05',
   },
 ];
 
@@ -61,15 +73,16 @@ describe('TarjetaAlerta', () => {
     expect(onResolver).not.toHaveBeenCalled();
   });
 
-  it('pliega los cursos afectados y los expande', () => {
+  it('pliega los cursos afectados después de los 4 primeros y los expande', () => {
     render(<TarjetaAlerta alerta={{ ...alerta, asignacionesAfectadas: cursos }} />);
 
     expect(screen.getByText(/Algoritmos · Grupo 01/)).toBeInTheDocument();
     expect(screen.getByText(/Estructuras · Grupo 02/)).toBeInTheDocument();
-    expect(screen.queryByText(/Bases de datos · Grupo 03/)).toBeNull();
+    expect(screen.getByText(/Compiladores · Grupo 04/)).toBeInTheDocument();
+    expect(screen.queryByText(/Bases de datos · Grupo 05/)).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /\+1 curso/ }));
-    expect(screen.getByText(/Bases de datos · Grupo 03/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+1 sección más' }));
+    expect(screen.getByText(/Bases de datos · Grupo 05/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ver menos' })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -145,7 +158,7 @@ describe('TarjetaAlerta', () => {
         }}
       />,
     );
-    expect(screen.getByText('Accesibilidad')).toBeInTheDocument();
+    // El tipo va en el nombre de la tarjeta, que es lo que anuncia el lector de pantalla.
     expect(screen.getByRole('article')).toHaveAccessibleName(/alerta de accesibilidad/i);
   });
 });

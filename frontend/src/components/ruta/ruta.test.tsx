@@ -102,8 +102,11 @@ describe('calcularTrazado', () => {
       const t = calcularTrazado(rutaDeEjemplo(a, false), PLANOS_SVG);
       expect(t.destinos[0]).toMatch(esperado === 'ANT-301' ? /^ANT-30[12]$/ : esperado);
       for (const [piso, trazo] of Object.entries(t.capa)) {
+        // El trazo entra a su destino y al conector en ángulo recto (un codo dentro de la sala,
+        // alineado con la puerta): esas dos figuras sí se pisan; ninguna otra.
+        const propias = new Set([...t.destinos, t.conector ?? '']);
         const figuras = leerPlano2D(PLANOS_SVG[Number(piso)]).figuras.filter(
-          (f) => ocupado.has(f.clase) && f.rect,
+          (f) => ocupado.has(f.clase) && f.rect && !propias.has(f.id),
         );
         // Los centros (entrada, conector, aulas) están dentro de una figura: esos tramos se saltan.
         const centros = [
@@ -131,7 +134,6 @@ describe('calcularTrazado', () => {
                 y > f.rect!.y + 0.5 &&
                 y < f.rect!.y + f.rect!.alto - 0.5,
             );
-            // Salvo el conector elegido y el destino, que se tocan en su borde.
             expect(dentro?.id, `piso ${piso}, tramo ${k}: pasa por ${dentro?.id}`).toBeUndefined();
           }
         }

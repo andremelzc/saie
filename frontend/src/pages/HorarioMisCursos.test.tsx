@@ -6,8 +6,7 @@ import HorarioMisCursos from './HorarioMisCursos';
 import { AuthProvider } from '../context/AuthProvider';
 import { guardarSesion } from '../services/sesion';
 import { ahoraEnSegundos, crearToken } from '../test/helpers';
-import { CURSOS_FIXTURE, HORARIO_FIXTURE } from '../test/fixtures/horario';
-import type { CursoMatriculadoDTO } from '../types/horario';
+import { HORARIO_FIXTURE } from '../test/fixtures/horario';
 
 /** Martes 13/10/2026, 10:30 (hora local). */
 const MARTES_10_30 = new Date(2026, 9, 13, 10, 30);
@@ -24,30 +23,21 @@ function renderizar(props: Props = {}) {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <HorarioMisCursos
-          horario={HORARIO_FIXTURE}
-          cursos={CURSOS_FIXTURE}
-          ahora={MARTES_10_30}
-          {...props}
-        />
+        <HorarioMisCursos horario={HORARIO_FIXTURE} ahora={MARTES_10_30} {...props} />
       </AuthProvider>
     </MemoryRouter>,
   );
 }
 
 describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
-  it('muestra el título, el periodo y los controles de sección', () => {
+  it('muestra el título, el periodo y el selector de vista', () => {
     renderizar();
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: /Mi horario y mis cursos/i }),
-    ).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Mi horario' })).toBeVisible();
     expect(screen.getByText('Periodo 2026-II')).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Horario' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Mis cursos' })).toHaveAttribute(
-      'aria-selected',
-      'false',
-    );
+    // La lista aparte de “Mis cursos” repetía el horario y se quitó: no hay pestañas.
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Tipo de vista del horario' })).toBeVisible();
   });
 
   describe('vista diaria', () => {
@@ -75,9 +65,14 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
     it('muestra la hora, el docente y la ubicación de cada clase', () => {
       renderizar();
 
-      expect(screen.getByText('Docente: Dr. Luis Paredes Vega')).toBeVisible();
-      expect(screen.getByText(/^A-208 · /)).toBeVisible();
-      expect(screen.getByText(/^L-301 · /)).toBeVisible();
+      // “Docente:” y el nombre van en el mismo párrafo, con el nombre resaltado.
+      expect(
+        screen.getByText(
+          (_, el) => el?.tagName === 'P' && el.textContent === 'Docente: Dr. Luis Paredes Vega',
+        ),
+      ).toBeVisible();
+      expect(screen.getByText('A-208')).toBeVisible();
+      expect(screen.getByText('L-301')).toBeVisible();
       expect(screen.getByText('14:00')).toBeVisible();
       expect(screen.getByText('16:00')).toBeVisible();
     });
@@ -91,7 +86,7 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /^Lunes/ }));
       expect(screen.getByRole('heading', { level: 3, name: 'Lunes' })).toBeVisible();
-      expect(screen.getByText('No tienes clases el lunes')).toBeVisible();
+      expect(screen.getByText('El lunes no tienes clases')).toBeVisible();
 
       fireEvent.click(screen.getByRole('button', { name: 'Ir a hoy' }));
       expect(screen.getByRole('heading', { level: 3, name: 'Martes' })).toBeVisible();
@@ -143,70 +138,6 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
     });
   });
 
-  describe('mis cursos', () => {
-    it('lista los cursos con docente, horarios y próximo espacio', () => {
-      renderizar();
-
-      fireEvent.click(screen.getByRole('tab', { name: 'Mis cursos' }));
-
-      expect(screen.getByText('6 cursos matriculados')).toBeVisible();
-
-      const calculo = screen.getByRole('article', { name: 'Cálculo II' });
-      expect(within(calculo).getByText('MA-201 · 1 sección · Periodo 2026-II')).toBeVisible();
-      expect(within(calculo).getByText('Grupo B')).toBeVisible();
-      expect(within(calculo).getByText('Mg. Jorge Salazar Ruiz')).toBeVisible();
-      expect(within(calculo).getByText('Mar 08:00–10:00')).toBeVisible();
-      expect(within(calculo).getByText('Jue 08:00–10:00')).toBeVisible();
-      expect(within(calculo).getByText('Martes, 08:00–10:00')).toBeVisible();
-      expect(within(calculo).getByText(/^A-105 · /)).toBeVisible();
-    });
-
-    it('agrupa las secciones de un mismo curso en un solo bloque', () => {
-      const conLaboratorio: CursoMatriculadoDTO[] = [
-        CURSOS_FIXTURE[1],
-        {
-          ...CURSOS_FIXTURE[1],
-          codigoSeccion: 'B-LAB',
-          espacios: [
-            { id: 'esp-l301', identificador: 'L-301', tipo: 'LABORATORIO', pabellon: 'L', piso: 3 },
-          ],
-          estadoAsignacion: 'VIGENTE',
-        },
-      ];
-      renderizar({ cursos: conLaboratorio });
-
-      fireEvent.click(screen.getByRole('tab', { name: 'Mis cursos' }));
-
-      // Un solo curso (no dos secciones): el bloque es el curso.
-      expect(screen.getByText('1 curso matriculado')).toBeVisible();
-      const calculo = screen.getByRole('article', { name: 'Cálculo II' });
-      expect(within(calculo).getByText('MA-201 · 2 secciones · Periodo 2026-II')).toBeVisible();
-      expect(within(calculo).getByText('Grupo B')).toBeVisible();
-      expect(within(calculo).getByText('Grupo B · Laboratorio')).toBeVisible();
-    });
-
-    it('avisa cuando el espacio está pendiente o la asignación está en revisión', () => {
-      renderizar();
-
-      fireEvent.click(screen.getByRole('tab', { name: 'Mis cursos' }));
-
-      const redaccion = screen.getByRole('article', { name: 'Redacción y Comunicación' });
-      expect(within(redaccion).getByText('Sin aula asignada')).toBeVisible();
-
-      const software = screen.getByRole('article', { name: 'Ingeniería de Software' });
-      expect(within(software).getByText('En revisión')).toBeVisible();
-      expect(within(software).getByText('Por asignar')).toBeVisible();
-    });
-
-    it('muestra un estado vacío si no hay cursos matriculados', () => {
-      renderizar({ cursos: [] });
-
-      fireEvent.click(screen.getByRole('tab', { name: 'Mis cursos' }));
-
-      expect(screen.getByText('Aún no tienes cursos matriculados')).toBeVisible();
-    });
-  });
-
   describe('estados de la pantalla', () => {
     it('muestra el esqueleto mientras carga', () => {
       renderizar({ cargando: true });
@@ -219,9 +150,7 @@ describe('HorarioMisCursos (Issue #145 / 3.16)', () => {
       const onReintentar = vi.fn();
       renderizar({ error: 'Inténtalo de nuevo.', onReintentar });
 
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'No pudimos cargar tu información. Inténtalo de nuevo.',
-      );
+      expect(screen.getByText('No pudimos cargar tu horario. Inténtalo de nuevo.')).toBeVisible();
 
       fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
       expect(onReintentar).toHaveBeenCalledTimes(1);

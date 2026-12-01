@@ -91,9 +91,9 @@ describe('Catálogo de software aprobado (Issue 6.14)', () => {
       softwarePorCurso: { X: ['Matlab'] },
     };
     expect(validarCatalogo(roto)).toEqual([
-      'El programa «python » está repetido en el catálogo.',
-      'El grupo REDES de «GNS3» no tiene laboratorios asignados.',
-      'El curso X pide «Matlab», que no está en el catálogo.',
+      'El programa “python ” está repetido en el catálogo.',
+      'El grupo REDES de “GNS3” no tiene laboratorios asignados.',
+      'El curso X pide “Matlab”, que no está en el catálogo.',
     ]);
     expect(() => planificarCargaCatalogo([], [], roto)).toThrow(
       'El catálogo aprobado tiene errores',

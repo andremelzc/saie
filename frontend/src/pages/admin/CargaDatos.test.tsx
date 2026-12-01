@@ -359,7 +359,9 @@ describe('Datos académicos: estado del periodo e importaciones (A-02 a A-05, DA
     });
     montar();
     const tabla = await screen.findByRole('list', { name: 'Importaciones' });
-    fireEvent.click(within(tabla).getByRole('button', { name: /^Ver detalle de la importación/ }));
+    fireEvent.click(
+      within(tabla).getByRole('button', { name: /^Ver el detalle de la importación/ }),
+    );
     fireEvent.click(await within(tabla).findByRole('button', { name: 'Deshacer' }));
 
     const dialogo = await screen.findByRole('alertdialog', {

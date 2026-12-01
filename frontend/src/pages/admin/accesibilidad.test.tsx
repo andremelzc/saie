@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AlertasAdmin from './AlertasAdmin';
 import CambioLaboratorio from './CambioLaboratorio';
@@ -222,13 +222,14 @@ describe('Accesibilidad del panel con axe (Issue 3.23)', () => {
     await esperarSinViolacionesGraves(container, { nombre: 'EspaciosAdmin' });
   });
 
-  it('el detalle y el formulario de espacio no tienen violaciones de accesibilidad grave', async () => {
-    const { container } = montar(<EspaciosAdmin />);
-    fireEvent.click(await screen.findByRole('button', { name: /Ver detalle de AULA-101/ }));
-    await screen.findByRole('button', { name: /Cerrar detalle de AULA-101/ });
-    await esperarSinViolacionesGraves(container, { nombre: 'EspaciosAdmin (detalle)' });
+  it('la ficha y el formulario de espacio no tienen violaciones de accesibilidad grave', async () => {
+    montar(<EspaciosAdmin />);
+    fireEvent.click(await screen.findByRole('button', { name: /Ver la ficha de AULA-101/ }));
+    const ficha = await screen.findByRole('dialog', { name: /AULA-101/ });
+    await esperarSinViolacionesGraves(ficha, { nombre: 'EspaciosAdmin (ficha)' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Editar AULA-101' }));
+    // Desde la ficha se pasa a la edición.
+    fireEvent.click(within(ficha).getByRole('button', { name: 'Editar espacio' }));
     const modal = await screen.findByRole('dialog', { name: /Editar AULA-101/ });
     await esperarSinViolacionesGraves(modal, { nombre: 'FormularioEspacio (edición)' });
   });

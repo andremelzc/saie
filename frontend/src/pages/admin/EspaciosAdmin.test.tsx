@@ -46,9 +46,9 @@ const espacio = (o: Partial<EspacioAdminDTO>): EspacioAdminDTO => ({
 /** La tabla de espacios; sin tabla (vacío) se busca en todo el DOM. */
 const enLista = () => within(screen.queryByRole('list', { name: 'Espacios' }) ?? document.body);
 
-/** Cada espacio es una fila desplegable; el lápiz de la fila abre la edición. */
-const abrirFila = (codigo: string) =>
-  fireEvent.click(enLista().getByRole('button', { name: `Ver detalle de ${codigo}` }));
+/** El ojo de cada fila abre la ficha del espacio en un modal; el lápiz, la edición. */
+const abrirFicha = (codigo: string) =>
+  fireEvent.click(enLista().getByRole('button', { name: `Ver la ficha de ${codigo}` }));
 
 const montar = (ruta = '/admin/espacios') =>
   render(
@@ -75,18 +75,16 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     ]);
   });
 
-  it('un enlace con ?espacio= abre el detalle de ese espacio (Issue 4.51)', async () => {
+  it('un enlace con ?espacio= reconoce el espacio por su código (Issue 4.51)', async () => {
     montar('/admin/espacios?espacio=LAB-301');
-    expect(
-      await screen.findByRole('button', { name: 'Cerrar detalle de LAB-301' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Ningún programa registrado.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Opciones de LAB-301' })).toBeInTheDocument();
+    expect(screen.queryByText(/No encontramos el espacio/)).toBeNull();
   });
 
   it('un código inexistente en la URL muestra un aviso y la lista sigue visible (Issue 4.51)', async () => {
     montar('/admin/espacios?espacio=NO-EXISTE');
-    expect(await screen.findByText(/No encontramos el espacio «NO-EXISTE»/)).toBeInTheDocument();
-    expect(screen.queryByText('Ningún programa registrado.')).not.toBeInTheDocument();
+    expect(await screen.findByText(/No encontramos el espacio “NO-EXISTE”/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(enLista().getByText('AULA-101')).toBeInTheDocument();
   });
 
@@ -183,7 +181,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     ]);
     montar();
     await screen.findAllByText('SALON-1');
-    expect(enLista().getByText('—')).toBeInTheDocument();
+    expect(enLista().getAllByText('—').length).toBeGreaterThan(0);
     expect(enLista().queryByText('0')).toBeNull();
   });
 
@@ -194,19 +192,13 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     montar();
     await screen.findAllByText('LAB-301');
 
-    abrirFila('LAB-301');
-    expect(screen.getByText('Ningún programa registrado.')).toBeInTheDocument();
-    expect(screen.getByText('3: entran 37 alumnos')).toBeInTheDocument();
-    expect(screen.getByText(/Tu rol no puede editar este espacio/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cambio de laboratorio' })).toHaveAttribute(
-      'href',
-      '/admin/laboratorio',
-    );
-    // Sin campos editables no hay lápiz.
+    abrirFicha('LAB-301');
+    const ficha = await screen.findByRole('dialog', { name: /LAB-301/ });
+    expect(within(ficha).getByText('No hay programas registrados.')).toBeInTheDocument();
+    expect(within(ficha).getByText(/37 de 40/)).toBeInTheDocument();
+    // Sin campos editables no hay lápiz ni botón de editar.
+    expect(within(ficha).queryByRole('button', { name: 'Editar espacio' })).toBeNull();
     expect(enLista().queryByRole('button', { name: 'Editar LAB-301' })).toBeNull();
-
-    fireEvent.click(enLista().getByRole('button', { name: 'Cerrar detalle de LAB-301' }));
-    expect(screen.queryByText('Ningún programa registrado.')).toBeNull();
   });
 
   it('muestra el error y permite reintentar', async () => {
@@ -273,7 +265,7 @@ describe('Gestión de espacios (Issue 4.15)', () => {
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('30 alumnos para aforo 20')).toBeInTheDocument();
-    expect(screen.getByText('El cambio generó una alerta:')).toBeInTheDocument();
+    expect(screen.getByText(/generó una alerta:$/)).toBeInTheDocument();
   });
 
   it('crea un espacio nuevo desde el panel', async () => {

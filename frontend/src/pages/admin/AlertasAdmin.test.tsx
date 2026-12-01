@@ -60,9 +60,11 @@ describe('Tarjeta de alerta (Issue 4.9)', () => {
   it('muestra laboratorio, tipo, motivo, cursos afectados, fecha y estado', () => {
     render(<TarjetaAlerta alerta={base} onResolver={() => {}} />);
     expect(screen.getByText('LAB-301 · Pabellón A')).toBeInTheDocument();
-    expect(screen.getByText('Software')).toBeInTheDocument();
-    expect(screen.getByText(/^Falta MATLAB R2024a en LAB-301/)).toBeInTheDocument();
+    // El tipo va en el nombre de la tarjeta, que es lo que anuncia el lector de pantalla.
+    expect(screen.getByRole('article')).toHaveAccessibleName(/alerta de software/i);
+    expect(screen.getByText('1 sección da clase sin el software que pide.')).toBeInTheDocument();
     expect(screen.getByRole('listitem')).toHaveTextContent('Algoritmos · Grupo 01');
+    expect(screen.getByRole('listitem')).toHaveTextContent('Falta MATLAB R2024a');
     expect(screen.getByText(/Detectada el/)).toBeInTheDocument();
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
   });
@@ -218,6 +220,13 @@ describe('Lista de alertas (Issue 4.10)', () => {
   });
 
   describe('reubicar secciones (Issue 2.22)', () => {
+    /** El diálogo primero simula la reubicación: se confirma cuando termina de calcular. */
+    async function confirmarReubicacion() {
+      const confirmar = screen.getByRole('button', { name: 'Sí, reubicar' });
+      await waitFor(() => expect(confirmar).toBeEnabled());
+      fireEvent.click(confirmar);
+    }
+
     function montarCon(rol: 'COORDINACION_ACADEMICA' | 'JEFATURA_LABORATORIOS') {
       guardarSesion({
         token: crearToken(ahoraEnSegundos() + 3600, rol),
@@ -260,7 +269,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
 
       const tarjeta = await abrirAlerta();
       fireEvent.click(within(tarjeta).getByRole('button', { name: 'Reubicar secciones' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, reubicar' }));
+      await confirmarReubicacion();
 
       await waitFor(() =>
         expect(post).toHaveBeenCalledWith('/v1/admin/alertas/a1/reubicar', {}, { timeout: 60000 }),
@@ -275,7 +284,7 @@ describe('Lista de alertas (Issue 4.10)', () => {
 
       const tarjeta = await abrirAlerta();
       fireEvent.click(within(tarjeta).getByRole('button', { name: 'Reubicar secciones' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, reubicar' }));
+      await confirmarReubicacion();
 
       expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
       expect(screen.getByRole('article')).toBeInTheDocument();

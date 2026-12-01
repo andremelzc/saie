@@ -55,8 +55,10 @@ describe('esFechaNacimientoValida', () => {
 });
 
 describe('validarDatosPersonales', () => {
-  it('no marca errores cuando todo está vacío (los datos son opcionales)', () => {
-    expect(validarDatosPersonales({ dni: '', fechaNacimiento: '', telefono: '' }, HOY)).toEqual({});
+  it('vacío solo pide el DNI: la consulta pública lo usa (F-20); el resto es opcional', () => {
+    expect(validarDatosPersonales({ dni: '', fechaNacimiento: '', telefono: '' }, HOY)).toEqual({
+      dni: 'Escribe tu DNI.',
+    });
   });
 
   it('acepta datos correctos', () => {

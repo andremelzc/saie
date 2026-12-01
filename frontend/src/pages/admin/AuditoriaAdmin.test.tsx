@@ -281,12 +281,13 @@ describe('Historial de asignaciones y registro de actividad (Issue 4.32)', () =>
     montar(<AuditoriaAdmin />);
     await screen.findAllByText(SECCION);
 
-    fireEvent.click(screen.getByRole('button', { name: `Ver detalle de ${SECCION}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Ver el detalle de ${SECCION}` }));
     const linea = await screen.findByRole('list', { name: 'Línea de tiempo de la sección' });
     const pasos = within(linea).getAllByRole('listitem');
-    expect(pasos[0]).toHaveTextContent(/Asignada a Lab 03/);
-    expect(pasos[1]).toHaveTextContent(/Reasignada a Lab 05/);
-    expect(pasos[1]).toHaveTextContent('rige hoy');
+    // La más reciente va primero y es la que rige ahora.
+    expect(pasos[0]).toHaveTextContent(/Reasignada a Lab 05/);
+    expect(pasos[0]).toHaveTextContent('Ahora');
+    expect(pasos[1]).toHaveTextContent(/Asignada a Lab 03/);
   });
 
   describe('registro de actividad', () => {
@@ -455,10 +456,11 @@ describe('Informe de salones (Issue 4.33)', () => {
   it('avisa de las secciones que todavía no tienen aula y deja verlas solas', async () => {
     montar(<ReporteSalones />);
 
-    expect(await screen.findByText(/1 sección todavía no tiene aula/)).toBeInTheDocument();
+    // Cada fila es una clase: la teoría y el laboratorio de un grupo van por separado.
+    expect(await screen.findByText(/1 clase todavía no tiene aula/)).toBeInTheDocument();
     expect(screen.getAllByText('Sin aula').length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver la sección' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver la clase' }));
     const tabla = within(await cuadro());
     expect(tabla.queryByText('Algoritmos')).toBeNull();
     expect(tabla.getByText('Bases de datos')).toBeInTheDocument();
@@ -468,11 +470,13 @@ describe('Informe de salones (Issue 4.33)', () => {
     montar(<ReporteSalones />);
     await cuadro();
 
-    const cifras = screen.getByText(/Generado el/).closest('ul')!;
-    expect(cifras).toHaveTextContent('2 secciones');
-    expect(cifras).toHaveTextContent('1 con aula');
-    expect(cifras).toHaveTextContent('1 aula usada');
-    expect(cifras).toHaveTextContent('50 alumnos');
+    expect(screen.getByText(/generado el/)).toBeInTheDocument();
+    const cifras = screen.getByText('aula usada').closest('ul')!;
+    expect(cifras).toHaveTextContent(/2\s*secciones/);
+    expect(cifras).toHaveTextContent(/1\s*clase con aula/);
+    expect(cifras).toHaveTextContent(/1\s*clase sin aula/);
+    expect(cifras).toHaveTextContent(/1\s*aula usada/);
+    expect(cifras).toHaveTextContent(/50\s*alumnos/);
   });
 
   it('descarga el PDF del periodo desde «Descargar»', async () => {

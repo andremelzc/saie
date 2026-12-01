@@ -108,7 +108,7 @@ describe('frases del motor (Issue 4.49)', () => {
         `Comparte el espacio [${A1}] con la sección 2 en horarios solapados.`,
         espacios,
       ),
-    ).toBe('Comparte Aula 102 · Pabellón C, piso 3 con la sección 2 a la misma hora.');
+    ).toBe('Comparte Aula 102 · Pabellón C, piso 3 con otra clase (Grupo 2) a la misma hora.');
     expect(fraseDeViolacion('Capacidad real 30 < 35 matriculados.', espacios)).toBe(
       'El espacio admite 30 personas y hay 35 matriculados.',
     );

@@ -54,9 +54,13 @@ describe('GridHorarioSemanal (Issue 3.39)', () => {
 
     const dialogo = await screen.findByRole('dialog', { name: /^Algoritmos/ });
     expect(within(dialogo).getByText('Dra. García')).toBeInTheDocument();
-    expect(within(dialogo).getByText(/Lab 04 · Pabellón Nuevo, piso 2/)).toBeInTheDocument();
-    expect(within(dialogo).getByText('Lunes, 10:00–10:50')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Grupo 1 · Teoría')).toBeInTheDocument();
+    // El espacio en su ficha y, aparte, el pabellón y el piso.
+    expect(within(dialogo).getByText('Lab 04')).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Pabellón Nuevo, piso 2/)).toBeInTheDocument();
+    expect(dialogo).toHaveTextContent('Lunes · 10:00–10:50');
+    // Grupo y curso en la cabecera; el tipo de clase, aparte.
+    expect(within(dialogo).getByText('Grupo 1 · IS101')).toBeInTheDocument();
+    expect(within(dialogo).getByText('Teoría')).toBeInTheDocument();
   });
 
   it('rotula el laboratorio sin mostrar el código de sección crudo (Issue 3.62)', () => {

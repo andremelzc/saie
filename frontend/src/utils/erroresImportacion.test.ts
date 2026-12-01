@@ -3,7 +3,7 @@ import { agruparErroresPorTipo, tipoDeError } from './erroresImportacion';
 
 describe('errores de importación por tipo (Issue 4.53)', () => {
   it('quita el número de fila y generaliza los valores concretos', () => {
-    expect(tipoDeError("Fila 12: el curso 'CC-117' no existe")).toBe('el curso «…» no existe');
+    expect(tipoDeError("Fila 12: el curso 'CC-117' no existe")).toBe('el curso “…” no existe');
     expect(tipoDeError('Fila 7 - la hora 25:00 no es válida')).toBe('la hora N no es válida');
   });
 
@@ -15,7 +15,7 @@ describe('errores de importación por tipo (Issue 4.53)', () => {
       "Fila 9: el curso 'C' no existe",
     ]);
     expect(grupos.map((g) => g.errores.length)).toEqual([3, 1]);
-    expect(grupos[0].tipo).toBe('el curso «…» no existe');
+    expect(grupos[0].tipo).toBe('el curso “…” no existe');
     expect(grupos[0].errores[0]).toBe("Fila 2: el curso 'A' no existe");
   });
 

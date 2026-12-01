@@ -16,10 +16,13 @@ const ESPACIOS: EspacioMapa2D[] = [
   { id: 'NUE-101', tipo: 'AULA_TEORICA', estado: 'DISPONIBLE', nombre: 'Aula 101' },
 ];
 
-/** El piso se elige en un desplegable: se abre y se pulsa la opción. */
+/**
+ * El piso se elige en un desplegable: se abre y se pulsa la opción. La lista es flotante (se pinta
+ * fuera de la ventana ampliada), así que la opción se busca en todo el documento.
+ */
 const elegirPiso = (piso: number, dentro: HTMLElement = document.body) => {
   fireEvent.click(within(dentro).getByRole('combobox', { name: /^Piso / }));
-  fireEvent.click(within(dentro).getByRole('option', { name: `Piso ${piso}` }));
+  fireEvent.click(screen.getByRole('option', { name: `Piso ${piso}` }));
 };
 
 const montar = (seleccionado: string | null = null, onSeleccionar = vi.fn()) =>

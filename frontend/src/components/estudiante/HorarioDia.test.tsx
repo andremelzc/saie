@@ -56,14 +56,14 @@ describe('HorarioDia (Issue 3.62)', () => {
     const cursos = screen.getAllByRole('heading', { level: 4 });
     expect(cursos).toHaveLength(1);
     expect(cursos[0]).toHaveTextContent('Gestión de la Configuración');
-    expect(screen.getByText('202SW0805 · Grupo 2')).toBeInTheDocument();
+    expect(screen.getByText('Grupo 2 · 202SW0805')).toBeInTheDocument();
 
     const tipos = screen.getAllByRole('heading', { level: 5 }).map((h) => h.textContent);
     expect(tipos).toEqual(['Teoría', 'Laboratorio']);
 
     const tarjeta = cursos[0].closest('li') as HTMLElement;
     expect(within(tarjeta).getByText('18:00')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('20:00', { selector: 'p.font-bold' })).toBeInTheDocument();
+    expect(within(tarjeta).getByText('20:00', { selector: 'span.font-bold' })).toBeInTheDocument();
     expect(screen.queryByText(/2-LAB/)).toBeNull();
   });
 });

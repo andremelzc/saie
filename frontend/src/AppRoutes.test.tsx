@@ -33,6 +33,9 @@ function iniciarSesionDePrueba(rol: RolCuenta, segundosDeVida = 3600, debeCambia
 
 const aviso = /Tu sesión venció/i;
 
+/** Los inicios del alumno y del docente saludan según la hora del día. */
+const SALUDO = /^Buen(os días|as tardes|as noches)$/;
+
 describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
   const adapterOriginal = api.defaults.adapter;
 
@@ -103,9 +106,9 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
 
   describe('portal docente, incidencias y laboratorios (Issues 7.8 a 7.12 y 4.16)', () => {
     it.each([
-      ['DOCENTE', '/docente', 'Portal del docente'],
-      ['DOCENTE', '/docente/horario', 'Mi horario y asignaciones'],
-      ['DOCENTE', '/docente/espacios', 'Explorar espacios y equipos'],
+      ['DOCENTE', '/docente', SALUDO],
+      ['DOCENTE', '/docente/horario', 'Mi horario'],
+      ['DOCENTE', '/docente/espacios', 'Mapa'],
       ['DOCENTE', '/docente/incidencias', 'Mis incidencias'],
       ['JEFATURA_LABORATORIOS', '/admin/incidencias', 'Incidencias'],
       ['COORDINACION_ACADEMICA', '/admin/laboratorios', 'Laboratorios'],
@@ -286,9 +289,7 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       iniciarSesionDePrueba('ALUMNO');
       renderizar('/login/alumno');
 
-      expect(
-        await screen.findByRole('heading', { name: 'Portal del estudiante' }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: SALUDO })).toBeInTheDocument();
     });
   });
 
@@ -332,9 +333,7 @@ describe('Rutas, sesión y roles (Issue #217 / 4.25)', () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       iniciarSesionDePrueba('ALUMNO', 60);
       renderizar('/estudiante');
-      expect(
-        await screen.findByRole('heading', { name: 'Portal del estudiante' }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: SALUDO })).toBeInTheDocument();
 
       act(() => {
         vi.advanceTimersByTime(61_000);

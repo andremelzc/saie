@@ -15,6 +15,12 @@ vi.mock('../context/useAuth', () => ({
 // AC-07: el aviso de cambio de aula carga por su cuenta y tiene sus propias pruebas.
 vi.mock('../components/estudiante/AvisosAulaAlumno', () => ({ default: () => null }));
 
+// El saludo lleva el nombre del perfil, que se pide aparte: aquí `api.get` sirve solo el horario.
+vi.mock('../services/estudiante', async (importar) => ({
+  ...(await importar<typeof import('../services/estudiante')>()),
+  obtenerPerfil: vi.fn().mockResolvedValue({ alumno: { nombre: 'LÓPEZ QUISPE, VALERIA' } }),
+}));
+
 vi.mock('../components/auth/BotonCerrarSesion', () => ({
   default: () => <button type="button">Cerrar sesión</button>,
 }));
@@ -47,6 +53,10 @@ function sesion(
 }
 
 const NAVEGACION = 'Navegación del área del estudiante';
+
+/** El indicador de la clase destacada: el estado y, al lado, la cuenta regresiva. */
+const EN_CURSO = /^En curso/;
+const PROXIMA = /^Tu próxima clase/;
 
 function horarioCon(dias: Record<string, SesionDTO[]>): HorarioSemanalDTO {
   return { periodo: '2026-2', vista: 'semana', dias } as unknown as HorarioSemanalDTO;
@@ -127,7 +137,7 @@ describe('InicioEstudiante', () => {
       responder(horarioCon({ [LUNES]: [sesion('MAT101', 'Matemática I', '09:00', '11:00')] }));
       fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
-      expect(await screen.findByText('Clase en curso')).toBeVisible();
+      expect(await screen.findByText(EN_CURSO)).toBeVisible();
       expect(screen.queryByRole('alert')).toBeNull();
       expect(get).toHaveBeenCalledTimes(2);
     });
@@ -166,9 +176,10 @@ describe('InicioEstudiante', () => {
       responder(horarioCon({}));
       montar();
 
-      expect(await screen.findByText('Periodo lectivo 2026-2')).toBeVisible();
+      // El periodo va en el subtítulo, junto a la fecha.
+      expect(await screen.findByText(/Periodo lectivo 2026-2/)).toBeVisible();
       expect(screen.queryByText('clases por semana')).toBeNull();
-      expect(screen.queryByText('Tu semana de un vistazo')).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Tu semana' })).toBeNull();
     });
 
     it('sin sesión de usuario no falla al pintar la cabecera', () => {
@@ -204,16 +215,19 @@ describe('InicioEstudiante', () => {
       responder(horarioCon({ [LUNES]: [sesion('MAT101', 'Matemática I', '09:00', '11:00')] }));
       montar();
 
-      expect(await screen.findByText('Clase en curso')).toBeVisible();
-      expect(screen.getByRole('region', { name: 'Tu próxima clase' })).toBeVisible();
+      expect(await screen.findByText(EN_CURSO)).toBeVisible();
+      expect(screen.getByRole('region', { name: 'Tu clase de ahora' })).toBeVisible();
       // La clase destacada no se repite en la lista del día.
       expect(screen.getAllByText('Matemática I')).toHaveLength(1);
-      expect(screen.getByText('Después de esta, no tienes más clases hoy.')).toBeVisible();
-      expect(screen.getByText('Tu semana de un vistazo')).toBeVisible();
+      // Sin más clases hoy no hay lista del resto del día.
+      expect(screen.queryByRole('heading', { name: 'El resto de tu día' })).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Tu semana' })).toBeVisible();
       expect(
         screen.getByRole('link', { name: `${ETIQUETA_DIA[LUNES]}, hoy, 1 clase` }),
       ).toBeVisible();
-      expect(screen.getByRole('link', { name: `${ETIQUETA_DIA[MARTES]}, 0 clases` })).toBeVisible();
+      expect(
+        screen.getByRole('link', { name: `${ETIQUETA_DIA[MARTES]}, sin clases` }),
+      ).toBeVisible();
     });
 
     it('clase aún no iniciada: muestra «Tu próxima clase» sin barra de progreso', async () => {
@@ -221,9 +235,9 @@ describe('InicioEstudiante', () => {
       responder(horarioCon({ [LUNES]: [sesion('MAT101', 'Matemática I', '10:00', '12:00')] }));
       montar();
 
-      const tarjeta = await screen.findByRole('region', { name: 'Tu próxima clase' });
-      expect(tarjeta).toBeVisible();
-      expect(screen.queryByText('Clase en curso')).toBeNull();
+      const tarjeta = await screen.findByRole('region', { name: 'Tu clase de ahora' });
+      expect(within(tarjeta).getByText(PROXIMA)).toBeVisible();
+      expect(screen.queryByText(EN_CURSO)).toBeNull();
     });
 
     it('resumen en singular: la carga de la semana va en una frase, no en cifras sueltas', async () => {
@@ -302,8 +316,8 @@ describe('InicioEstudiante', () => {
       responder(horarioCon({ [LUNES]: [sesion('MAT101', 'Matemática I', '10:00', '11:00')] }));
       montar();
 
-      expect(await screen.findByRole('region', { name: 'Tu próxima clase' })).toBeVisible();
-      expect(screen.queryByText('Clase en curso')).toBeNull();
+      expect(await screen.findByText(PROXIMA)).toBeVisible();
+      expect(screen.queryByText(EN_CURSO)).toBeNull();
 
       const llamada = intervalo.mock.calls.find(([, ms]) => ms === 60_000);
       const tic = llamada?.[0];
@@ -314,7 +328,7 @@ describe('InicioEstudiante', () => {
         tic();
       });
 
-      expect(await screen.findByText('Clase en curso')).toBeVisible();
+      expect(await screen.findByText(EN_CURSO)).toBeVisible();
     });
   });
 

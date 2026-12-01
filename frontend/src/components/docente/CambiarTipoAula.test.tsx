@@ -10,6 +10,7 @@ import {
 } from '../../services/fusionLaboratorio';
 import type { HorarioSemanalDTO, SesionDTO } from '../../types/horario';
 import { solicitudLaboratorio } from '../../test/fixtures/fusionLaboratorio';
+import { desplegable } from '../../test/desplegable';
 
 vi.mock('../../services/fusionLaboratorio', () => ({
   obtenerMisSolicitudesLaboratorio: vi.fn(),
@@ -69,19 +70,32 @@ describe('Cambiar el tipo de aula: portal docente (Issue 7.17, DO-11)', () => {
     listar.mockResolvedValue([]);
   });
 
-  it('desde la teoría pide dictar todo en laboratorio', async () => {
+  /** Elige el grupo (teoría y laboratorio juntos) y dónde dictar todas sus horas. */
+  async function elegirGrupo(sentido: RegExp) {
+    await screen.findByText('Sección');
+    fireEvent.click(desplegable('Sección'));
+    fireEvent.click(screen.getByRole('option', { name: /Gestión de la Configuración · Grupo 2/ }));
+    fireEvent.click(screen.getByRole('radio', { name: sentido }));
+  }
+
+  it('ofrece cada grupo con teoría y laboratorio una sola vez', async () => {
+    montar();
+    await screen.findByText('Sección');
+    fireEvent.click(desplegable('Sección'));
+    // La teoría de IS101 no tiene laboratorio en su grupo: no se ofrece.
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect.stringContaining('Gestión de la Configuración · Grupo 2'),
+    ]);
+  });
+
+  it('todo en laboratorio envía la teoría con el sentido A_LABORATORIO', async () => {
     crear.mockResolvedValue(solicitudLaboratorio());
     montar();
 
-    const select = await screen.findByLabelText('Sección');
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Elige una sección…',
-      '202SW0805 · Grupo 2 · Teoría — Gestión de la Configuración',
-      '202SW0805 · Grupo 2 · Laboratorio — Gestión de la Configuración',
-    ]);
-
-    fireEvent.change(select, { target: { value: 'sec-teo' } });
-    expect(screen.getByText(/Tu teoría .* pasará a un laboratorio/)).toBeInTheDocument();
+    await elegirGrupo(/Todo en laboratorio/);
+    expect(screen.getByText(/Las horas de teoría .* pasarán a/)).toHaveTextContent(
+      'un laboratorio',
+    );
     fireEvent.change(screen.getByLabelText(/Por qué necesitas/), {
       target: { value: 'Toda la práctica es en las PCs' },
     });
@@ -96,11 +110,11 @@ describe('Cambiar el tipo de aula: portal docente (Issue 7.17, DO-11)', () => {
     );
   });
 
-  it('desde el laboratorio muestra que no habrá PCs y pide el sentido inverso', async () => {
+  it('todo en aula teórica avisa que no habrá PCs y envía el laboratorio con A_TEORIA', async () => {
     crear.mockResolvedValue(solicitudLaboratorio({ sentido: 'A_TEORIA' }));
     montar();
 
-    fireEvent.change(await screen.findByLabelText('Sección'), { target: { value: 'sec-lab' } });
+    await elegirGrupo(/Todo en aula teórica/);
     expect(screen.getByText(/un aula teórica, donde no hay PCs/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Por qué necesitas/), {
       target: { value: 'Este ciclo no usamos las PCs' },
@@ -144,6 +158,8 @@ describe('Cambiar el tipo de aula: portal docente (Issue 7.17, DO-11)', () => {
 
   it('sin un grupo con teoría y laboratorio explica qué hacer', async () => {
     montar({ periodo: '2026-2', vista: 'semana', dias: { LUNES: [sesion({})] } });
-    expect(await screen.findByText(/No dictas la teoría y el laboratorio/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Ninguna de tus secciones tiene horas de teoría y de laboratorio/),
+    ).toBeInTheDocument();
   });
 });

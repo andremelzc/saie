@@ -86,7 +86,7 @@ describe('formatearAvisoIncidencia (Issue 4.60)', () => {
     expect(texto).toContain('Código: INC-3F9A2C1B');
     expect(texto).toContain('Tipo: Software faltante');
     expect(texto).toContain('Espacio: LAB-301');
-    expect(texto).toContain('Clase: CC-205 Programación - Sección 2');
+    expect(texto).toContain('Clase: CC-205 Programación · Grupo 2 · Teoría');
     expect(texto).toContain('Descripción: Falta StarUML');
     expect(texto).not.toContain('SOFTWARE_FALTANTE');
   });
@@ -160,7 +160,7 @@ describe('avisarIncidenciaAJefatura (Issue 4.60)', () => {
     const [chat, texto] = cliente.enviarMensaje.mock.calls[0];
     expect(chat).toBe('-1001');
     expect(texto).toContain('INC-3F9A2C1B');
-    expect(texto).toContain('Clase: CC-205 Programación - Sección 2');
+    expect(texto).toContain('Clase: CC-205 Programación · Grupo 2 · Teoría');
   });
 
   it.each([PrioridadIncidencia.BAJA, PrioridadIncidencia.MEDIA])(

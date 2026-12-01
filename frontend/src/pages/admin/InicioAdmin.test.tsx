@@ -736,9 +736,7 @@ describe('Inicio del panel administrativo', () => {
         '/admin/laboratorios',
       );
       expect(within(accesos).getByRole('link', { name: 'Ver el plano' })).toBeInTheDocument();
-      expect(
-        within(accesos).getByRole('link', { name: 'Salón no disponible' }),
-      ).toBeInTheDocument();
+      expect(within(accesos).getAllByRole('link')).toHaveLength(3);
       await screen.findByText('Nada por atender');
     });
   });

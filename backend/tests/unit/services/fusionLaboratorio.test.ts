@@ -276,7 +276,7 @@ describe('«Dictar todo en laboratorio»: Coordinación resuelve (Issue 7.17)', 
     expect(decision.detalle).toContain('Jueves 20:00–22:00, Jueves 18:00–20:00');
 
     expect(ejecutar).toHaveBeenCalledWith('sec-lab', prisma);
-    expect(dto.resultado).toBe('L-01 en todas sus franjas');
+    expect(dto.resultado).toBe('L-01 en todas sus horas');
     expect(emitir).toHaveBeenCalledWith(
       'seccion.fusionada',
       expect.objectContaining({

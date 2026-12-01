@@ -5,7 +5,6 @@ import { ProveedorAvisos } from '../../components/ui/Avisos';
 import { vaciarCacheCarga } from '../../hooks/useCarga';
 import {
   explorarEspacios,
-  obtenerEstadoLaboratorio,
   obtenerHorarioDocente,
   obtenerMisIncidencias,
   reportarIncidencia,
@@ -29,6 +28,11 @@ vi.mock('../../services/docente', () => ({
   obtenerEstadoLaboratorio: vi.fn(),
   reportarIncidencia: vi.fn(),
   obtenerMisIncidencias: vi.fn(),
+  obtenerHorarioEspacio: vi.fn(),
+  obtenerImagenIncidenciaDocente: vi.fn(),
+  subirImagenIncidencia: vi.fn(),
+  obtenerMapaOcupacionDocente: vi.fn().mockResolvedValue({ espacios: [] }),
+  obtenerFichaEspacio: vi.fn(),
 }));
 // Issue 3.61: el inicio también muestra la declaración de accesibilidad del docente.
 vi.mock('../../services/accesibilidad', () => ({
@@ -40,7 +44,6 @@ vi.mock('../../services/accesibilidad', () => ({
 
 const horario = vi.mocked(obtenerHorarioDocente);
 const explorar = vi.mocked(explorarEspacios);
-const laboratorio = vi.mocked(obtenerEstadoLaboratorio);
 const reportar = vi.mocked(reportarIncidencia);
 const misIncidencias = vi.mocked(obtenerMisIncidencias);
 
@@ -68,19 +71,21 @@ beforeEach(() => {
 });
 
 describe('Inicio del docente (Issue 7.8)', () => {
-  it('muestra la próxima clase con su cuenta regresiva', async () => {
+  it('muestra la clase de ahora con su cuenta regresiva', async () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
-    const tarjeta = await screen.findByRole('region', { name: 'Próxima clase' });
+    const tarjeta = await screen.findByRole('region', { name: 'Tu clase de ahora' });
     expect(await within(tarjeta).findByText('Algoritmos')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Clase en curso')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Termina en 30 min')).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/^En curso/)).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/Termina en 30 min/)).toBeInTheDocument();
   });
 
   it('muestra las cifras del periodo y la barra de navegación del portal', async () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
-    expect(await screen.findByText('secciones activas')).toBeInTheDocument();
-    expect(screen.getByText(/^alumnos en \d+ cursos?$/)).toBeInTheDocument();
-    expect(screen.getByText('33')).toBeInTheDocument(); // alumnos distintos
+    const periodo = await screen.findByRole('region', { name: 'Tu periodo' });
+    // Teoría y laboratorio del mismo grupo son una sola sección.
+    expect(within(periodo).getByText('secciones')).toBeInTheDocument();
+    expect(within(periodo).getByText('alumnos')).toBeInTheDocument();
+    expect(within(periodo).getByText('33')).toBeInTheDocument(); // alumnos distintos
     const nav = screen.getByRole('navigation', { name: 'Navegación del portal docente' });
     expect(within(nav).getByRole('link', { name: 'Horario' })).toHaveAttribute(
       'href',
@@ -92,9 +97,9 @@ describe('Inicio del docente (Issue 7.8)', () => {
     );
   });
 
-  it('lista las clases de hoy y la semana de un vistazo', async () => {
+  it('lista el resto de las clases de hoy y la semana de un vistazo', async () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
-    const hoy = await screen.findByRole('region', { name: 'Tus clases de hoy' });
+    const hoy = await screen.findByRole('region', { name: 'El resto de tu día' });
     expect(within(hoy).getByText('Bases de datos')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Lunes, hoy, 2 clases' })).toBeInTheDocument();
   });
@@ -130,7 +135,8 @@ describe('Aviso de cambio de aula (Issue 7.18)', () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
 
     const aviso = await screen.findByRole('region', { name: 'Cambio de aula' });
-    expect(within(aviso).getByText(/Algoritmos · Grupo 1 · Laboratorio/)).toBeInTheDocument();
+    expect(within(aviso).getByText('Algoritmos')).toBeInTheDocument();
+    expect(within(aviso).getByText(/Grupo 1 · Laboratorio/)).toBeInTheDocument();
     expect(within(aviso).getByText(/L-204 · Pabellón L, piso 2/)).toBeInTheDocument();
     expect(within(aviso).getByText(/L-301 · Pabellón L, piso 3/)).toBeInTheDocument();
 
@@ -149,12 +155,12 @@ describe('Aviso de cambio de aula (Issue 7.18)', () => {
 
   it('sin cambios no muestra nada', async () => {
     montar(<InicioDocentePage ahora={LUNES_930} />);
-    await screen.findByRole('region', { name: 'Próxima clase' });
+    await screen.findByRole('region', { name: 'Tu clase de ahora' });
     expect(screen.queryByRole('region', { name: /Cambios? de aula/ })).toBeNull();
   });
 });
 
-describe('Horario y asignaciones del docente (Issue 7.8)', () => {
+describe('Horario del docente (Issue 7.8)', () => {
   it('alterna entre la vista de día y la de semana', async () => {
     montar(<HorarioDocentePage ahora={LUNES_930} />);
     expect((await screen.findAllByText(/Algoritmos/)).length).toBeGreaterThan(0);
@@ -162,173 +168,29 @@ describe('Horario y asignaciones del docente (Issue 7.8)', () => {
     expect(screen.getByRole('button', { name: 'Semana' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('lista todas las secciones activas con horario, espacio y alumnos', async () => {
+  it('lista las clases del día con su grupo, horario y espacio', async () => {
     montar(<HorarioDocentePage ahora={LUNES_930} />);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Asignaciones' }));
-    expect(screen.getByRole('heading', { name: /^Algoritmos · Grupo 1/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^Bases de datos · Grupo 2/ })).toBeInTheDocument();
-    expect(screen.getByText('32 alumnos')).toBeInTheDocument();
-    expect(screen.getByText('Miércoles 08:00–10:00')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Algoritmos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bases de datos' })).toBeInTheDocument();
+    expect(screen.getByText('Grupo 1 · IS101')).toBeInTheDocument();
+    expect(screen.getByText('Grupo 2 · IS202')).toBeInTheDocument();
+    expect(screen.getByText('L-204')).toBeInTheDocument();
+    expect(screen.getByText('A-101')).toBeInTheDocument();
   });
 });
 
-describe('Espacios y equipos del docente (Issue 7.9)', () => {
-  beforeEach(() => {
-    explorar.mockResolvedValue({
-      franja: { diaSemana: 'LUNES', horaInicio: '09:30', horaFin: '09:31' },
-      espacios: [
-        {
-          id: 'e1',
-          identificador: 'A-101',
-          tipo: 'AULA_TEORICA',
-          pabellon: 'Antiguo',
-          piso: 1,
-          aforoNominal: 40,
-          capacidadReal: 40,
-          disponible: true,
-        },
-        {
-          id: 'e2',
-          identificador: 'L-204',
-          tipo: 'LABORATORIO',
-          pabellon: 'Nuevo',
-          piso: 2,
-          aforoNominal: 30,
-          capacidadReal: 27,
-          disponible: false,
-        },
-      ],
-    });
-    laboratorio.mockResolvedValue({
-      laboratorio: {
-        id: 'esp-l204',
-        identificador: 'L-204',
-        pabellon: 'Nuevo',
-        piso: 2,
-        aforoNominal: 30,
-        pcsMalogradas: 3,
-        pcsOperativas: 27,
-        softwareInstalado: [{ id: 's1', nombre: 'Python', version: '3.12' }],
-      },
-      cursos: [
-        {
-          asignacionId: 'asg-1',
-          codigoCurso: 'IS101',
-          nombreCurso: 'Algoritmos',
-          codigoSeccion: '1',
-          softwareRequerido: [],
-          softwareFaltante: ['Docker'],
-          cumple: false,
-        },
-      ],
-      historial: [],
-    });
-  });
-
-  it('el explorador muestra la disponibilidad y filtra por tipo de espacio', async () => {
+describe('Mapa del docente (Issue 7.9)', () => {
+  it('ofrece explorar espacios o ver cómo llegar, y empieza explorando', async () => {
     montar(<EspaciosDocentePage />);
-    const lista = await screen.findByRole('list', { name: 'Espacios encontrados' });
-    expect(within(lista).getByText('Disponible')).toBeInTheDocument();
-    expect(within(lista).getByText('Ocupado')).toBeInTheDocument();
-    expect(within(lista).getByText(/de 30 puestos/)).toBeInTheDocument();
+    const modos = await screen.findByRole('radiogroup', { name: '¿Qué quieres hacer en el mapa?' });
+    const explorarModo = within(modos).getByRole('radio', { name: /Explorar espacios/ });
+    const ruta = within(modos).getByRole('radio', { name: /Cómo llegar/ });
+    expect(explorarModo).toHaveAttribute('aria-checked', 'true');
+    expect(ruta).toHaveAttribute('aria-checked', 'false');
 
-    elegirEnDesplegable('Tipo de espacio', 'Laboratorios');
-    await waitFor(() =>
-      expect(explorar).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'LABORATORIO' })),
-    );
-  });
-
-  it('consulta otra franja solo cuando está completa y es válida', async () => {
-    // AC-14: arranca en la clase en curso (lunes 08:00–10:00).
-    montar(<EspaciosDocentePage ahora={LUNES_930} />);
-    await screen.findByRole('list', { name: 'Espacios encontrados' });
-    elegirEnDesplegable('Cuándo', 'Otro día u hora');
-    await waitFor(() =>
-      expect(explorar).toHaveBeenLastCalledWith(
-        expect.objectContaining({ dia: 'LUNES', horaInicio: '08:00', horaFin: '10:00' }),
-      ),
-    );
-    elegirEnDesplegable('Hasta', '07:00');
-    expect(screen.getByRole('alert')).toHaveTextContent('posterior a la de inicio');
-  });
-
-  it('si la carga falla muestra solo el error, sin el estado vacío (Issue 7.16)', async () => {
-    explorar.mockRejectedValue(new Error('Error interno del servidor'));
-    montar(<EspaciosDocentePage />);
-    expect(await screen.findByRole('button', { name: /Reintentar/ })).toBeInTheDocument();
-    expect(screen.queryByText('Sin espacios que coincidan')).not.toBeInTheDocument();
-  });
-
-  it('con una respuesta vacía sí muestra el estado vacío (Issue 7.16)', async () => {
-    explorar.mockResolvedValue({
-      franja: { diaSemana: 'LUNES', horaInicio: '09:30', horaFin: '09:31' },
-      espacios: [],
-    });
-    montar(<EspaciosDocentePage />);
-    expect(await screen.findByText('Sin espacios que coincidan')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument();
-  });
-
-  it('si falla al cambiar el filtro conserva la lista anterior junto al error (Issue 7.16)', async () => {
-    montar(<EspaciosDocentePage />);
-    await screen.findByRole('list', { name: 'Espacios encontrados' });
-    explorar.mockRejectedValue(new Error('Error interno del servidor'));
-    elegirEnDesplegable('Tipo de espacio', 'Laboratorios');
-    expect(await screen.findByRole('button', { name: /Reintentar/ })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Espacios encontrados' })).toBeInTheDocument();
-    expect(screen.queryByText('Sin espacios que coincidan')).not.toBeInTheDocument();
-  });
-
-  it('muestra las PCs operativas e inoperativas y el software de su laboratorio', async () => {
-    montar(<EspaciosDocentePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Mi laboratorio' }));
-    const cifras = await screen.findByRole('list', { name: 'Estado de los equipos' });
-    expect(within(cifras).getByText('27')).toBeInTheDocument();
-    expect(within(cifras).getByText('PCs operativas')).toBeInTheDocument();
-    expect(within(cifras).getByText('3')).toBeInTheDocument();
-    expect(within(cifras).getByText('PCs inoperativas')).toBeInTheDocument();
-    expect(screen.getByText('Python 3.12')).toBeInTheDocument();
-    expect(screen.getByText('Falta: Docker')).toBeInTheDocument();
-    expect(laboratorio).toHaveBeenCalledWith('esp-l204');
-  });
-
-  it('«Cambios recientes» dice qué cambió, sin corchetes ni listas completas (Issue 7.15)', async () => {
-    const base = await laboratorio('esp-l204');
-    laboratorio.mockResolvedValue({
-      ...base,
-      historial: [
-        {
-          campo: 'SOFTWARE',
-          valorAnterior: JSON.stringify(['Visual Studio Code 1.95', 'Python 3.10']),
-          valorNuevo: JSON.stringify(['Visual Studio Code 1.95', 'IntelliJ IDEA Community 2024.2']),
-          fechaCambio: '2026-11-10T15:00:00Z',
-        },
-        {
-          campo: 'SOFTWARE',
-          valorAnterior: null,
-          valorNuevo: 'texto que no es una lista',
-          fechaCambio: '2026-11-09T15:00:00Z',
-        },
-        {
-          campo: 'PCS_MALOGRADAS',
-          valorAnterior: '1',
-          valorNuevo: '3',
-          fechaCambio: '2026-11-08T15:00:00Z',
-        },
-      ],
-    });
-    montar(<EspaciosDocentePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Mi laboratorio' }));
-
-    const seccion = (await screen.findByText('Cambios recientes')).closest('section')!;
-    expect(
-      within(seccion).getByText(
-        'Se instaló IntelliJ IDEA Community 2024.2 y se retiró Python 3.10',
-      ),
-    ).toBeInTheDocument();
-    expect(within(seccion).getByText('Se actualizó el software instalado')).toBeInTheDocument();
-    expect(within(seccion).getByText('PCs inoperativas: 1 → 3')).toBeInTheDocument();
-    expect(seccion.textContent).not.toMatch(/[[\]"]|texto que no es/);
+    fireEvent.click(ruta);
+    expect(ruta).toHaveAttribute('aria-checked', 'true');
+    expect(explorarModo).toHaveAttribute('aria-checked', 'false');
   });
 });
 
@@ -412,11 +274,15 @@ describe('Mis incidencias (Issue 7.14)', () => {
     expect(within(seccion).getByText('Pendiente')).toBeInTheDocument();
     expect(within(seccion).getByText('Resuelta')).toBeInTheDocument();
     expect(within(seccion).getAllByText(/L-204/).length).toBeGreaterThan(0);
-    // La clase y el comentario de cierre están en el detalle de cada fila.
-    fireEvent.click(within(seccion).getByRole('button', { name: /^Ver detalle de INC-AAAA1111/ }));
-    expect(within(seccion).getAllByText(/Algoritmos/).length).toBeGreaterThan(0);
-    fireEvent.click(within(seccion).getByRole('button', { name: /^Ver detalle de INC-BBBB2222/ }));
-    expect(within(seccion).getByText('Se reemplazaron las PCs 5 y 6.')).toBeInTheDocument();
+    // La clase y el comentario de cierre están en el detalle de cada fila, que se abre aparte.
+    fireEvent.click(
+      within(seccion).getByRole('button', { name: /^Ver el detalle de INC-AAAA1111/ }),
+    );
+    expect(await screen.findByText('Algoritmos · Grupo 1')).toBeInTheDocument();
+    fireEvent.click(
+      within(seccion).getByRole('button', { name: /^Ver el detalle de INC-BBBB2222/ }),
+    );
+    expect(await screen.findByText('Se reemplazaron las PCs 5 y 6.')).toBeInTheDocument();
   });
 
   it('sin incidencias muestra el estado vacío', async () => {
@@ -474,7 +340,7 @@ describe('Accesibilidad del portal docente con axe', () => {
       {
         nombre: 'EspaciosDocentePage',
         nodo: <EspaciosDocentePage />,
-        texto: 'Sin espacios que coincidan',
+        texto: 'Explorar espacios',
       },
       {
         nombre: 'IncidenciasDocentePage',

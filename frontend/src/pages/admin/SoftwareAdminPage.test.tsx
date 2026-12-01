@@ -95,7 +95,7 @@ describe('Catálogo de software (Issue 4.30)', () => {
     cambiarEstado.mockResolvedValue(sw({ activo: false }));
     montar();
     // Dar de baja vive en el detalle de la fila.
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver detalle de Python 3.12' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver el detalle de Python 3.12' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Dar de baja' }));
 
     const dialogo = screen.getByRole('alertdialog');
@@ -199,7 +199,7 @@ describe('Catálogo de software (Issue 4.30)', () => {
     listar.mockResolvedValue({ items: [sw({ activo: false })], total: 1, page: 1, limit: 50 });
     cambiarEstado.mockResolvedValue(sw());
     montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver detalle de Python 3.12' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver el detalle de Python 3.12' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar' }));
     const dialogo = screen.getByRole('alertdialog');
     expect(dialogo).toHaveTextContent('Se podrá volver a elegir');
@@ -244,7 +244,7 @@ describe('Catálogo de software (Issue 4.30)', () => {
     await screen.findAllByText('Python 3.12');
     expect(screen.queryByRole('button', { name: 'Agregar software' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Editar/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver detalle de Python 3.12' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver el detalle de Python 3.12' }));
     expect(screen.queryByRole('button', { name: /Dar de baja/ })).toBeNull();
     // Y llega a los pedidos de software de los docentes.
     expect(screen.getByRole('link', { name: 'Solicitudes de docentes' })).toBeInTheDocument();

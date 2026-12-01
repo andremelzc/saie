@@ -275,7 +275,7 @@ test.describe("Menú de la cuenta del alumno (ES-03 / F-19)", () => {
     await entrarComoAlumno(page);
   });
 
-  test("la barra inferior del móvil tiene las 5 entradas, sin «Más»", async ({
+  test("la barra inferior del móvil tiene las 4 entradas, sin «Más»", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -284,7 +284,7 @@ test.describe("Menú de la cuenta del alumno (ES-03 / F-19)", () => {
     const barra = page.getByRole("navigation", {
       name: "Navegación del área del estudiante",
     });
-    for (const nombre of ["Inicio", "Horario", "Ruta", "Mapa", "Perfil"]) {
+    for (const nombre of ["Inicio", "Horario", "Mapa", "Perfil"]) {
       await expect(barra.getByRole("link", { name: nombre })).toBeVisible();
     }
     await expect(page.getByRole("button", { name: /^más$/i })).toHaveCount(0);
@@ -299,10 +299,16 @@ test.describe("Menú de la cuenta del alumno (ES-03 / F-19)", () => {
     await page.getByRole("button", { name: "Mi cuenta" }).click();
 
     await expect(page.getByRole("link", { name: /telegram/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /configuración/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /configuración/i }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: /ayuda/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Cambiar mi clave" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /cerrar sesión/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Cambiar mi clave" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /cerrar sesión/i }),
+    ).toBeVisible();
   });
 
   test("«Mi cuenta» se cierra con Escape", async ({ page }) => {

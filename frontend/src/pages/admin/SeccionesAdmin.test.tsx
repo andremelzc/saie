@@ -71,7 +71,13 @@ const ALGORITMOS = 'Algoritmos · Grupo 1 · Laboratorio';
 const BASES = 'Bases de datos · Grupo 2 · Laboratorio';
 
 const lista = () => screen.getByRole('list', { name: 'Secciones' });
-const esperarLista = () => screen.findByRole('button', { name: `Ver detalle de ${ALGORITMOS}` });
+const esperarLista = () => screen.findByRole('button', { name: `Opciones de ${ALGORITMOS}` });
+
+/** Abre el menú de opciones de una fila y elige una. */
+async function elegirOpcion(seccion: string, opcion: string) {
+  fireEvent.click(await screen.findByRole('button', { name: `Opciones de ${seccion}` }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: opcion }));
+}
 
 /** Abre la edición de Algoritmos desde el lápiz de su fila y espera el formulario. */
 async function abrirEdicion(): Promise<HTMLElement> {
@@ -152,7 +158,8 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     expect(within(filas[0]).getByText('Vigente')).toBeInTheDocument();
     expect(filas[1]).toHaveTextContent(BASES);
     expect(within(filas[1]).getByText('En revisión')).toBeInTheDocument();
-    expect(screen.getByText('2 secciones')).toBeInTheDocument();
+    // Cada fila es una clase: la teoría y el laboratorio de un grupo van por separado.
+    expect(screen.getByText('2 clases')).toBeInTheDocument();
   });
 
   it('filtra por búsqueda y por tipo de espacio', async () => {
@@ -172,7 +179,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     );
   });
 
-  it('el detalle de la fila muestra todos los bloques del horario (Issue 4.44)', async () => {
+  it('la fila muestra todos los bloques del horario y su historial va en un modal (Issue 4.44)', async () => {
     listar.mockResolvedValue({
       items: [
         seccion({
@@ -188,18 +195,21 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       limite: 50,
     });
     montar();
-    fireEvent.click(await esperarLista());
+    await esperarLista();
+    const fila = within(lista()).getAllByRole('listitem')[0];
+    expect(within(fila).getByText('Lunes 08:00–10:00')).toBeInTheDocument();
+    expect(within(fila).getByText('Miércoles 14:00–16:00')).toBeInTheDocument();
+    expect(within(fila).getByText('Viernes 10:00–12:00')).toBeInTheDocument();
 
+    await elegirOpcion(ALGORITMOS, 'Ver historial');
     expect(
-      await screen.findByText('Lunes 08:00–10:00 · Miércoles 14:00–16:00 · Viernes 10:00–12:00'),
+      await screen.findByRole('dialog', { name: 'Historial de la sección' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver historial' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `Cerrar detalle de ${ALGORITMOS}` })).toBeVisible();
   });
 
-  it('una sección en revisión explica el motivo en su detalle', async () => {
+  it('una sección en revisión explica el motivo desde sus opciones', async () => {
     montar();
-    fireEvent.click(await screen.findByRole('button', { name: `Ver detalle de ${BASES}` }));
+    await elegirOpcion(BASES, 'Ver por qué está en revisión');
     expect(
       await screen.findByRole('region', { name: 'Por qué está en revisión' }),
     ).toHaveTextContent(/En revisión desde el/);
@@ -269,7 +279,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
 
     expect(
       within(modal).getAllByText(
-        'Un aula teórica no tiene software: elige «Laboratorio» o quita el software marcado.',
+        'Un aula teórica no tiene software: elige “Laboratorio” o quita el software marcado.',
       ).length,
     ).toBeGreaterThan(0);
     expect(desplegable('Tipo de espacio', modal)).toHaveFocus();
@@ -402,17 +412,6 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
     expect(editar).not.toHaveBeenCalled();
   });
 
-  it('abrir y cerrar el detalle de una fila', async () => {
-    montar();
-    fireEvent.click(await esperarLista());
-    const cerrar = await screen.findByRole('button', { name: `Cerrar detalle de ${ALGORITMOS}` });
-    fireEvent.click(cerrar);
-    expect(
-      await screen.findByRole('button', { name: `Ver detalle de ${ALGORITMOS}` }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ver historial' })).toBeNull();
-  });
-
   it('«Quitar filtros» vuelve a todos los tipos (Issue 4.40)', async () => {
     montar();
     await esperarLista();
@@ -439,10 +438,10 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       ).toBeInTheDocument();
     });
 
-    it('sin `editar` solo abre el detalle de la fila', async () => {
+    it('sin `editar` solo señala la fila, sin abrir la edición', async () => {
       montar('/admin/secciones?buscar=IS202&seccion=s2');
       expect(
-        await screen.findByRole('button', { name: `Cerrar detalle de ${BASES}` }),
+        await screen.findByRole('button', { name: `Opciones de ${BASES}` }),
       ).toBeInTheDocument();
       expect(screen.queryByRole('dialog')).toBeNull();
     });
@@ -464,7 +463,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       });
       montar('/admin/secciones?buscar=IS202&seccion=s2&editar=horario');
       expect(
-        await screen.findByText('Tu rol solo puede consultar las secciones.'),
+        await screen.findByRole('button', { name: `Opciones de ${BASES}` }),
       ).toBeInTheDocument();
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(screen.queryByRole('button', { name: `Editar ${BASES}` })).toBeNull();
@@ -556,8 +555,8 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       expect(
         await screen.findByText('El horario se guardó y la sección conserva su aula.'),
       ).toBeInTheDocument();
-      // La fila guardada queda abierta con el aviso.
-      expect(await screen.findByText('Revisa antes de seguir:')).toBeInTheDocument();
+      // El aviso queda a la vista sobre la lista.
+      expect(await screen.findByText(`Revisa ${ALGORITMOS} antes de seguir:`)).toBeInTheDocument();
       expect(screen.getByText(/El docente también dicta IS202-3/)).toBeInTheDocument();
     });
   });
@@ -576,13 +575,13 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
       montar();
       const nav = await screen.findByRole('navigation', { name: 'Paginación de secciones' });
       expect(listar).toHaveBeenCalledWith(expect.objectContaining({ pagina: 1, limite: 50 }));
-      await waitFor(() => expect(nav).toHaveTextContent('Mostrando 1–50 de 312 secciones'));
-      expect(screen.getByText('312 secciones')).toBeInTheDocument();
+      await waitFor(() => expect(nav).toHaveTextContent('Mostrando 1–50 de 312 clases'));
+      expect(screen.getByText('312 clases')).toBeInTheDocument();
     });
 
     it('navega de página y vuelve a la 1 al filtrar', async () => {
       montar();
-      await screen.findByText('312 secciones');
+      await screen.findByText('312 clases');
       fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
       await waitFor(() =>
         expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ pagina: 2 })),

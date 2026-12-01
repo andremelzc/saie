@@ -69,7 +69,7 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
   /** Cada incidencia es una fila desplegable; el detalle se abre en la misma lista. */
   const abrirDetalle = async (codigo = 'INC-1A2B3C4D') =>
     fireEvent.click(
-      await screen.findByRole('button', { name: `Ver detalle de la incidencia ${codigo}` }),
+      await screen.findByRole('button', { name: `Ver el detalle de la incidencia ${codigo}` }),
     );
 
   /** El cierre va en un modal que se abre desde el detalle. */
@@ -92,9 +92,11 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
   it('muestra cómo está el laboratorio junto a la incidencia', async () => {
     montar();
     await abrirDetalle();
-    expect(screen.getByText('Las PCs 5 y 6 no encienden.', { selector: 'p' })).toBeInTheDocument();
-    const lugar = (await screen.findByText('Cómo está el lugar')).closest('section')!;
-    expect(lugar).toHaveTextContent('30 PCs · 4 fuera de servicio');
+    expect(
+      screen.getByText('Las PCs 5 y 6 no encienden.', { selector: 'blockquote' }),
+    ).toBeInTheDocument();
+    const lugar = (await screen.findByText('El laboratorio hoy')).closest('section')!;
+    expect(lugar).toHaveTextContent('26 de 30 · 4 malogradas');
     expect(lugar).toHaveTextContent('Python 3.12');
     expect(espacio).toHaveBeenCalledWith('esp-l204');
   });
@@ -134,7 +136,7 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
     );
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Ver detalle de la incidencia INC-1A2B3C4D' }),
+        screen.queryByRole('button', { name: 'Ver el detalle de la incidencia INC-1A2B3C4D' }),
       ).toBeNull(),
     );
     expect(screen.getByText('1 incidencia')).toBeInTheDocument();
@@ -204,11 +206,14 @@ describe('Revisión de incidencias por Jefatura (Issues 7.11 y 7.12)', () => {
   it('la bandeja y el cierre no tienen violaciones de accesibilidad grave', async () => {
     const { container } = montar();
     await abrirDetalle();
-    await screen.findByText('Cómo está el lugar');
+    await screen.findByText('El laboratorio hoy');
     await esperarSinViolacionesGraves(container, { nombre: 'IncidenciasAdminPage' });
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar incidencia' }));
-    await esperarSinViolacionesGraves(await screen.findByRole('dialog'), {
-      nombre: 'IncidenciasAdminPage (cierre)',
-    });
+    await esperarSinViolacionesGraves(
+      await screen.findByRole('dialog', { name: /Cerrar incidencia/ }),
+      {
+        nombre: 'IncidenciasAdminPage (cierre)',
+      },
+    );
   });
 });

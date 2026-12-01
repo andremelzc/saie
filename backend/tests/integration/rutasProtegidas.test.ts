@@ -396,11 +396,11 @@ describe('Portal del alumno: solo rol ALUMNO (Issues 3.10–3.12)', () => {
     expect(res.body.data.tramos.length).toBe(4);
   });
 
-  it('la consulta pública por código y fecha de nacimiento sigue sin exigir login', async () => {
+  it('la consulta pública por código y DNI sigue sin exigir login', async () => {
     prismaMock.alumno.findUnique.mockResolvedValue(null);
     const res = await request(app)
       .post('/api/v1/consulta/alumno')
-      .send({ codigo: '22200101', fechaNacimiento: '2003-05-17' });
+      .send({ codigo: '22200101', dni: '45678912' });
     expect(res.status).toBe(404); // llega al controlador (no 401)
   });
 });

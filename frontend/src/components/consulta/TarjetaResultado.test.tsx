@@ -229,7 +229,7 @@ describe('TarjetaResultado (Issue #135 / 3.6)', () => {
       render(<TarjetaResultado asignacion={mockAulaVigente} />);
 
       expect(
-        screen.getByLabelText('Resultado de consulta para CC-101 sección A'),
+        screen.getByLabelText(/^Resultado de consulta para CC-101 · Grupo A/),
       ).toBeInTheDocument();
     });
 
