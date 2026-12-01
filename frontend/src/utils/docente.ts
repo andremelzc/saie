@@ -145,7 +145,7 @@ export function describirCambioSoftware(valorAnterior: string | null, valorNuevo
   return `Se ${instalo} ${unirConY(instalados)} y se ${retiro} ${unirConY(retirados)}`;
 }
 
-/** Issue 7.15 — Texto de una fila de «Cambios recientes» de Mi laboratorio. */
+/** Issue 7.15 — Texto de una fila de “Cambios recientes” de Mi laboratorio. */
 export function describirCambioLaboratorio(cambio: CambioHistorialLaboratorioDTO): string {
   if (cambio.campo === 'PCS_MALOGRADAS') {
     return `PCs inoperativas: ${cambio.valorAnterior ?? '—'} → ${cambio.valorNuevo}`;

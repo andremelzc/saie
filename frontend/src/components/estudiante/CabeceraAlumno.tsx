@@ -28,7 +28,7 @@ export interface CabeceraAlumnoProps {
  *
  * Todas las pantallas del alumno (el inicio y las internas) comparten este marco: logo, insignia
  * de rol con su etiqueta legible y el menú de la cuenta (ES-03 / F-19: Telegram, Configuración y
- * Ayuda para el alumno, y para todos «Cambiar mi clave» y «Cerrar sesión»), con el mismo alto (72 px),
+ * Ayuda para el alumno, y para todos “Cambiar mi clave” y “Cerrar sesión”), con el mismo alto (72 px),
  * de modo que la sesión se puede cerrar desde cualquier pantalla y la cabecera no cambia al
  * navegar entre pestañas. El título de cada pantalla va como encabezado de página dentro del
  * contenido, no en la cabecera.

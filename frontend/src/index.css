@@ -77,6 +77,12 @@ h1 {
 /* Tamaños por defecto de los títulos: en la capa base, para que las utilidades de cada pantalla
    los puedan cambiar. */
 @layer base {
+  /* Radios y casillas nativos con el guinda de la paleta, nunca el azul del navegador. */
+  input[type='radio'],
+  input[type='checkbox'] {
+    accent-color: var(--color-saie-primary);
+  }
+
   h1 {
     font-size: var(--text-h1);
     line-height: var(--text-h1--line-height);
@@ -151,7 +157,7 @@ body {
   line-height: 1.5;
 }
 
-/* «Texto grande» (Configuración del alumno): la clase la pone `aplicarPreferencias` en <html>.
+/* “Texto grande” (Configuración del alumno): la clase la pone `aplicarPreferencias` en <html>.
    Todo el sistema usa unidades `rem`, así que subir la base agranda el texto de toda la app. */
 html.saie-texto-grande {
   font-size: 125%;
@@ -192,7 +198,7 @@ html {
 }
 
 /* Entrada de los paneles y los diálogos: el panel se desliza desde la derecha y el velo del fondo
-   aparece con un fundido. Duración corta (≈200 ms); se anulan con «Reducir movimiento». */
+   aparece con un fundido. Duración corta (≈200 ms); se anulan con “Reducir movimiento”. */
 @keyframes saie-deslizar {
   from {
     opacity: 0;
@@ -233,6 +239,22 @@ input::-ms-clear {
   :where(button, [role='button'], summary):not(:disabled) {
     cursor: pointer;
   }
+
+  /* La “x” de los campos de búsqueda: Chrome la pinta azul; aquí va en el gris del texto
+     secundario, y guinda al pasar el puntero, como los demás controles. */
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 1rem;
+    width: 1rem;
+    cursor: pointer;
+    background-color: var(--color-saie-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  input[type='search']::-webkit-search-cancel-button:hover {
+    background-color: var(--color-saie-primary);
+  }
 }
 
 @layer base {
@@ -252,7 +274,7 @@ input::-ms-clear {
   }
 }
 
-/* «Reducir movimiento» (Configuración del alumno): mismo efecto que la preferencia del sistema,
+/* “Reducir movimiento” (Configuración del alumno): mismo efecto que la preferencia del sistema,
    pero elegible desde la app. */
 html.saie-sin-movimiento *,
 html.saie-sin-movimiento *::before,
@@ -264,7 +286,7 @@ html.saie-sin-movimiento path.saie-trazo {
   stroke-dashoffset: 0;
 }
 
-/* Animaciones de entrada y flotado del logo (se anulan con «Reducir movimiento») */
+/* Animaciones de entrada y flotado del logo (se anulan con “Reducir movimiento”) */
 @keyframes saie-rise {
   from {
     opacity: 0;
@@ -328,7 +350,7 @@ html.saie-sin-movimiento path.saie-trazo {
   box-shadow: var(--shadow-lg);
 }
 
-/* Rayado del estado «Ocupado»: el color nunca es el único canal. */
+/* Rayado del estado “Ocupado”: el color nunca es el único canal. */
 .saie-rayado {
   background-image: repeating-linear-gradient(
     45deg,
@@ -380,7 +402,7 @@ html.saie-sin-movimiento path.saie-trazo {
   animation: saie-crecer 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Punto «en vivo»: un anillo que se expande para indicar que la clase está en curso. */
+/* Punto “en vivo”: un anillo que se expande para indicar que la clase está en curso. */
 @keyframes saie-ping {
   0% {
     transform: scale(1);
@@ -492,7 +514,7 @@ html.saie-sin-movimiento path.saie-trazo {
 
 /* ── Impresión del informe de salones (Issue 4.33) ── */
 /* La vista imprimible usa el mismo HTML que la pantalla: el diálogo de impresión del
-   navegador genera el PDF («Guardar como PDF») sin dependencias ni maquetar un PDF aparte. */
+   navegador genera el PDF (“Guardar como PDF”) sin dependencias ni maquetar un PDF aparte. */
 @media print {
   .saie-no-imprimir {
     display: none !important;

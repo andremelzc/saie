@@ -20,7 +20,7 @@ const ENTIDAD: Record<string, [string, string]> = {
   matricula: ['matrícula', 'matrículas'],
 };
 
-/** El verbo va antes, así no hay que concordar género: «Se agregaron 12 secciones». */
+/** El verbo va antes, así no hay que concordar género: “Se agregaron 12 secciones”. */
 const VERBO: Record<string, [string, string]> = {
   crear: ['Se agregó', 'Se agregaron'],
   actualizar: ['Se actualizó', 'Se actualizaron'],
@@ -28,7 +28,7 @@ const VERBO: Record<string, [string, string]> = {
   inactivar: ['Se desactivó', 'Se desactivaron'],
 };
 
-/** «Se agregaron 12 secciones», una línea por entidad y acción. */
+/** “Se agregaron 12 secciones”, una línea por entidad y acción. */
 function lineasDeCambios(resumen: Record<string, number>): string[] {
   return Object.entries(resumen)
     .filter(([, n]) => n > 0)
@@ -69,7 +69,7 @@ const ErroresAgrupados: React.FC<{ errores: string[] }> = ({ errores }) => {
 
 /**
  * DA-05 — una importación desplegada en su fila: qué cambió, los errores agrupados (si los hubo),
- * lo que quedó como estaba al deshacerla y, al pie, de dónde vino y «Deshacer» mientras se pueda.
+ * lo que quedó como estaba al deshacerla y, al pie, de dónde vino y “Deshacer” mientras se pueda.
  */
 export const DetalleImportacion: React.FC<{
   lote: LoteImportacionDTO;

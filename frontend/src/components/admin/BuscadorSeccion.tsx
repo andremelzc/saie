@@ -89,7 +89,7 @@ export const BuscadorSeccion: React.FC<BuscadorSeccionProps> = ({
             </div>
           ) : resultados.length === 0 ? (
             <p className="m-0 px-2 py-1.5 text-sm text-saie-muted">
-              Ninguna sección coincide con «{texto.trim()}».
+              Ninguna sección coincide con “{texto.trim()}”.
             </p>
           ) : (
             <ul className="m-0 flex list-none flex-col p-0" aria-label="Secciones encontradas">

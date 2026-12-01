@@ -28,5 +28,5 @@ export async function obtenerSolicitudesDocente(): Promise<SolicitudDocenteDTO[]
   return data.data;
 }
 
-/** La caché del estado de «Aulas en el piso 1» del docente (el formulario y la línea del Inicio). */
+/** La caché del estado de “Aulas en el piso 1” del docente (el formulario y la línea del Inicio). */
 export const CLAVE_ACCESIBILIDAD_DOCENTE = 'docente:accesibilidad';

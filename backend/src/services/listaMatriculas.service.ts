@@ -6,12 +6,12 @@ import { ListaMatriculasDTO } from '../types/importacion';
 import { iniciarTrabajoImportacion, obtenerTrabajoImportacion } from './trabajosImportacion';
 
 /**
- * §8.6 C (auditoría) — «Pegar lista»: POST /api/v1/admin/secciones/:id/matriculas/lote.
+ * §8.6 C (auditoría) — “Pegar lista”: POST /api/v1/admin/secciones/:id/matriculas/lote.
  *
  * Se pega una columna de códigos copiada de cualquier lado (correo, Excel, el SUM). Sin
  * `confirmar`, responde cuáles se matriculan, cuáles ya estaban, cuáles no existen y qué líneas no
  * traen un código. Con `confirmar: true` matricula a los que existen (y crea a los que vengan en
- * `nuevos` con su nombre y correo) por la misma importación de matrículas en modo «Agregar»: nunca
+ * `nuevos` con su nombre y correo) por la misma importación de matrículas en modo “Agregar”: nunca
  * retira a nadie, queda en el historial y se puede deshacer.
  */
 
@@ -55,7 +55,7 @@ export function leerCodigos(entrada: string | string[]): {
   const invalidos: string[] = [];
   const vistos = new Set<string>();
   for (const linea of lineas) {
-    // Una línea con varios códigos («20200001, 20200002») aporta todos.
+    // Una línea con varios códigos (“20200001, 20200002”) aporta todos.
     const encontrados = linea.match(new RegExp(CODIGO.source, 'g')) ?? [];
     if (encontrados.length === 0) {
       invalidos.push(linea.slice(0, 80));
@@ -148,7 +148,7 @@ export async function matricularLista(
   };
   if (!entrada.confirmar || filas.length === 0) return base;
 
-  // La misma importación de matrículas, en modo «Agregar» y sin asignar el periodo completo: la
+  // La misma importación de matrículas, en modo “Agregar” y sin asignar el periodo completo: la
   // pantalla ofrece reasignar la sección después.
   const { terminado } = iniciarTrabajoImportacion('matriculas', filas, prisma, cuentaId, false, {
     modo: 'agregar',

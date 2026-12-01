@@ -54,7 +54,7 @@ const cargarConteosSecciones = async () => (await obtenerSecciones({ limite: 1 }
 /** A-01: `async` para que un fallo llegue como error de carga y no rompa el Inicio. */
 const cargarUltimaCorrida = async () => obtenerUltimaCorrida();
 
-/** Cuántas alertas se listan en el Inicio; el resto se ve en «Alertas». */
+/** Cuántas alertas se listan en el Inicio; el resto se ve en “Alertas”. */
 const MAXIMO_EN_INICIO = 4;
 
 /** Texto del distintivo del verificador según el resultado de la corrida. */
@@ -124,7 +124,7 @@ const RUTA_ALERTAS = `${RUTAS.pendientesAdmin}?pestana=alertas`;
 /**
  * Inicio de Jefatura de Laboratorios (Issue 4.16), en una sola pantalla: las cuatro cifras de lo
  * pendiente (J-23), la lista de lo que espera su atención y las tareas frecuentes. El mapa está en
- * «Laboratorios», vista «Plano».
+ * “Laboratorios”, vista “Plano”.
  */
 const InicioJefatura: React.FC = () => {
   const alertas = useCarga(obtenerAlertas, { clave: 'alertas' });
@@ -378,7 +378,7 @@ const InicioCoordinacion: React.FC = () => {
     : (ultima.datos?.verificacion ?? null);
   /** Corridas anteriores a A-01: sin detalle guardado, solo se sabe si salió conforme. */
   const soloVeredicto = !resumenCorrida && !verificacion && ultima.datos ? ultima.datos : null;
-  // Issue 2.25: las secciones sin horarios van aparte, como «datos incompletos».
+  // Issue 2.25: las secciones sin horarios van aparte, como “datos incompletos”.
   const { enRevision: secciones, datosIncompletos } = separarDatosIncompletos(
     escaladas.datos?.secciones ?? [],
   );
@@ -422,7 +422,7 @@ const InicioCoordinacion: React.FC = () => {
         ultima.recargar();
         conteos.recargar();
       },
-      // El error se muestra en línea, con su «Reintentar».
+      // El error se muestra en línea, con su “Reintentar”.
       { avisarError: false },
     );
     if (resultado && !resultado.ok) {
@@ -504,7 +504,7 @@ const InicioCoordinacion: React.FC = () => {
                 {corriendo
                   ? 'Esto puede tardar hasta 1 min. No cierres esta pantalla.'
                   : otraCorrida
-                    ? 'Hay otra asignación en curso. Espera a que termine y pulsa «Comprobar de nuevo».'
+                    ? 'Hay otra asignación en curso. Espera a que termine y pulsa “Comprobar de nuevo”.'
                     : resumenCorrida
                       ? `Asignación terminada: se revisaron ${plural(resumenCorrida.totalSecciones, 'sección', 'secciones')} del periodo · ${resumenCorrida.asignadas} con aula nueva · ${resumenCorrida.mantenidas} conservan la suya.`
                       : ultima.datos

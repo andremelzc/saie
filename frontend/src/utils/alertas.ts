@@ -3,12 +3,12 @@ import { formatearEspacio, formatearSeccion } from './etiquetas';
 import type { EspacioConUbicacion } from './etiquetas';
 import { plural } from './texto';
 
-/** El nombre de una sección afectada: «Cálculo I · Grupo 1 · Laboratorio». */
+/** El nombre de una sección afectada: “Cálculo I · Grupo 1 · Laboratorio”. */
 export function nombreAfectada(a: AsignacionAlertaDTO): string {
   return formatearSeccion(a);
 }
 
-/** «A», «A y B» o «A, B y C». */
+/** “A”, “A y B” o “A, B y C”. */
 function enumerar(partes: string[]): string {
   if (partes.length < 2) return partes.join('');
   return `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`;
@@ -21,7 +21,7 @@ const paraQuien = (afectadas: AsignacionAlertaDTO[]) =>
 
 /**
  * Qué pasa en una alerta, escrito con sus datos y no recortando el motivo del motor (F-15):
- * «Falta MATLAB 2024a en Lab 01 · Nuevo para Cálculo I · Grupo 1 · Laboratorio.»
+ * “Falta MATLAB 2024a en Lab 01 · Nuevo para Cálculo I · Grupo 1 · Laboratorio.”
  */
 export function fraseDeAlerta(
   tipo: TipoAlerta,
@@ -66,8 +66,8 @@ export function fraseDeAlerta(
 }
 
 /**
- * Lo que la alerta provoca, antes de su causa (`fraseDeAlerta`): «2 secciones dan clase en
- * Lab 01 · Nuevo sin el software que piden.»
+ * Lo que la alerta provoca, antes de su causa (`fraseDeAlerta`): “2 secciones dan clase en
+ * Lab 01 · Nuevo sin el software que piden.”
  */
 export function consecuenciaDeAlerta(
   tipo: TipoAlerta,
@@ -100,7 +100,7 @@ export function consecuenciaDeAlerta(
   return `Alumnos con movilidad reducida tienen clase en el piso ${espacio.piso}, en ${lugar}.`;
 }
 
-/** «MATLAB 2024a, Python 3.12». */
+/** “MATLAB 2024a, Python 3.12”. */
 export function textoProgramas(faltantes: { nombre: string; version: string }[]): string {
-  return faltantes.map((f) => `«${`${f.nombre} ${f.version}`.trim()}»`).join(', ');
+  return faltantes.map((f) => `“${`${f.nombre} ${f.version}`.trim()}”`).join(', ');
 }

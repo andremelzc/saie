@@ -216,7 +216,7 @@ export function asignarColoresCursos(codigos: string[]): Record<string, ColorCur
   return Object.fromEntries([...new Set(codigos)].map((codigo) => [codigo, colorDeCurso(codigo)]));
 }
 
-/** «Buenos días», «Buenas tardes» o «Buenas noches» según la hora. */
+/** “Buenos días”, “Buenas tardes” o “Buenas noches” según la hora. */
 export function saludoSegunHora(fecha: Date): string {
   const hora = fecha.getHours();
   if (hora < 12) return 'Buenos días';
@@ -224,7 +224,7 @@ export function saludoSegunHora(fecha: Date): string {
   return 'Buenas noches';
 }
 
-/** Minutos → «35 min», «1 h» o «1 h 20 min». */
+/** Minutos → “35 min”, “1 h” o “1 h 20 min”. */
 export function formatearMinutos(minutos: number): string {
   const total = Math.max(0, Math.round(minutos));
   if (total < 60) return `${total} min`;
@@ -233,7 +233,7 @@ export function formatearMinutos(minutos: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
-/** «Empieza en 35 min» o «Termina en 20 min», según el estado de la clase. */
+/** “Empieza en 35 min” o “Termina en 20 min”, según el estado de la clase. */
 export function cuentaRegresiva(
   sesion: Pick<SesionDTO, 'horaInicio' | 'horaFin'>,
   ahoraEnMinutos: number,
@@ -261,7 +261,7 @@ export function haySolape(
 }
 
 /**
- * Cursos que tienen clase en la franja dada. Sirve para marcar «tu aula» en el mapa solo cuando
+ * Cursos que tienen clase en la franja dada. Sirve para marcar “tu aula” en el mapa solo cuando
  * de verdad tienes clase ahí en ese momento (un domingo no debe marcar ninguna).
  */
 export function cursosEnFranja<T extends { horarios: HorarioConsultaDTO[] }>(
@@ -297,7 +297,8 @@ export interface ResumenSemana {
 export function resumenSemana(horario: HorarioSemanalDTO): ResumenSemana {
   const sesiones = todasLasSesiones(horario);
   return {
-    clases: sesiones.length,
+    // La teoría y el laboratorio del mismo grupo, el mismo día, son una sola clase.
+    clases: DIAS_LECTIVOS.reduce((total, d) => total + clasesDelDia(horario, d), 0),
     cursos: new Set(sesiones.map((s) => s.codigoCurso)).size,
     diasConClase: DIAS_LECTIVOS.filter((d) => (horario.dias[d] ?? []).length > 0).length,
     minutos: sesiones.reduce(
@@ -411,7 +412,7 @@ const SUFIJO_LABORATORIO = '-LAB';
 
 /**
  * Issue 3.62: grupo al que pertenece una sección. Cada grupo de un curso son dos secciones,
- * la de teoría y la de laboratorio (`2` y `2-LAB`): las dos son el «Grupo 2».
+ * la de teoría y la de laboratorio (`2` y `2-LAB`): las dos son el “Grupo 2”.
  */
 export function grupoDeSeccion(codigoSeccion: string): string {
   const codigo = codigoSeccion.trim();
@@ -420,14 +421,14 @@ export function grupoDeSeccion(codigoSeccion: string): string {
     : codigo;
 }
 
-/** «Teoría» o «Laboratorio» según el tipo de espacio que requiere la sección. */
+/** “Teoría” o “Laboratorio” según el tipo de espacio que requiere la sección. */
 export function etiquetaTipoClase(tipo: TipoEspacio): 'Teoría' | 'Laboratorio' {
   return tipo === 'LABORATORIO' ? 'Laboratorio' : 'Teoría';
 }
 
 type ClaseRotulable = Pick<SesionDTO, 'codigoSeccion' | 'tipoEspacioRequerido'>;
 
-/** Rótulo corto de una clase suelta, p. ej. «Grupo 2 · Laboratorio» (en vez de «Sec. 2-LAB»). */
+/** Rótulo corto de una clase suelta, p. ej. “Grupo 2 · Laboratorio” (en vez de “Sec. 2-LAB”). */
 export function rotuloClase(clase: ClaseRotulable): string {
   return `Grupo ${grupoDeSeccion(clase.codigoSeccion)} · ${etiquetaTipoClase(clase.tipoEspacioRequerido)}`;
 }
@@ -487,4 +488,49 @@ export function agruparClases<
         a.codigoCurso.localeCompare(b.codigoCurso) ||
         a.grupo.localeCompare(b.grupo, 'es', { numeric: true }),
     );
+}
+
+/**
+ * Cuántas clases hay un día: la teoría y el laboratorio del mismo curso y grupo cuentan como una
+ * sola (en la base son dos secciones, `1` y `1-LAB`, cada una con su bloque de horario).
+ */
+export function clasesDelDia(horario: HorarioSemanalDTO, dia: DiaSemana): number {
+  return agruparClases(horario.dias[dia] ?? []).length;
+}
+
+/** “Sin clases”, “1 clase” o “3 clases”. */
+export function textoClases(cantidad: number): string {
+  if (cantidad === 0) return 'Sin clases';
+  return cantidad === 1 ? '1 clase' : `${cantidad} clases`;
+}
+
+/**
+ * Las franjas de una sección en pocas palabras, juntando los días con la misma hora:
+ * “Lun y Mié 08:00–10:00 · Vie 14:00–16:00”. Sirve para reconocer una sección al elegirla.
+ */
+export function textoFranjas(
+  franjas: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[],
+): string {
+  const porHora = new Map<string, DiaSemana[]>();
+  const ordenadas = [...franjas].sort(
+    (a, b) =>
+      DIAS_LECTIVOS.indexOf(a.diaSemana) - DIAS_LECTIVOS.indexOf(b.diaSemana) ||
+      aMinutos(a.horaInicio) - aMinutos(b.horaInicio),
+  );
+  for (const f of ordenadas) {
+    const rango = formatearRango(f.horaInicio, f.horaFin);
+    const dias = porHora.get(rango) ?? [];
+    if (!dias.includes(f.diaSemana)) dias.push(f.diaSemana);
+    porHora.set(rango, dias);
+  }
+  return [...porHora.entries()]
+    .map(([rango, dias]) => {
+      const nombres = dias.map((d) => ABREVIATURA_DIA[d]);
+      const lista =
+        nombres.length > 1
+          ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+          : nombres[0];
+      return `${lista} ${rango}`;
+    })
+    .join(' · ');
 }

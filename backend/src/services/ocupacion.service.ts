@@ -6,6 +6,7 @@ import {
   EspacioOcupacionDTO,
   FranjaOcupacionDTO,
   MapaOcupacionDTO,
+  EspacioOcupacionLecturaDTO,
   MapaOcupacionLecturaDTO,
 } from '../types/ocupacion';
 import { haySolapamientoHorario } from './disponibilidad.service';
@@ -95,7 +96,7 @@ export async function obtenerOcupacionPorPiso(
           }),
         ]);
 
-  // DO-12: «ahora» muestra el aula de hoy: la del cambio ocupada y la habitual libre. Una franja
+  // DO-12: “ahora” muestra el aula de hoy: la del cambio ocupada y la habitual libre. Una franja
   // elegida a mano es la semana tipo.
   const hoy = isoEnLima(ahora);
   const deHoy =
@@ -209,6 +210,58 @@ export async function obtenerMapaLectura(
         identificador: e.identificador,
         tipo: e.tipo,
         estado: e.asignacion ? ('OCUPADO' as const) : ('DISPONIBLE' as const),
+      })),
+  };
+}
+
+/** Vista del docente: libre u ocupado como el alumno, más el aforo y qué clase lo ocupa. */
+export interface EspacioOcupacionDocenteDTO extends EspacioOcupacionLecturaDTO {
+  aforoNominal: number;
+  capacidadReal: number;
+  descripcionUso: string | null;
+  /** La clase que lo ocupa en la franja (sin alertas ni datos internos del panel). */
+  asignacion: {
+    nombreCurso: string;
+    codigoSeccion: string;
+    docenteNombre: string | null;
+    horaInicio: string;
+    horaFin: string;
+  } | null;
+}
+
+/**
+ * Mapa del docente: el de solo lectura del alumno (sin alertas ni espacios fuera de servicio),
+ * con el aforo y la clase que ocupa cada espacio. Le sirve para elegir dónde dar una clase.
+ */
+export async function obtenerMapaDocente(
+  filtros: FiltrosOcupacion,
+  prisma: DbOcupacion,
+  ahora: Date = new Date(),
+): Promise<Omit<MapaOcupacionLecturaDTO, 'espacios'> & { espacios: EspacioOcupacionDocenteDTO[] }> {
+  const mapa = await obtenerOcupacionPorPiso(filtros, prisma, ahora);
+  return {
+    pabellon: mapa.pabellon,
+    piso: mapa.piso,
+    franja: mapa.franja,
+    espacios: mapa.espacios
+      .filter((e) => e.estado !== 'DESHABILITADO')
+      .map((e) => ({
+        id: e.id,
+        identificador: e.identificador,
+        tipo: e.tipo,
+        estado: e.asignacion ? ('OCUPADO' as const) : ('DISPONIBLE' as const),
+        aforoNominal: e.aforoNominal,
+        capacidadReal: e.capacidadReal,
+        descripcionUso: e.descripcionUso,
+        asignacion: e.asignacion
+          ? {
+              nombreCurso: e.asignacion.nombreCurso,
+              codigoSeccion: e.asignacion.codigoSeccion,
+              docenteNombre: e.asignacion.docenteNombre,
+              horaInicio: e.asignacion.horaInicio,
+              horaFin: e.asignacion.horaFin,
+            }
+          : null,
       })),
   };
 }

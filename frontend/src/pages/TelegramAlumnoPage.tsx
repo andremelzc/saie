@@ -15,7 +15,7 @@ const TRAZO_TELEGRAM = 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z';
 
 type Mensaje = { tipo: 'ok' | 'error'; texto: string } | null;
 
-/** «hace 2 h» si fue hace menos de un día; si no, «1 de octubre de 2026» (hora de Lima). */
+/** “hace 2 h” si fue hace menos de un día; si no, “1 de octubre de 2026” (hora de Lima). */
 function fechaDeEstado(iso: string | null): string | null {
   const larga = formatearFechaLarga(iso);
   if (!larga || !iso) return null;
@@ -46,7 +46,7 @@ export const TelegramAlumnoPage: React.FC = () => {
   async function ejecutarBaja() {
     setDesvinculando(true);
     setMensaje(null);
-    // El resultado se muestra en el bloque de mensaje de la pantalla, con su «Reintentar».
+    // El resultado se muestra en el bloque de mensaje de la pantalla, con su “Reintentar”.
     const resultado = await ejecutar(() => desvincularTelegram(), { avisarError: false });
     setDesvinculando(false);
     if (resultado?.ok) {

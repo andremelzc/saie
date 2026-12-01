@@ -35,7 +35,7 @@ import CambiosDelInforme from '../../components/clases/CambiosDelInforme';
 type FiltroTipo = 'TODOS' | 'AULA_TEORICA' | 'LABORATORIO';
 type FiltroEstado = 'TODAS' | 'CON_AULA' | 'SIN_AULA';
 type Agrupacion = 'NINGUNA' | 'CICLO' | 'AULA' | 'CURSO';
-/** A-09: «TODOS», el número del ciclo o «SIN» (cursos sin ciclo cargado). */
+/** A-09: “TODOS”, el número del ciclo o “SIN” (cursos sin ciclo cargado). */
 type FiltroCiclo = string;
 
 const SIN_CICLO = 'SIN';
@@ -77,12 +77,12 @@ const ETIQUETA_ESTADO: Record<Exclude<FiltroEstado, 'TODAS'>, string> = {
   SIN_AULA: 'Sin aula',
 };
 
-/** Sin tildes ni mayúsculas, para que «matematica» encuentre «Matemática». */
+/** Sin tildes ni mayúsculas, para que “matematica” encuentre “Matemática”. */
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
-/** T-01: «Grupo 2 · Laboratorio», nunca «2-LAB». */
+/** T-01: “Grupo 2 · Laboratorio”, nunca “2-LAB”. */
 function grupoDe(s: ReporteSeccionDTO): string {
   return grupoYTipo({
     codigoSeccion: s.codigoSeccion,
@@ -148,7 +148,7 @@ const CeldaCurso: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) =>
   </span>
 );
 
-/** Celda del aula: el aula con su ubicación o, si falta, la marca («Resolver» va al final). */
+/** Celda del aula: el aula con su ubicación o, si falta, la marca (“Resolver” va al final). */
 const CeldaAula: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) => (
   <span className={CELDA_FILA}>
     {s.aula ? (
@@ -168,7 +168,7 @@ const CeldaAula: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) => 
 
 /**
  * A-10: el software solo importa en laboratorios. En pantalla es un ícono con los programas en
- * el tooltip; al imprimir, la lista. Las aulas teóricas dejan la celda en blanco, sin «—».
+ * el tooltip; al imprimir, la lista. Las aulas teóricas dejan la celda en blanco, sin “—”.
  */
 const CeldaSoftware: React.FC<{ seccion: ReporteSeccionDTO }> = ({ seccion: s }) => {
   if (s.tipoEspacioRequerido !== 'LABORATORIO' || s.softwareRequerido.length === 0) {
@@ -246,7 +246,7 @@ export const ReporteSalones: React.FC = () => {
     // Se espera a saber cuál es el vigente para no pedir el informe dos veces.
     habilitado: filtroPeriodo.listo,
   });
-  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no «sin resultados».
+  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no “sin resultados”.
   const cargando = cargandoDatos || !filtroPeriodo.listo;
   // `datos` es `null` mientras carga y también si no hay periodo: lo distingue `cargando`.
   const sinSecciones = !cargando && !error && (datos === null || datos.secciones.length === 0);
@@ -473,7 +473,7 @@ export const ReporteSalones: React.FC = () => {
           ) : datos ? (
             <article className="flex flex-col gap-3">
               <h2 className="sr-only">Cuadro de asignación de aulas · Periodo {datos.periodo}</h2>
-              {/* Las cifras en una línea, como en Datos académicos; «Agrupar» cambia la vista. */}
+              {/* Las cifras en una línea, como en Datos académicos; “Agrupar” cambia la vista. */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0 text-sm text-saie-muted">
                   {[

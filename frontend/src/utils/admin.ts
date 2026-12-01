@@ -81,7 +81,7 @@ const T_REPORTE = ICONOS.documento;
 
 /**
  * Pestañas del panel. La barra va abajo por debajo de `lg` y arriba desde `lg`; en ambos casos
- * mide el ancho disponible y manda a «Más» solo las que no caben (`BarraPestanas`), sin
+ * mide el ancho disponible y manda a “Más” solo las que no caben (`BarraPestanas`), sin
  * depender de un ancho en píxeles. Las listas y tablas usan tarjetas por debajo de `lg`.
  */
 export interface Pestana {
@@ -89,7 +89,7 @@ export interface Pestana {
   etiqueta: string;
   trazo: string;
   /**
-   * Pestaña secundaria: cuando la barra no cabe, es la primera que pasa al menú «Más» (de la
+   * Pestaña secundaria: cuando la barra no cabe, es la primera que pasa al menú “Más” (de la
    * última a la primera); después siguen las principales, de la última a la primera.
    */
   secundaria?: boolean;
@@ -99,7 +99,7 @@ export interface Pestana {
 
 /**
  * Todos los destinos del rol, en el orden de la barra: primero los de uso diario; las secundarias
- * pasan a «Más» si no caben. Van sin cifras: cuánto hay pendiente lo dice el Inicio.
+ * pasan a “Más” si no caben. Van sin cifras: cuánto hay pendiente lo dice el Inicio.
  */
 export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
   if (rol === 'JEFATURA_LABORATORIOS') {
@@ -108,7 +108,7 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
       // J-06: secciones sin software, incidencias y alertas en una sola entrada.
       { to: RUTAS.pendientesAdmin, etiqueta: 'Pendientes', trazo: T_ALERTA },
       // J-15 / C-12: el software y las PCs se editan desde cada laboratorio; el plano y el
-      // «Salón no disponible» también viven aquí.
+      // “Salón no disponible” también viven aquí.
       {
         to: RUTAS.laboratoriosAdmin,
         etiqueta: 'Laboratorios',
@@ -165,7 +165,7 @@ export function pestanasDeRol(rol?: RolCuenta): Pestana[] {
 
 /**
  * Nombre legible del rol de la sesión (los cuatro roles, ver `utils/diccionarios.ts`). Sin sesión
- * se rotula como «Administrativo», que es lo que ya mostraba el panel.
+ * se rotula como “Administrativo”, que es lo que ya mostraba el panel.
  */
 export function etiquetaRol(rol?: RolCuenta): string {
   return rol ? ROL[rol] : 'Administrativo';
@@ -178,7 +178,7 @@ export function etiquetaRolCorta(rol?: RolCuenta): string {
   return etiquetaRol(rol);
 }
 
-/** T-01: el resultado de reubicar no trae el nombre del curso; código, grupo y tipo, sin «2-LAB». */
+/** T-01: el resultado de reubicar no trae el nombre del curso; código, grupo y tipo, sin “2-LAB”. */
 const nombreSeccion = (s: { codigoCurso: string; codigoSeccion: string }) =>
   `${s.codigoCurso} · ${grupoYTipo(s)}`;
 
@@ -241,7 +241,7 @@ export function softwareFaltanteDeMotivo(motivo: string | null | undefined): str
 
 /**
  * El motivo de una escalada en pocas palabras, como en Alertas y sin el texto del motor:
- * «Falta software: MATLAB R2024a y Software Genérico» o «Capacidad insuficiente».
+ * “Falta software: MATLAB R2024a y Software Genérico” o “Capacidad insuficiente”.
  */
 export function motivoBreve(motivo: string | null | undefined): string {
   const { codigo, etiqueta } = describirMotivoEscalamiento(motivo);
@@ -264,12 +264,12 @@ export function rotuloSeccion(s: SeccionRotulable): string {
   return formatearSeccion(s);
 }
 
-/** Código técnico de la sección, como dato secundario: «202SW0503 · 2-LAB». */
+/** Código técnico de la sección, como dato secundario: “202SW0503 · 2-LAB”. */
 export function codigoSeccionCompleto(s: Pick<SeccionRotulable, 'codigoCurso' | 'codigoSeccion'>) {
   return `${s.codigoCurso} · ${s.codigoSeccion}`;
 }
 
-/** «Martes 11:00–13:00 · Jueves 11:00–13:00»: las franjas de una sección sin aula. */
+/** “Martes 11:00–13:00 · Jueves 11:00–13:00”: las franjas de una sección sin aula. */
 export function textoHorarios(escalada: {
   seccion: { horarios?: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[] };
 }): string {
@@ -278,7 +278,7 @@ export function textoHorarios(escalada: {
     .join(' · ');
 }
 
-/** «el lunes 17:00–19:00 y el jueves 10:00–12:00». */
+/** “el lunes 17:00–19:00 y el jueves 10:00–12:00”. */
 function textoFranjas(horarios: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[]) {
   return horarios
     .map(
@@ -295,8 +295,8 @@ const unirConY = (partes: string[]) =>
 
 /**
  * B-08: el motivo de una sección en revisión en una sola frase legible, sin el texto del motor, sin
- * corchetes ni el código interno: «Falta GNS3 y Wireshark en los laboratorios libres el sábado
- * 10:00–12:00». Si el tipo es desconocido, devuelve la descripción del motor sin el código.
+ * corchetes ni el código interno: “Falta GNS3 y Wireshark en los laboratorios libres el sábado
+ * 10:00–12:00”. Si el tipo es desconocido, devuelve la descripción del motor sin el código.
  */
 export function fraseMotivoEscalamiento(escalada: {
   motivoEscalamiento: string | null;

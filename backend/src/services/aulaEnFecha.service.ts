@@ -13,7 +13,7 @@ import { EspacioAsignadoDTO } from '../types/consulta';
 import { ClasePublicaEnFechaDTO, SesionDTO } from '../types/portal';
 
 /**
- * DO-12: la única respuesta a «¿dónde es esta clase este día?». Toda vista que muestre una clase
+ * DO-12: la única respuesta a “¿dónde es esta clase este día?”. Toda vista que muestre una clase
  * concreta (con fecha) pasa por aquí: la semana sigue siendo la asignación semanal y encima van
  * las clases de un solo día **aprobadas**. Las pendientes solo reservan su espacio.
  */
@@ -277,7 +277,7 @@ export interface OcupacionEnFecha {
   espacioIds: string[];
   horaInicio: string;
   horaFin: string;
-  /** «Redes (Grupo 2)», para los mensajes. */
+  /** “Redes (Grupo 2)”, para los mensajes. */
   nombre: string;
 }
 

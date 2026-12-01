@@ -218,12 +218,12 @@ const NOMBRE_DIA_LARGO: Record<DiaSemana, string> = {
   DOMINGO: 'Domingo',
 };
 
-/** «Sábado»; un valor desconocido se devuelve tal cual. */
+/** “Sábado”; un valor desconocido se devuelve tal cual. */
 export function nombreDia(dia: string): string {
   return NOMBRE_DIA_LARGO[dia as DiaSemana] ?? dia;
 }
 
-/** «Sábado 10:00–12:00»: la única forma de escribir un día con su hora (T-02). */
+/** “Sábado 10:00–12:00”: la única forma de escribir un día con su hora (T-02). */
 export function formatearBloqueHorario(h: {
   diaSemana: string;
   horaInicio: string;

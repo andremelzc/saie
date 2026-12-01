@@ -19,13 +19,13 @@ import { PedirInstalacionEnAula } from './PedirInstalacionEnAula';
 
 const MAX_CURSOS_VISIBLES = 2;
 
-/** «1 curso» o «3 cursos»: el número de cursos que quedan plegados. */
+/** “1 curso” o “3 cursos”: el número de cursos que quedan plegados. */
 function textoCursosOcultos(cantidad: number): string {
   return cantidad === 1 ? 'curso' : 'cursos';
 }
 
 // El tipo se distingue por ícono y texto, no por color: la guía reserva los colores de estado
-// para estados, y un azul de «info» no forma parte de la paleta.
+// para estados, y un azul de “info” no forma parte de la paleta.
 const ESTILO_TIPO: Record<TipoAlerta, { etiqueta: string; chip: string; trazo: string }> = {
   SOFTWARE: {
     etiqueta: 'Software',
@@ -68,12 +68,12 @@ export interface TarjetaAlertaProps {
   /** F-09: simula la reubicación para mostrarla antes de confirmar. */
   simularReubicacion?: (id: string) => Promise<SimulacionReubicacionDTO>;
   /**
-   * Desplegada en una fila de «Alertas»: el aula y el tipo ya están en la fila, así que va sin
+   * Desplegada en una fila de “Alertas”: el aula y el tipo ya están en la fila, así que va sin
    * cabecera ni borde, y empieza por la consecuencia.
    */
   enFila?: boolean;
   /**
-   * Caso 1 de «Pedir instalación» (solo Coordinación, alerta de software): pedir a Jefatura que
+   * Caso 1 de “Pedir instalación” (solo Coordinación, alerta de software): pedir a Jefatura que
    * instale lo que falta en este mismo laboratorio. Se llama tras crear el pedido.
    */
   onPedidoInstalacion?: () => void;

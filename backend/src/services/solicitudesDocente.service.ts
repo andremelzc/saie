@@ -14,7 +14,7 @@ export interface SolicitudDocenteDTO {
   /** PENDIENTE, APROBADA, RECHAZADA, y en las clases de un día también RETIRADA o ANULADA. */
   estado: string;
   creadaEn: string;
-  /** Qué se pidió: «MATLAB R2023b para INF101 Programación I (01)». */
+  /** Qué se pidió: “MATLAB R2023b para INF101 Programación I (01)”. */
   resumen: string;
   /** Lo que escribió el docente. */
   motivo: string | null;

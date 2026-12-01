@@ -1,7 +1,7 @@
 import { longitudMaxima, patron, validarCampo } from './validacion';
 import type { CambiosPerfil, DatosAlumnoDTO, PerfilAlumnoDTO } from '../types/perfil';
 
-/** Valores de un formulario: siempre texto; el vacío equivale a «sin dato» (null en el backend). */
+/** Valores de un formulario: siempre texto; el vacío equivale a “sin dato” (null en el backend). */
 export type ValoresFormulario = Record<string, string>;
 export type ErroresFormulario = Record<string, string>;
 
@@ -61,7 +61,10 @@ const REGLA_TELEFONO = patron(
   'El teléfono debe tener entre 7 y 15 dígitos, sin espacios ni guiones.',
 );
 
-/** Valida los datos personales con las mismas reglas que el backend (todos son opcionales). */
+/**
+ * Valida los datos personales con las mismas reglas que el backend. El DNI es obligatorio (la
+ * consulta pública lo pide); los demás son opcionales.
+ */
 export function validarDatosPersonales(
   valores: ValoresFormulario,
   hoy: Date = new Date(),
@@ -71,7 +74,7 @@ export function validarDatosPersonales(
   const fecha = (valores.fechaNacimiento ?? '').trim();
   const telefono = (valores.telefono ?? '').trim();
 
-  const errorDni = validarCampo(dni, [REGLA_DNI]);
+  const errorDni = dni ? validarCampo(dni, [REGLA_DNI]) : 'Escribe tu DNI.';
   if (errorDni) errores.dni = errorDni;
   if (fecha && !esFechaNacimientoValida(fecha, hoy)) {
     errores.fechaNacimiento = 'Ingresa una fecha de nacimiento válida.';
@@ -82,7 +85,7 @@ export function validarDatosPersonales(
   return errores;
 }
 
-/** «Hoy» en la hora local como `AAAA-MM-DD`. */
+/** “Hoy” en la hora local como `AAAA-MM-DD`. */
 function hoyISO(hoy: Date): string {
   const mes = String(hoy.getMonth() + 1).padStart(2, '0');
   const dia = String(hoy.getDate()).padStart(2, '0');
@@ -106,7 +109,8 @@ export function validarFechaFinCondicion(valor: string, hoy: Date = new Date()):
 export function cambiosDatosPersonales(valores: ValoresFormulario): CambiosPerfil {
   return {
     datosPersonales: {
-      dni: aValorOpcional(valores.dni),
+      // El DNI no se puede borrar: si viniera vacío, no se envía (la validación ya lo exige).
+      ...((valores.dni ?? '').trim() ? { dni: (valores.dni ?? '').trim() } : {}),
       fechaNacimiento: aValorOpcional(valores.fechaNacimiento),
       telefono: aValorOpcional(valores.telefono),
       direccion: aValorOpcional(valores.direccion),

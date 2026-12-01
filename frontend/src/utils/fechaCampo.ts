@@ -16,13 +16,13 @@ export function isoDeFecha(fecha: Date): string {
   return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
 }
 
-/** «05/10/2026», como se escribe en el campo. */
+/** “05/10/2026”, como se escribe en el campo. */
 export function textoDeCampo(iso: string): string {
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : '';
 }
 
-/** Lo escrito («5/10/2026», «05102026» o «2026-10-05») como `AAAA-MM-DD`; null si no es fecha. */
+/** Lo escrito (“5/10/2026”, “05102026” o “2026-10-05”) como `AAAA-MM-DD`; null si no es fecha. */
 export function isoDeTexto(texto: string): string | null {
   const limpio = texto.trim();
   const local =
@@ -33,7 +33,7 @@ export function isoDeTexto(texto: string): string | null {
   return fechaDeIso(iso) ? iso : null;
 }
 
-/** Pone las barras mientras se escribe: «05» → «05/», «05/10» → «05/10/». */
+/** Pone las barras mientras se escribe: “05” → “05/”, “05/10” → “05/10/”. */
 export function conBarras(nuevo: string, anterior: string): string {
   if (nuevo.length <= anterior.length) return nuevo;
   if (/^\d{8}$/.test(nuevo)) return `${nuevo.slice(0, 2)}/${nuevo.slice(2, 4)}/${nuevo.slice(4)}`;

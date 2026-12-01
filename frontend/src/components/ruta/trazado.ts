@@ -34,7 +34,7 @@ const PISO_DEL_PATIO = 1;
 const NOMBRE_PABELLON: Record<Pabellon, string> = { ANT: 'antiguo', NUE: 'nuevo' };
 
 /**
- * Lo que «cuesta» cambiar de piso, en las mismas unidades que las distancias del plano (que no
+ * Lo que “cuesta” cambiar de piso, en las mismas unidades que las distancias del plano (que no
  * tienen escala): una escalera es un trecho corto; el ascensor, mientras espera, más, salvo que
  * sea la única opción accesible.
  */
@@ -191,6 +191,18 @@ function puertasAlPatioCruzadas(camino: Punto[], puertas: FiguraPlano2D[]): Figu
     .sort((p, q) => (primera.get(p.id) as number) - (primera.get(q.id) as number));
 }
 
+/**
+ * Codo entre el centro de una sala y su puerta, para que el trazo salga en ángulo recto: el codo
+ * queda dentro de la sala, alineado con la puerta, y desde ahí se cruza la pared de frente.
+ * Vacío si ya están alineados.
+ */
+function codo(centro: Punto, puerta: Punto, figura: FiguraPlano2D): Punto[] {
+  if (Math.abs(centro.x - puerta.x) < 0.01 || Math.abs(centro.y - puerta.y) < 0.01) return [];
+  const { caja } = figura;
+  const fueraEnX = puerta.x < caja.x || puerta.x > caja.x + caja.ancho;
+  return [fueraEnX ? { x: centro.x, y: puerta.y } : { x: puerta.x, y: centro.y }];
+}
+
 /** Escalera o ascensor: la misma figura (mismo `id`) en cada piso que sirve. */
 interface Conector {
   id: string;
@@ -233,7 +245,15 @@ export function calcularTrazado(
         {
           ...ruta,
           tramos: ruta.tramos.map((t) =>
-            t === bloque ? { ...t, ...destino, alternativas: undefined } : t,
+            t === bloque
+              ? {
+                  ...t,
+                  ...destino,
+                  // Se llega a uno solo: el texto no enumera todo el bloque.
+                  descripcion: sinFraseBloque(destino.descripcion),
+                  alternativas: undefined,
+                }
+              : t,
           ),
         },
         planos,
@@ -243,6 +263,11 @@ export function calcularTrazado(
     .sort((a, b) => a.costo - b.costo);
   if (yaDentro || candidatos.length === 0) return trazadoVacio();
   return candidatos[0].trazado;
+}
+
+/** Quita la frase “Tu sección usa N laboratorios…” del paso de llegada: se va a uno solo. */
+export function sinFraseBloque(texto: string): string {
+  return texto.replace(/s*Tu sección usa .*$/s, '').trim();
 }
 
 function trazadoVacio(): Trazado {
@@ -262,14 +287,24 @@ function trazarHasta(
   const destinosTramos = ruta.tramos.filter(
     (t) => t.tipo === 'ESPACIO_ASIGNADO' && t.espacioId && indice.has(t.espacioId),
   );
-  const primero: EntradaIndice | undefined = destinosTramos[0]?.espacioId
-    ? indice.get(destinosTramos[0].espacioId)
-    : undefined;
-  if (!primero) return vacio;
   const pisos = Object.keys(planos)
     .map(Number)
     .sort((a, b) => a - b);
   const leido = (piso: number) => leerPiso(planos[piso], piso === PISO_DEL_PATIO);
+  /**
+   * Dónde está el destino de un tramo. Los baños, oficinas y escaleras repiten su id en cada piso:
+   * si el tramo dice su piso y la figura está ahí, se usa ese; si no, la primera del índice.
+   */
+  const entradaDe = (t: TramoRuta): EntradaIndice | undefined => {
+    if (!t.espacioId) return undefined;
+    if (t.piso !== undefined) {
+      const figura = leido(t.piso)?.plano.figuras.find((f) => f.id === t.espacioId);
+      if (figura) return { piso: t.piso, figura };
+    }
+    return indice.get(t.espacioId);
+  };
+  const primero = destinosTramos[0] ? entradaDe(destinosTramos[0]) : undefined;
+  if (!primero) return vacio;
 
   // El punto de partida: la entrada principal o una figura (en su piso, si se repite en varios).
   let entradaOrigen: EntradaIndice | undefined;
@@ -474,7 +509,7 @@ function trazarHasta(
 
   // El espacio al que se llega (en un bloque, solo el elegido).
   for (const tramo of destinosTramos) {
-    const entrada = indice.get(tramo.espacioId as string) as EntradaIndice;
+    const entrada = entradaDe(tramo) as EntradaIndice;
     const figura = leido(entrada.piso)?.plano.figuras.find((f) => f.id === entrada.figura.id);
     paradas.push(
       parada(
@@ -516,7 +551,14 @@ function trazarHasta(
           )?.puntos
         : undefined;
       if (t.puntos.length === 0) t.puntos.push(previa.centro);
-      if (tramoCaminado) t.puntos.push(...tramoCaminado);
+      if (tramoCaminado && tramoCaminado.length > 0) {
+        // De la sala a su puerta y de la puerta a la sala, en ángulo recto (sin diagonales).
+        t.puntos.push(...codo(previa.centro, tramoCaminado[0], previa.figura));
+        t.puntos.push(...tramoCaminado);
+        t.puntos.push(
+          ...codo(actual.centro, tramoCaminado[tramoCaminado.length - 1], actual.figura),
+        );
+      }
 
       // ¿Pasó de un pabellón a otro? Por el patio (sus dos puertas) o por el pasadizo interior.
       const caminado = [previa.centro, ...(tramoCaminado ?? []), actual.centro];
@@ -624,7 +666,7 @@ function trazarHasta(
   };
 }
 
-/** «3 min 15 s», «45 s» o «2 min». */
+/** “3 min 15 s”, “45 s” o “2 min”. */
 export function formatearDuracion(segundos: number): string {
   const total = Math.max(0, Math.round(segundos));
   const min = Math.floor(total / 60);

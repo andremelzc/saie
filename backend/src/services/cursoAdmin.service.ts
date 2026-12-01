@@ -8,6 +8,7 @@ import {
 } from '../importers/cursosSecciones.importer';
 import { CursoDTO } from '../types/directorio';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { contarSecciones } from '../lib/clasesAgrupadas';
 
 /**
  * DA-02 — cursos sueltos, sin CSV. Al crear una sección se busca su curso; si no existe, se crea
@@ -67,14 +68,17 @@ async function aCursoDTO(
   const conConteo = await prisma.curso.findUniqueOrThrow({
     where: { id: curso.id },
     select: {
-      _count: { select: { secciones: { where: { periodo: periodo ?? '', activa: true } } } },
+      secciones: {
+        where: { periodo: periodo ?? '', activa: true },
+        select: { codigoSeccion: true },
+      },
     },
   });
   return {
     id: curso.id,
     codigo: curso.codigo,
     nombre: curso.nombre,
-    secciones: conConteo._count.secciones,
+    secciones: contarSecciones(conConteo.secciones.map((s) => ({ ...s, cursoId: curso.id }))),
   };
 }
 
@@ -106,7 +110,10 @@ export async function listarCursos(
         id: true,
         codigo: true,
         nombre: true,
-        _count: { select: { secciones: { where: { periodo: periodo ?? '', activa: true } } } },
+        secciones: {
+          where: { periodo: periodo ?? '', activa: true },
+          select: { codigoSeccion: true },
+        },
       },
       orderBy: [{ codigo: 'asc' }],
       skip: (filtros.pagina - 1) * filtros.limite,
@@ -118,7 +125,7 @@ export async function listarCursos(
       id: c.id,
       codigo: c.codigo,
       nombre: c.nombre,
-      secciones: c._count.secciones,
+      secciones: contarSecciones(c.secciones.map((s) => ({ ...s, cursoId: c.id }))),
     })),
     total,
     periodo,

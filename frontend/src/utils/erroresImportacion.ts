@@ -1,24 +1,24 @@
 export interface GrupoErrorImportacion {
   /** Clave que agrupa: el mensaje sin el número de fila ni los valores concretos. */
   tipo: string;
-  /** Título legible del grupo; nunca lleva «N» en lugar de un dato (IM-01). */
+  /** Título legible del grupo; nunca lleva “N” en lugar de un dato (IM-01). */
   titulo: string;
   /** Los mensajes originales de este grupo, en el orden en que llegaron. */
   errores: string[];
 }
 
-/** «Fila 12: …» o «Fila 12 - …»: el prefijo con el número de fila que añade el backend. */
+/** “Fila 12: …” o “Fila 12 - …”: el prefijo con el número de fila que añade el backend. */
 const PREFIJO_FILA = /^\s*fila\s+\d+\s*[:\-–]\s*/i;
 
 /**
- * Convierte un mensaje de error de una fila en su «tipo»: sin el número de fila y con los valores
+ * Convierte un mensaje de error de una fila en su “tipo”: sin el número de fila y con los valores
  * concretos (entre comillas) y los números reemplazados, de modo que 400 filas con un código de
  * curso inexistente distinto cada una caigan en un solo grupo (Issue 4.53).
  */
 export function tipoDeError(mensaje: string): string {
   const sinFila = mensaje.replace(PREFIJO_FILA, '').trim();
   const generico = sinFila
-    .replace(/'[^']*'|"[^"]*"|«[^»]*»/g, '«…»')
+    .replace(/'[^']*'|"[^"]*"|“[^”]*”/g, '“…”')
     .replace(/\b\d+(?:[.,:]\d+)*\b/g, 'N')
     .replace(/\s+/g, ' ');
   return generico || 'Error sin detalle';
@@ -43,7 +43,7 @@ const TITULOS: [RegExp, string][] = [
 
 const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
-/** El mensaje de una fila sin su prefijo «Fila 12:». */
+/** El mensaje de una fila sin su prefijo “Fila 12:”. */
 const sinNumeroDeFila = (mensaje: string) =>
   mensaje
     .replace(PREFIJO_FILA, '')
@@ -56,7 +56,7 @@ function tituloDeGrupo(errores: string[]): string {
   if (!original) return 'Error sin detalle';
   if (errores.length === 1) return conMayuscula(original);
   const conocido = TITULOS.find(([patron]) => patron.test(original));
-  return conocido ? conocido[1] : conMayuscula(tipoDeError(errores[0]).replace(/«…»|\bN\b/g, '…'));
+  return conocido ? conocido[1] : conMayuscula(tipoDeError(errores[0]).replace(/“…”|\bN\b/g, '…'));
 }
 
 /**

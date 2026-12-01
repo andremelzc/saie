@@ -69,7 +69,7 @@ export const ORIENTACION_ESCALERA: Record<string, DireccionEscalera> = {
 };
 
 /**
- * Colores de estado. «Libre» es un verde suave (el número va en verde oscuro, ver
+ * Colores de estado. “Libre” es un verde suave (el número va en verde oscuro, ver
  * `COLOR_TEXTO_LIBRE`): antes era tan fuerte que el plano entero se leía verde.
  */
 export const COLOR_ESTADO: Record<EstadoOcupacion, string> = {
@@ -82,7 +82,7 @@ export const COLOR_ESTADO: Record<EstadoOcupacion, string> = {
 export const COLOR_TEXTO_LIBRE = '#065f46';
 /**
  * Espacio reservable sin datos de ocupación: blanco con borde gris punteado (en 2D), para que no
- * se confunda con el gris de «Ocupado».
+ * se confunda con el gris de “Ocupado”.
  */
 export const COLOR_SIN_DATOS = '#f8fafc';
 export const COLOR_BORDE_SIN_DATOS = '#94a3b8';
@@ -121,7 +121,7 @@ export const COLOR_CONTEXTO: Record<string, string> = {
   bano: COLOR_NO_RESERVABLE,
   administrativo: COLOR_NO_RESERVABLE,
   biblioteca: COLOR_NO_RESERVABLE,
-  // Casi blanco con un toque verde: no se confunde con «Libre».
+  // Casi blanco con un toque verde: no se confunde con “Libre”.
   patio: '#eef1ea',
   auditorio: COLOR_NO_RESERVABLE,
   comedor: COLOR_NO_RESERVABLE,

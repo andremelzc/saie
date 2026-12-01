@@ -11,7 +11,7 @@ import { AvisoError } from './LayoutAdmin';
 
 const EVENTOS_A_LA_VISTA = 3;
 
-/** «Pasó a revisión: falta software» o «Asignada a Lab 07 · Nuevo». */
+/** “Pasó a revisión: falta software” o “Asignada a Lab 07 · Nuevo”. */
 function resumenDe(paso: PasoLineaTiempo): string {
   if (paso.estado !== 'ESCALADA' || !paso.detalle) return paso.titulo;
   return `${paso.titulo}: ${paso.detalle.split(':')[0].toLowerCase()}`;

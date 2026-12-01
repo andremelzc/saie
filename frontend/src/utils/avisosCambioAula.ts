@@ -4,7 +4,7 @@ import { formatearEspacios, formatearSeccion } from './etiquetas';
 /**
  * Issue 7.18 (riesgo R24): avisos de cambio de aula en el portal docente.
  *
- * El docente marca un aviso como leído con «Entendido». Se recuerda en este navegador
+ * El docente marca un aviso como leído con “Entendido”. Se recuerda en este navegador
  * (`localStorage`): es solo una comodidad, el aviso deja de salir igual a los 7 días.
  */
 
@@ -40,13 +40,13 @@ export function avisosPendientes(
   return cambios.filter((c) => !vistos.includes(c.id));
 }
 
-/** «Lab 03 · Nuevo Pabellón, piso 2» o «sin aula» si la sección se quedó sin espacio. */
+/** “Lab 03 · Nuevo Pabellón, piso 2” o “sin aula” si la sección se quedó sin espacio. */
 export function textoEspacios(espacios: EspacioCambioAulaDTO[]): string {
   if (espacios.length === 0) return 'sin aula por ahora';
   return formatearEspacios(espacios, 'largo');
 }
 
-/** Título del aviso: «Redes y Transmisión de Datos · Grupo 2 · Laboratorio» (T-01). */
+/** Título del aviso: “Redes y Transmisión de Datos · Grupo 2 · Laboratorio” (T-01). */
 export function tituloCambio(c: CambioAulaDocenteDTO): string {
   return formatearSeccion(c);
 }

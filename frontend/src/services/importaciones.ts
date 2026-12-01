@@ -16,8 +16,8 @@ import type {
 } from '../types/admin';
 
 /**
- * Cliente de «Datos académicos» (DA-01, DA-05, A-02 y §8 de Coordinación): el asistente de
- * importación (tabla, vista previa por filas y modo), el historial con «Deshacer» y el estado del
+ * Cliente de “Datos académicos” (DA-01, DA-05, A-02 y §8 de Coordinación): el asistente de
+ * importación (tabla, vista previa por filas y modo), el historial con “Deshacer” y el estado del
  * periodo calculado sobre los datos.
  */
 
@@ -152,8 +152,8 @@ export async function obtenerEstadoPeriodo(periodo?: string): Promise<EstadoPeri
 }
 
 /**
- * §8.6 C — «Pegar lista»: POST /v1/admin/secciones/:id/matriculas/lote. Sin `confirmar` solo
- * devuelve la vista previa; con `confirmar` matricula en modo «Agregar» y queda en el historial.
+ * §8.6 C — “Pegar lista”: POST /v1/admin/secciones/:id/matriculas/lote. Sin `confirmar` solo
+ * devuelve la vista previa; con `confirmar` matricula en modo “Agregar” y queda en el historial.
  */
 export async function pegarListaMatriculas(
   seccionId: string,

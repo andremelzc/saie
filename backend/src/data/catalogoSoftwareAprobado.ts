@@ -27,7 +27,7 @@ export interface ProgramaCatalogo {
   descripcion?: string;
 }
 
-/** Laboratorio identificado por su pabellón y su número («Laboratorio 01»). */
+/** Laboratorio identificado por su pabellón y su número (“Laboratorio 01”). */
 export interface ReferenciaLaboratorio {
   pabellon: 'Nuevo Pabellón' | 'Antiguo Pabellón';
   numero: number;

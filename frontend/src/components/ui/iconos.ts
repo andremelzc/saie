@@ -5,6 +5,9 @@
  */
 export const ICONOS = {
   info: 'M12 8h.01M11 12h1v4h1m-1-13a9 9 0 100 18 9 9 0 000-18z',
+  /** Un día sin clases: buena noticia, no un calendario vacío. */
+  caritaFeliz:
+    'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
   monitor:
     'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
   errorCirculo:
@@ -43,10 +46,11 @@ export const ICONOS = {
   /** ⟳ de `BotonActualizar` (T-07). */
   actualizar:
     'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5',
-  /** «Cambiar mi clave» (F-19). */
+  /** “Cambiar mi clave” (F-19). */
   llave:
     'M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.03 5.91c-.57-.1-1.17.03-1.58.44L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.82c0-.6.24-1.17.66-1.6l6.07-6.06c.41-.41.53-1.01.44-1.58A6 6 0 1 1 21.75 8.25z',
   salir: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   /** Lupa de `CampoBusqueda`. */
   buscar: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
+  cerrar: 'M6 18 18 6M6 6l12 12',
 } as const;

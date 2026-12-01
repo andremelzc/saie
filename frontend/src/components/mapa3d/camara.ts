@@ -36,7 +36,7 @@ export function aplicarMovimiento(
     limites.distanciaMaxima,
   );
 
-  // «Adelante» es hacia donde mira la cámara, sobre el suelo; «derecha», su perpendicular.
+  // “Adelante” es hacia donde mira la cámara, sobre el suelo; “derecha”, su perpendicular.
   const adelante = objetivo.clone().sub(posicion).setY(0);
   if (adelante.lengthSq() < 1e-9) adelante.set(0, 0, -1);
   adelante.normalize();

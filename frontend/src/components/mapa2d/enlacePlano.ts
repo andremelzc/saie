@@ -9,7 +9,7 @@ import { formatearNombre, formatearSeccion } from '../../utils/etiquetas';
  * Enlace entre la base de datos y los planos SVG.
  *
  * La BD identifica un espacio por su UUID y por (`pabellon`, `identificador`), p. ej.
- * «Antiguo Pabellón» + «Aula 104 - Laboratorio 08». El plano lo dibuja como la figura `ANT-104`.
+ * “Antiguo Pabellón” + “Aula 104 - Laboratorio 08”. El plano lo dibuja como la figura `ANT-104`.
  * La traducción no se deduce del código: se hace por el **nombre**, porque cada figura de
  * aula o laboratorio lleva en `data-nombre` el mismo texto que `identificador` en la BD, y el
  * prefijo del plano (`NUE`/`ANT`) sale del nombre del pabellón.
@@ -81,6 +81,8 @@ export function crearEnlacePlano(planos: Record<number, string>): EnlacePlano {
 
 /** Lo mínimo que se necesita de un espacio de `MapaOcupacionDTO` / `MapaOcupacionLecturaDTO`. */
 export interface EspacioOcupacionEntrada {
+  /** Id del espacio en la BD (para pedir su ficha). */
+  id?: string;
   identificador: string;
   tipo: EspacioMapa2D['tipo'];
   estado: EspacioMapa2D['estado'] | 'DESHABILITADO';
@@ -140,12 +142,13 @@ export function espaciosDesdeOcupacion(
       continue;
     }
     if (e.estado === 'DESHABILITADO') {
-      // C-05: con su pabellón («Aula 206 · Nuevo»), no con el id del plano.
+      // C-05: con su pabellón (“Aula 206 · Nuevo”), no con el id del plano.
       salida.deshabilitados.push(formatearEspacio({ ...e, pabellon: dto.pabellon }));
       continue;
     }
     salida.espacios.push({
       id,
+      espacioId: e.id,
       nombre: e.identificador,
       tipo: e.tipo,
       estado: e.estado,

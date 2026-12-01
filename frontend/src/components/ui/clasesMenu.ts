@@ -1,5 +1,5 @@
 /**
- * Opciones de los menús desplegables (cuenta, importar, descargar, «Más», acciones de fila): un solo
+ * Opciones de los menús desplegables (cuenta, importar, descargar, “Más”, acciones de fila): un solo
  * resalte, visible con el cursor y con el teclado.
  */
 const BASE =

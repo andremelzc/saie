@@ -8,9 +8,9 @@ import { formatearEspacios } from '../../utils/etiquetas';
 import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 /**
- * F-21: «Buscar una mejor aula». Corre el motor para la sección sin conservar su asignación y
+ * F-21: “Buscar una mejor aula”. Corre el motor para la sección sin conservar su asignación y
  * muestra el antes y el después antes de aplicar. Sirve en cualquier momento del ciclo: a
- * diferencia de «Reorganizar con prioridad», no mueve ninguna otra sección.
+ * diferencia de “Reorganizar con prioridad”, no mueve ninguna otra sección.
  */
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;

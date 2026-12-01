@@ -5,7 +5,7 @@ import { TIPOS_CARGA } from '../../../utils/importacion';
 import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_DOBLE } from '../../ui/clasesMenu';
 
 /**
- * §8.3 (auditoría): «Importar ▾» concentra la carga masiva, ordenada por frecuencia (las
+ * §8.3 (auditoría): “Importar ▾” concentra la carga masiva, ordenada por frecuencia (las
  * matrículas primero) y termina con las plantillas y la guía. Es un botón de despliegue
  * (`aria-expanded`) con botones normales: Escape lo cierra y devuelve el foco.
  */

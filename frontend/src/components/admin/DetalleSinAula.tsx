@@ -41,7 +41,7 @@ function textoResultado(resumen: ResumenAsignacionDTO, anterior: SeccionEscalada
  * de la lista. Si no se pueden nombrar los espacios, basta con la sección.
  */
 async function textoAsignada(resumen: ResumenAsignacionDTO, seccion: SeccionEscaladaDTO) {
-  const rotulo = `«${rotuloSeccion(seccion.seccion)}»`;
+  const rotulo = `“${rotuloSeccion(seccion.seccion)}”`;
   const ids = new Set(resumen.resultados[0]?.espacioIds ?? []);
   try {
     const espacios = (await obtenerEspacios(seccion.seccion.tipoEspacioRequerido))
@@ -57,9 +57,9 @@ async function textoAsignada(resumen: ResumenAsignacionDTO, seccion: SeccionEsca
 }
 
 /**
- * B-01: los pedidos a Jefatura de la sección, juntos por estado: «Pedido a Jefatura el 29 nov.
- * (pendiente, hasta el viernes 4 dic.): Lab 01, Lab 02 y Lab 03 · Antiguo.» y, si ya se instaló en
- * alguno, «Ya instalado en Lab 01: reintenta si no se asignó sola».
+ * B-01: los pedidos a Jefatura de la sección, juntos por estado: “Pedido a Jefatura el 29 nov.
+ * (pendiente, hasta el viernes 4 dic.): Lab 01, Lab 02 y Lab 03 · Antiguo.” y, si ya se instaló en
+ * alguno, “Ya instalado en Lab 01: reintenta si no se asignó sola”.
  */
 const LineasPedido: React.FC<{ pedidos: PedidoDeSeccionDTO[] }> = ({ pedidos }) => {
   const pendientes = pedidos.filter((p) => p.estado === 'PENDIENTE');
@@ -86,12 +86,12 @@ const LineasPedido: React.FC<{ pedidos: PedidoDeSeccionDTO[] }> = ({ pedidos }) 
   );
 };
 
-/** «61 alumnos», del número de matriculados. */
+/** “61 alumnos”, del número de matriculados. */
 function textoAlumnos(n: number): string {
   return `${n} ${n === 1 ? 'alumno' : 'alumnos'}`;
 }
 
-/** «(40 vacantes)» del motivo del motor: lo que suman los espacios libres. */
+/** “(40 vacantes)” del motivo del motor: lo que suman los espacios libres. */
 function vacantesDelMotivo(descripcion: string): number | null {
   const n = descripcion.match(/\((\d+) vacantes\)/)?.[1];
   return n ? Number(n) : null;
@@ -106,7 +106,7 @@ function causaMotivo(seccion: SeccionEscaladaDTO): string {
   const alumnos = textoAlumnos(seccion.seccion.alumnosMatriculados);
   const esLaboratorio = seccion.seccion.tipoEspacioRequerido === 'LABORATORIO';
   const espacios = esLaboratorio ? 'laboratorios' : 'aulas';
-  // «los laboratorios» / «las aulas», con sus adjetivos.
+  // “los laboratorios” / “las aulas”, con sus adjetivos.
   const los = esLaboratorio ? 'los' : 'las';
   const todos = esLaboratorio ? 'todos' : 'todas';
   const juntos = esLaboratorio ? 'juntos' : 'juntas';
@@ -116,11 +116,15 @@ function causaMotivo(seccion: SeccionEscaladaDTO): string {
       ? pedidos
       : (seccion.seccion.softwareRequerido ?? []).map((s) => `${s.nombre} ${s.version}`.trim())
   )
-    .map((p) => `«${p}»`)
+    .map((p) => `“${p}”`)
     .join(', ');
   const vacantes = vacantesDelMotivo(descripcion);
   switch (seccion.motivoTipo ?? codigo) {
     case 'SOFTWARE_FALTANTE':
+      // No está instalado en ningún laboratorio: la solución es instalarlo, no otro horario.
+      if (descripcion.startsWith('Ningún laboratorio tiene instalado')) {
+        return `Ningún laboratorio tiene instalado ${programas || 'el software que pide la sección'}.`;
+      }
       // F-07: hay laboratorios con el software, pero no alcanzan.
       return descripcion.startsWith('Solo ')
         ? `Los laboratorios libres que tienen ${programas || 'el software que pide'} no alcanzan para ${alumnos}.`
@@ -144,10 +148,10 @@ function causaMotivo(seccion: SeccionEscaladaDTO): string {
 }
 
 /**
- * Detalle de una sección sin aula, desplegado en «Alertas», de más a menos importante: qué pasó,
+ * Detalle de una sección sin aula, desplegado en “Alertas”, de más a menos importante: qué pasó,
  * desde cuándo no tiene espacio y quién la dicta, y qué se puede hacer (lo principal según el
  * motivo), con el historial al final de esa fila. Los laboratorios libres a su hora se ven dentro
- * de «Pedir instalación» y «Asignar a mano», que se completan aquí.
+ * de “Pedir instalación” y “Asignar a mano”, que se completan aquí.
  */
 export const DetalleSinAula: React.FC<{
   seccion: SeccionEscaladaDTO;

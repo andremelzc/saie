@@ -14,8 +14,8 @@ import { registrarDecision } from './auditoriaAcciones.service';
 import { formatearNombre } from '../lib/formatoNombre';
 
 /**
- * Issue 3.60 (riesgos R12, R13 y R14): la declaración de accesibilidad del alumno («no puedo
- * subir a pisos superiores») ya no se aplica sola. Crea una solicitud que Coordinación Académica
+ * Issue 3.60 (riesgos R12, R13 y R14): la declaración de accesibilidad del alumno (“no puedo
+ * subir a pisos superiores”) ya no se aplica sola. Crea una solicitud que Coordinación Académica
  * aprueba o rechaza con motivo; solo al aprobarla se marca la movilidad reducida en sus
  * matrículas y se reasignan sus secciones. No se piden diagnósticos: es un requisito de acceso.
  */
@@ -25,7 +25,7 @@ export const ResolverAccesibilidadSchema = ResolverSolicitudSchema;
 
 export type ResolverAccesibilidadInput = ResolverSolicitudInput;
 
-/** ES-07: lo que envían alumnos y docentes en el bloque «Accesibilidad». Sin diagnósticos. */
+/** ES-07: lo que envían alumnos y docentes en el bloque “Accesibilidad”. Sin diagnósticos. */
 export const DeclararAccesibilidadSchema = z
   .object({
     declarado: z.boolean({ error: 'declarado debe ser verdadero o falso' }),
@@ -42,7 +42,7 @@ export const DeclararAccesibilidadSchema = z
 
 export type DeclararAccesibilidadInput = z.infer<typeof DeclararAccesibilidadSchema>;
 
-/** El pedido de quien consulta su propio bloque «Accesibilidad». */
+/** El pedido de quien consulta su propio bloque “Accesibilidad”. */
 export interface EstadoPersonalAccesibilidadDTO {
   /** La condición está aprobada y rige (el motor ya la considera). */
   aprobada: boolean;
@@ -299,7 +299,7 @@ function aSolicitudAdminDTO(
 }
 
 /**
- * Vista «Accesibilidad» de Coordinación: declaraciones pendientes y alumnos aprobados con sus
+ * Vista “Accesibilidad” de Coordinación: declaraciones pendientes y alumnos aprobados con sus
  * secciones del periodo vigente y el piso actual de cada una.
  */
 export async function listarAccesibilidad(prisma: PrismaClient): Promise<AccesibilidadAdminDTO> {
@@ -328,7 +328,7 @@ export async function listarAccesibilidad(prisma: PrismaClient): Promise<Accesib
   };
 }
 
-/** «3 de 4 clases quedaron en el piso 1»: el resultado que se guarda y se le informa al alumno. */
+/** “3 de 4 clases quedaron en el piso 1”: el resultado que se guarda y se le informa al alumno. */
 export function resumirResultado(secciones: SeccionAccesibilidadDTO[]): string {
   const conAula = secciones.filter((s) => !s.sinAula);
   const enPiso1 = conAula.filter((s) => !s.fueraDePiso1).length;

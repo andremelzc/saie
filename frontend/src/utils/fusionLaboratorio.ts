@@ -69,7 +69,7 @@ export const PEDIDO_SENTIDO: Record<SentidoFusion, string> = {
   A_TEORIA: 'Todo en aula teórica',
 };
 
-/** «Jueves 18:00 – 20:00, Jueves 20:00 – 22:00». */
+/** “Jueves 18:00 – 20:00, Jueves 20:00 – 22:00”. */
 export function textoFranjas(franjas: FranjaFusionDTO[]): string {
   if (franjas.length === 0) return 'sin horario';
   return ordenarFranjas(franjas)
@@ -77,7 +77,7 @@ export function textoFranjas(franjas: FranjaFusionDTO[]): string {
     .join(', ');
 }
 
-/** «202SW0805 · Grupo 2»: cómo se nombra el curso y grupo de una solicitud. */
+/** “202SW0805 · Grupo 2”: cómo se nombra el curso y grupo de una solicitud. */
 export function tituloSolicitudLaboratorio(s: SolicitudLaboratorioDTO): string {
   return `${s.curso.codigo} · Grupo ${s.grupo}`;
 }

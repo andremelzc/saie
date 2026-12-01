@@ -20,7 +20,7 @@ import type { SeccionEscaladaDTO } from '../../types/admin';
 import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 const MIN_MOTIVO = 10;
-/** Cuántas opciones se muestran antes de «Ver todas». */
+/** Cuántas opciones se muestran antes de “Ver todas”. */
 const VISIBLES = 8;
 
 /** Lo que hay que confirmar antes de fijar estos espacios: capacidad, tipo y software. */
@@ -227,7 +227,7 @@ export const AsignarAMano: React.FC<AsignarAManoProps> = ({
 
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
-        {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
+        {/* T-13: enviar al pie, a la derecha, junto a “Cancelar”. */}
         <GrupoAcciones className={enPagina ? '' : CLASE_PIE_DRAWER}>
           <Boton type="button" variante="cancelar" onClick={onCerrar}>
             Cancelar

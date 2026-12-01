@@ -68,7 +68,7 @@ export interface SeccionFusionDTO {
   horarios: HorarioSlot[];
   /** Espacios que ocupa hoy (vacío si no tiene asignación vigente). */
   espacios: { identificador: string; pabellon: string; piso: number }[];
-  /** Software que pide la sección («MATLAB 2024a»). */
+  /** Software que pide la sección (“MATLAB 2024a”). */
   software: string[];
 }
 
@@ -94,7 +94,7 @@ export interface SolicitudFusionDTO {
 export interface SimulacionFusionDTO {
   /** `true` si el motor encuentra un espacio para el grupo en todas sus franjas. */
   cabe: boolean;
-  /** «Laboratorio 3 · Nuevo Pabellón, piso 2» o por qué no hay lugar, en lenguaje llano. */
+  /** “Laboratorio 3 · Nuevo Pabellón, piso 2” o por qué no hay lugar, en lenguaje llano. */
   resultado: string;
 }
 
@@ -233,7 +233,7 @@ export async function crearSolicitudFusion(
   if (aTeoria ? !esLaboratorio : !esTeoria) {
     throw new HttpError(
       422,
-      `Solo se puede pedir para una sección de ${aTeoria ? 'laboratorio' : 'teoría'}`,
+      `Solo se puede pedir desde las horas de ${aTeoria ? 'laboratorio' : 'teoría'} de una sección`,
     );
   }
   await asegurarPeriodoEscribible(prisma, origen.periodo);
@@ -244,14 +244,14 @@ export async function crearSolicitudFusion(
   if (!destino) {
     throw new HttpError(
       422,
-      `Esta sección no tiene ${aTeoria ? 'una teoría' : 'un laboratorio'} en su grupo: pide a Coordinación que cambie su tipo de aula`,
+      `Esta sección no tiene horas de ${aTeoria ? 'teoría' : 'laboratorio'}: pide a Coordinación que cambie su tipo de aula`,
     );
   }
   // DO-11: si la otra sección la dicta otra persona, la fusión le cambiaría su clase sin preguntarle.
   if (destino.docenteId !== docente.id) {
     throw new HttpError(
       403,
-      `La sección ${destino.codigoSeccion} de este grupo no es tuya: solo puedes juntar secciones que dictes tú`,
+      `Las horas de ${aTeoria ? 'teoría' : 'laboratorio'} de esta sección las dicta otra persona: solo puedes pedirlo si dictas todas sus horas`,
     );
   }
   const teoria = aTeoria ? destino : origen;
@@ -332,8 +332,8 @@ function franjasQueSeCruzan(teoria: HorarioSlot[], laboratorio: HorarioSlot[]): 
 }
 
 /**
- * AC-01: el motivo de escalamiento sin el código interno: «[CONTIGUEDAD_NO_ALCANZADA] No hay…»
- * pasa a «No hay…», y sin puntos repetidos al final.
+ * AC-01: el motivo de escalamiento sin el código interno: “[CONTIGUEDAD_NO_ALCANZADA] No hay…”
+ * pasa a “No hay…”, y sin puntos repetidos al final.
  */
 export function motivoLegible(
   motivo: string | null | undefined,
@@ -346,7 +346,7 @@ export function motivoLegible(
   return limpio || porDefecto;
 }
 
-/** «Lab 03 y Lab 04 · Nuevo Pabellón, piso 2»: los espacios siempre con su pabellón. */
+/** “Lab 03 y Lab 04 · Nuevo Pabellón, piso 2”: los espacios siempre con su pabellón. */
 async function nombrarEspacios(espacioIds: string[], prisma: PrismaClient) {
   const espacios = await prisma.espacio.findMany({
     where: { id: { in: espacioIds } },
@@ -364,8 +364,8 @@ async function nombrarEspacios(espacioIds: string[], prisma: PrismaClient) {
 }
 
 /**
- * Resultado de la reasignación, en lenguaje llano: «Laboratorio L-01 en todas sus franjas» o «quedó
- * en revisión: motivo». Si no se pudo reasignar ahora (corrida en curso), se dice.
+ * Resultado de la reasignación, en lenguaje llano: “Laboratorio L-01 en todas sus franjas” o “quedó
+ * en revisión: motivo”. Si no se pudo reasignar ahora (corrida en curso), se dice.
  */
 async function reasignarFusionada(
   seccionId: string,
@@ -376,7 +376,7 @@ async function reasignarFusionada(
     const r = resumen.resultados[0];
     if (r?.estado === EstadoAsignacion.VIGENTE) {
       const { espacios, texto } = await nombrarEspacios(r.espacioIds, prisma);
-      return { resultado: `${texto} en todas sus franjas`, espacios };
+      return { resultado: `${texto} en todas sus horas`, espacios };
     }
     return {
       resultado: `quedó en revisión: ${motivoLegible(r?.motivoEscalamiento)}`,
@@ -450,15 +450,16 @@ export async function resolverSolicitudFusion(
   if (!simulacion.cabe) {
     throw new HttpError(
       409,
-      `No se aprobó: ${simulacion.resultado}. El grupo conserva sus aulas actuales; puedes rechazar la solicitud con ese motivo.`,
+      `No se aprobó: ${simulacion.resultado}. La sección conserva sus aulas actuales; puedes rechazar la solicitud con ese motivo.`,
     );
   }
 
-  const franjasAntes = textoFranjas(destino.horarios);
+  const franjasQuePasan = textoFranjas(origen.horarios);
   const franjasDespues = textoFranjas([...destino.horarios, ...origen.horarios]);
   const { codigo } = solicitud.seccionTeoria.curso;
-  const nombreOrigen = `${codigo}-${origen.codigoSeccion}`;
-  const nombreDestino = `${codigo}-${destino.codigoSeccion}`;
+  // Teoría y laboratorio son horas de una misma sección: se nombra una vez, por su grupo.
+  const nombreSeccion = `${codigo} · Grupo ${grupoDeSeccion(destino.codigoSeccion)}`;
+  const horasQuePasan = sentido === SentidoFusion.A_TEORIA ? 'laboratorio' : 'teoría';
 
   await prisma.$transaction(async (tx) => {
     await tx.horario.createMany({
@@ -499,7 +500,7 @@ export async function resolverSolicitudFusion(
     tipoEvento: 'DECISION_TIPO_AULA',
     cuentaId: auth.sub,
     seccionId: destino.id,
-    detalle: `Pedido de dictar todo en ${DESTINO[sentido]} aprobado: ${nombreDestino} pasa de ${franjasAntes.join(', ')} a ${franjasDespues.join(', ')} y ${nombreOrigen} queda retirada. ${resultado}`,
+    detalle: `Pedido de dictar todo en ${DESTINO[sentido]} aprobado (${nombreSeccion}): las horas de ${horasQuePasan} (${franjasQuePasan.join(', ')}) pasan a ${DESTINO[sentido]}; la sección queda con ${franjasDespues.join(', ')} en un mismo espacio. ${resultado}`,
   });
   const aprobada = await prisma.solicitudFusionLaboratorio.update({
     where: { id },
@@ -539,13 +540,16 @@ async function prepararFusion(solicitud: FusionConDetalle, prisma: PrismaClient)
     cargar(solicitud.seccionLaboratorioId),
   ]);
   if (!teoria?.activa || !laboratorio?.activa) {
-    throw new HttpError(409, 'La sección de teoría o la de laboratorio ya no está activa');
+    throw new HttpError(
+      409,
+      'Las horas de teoría o las de laboratorio de esta sección ya no están activas',
+    );
   }
   // DO-11: si desde el pedido una de las dos pasó a otra persona, ya no se puede juntar.
   if (teoria.docenteId !== laboratorio.docenteId) {
     throw new HttpError(
       409,
-      'La teoría y el laboratorio ya no los dicta la misma persona: rechaza la solicitud',
+      'Las horas de teoría y las de laboratorio ya no las dicta la misma persona: rechaza la solicitud',
     );
   }
   await asegurarPeriodoEscribible(prisma, teoria.periodo);
@@ -554,7 +558,7 @@ async function prepararFusion(solicitud: FusionConDetalle, prisma: PrismaClient)
   if (cruces.length > 0) {
     throw new HttpError(
       409,
-      `No se pueden juntar: la teoría y el laboratorio se cruzan (${textoFranjas(cruces).join(', ')})`,
+      `No se puede: las horas de teoría y las de laboratorio se cruzan (${textoFranjas(cruces).join(', ')})`,
     );
   }
 
@@ -589,7 +593,7 @@ async function simularFusion(
     const { texto } = await nombrarEspacios(resultado.espacioIds, prisma);
     return {
       cabe: true,
-      resultado: `El grupo (${alumnos} alumnos) quedará en ${texto} en todas sus franjas`,
+      resultado: `La sección (${alumnos} alumnos) quedará en ${texto} en todas sus horas`,
     };
   }
   const libre =
@@ -597,7 +601,7 @@ async function simularFusion(
   const motivo = motivoLegible(resultado.motivoEscalamiento, `no se encontró ${libre}`);
   return {
     cabe: false,
-    resultado: `no hay ${libre} para los ${alumnos} alumnos del grupo en todas sus franjas (${motivo.replace(/\.$/, '')})`,
+    resultado: `no hay ${libre} para los ${alumnos} alumnos de la sección en todas sus horas (${motivo.replace(/\.$/, '')})`,
   };
 }
 

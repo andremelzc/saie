@@ -19,7 +19,7 @@ import {
 } from '../../../utils/altaUsuarios';
 
 /**
- * E-03: el alta va dentro de la lista de «Docentes y alumnos», en un modal.
+ * E-03: el alta va dentro de la lista de “Docentes y alumnos”, en un modal.
  *
  * Alta individual de docentes (Issue 4.18, solo Coordinación). El servidor crea la cuenta con el
  * código como usuario y una clave inicial aleatoria (F-04), con `debeCambiarClave = true`;
@@ -28,7 +28,7 @@ import {
 export interface FormularioAltaDocenteProps {
   /** Tras el alta: la lista se recarga para mostrar a la persona nueva. */
   onCreado?: (usuario: UsuarioCreadoDTO) => void;
-  /** «Listo» del resultado: cierra el panel. */
+  /** “Listo” del resultado: cierra el panel. */
   onCerrar: () => void;
 }
 

@@ -151,11 +151,11 @@ export const ActualizarPerfilSchema = z
   .object({
     datosPersonales: z
       .object({
+        // El DNI es obligatorio (con él se consulta sin iniciar sesión): se cambia, no se borra.
         dni: z
-          .string()
+          .string({ error: 'El DNI es obligatorio' })
           .trim()
           .regex(/^\d{8}$/, 'El DNI debe tener 8 dígitos')
-          .nullable()
           .optional(),
         fechaNacimiento: z
           .string()

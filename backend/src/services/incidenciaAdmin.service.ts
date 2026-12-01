@@ -158,7 +158,7 @@ export const CerrarIncidenciaSchema = z
       .max(1000, 'El comentario de cierre no puede superar los 1000 caracteres'),
     /**
      * J-08: al resolver, el número de PCs fuera de servicio con el que queda el laboratorio
-     * («Marcar 1 PC fuera de servicio y cerrar»). Se guarda junto con el cierre.
+     * (“Marcar 1 PC fuera de servicio y cerrar”). Se guarda junto con el cierre.
      */
     pcsMalogradas: z
       .number({ error: 'pcsMalogradas debe ser un número entero' })

@@ -392,7 +392,7 @@ export interface SeccionNombradaDTO {
 
 /** F-09: una sección de la alerta tal como quedaría al reubicar. */
 export interface SeccionSimuladaDTO extends SeccionNombradaDTO {
-  /** Espacios que tiene hoy («Lab 01 · Nuevo Pabellón»). */
+  /** Espacios que tiene hoy (“Lab 01 · Nuevo Pabellón”). */
   actual: string;
   /** Espacios que tendría; `null` si no hay alternativa. */
   propuesta: string | null;
@@ -453,7 +453,7 @@ export interface ResumenAsignacionDTO {
   /** Issue 2.17: veredicto del verificador posterior a la corrida. */
   verificacion: ResultadoVerificacionDTO | null;
   resultados: ResultadoSeccionDTO[];
-  /** F-21: el antes y el después de «Buscar una mejor aula». */
+  /** F-21: el antes y el después de “Buscar una mejor aula”. */
   comparacion?: ComparacionAsignacionDTO;
 }
 
@@ -501,7 +501,7 @@ export interface ResultadoImportacionDTO {
   procesados: Record<string, number>;
   errores: string[];
   exitosa: boolean;
-  /** Issue 1.16: «todo o nada». `false` si el archivo tenía errores y no se guardó ninguna fila. */
+  /** Issue 1.16: “todo o nada”. `false` si el archivo tenía errores y no se guardó ninguna fila. */
   guardadas?: boolean;
   /** `true` si falló al escribir y las filas anteriores al error sí quedaron guardadas. */
   parcial?: boolean;
@@ -546,7 +546,7 @@ export interface VistaPreviaImportacionDTO {
   errores: string[];
   advertencias: string[];
   cambios: Record<string, number>;
-  /** «Se quitarán 3 matrículas (alumnos que ya no figuran en su sección)». */
+  /** “Se quitarán 3 matrículas (alumnos que ya no figuran en su sección)”. */
   frases: string[];
   /** Qué se quita o se reemplaza, una línea por elemento. */
   retiros: string[];
@@ -569,7 +569,7 @@ export interface VistaPreviaImportacionDTO {
 // DATOS ACADÉMICOS: IMPORTACIÓN (DA-01, DA-05, §8 de Coordinación)
 // ==========================================
 
-/** DA-01: «agregar» no retira nada; «sincronizar» retira lo que no viene en el archivo. */
+/** DA-01: “agregar” no retira nada; “sincronizar” retira lo que no viene en el archivo. */
 export type ModoImportacion = 'agregar' | 'sincronizar';
 export type OrigenImportacion = 'csv' | 'xlsx' | 'texto' | 'json' | 'pdf';
 export type EstadoFilaVistaPrevia = 'nueva' | 'con-cambios' | 'sin-cambios' | 'con-errores';
@@ -808,9 +808,9 @@ export interface ReasignacionSeccionDTO {
   estado: EstadoAsignacion;
   motivoEscalamiento: string | null;
   conservada: boolean;
-  /** F-06: «El horario», «El tipo de espacio» o «El horario y el tipo de espacio». */
+  /** F-06: “El horario”, “El tipo de espacio” o “El horario y el tipo de espacio”. */
   cambio?: string;
-  /** F-06: espacios en que quedó la sección («Lab 05 · Nuevo Pabellón»). */
+  /** F-06: espacios en que quedó la sección (“Lab 05 · Nuevo Pabellón”). */
   espacios?: string[];
 }
 
@@ -890,7 +890,7 @@ export interface ListadoHistorialDTO {
 // ==========================================
 
 export interface ReporteSeccionDTO {
-  /** A-09: para enlazar la fila «Sin aula» con la sección. */
+  /** A-09: para enlazar la fila “Sin aula” con la sección. */
   seccionId?: string;
   codigoCurso: string;
   nombreCurso: string;
@@ -920,7 +920,7 @@ export interface PeriodosDTO {
 }
 
 /**
- * Issue 4.64 / F-01: ciclo de vida de un periodo. Solo uno puede estar vigente. «Concluido» es el
+ * Issue 4.64 / F-01: ciclo de vida de un periodo. Solo uno puede estar vigente. “Concluido” es el
  * anterior al activar otro: solo consulta, pero se puede volver a activar mientras no se cierre.
  */
 export type EstadoPeriodo = 'EN_PREPARACION' | 'VIGENTE' | 'CONCLUIDO' | 'CERRADO';
@@ -1054,7 +1054,7 @@ export interface DetalleLaboratorioDTO {
   }[];
 }
 
-/** §8.6 C — respuesta de «Pegar lista» (POST /v1/admin/secciones/:id/matriculas/lote). */
+/** §8.6 C — respuesta de “Pegar lista” (POST /v1/admin/secciones/:id/matriculas/lote). */
 export interface ListaMatriculasDTO {
   seccion: {
     id: string;

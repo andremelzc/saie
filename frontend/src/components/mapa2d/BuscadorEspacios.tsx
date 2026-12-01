@@ -22,7 +22,7 @@ export interface BuscadorEspaciosProps {
 const MAX_RESULTADOS = 8;
 
 /**
- * Buscador de aulas y laboratorios por código o nombre («204», «lab redes», «nuevo 101»). Es un
+ * Buscador de aulas y laboratorios por código o nombre (“204”, “lab redes”, “nuevo 101”). Es un
  * combobox con lista de resultados: flechas para moverse, Enter para elegir y Escape para cerrar.
  */
 export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
@@ -130,7 +130,7 @@ export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
       >
         {lista && resultados.length === 0 && (
           <li role="presentation" className="px-3 py-2 text-sm text-saie-muted">
-            Sin resultados para «{texto.trim()}».
+            Sin resultados para “{texto.trim()}”.
           </li>
         )}
         {lista &&

@@ -147,7 +147,7 @@ export const ListaPersonas: React.FC<ListaPersonasProps> = ({
       <EstadoVacio
         icono={ICONOS.usuario}
         titulo={`Aún no hay ${textos.plural}`}
-        descripcion={`Crea uno con «Nuevo ${textos.singular}» o impórtalos en Datos académicos.`}
+        descripcion={`Crea uno con “Nuevo ${textos.singular}” o impórtalos en Datos académicos.`}
       />
     ) : (
       <TablaDesplegable

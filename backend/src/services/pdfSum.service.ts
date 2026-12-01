@@ -12,20 +12,20 @@ import {
 import { CAMPOS_IMPORTACION } from './mapeoColumnas.service';
 
 /**
- * DA-04 (auditoría) — Lector del «Reporte de Programación de Asignaturas» del SUM (opción B de
+ * DA-04 (auditoría) — Lector del “Reporte de Programación de Asignaturas” del SUM (opción B de
  * `docs/propuesta_importacion_pdf_sum.md`).
  *
  * El reporte es un PDF generado por sistema con una tabla por ciclo. Cada fila de la tabla es una
  * sección y su primera franja; las franjas siguientes de la misma sección van en filas propias sin
  * asignatura ni sección. Columnas que se reconocen por su encabezado (sin importar mayúsculas ni
- * tildes): Asignatura (código y nombre, juntos o con una columna «Código» a su izquierda),
+ * tildes): Asignatura (código y nombre, juntos o con una columna “Código” a su izquierda),
  * Créditos, Sección, Docente (código y nombre, igual que la asignatura), Tope, Matriculados (o
- * «Tope/Mat.» juntos), Aula y Día y horas (juntos o en dos columnas).
+ * “Tope/Mat.” juntos), Aula y Día y horas (juntos o en dos columnas).
  *
  * El texto se lee con sus coordenadas (`pdfjs-dist`) y cada fragmento se asigna a la columna cuyo
  * encabezado empieza a su izquierda. El resultado son las mismas filas que los CSV de docentes,
  * cursos y secciones y horarios: pasan por la misma vista previa, los mismos validadores, el
- * historial y «Deshacer». Lo que el reporte no define va a «A confirmar».
+ * historial y “Deshacer”. Lo que el reporte no define va a “A confirmar”.
  *
  * Datos personales: el encabezado del reporte trae el código y el nombre de quien lo descargó. Solo
  * se leen las filas debajo del encabezado de la tabla, así que ese dato nunca se usa, y el PDF no se
@@ -110,7 +110,7 @@ let pdfjsCargado: Promise<Pdfjs> | null = null;
 
 /**
  * pdfjs-dist 4 solo se publica como módulo ES: desde este backend en CommonJS se carga con
- * `import()` la primera vez que hace falta. La build «legacy» funciona en Node sin trabajador aparte.
+ * `import()` la primera vez que hace falta. La build “legacy” funciona en Node sin trabajador aparte.
  */
 function cargarPdfjs(): Promise<Pdfjs> {
   pdfjsCargado ??= import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -229,7 +229,7 @@ export function leerEncabezado(linea: LineaPdf): InicioColumna[] | null {
   const tieneFranja = tiene('diaHoras') || (tiene('dia') && tiene('horas')) || tiene('horas');
   if (!tiene('asignatura') || !tiene('seccion') || !tieneFranja) return null;
 
-  // Un «Código» suelto antes del docente es el código del docente.
+  // Un “Código” suelto antes del docente es el código del docente.
   const xDocente = columnas.find((c) => c.columna === 'docente')?.x ?? Infinity;
   const xAsignatura = columnas.find((c) => c.columna === 'asignatura')?.x ?? Infinity;
   for (const c of columnas) {
@@ -284,7 +284,7 @@ const hora = (h: string) => {
   return `${hh.padStart(2, '0')}:${mm}`;
 };
 
-/** «LUNES 08:00 - 10:00», «LU 8:00-10:00» o «Lunes 08:00 a 10:00» → franja; `null` si no se entiende. */
+/** “LUNES 08:00 - 10:00”, “LU 8:00-10:00” o “Lunes 08:00 a 10:00” → franja; `null` si no se entiende. */
 export function leerFranja(texto: string): FranjaSum | null {
   const t = texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const m = /\b([A-Z]{2,9})\.?\s+(\d{1,2}:\d{2})\s*(?:-|–|A|AL)\s*(\d{1,2}:\d{2})/.exec(t);
@@ -307,7 +307,7 @@ const ROMANOS: Record<string, number> = {
   XII: 12,
 };
 
-/** «CICLO 3», «Ciclo: 03» o «CICLO III» → 3. */
+/** “CICLO 3”, “Ciclo: 03” o “CICLO III” → 3. */
 function leerCiclo(texto: string): number | null {
   const m = /^\s*ciclo\s*:?\s*(\d{1,2}|[ivx]{1,4})\b/i.exec(texto);
   if (!m) return null;
@@ -315,7 +315,7 @@ function leerCiclo(texto: string): number | null {
   return valor && valor >= 1 && valor <= 14 ? valor : null;
 }
 
-/** «2026-2», «2026 - II» o «2026-II» → «2026-2». */
+/** “2026-2”, “2026 - II” o “2026-II” → “2026-2”. */
 export function leerPeriodo(texto: string): string | null {
   const m = /\b(20\d{2})\s*[-–]\s*(II|I|2|1|0)\b/i.exec(texto);
   if (!m) return null;
@@ -326,7 +326,7 @@ export function leerPeriodo(texto: string): string | null {
 /** Un código de curso, como `202SW0104`: letras y dígitos, con al menos un dígito. */
 const CODIGO_CURSO = /^(?=[A-Z0-9]*\d)[A-Z0-9]{5,12}$/;
 
-/** «202SW0104 ASIGNATURA DE PRUEBA» → código y nombre. */
+/** “202SW0104 ASIGNATURA DE PRUEBA” → código y nombre. */
 function separarCodigo(texto: string, esCodigo: (c: string) => boolean) {
   const [primero, ...resto] = texto.trim().split(/\s+/);
   if (primero && esCodigo(primero.toUpperCase())) {
@@ -340,7 +340,7 @@ const entero = (t: string | undefined): number | null => {
   return m ? Number(m[0]) : null;
 };
 
-/** «01» → «1»: las secciones del SUM se escriben con cero a la izquierda. */
+/** “01” → “1”: las secciones del SUM se escriben con cero a la izquierda. */
 const codigoSeccion = (t: string) => (/^\d+$/.test(t) ? String(Number(t)) : t.toUpperCase());
 
 /** Docentes sin designar que el SUM escribe en lugar de un nombre. */
@@ -463,7 +463,7 @@ export function interpretarReporte(lineas: LineaPdf[]): ReporteSum {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 3. Filas de importación y «A confirmar»
+// 3. Filas de importación y “A confirmar”
 // ---------------------------------------------------------------------------------------------
 
 /** El sufijo con que SAIE nombra la sección de laboratorio de un grupo. */
@@ -583,7 +583,7 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
     if (s.aula) conAula++;
     matriculadosTotal += s.matriculados ?? 0;
     for (const f of s.franjasIlegibles) {
-      ilegibles.push(`${seccionLegible(s, s.codigoSeccion)}: «${f}»`);
+      ilegibles.push(`${seccionLegible(s, s.codigoSeccion)}: “${f}”`);
     }
 
     filasSecciones.push({
@@ -631,7 +631,7 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
 
   if (!periodo) {
     anotar('periodo', 'El reporte no dice el periodo', [
-      'Indica el periodo de las filas en el paso «Archivo» de cada importación.',
+      'Indica el periodo de las filas en el paso “Archivo” de cada importación.',
     ]);
   }
   anotar('laboratorio', 'Secciones con una sola franja: se importan solo como teoría', unaFranja);
@@ -640,7 +640,7 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
   anotar('horario', 'Franjas que no se pudieron leer', ilegibles);
   anotar(
     'docente',
-    'Docentes nuevos sin correo ni departamento: complétalos en la revisión de «Docentes»',
+    'Docentes nuevos sin correo ni departamento: complétalos en la revisión de “Docentes”',
     docentesNuevos,
   );
   anotar('docente', 'Secciones sin docente designado', sinDocente);
@@ -651,7 +651,7 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
   );
   if (matriculadosTotal > 0) {
     anotar('matriculas', 'El reporte no trae la lista de alumnos', [
-      `Suma ${matriculadosTotal} matriculados en ${reporte.secciones.length} grupos. Carga las matrículas aparte («Importar ▾» › Matrículas).`,
+      `Suma ${matriculadosTotal} matriculados en ${reporte.secciones.length} grupos. Carga las matrículas aparte (“Importar ▾” › Matrículas).`,
     ]);
   }
   if (conAula > 0) {
@@ -711,7 +711,7 @@ export async function leerReporteSum(contenido: Buffer, db: Db): Promise<Lectura
   if (reporte.secciones.length === 0) {
     throw new HttpError(
       400,
-      'El PDF no parece el «Reporte de Programación de Asignaturas» del SUM: no tiene una tabla con Asignatura, Sección, Docente y Día y horas',
+      'El PDF no parece el “Reporte de Programación de Asignaturas” del SUM: no tiene una tabla con Asignatura, Sección, Docente y Día y horas',
     );
   }
   return filasDelReporte(reporte, db);

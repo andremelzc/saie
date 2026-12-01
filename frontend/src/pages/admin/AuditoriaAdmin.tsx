@@ -56,7 +56,7 @@ import { formatearSeccion } from '../../utils/etiquetas';
 import type { EntradaRegistro } from '../../utils/historial';
 import { plural } from '../../utils/texto';
 
-/** Vuelve a pedir los datos cuando cambia `version` (botón «Actualizar»), sin tocar los filtros. */
+/** Vuelve a pedir los datos cuando cambia `version` (botón “Actualizar”), sin tocar los filtros. */
 function useRecargarAl(version: number, recargar: () => void): void {
   const anterior = useRef(version);
   useEffect(() => {
@@ -68,7 +68,7 @@ function useRecargarAl(version: number, recargar: () => void): void {
 
 type Vista = 'historial' | 'auditoria';
 
-/** L-05: la fecha en una sola línea: «26 nov., 12:28». */
+/** L-05: la fecha en una sola línea: “26 nov., 12:28”. */
 const Fecha: React.FC<{ iso: string }> = ({ iso }) => (
   <time dateTime={iso} className="whitespace-nowrap">
     {formatearFechaCorta(iso)}
@@ -115,7 +115,7 @@ function motivoLlano(a: HistorialAsignacionDTO): { etiqueta: string; descripcion
   // B-02: la asignación a mano muestra su motivo.
   if (a.manual) return { etiqueta: 'Asignada a mano', descripcion: a.motivoManual ?? '' };
   if (a.estado !== 'ESCALADA') return null;
-  // Como en Alertas: «Falta software: MATLAB R2024a», no la frase del motor.
+  // Como en Alertas: “Falta software: MATLAB R2024a”, no la frase del motor.
   return {
     etiqueta: describirMotivoEscalamiento(a.motivoEscalamiento).etiqueta,
     descripcion: motivoBreve(a.motivoEscalamiento),
@@ -244,7 +244,7 @@ const GrupoHistorial: React.FC<{
 };
 
 interface PropsVista {
-  /** Cambia al pulsar «Actualizar»: vuelve a pedir los datos conservando los filtros. */
+  /** Cambia al pulsar “Actualizar”: vuelve a pedir los datos conservando los filtros. */
   version: number;
   comunes: FiltrosComunes;
   /** Los filtros comunes, que cada vista coloca en su única fila: sección y fechas. */
@@ -296,7 +296,7 @@ const VistaHistorial: React.FC<PropsVista> = ({
     // Se espera a saber cuál es el vigente para no pedir el historial dos veces.
     habilitado: filtroPeriodo.listo,
   });
-  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no «sin resultados».
+  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no “sin resultados”.
   const cargando = cargandoDatos || !filtroPeriodo.listo;
   useRecargarAl(version, recargar);
   // El historial no filtra por fecha en el servidor: el rango se aplica a lo recibido.
@@ -671,12 +671,12 @@ const cargarEspacios = () => obtenerEspacios();
  * Issue 4.46: buscador de sección o curso y rango de fechas comunes a las dos vistas; pulsar una
  * fila del historial abre la línea de tiempo de esa sección en un drawer.
  * Issue 4.49: los registros se leen como frases con el aula y su ubicación, sin UUID; el texto
- * del motor queda bajo «Detalle técnico».
+ * del motor queda bajo “Detalle técnico”.
  */
 export const AuditoriaAdmin: React.FC<{ vista?: Vista }> = ({ vista = 'historial' }) => {
   const { sesion } = useAuth();
   const esCoordinacion = sesion?.rol === 'COORDINACION_ACADEMICA';
-  // Antes «Actualizar» recargaba toda la página y se perdían la pestaña, los filtros y el scroll.
+  // Antes “Actualizar” recargaba toda la página y se perdían la pestaña, los filtros y el scroll.
   const [version, setVersion] = useState(0);
   // C-14: desde el detalle de una sección se llega con ella ya elegida.
   const [parametros] = useSearchParams();
@@ -718,7 +718,7 @@ export const AuditoriaAdmin: React.FC<{ vista?: Vista }> = ({ vista = 'historial
 
   return (
     <LayoutAdmin
-      // Coordinación lo ve dentro de «Reportes»; Jefatura, como su «Historial».
+      // Coordinación lo ve dentro de “Reportes”; Jefatura, como su “Historial”.
       titulo={esCoordinacion ? 'Reportes' : 'Historial'}
       subtitulo={
         esCoordinacion

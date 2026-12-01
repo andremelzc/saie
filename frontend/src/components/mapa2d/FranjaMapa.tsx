@@ -11,7 +11,7 @@ export interface FranjaMapaProps {
 const ANCHO = '[&_button]:min-w-28!';
 
 /**
- * «Cuándo» del mapa de ocupación, dentro de la fila de controles: «Ahora» u «Otro día y hora»; con
+ * “Cuándo” del mapa de ocupación, dentro de la fila de controles: “Ahora” u “Otro día y hora”; con
  * el segundo aparecen al lado el día y la franja, como desplegables del resto del panel.
  */
 export const FranjaMapa: React.FC<FranjaMapaProps> = ({ franja, onCambiar }) => {

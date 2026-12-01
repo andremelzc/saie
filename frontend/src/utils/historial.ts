@@ -47,7 +47,7 @@ export function agruparPorCorrida(items: HistorialAsignacionDTO[]): GrupoCorrida
   return [...grupos.values()];
 }
 
-/** «Asignación automática del 12 oct, 10:32 · 230 asignadas · 17 en revisión». */
+/** “Asignación automática del 12 oct, 10:32 · 230 asignadas · 17 en revisión”. */
 export function tituloDeCorrida(grupo: GrupoCorrida): string {
   const cuando = formatearFechaCorta(grupo.fecha);
   const inicio = grupo.corridaId
@@ -60,7 +60,7 @@ export function tituloDeCorrida(grupo: GrupoCorrida): string {
   return `${inicio} · ${partes.join(' · ')}`;
 }
 
-/** «Pabellón C · piso 3» a partir de los espacios de una asignación (sin repetir ubicaciones). */
+/** “Pabellón C · piso 3” a partir de los espacios de una asignación (sin repetir ubicaciones). */
 export function ubicacionDeEspacios(espacios: HistorialAsignacionDTO['espacios']): string {
   const pabellon = (nombre: string) => (/pabell/i.test(nombre) ? nombre : `Pabellón ${nombre}`);
   const ubicaciones = [...new Set(espacios.map((e) => `${pabellon(e.pabellon)} · piso ${e.piso}`))];
@@ -105,8 +105,8 @@ export function insigniaVeredicto(v: VeredictoCorridaDTO): { etiqueta: string; t
 }
 
 /**
- * L-05: la insignia de una decisión de Coordinación dice qué se decidió: «Pedido de software
- * aprobado» en verde, «… rechazado» o «… anulada» en ámbar. `null` si el asiento no es una decisión.
+ * L-05: la insignia de una decisión de Coordinación dice qué se decidió: “Pedido de software
+ * aprobado” en verde, “… rechazado” o “… anulada” en ámbar. `null` si el asiento no es una decisión.
  */
 export function insigniaDecision(
   r: RegistroAuditoriaDTO,
@@ -148,7 +148,7 @@ export type EntradaRegistro =
     };
 
 /**
- * L-05: en «Registro de actividad», los asientos de una corrida (cada sección asignada o enviada a
+ * L-05: en “Registro de actividad”, los asientos de una corrida (cada sección asignada o enviada a
  * revisión, y su comprobación) se juntan en un bloque con el veredicto, donde aparece la primera
  * fila de la corrida. Los demás asientos quedan sueltos y en su orden.
  */

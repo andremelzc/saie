@@ -22,7 +22,7 @@ export interface EditorHorarioSeccionProps {
 
 /**
  * Issue 4.62 — editor del horario de una sección: una fila por franja (día, inicio y fin), con
- * «Agregar franja» y «Quitar». Los errores se muestran debajo de cada fila.
+ * “Agregar franja” y “Quitar”. Los errores se muestran debajo de cada fila.
  */
 export const EditorHorarioSeccion: React.FC<EditorHorarioSeccionProps> = ({
   idBase,

@@ -27,7 +27,7 @@ const FechaSchema = z.object({
   fecha: z
     .string({ error: 'Elige la fecha' })
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato AAAA-MM-DD')
-    // Una fecha imposible («2026-02-31») responde 422, no un error interno.
+    // Una fecha imposible (“2026-02-31”) responde 422, no un error interno.
     .refine(esFechaValida, 'La fecha no es válida'),
 });
 

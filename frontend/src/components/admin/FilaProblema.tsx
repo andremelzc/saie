@@ -32,7 +32,7 @@ function datosSinAula(s: SeccionEscaladaDTO): DatosFila {
   return {
     clase: 'Sin aula',
     tono: 'peligro',
-    // «Grupo 2 · Laboratorio» en vez de «2-LAB», que se leía como «Laboratorio 2».
+    // “Grupo 2 · Laboratorio” en vez de “2-LAB”, que se leía como “Laboratorio 2”.
     titulo: rotuloSeccion(s.seccion),
     detalle: textoHorarios(s),
     motivo: describirMotivoEscalamiento(s.motivoEscalamiento).etiqueta,
@@ -54,7 +54,7 @@ function datosAlerta(a: AlertaDTO): DatosFila {
 const REJILLA =
   'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2 [@media(max-height:760px)]:py-0.5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]';
 /**
- * La tabla de «Alertas»: sección o aula, horario, motivo (en color según el tipo), desde cuándo y
+ * La tabla de “Alertas”: sección o aula, horario, motivo (en color según el tipo), desde cuándo y
  * la acción. Por debajo de `lg` cada fila se apila como tarjeta.
  */
 const REJILLA_TABLA =
@@ -79,7 +79,7 @@ const Celdas: React.FC<DatosFila> = ({ clase, tono, titulo, detalle, motivo }) =
   </>
 );
 
-/** Celdas de la tabla de «Alertas»: el tipo va en el color del motivo, no en una columna. */
+/** Celdas de la tabla de “Alertas”: el tipo va en el color del motivo, no en una columna. */
 const CeldasTabla: React.FC<DatosFila> = ({ clase, tono, titulo, detalle, motivo, desde }) => (
   <>
     <span className={`${CELDA} text-sm font-semibold text-saie-text`}>{titulo}</span>
@@ -97,7 +97,7 @@ const CeldasTabla: React.FC<DatosFila> = ({ clase, tono, titulo, detalle, motivo
   </>
 );
 
-/** Cabecera de la tabla de «Alertas», con el mismo aspecto que `CabeceraTabla`. */
+/** Cabecera de la tabla de “Alertas”, con el mismo aspecto que `CabeceraTabla`. */
 export const CabeceraProblemas: React.FC<{ titulos?: [string, string] }> = ({
   titulos: [primero, segundo] = ['Sección o aula', 'Horario'],
 }) => (
@@ -113,7 +113,7 @@ export const CabeceraProblemas: React.FC<{ titulos?: [string, string] }> = ({
   </div>
 );
 
-/** Una fila de «Por atender» del Inicio: qué es, de qué se trata y el botón que lleva allí. */
+/** Una fila de “Por atender” del Inicio: qué es, de qué se trata y el botón que lleva allí. */
 export const FilaPendiente: React.FC<{
   clase: string;
   tono: TonoBadge;
@@ -144,7 +144,7 @@ export const FilaPendiente: React.FC<{
 const CLASE_ENLACE_FILA =
   'col-start-2 row-span-2 row-start-1 inline-flex min-h-11 items-center justify-self-end text-sm font-semibold text-saie-primary underline-offset-2 hover:underline sm:col-start-3 sm:row-span-1';
 
-/** Fila del Inicio: «Resolver» abre esa fila en la pestaña «Alertas». */
+/** Fila del Inicio: “Resolver” abre esa fila en la pestaña “Alertas”. */
 const FilaEnlace: React.FC<DatosFila & { to: string }> = ({ to, ...datos }) => (
   <li className={`${REJILLA} border-b border-saie-divider last:border-b-0`}>
     <Celdas {...datos} />
@@ -170,7 +170,7 @@ interface DesplegableProps {
   children: React.ReactNode;
 }
 
-/** Fila de «Alertas»: toda ella abre o cierra el detalle, ahí mismo (la flecha dice si está abierta). */
+/** Fila de “Alertas”: toda ella abre o cierra el detalle, ahí mismo (la flecha dice si está abierta). */
 const FilaDesplegable: React.FC<DatosFila & DesplegableProps> = ({
   abierta,
   onAlternar,

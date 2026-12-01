@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Navigate, Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
 import NoEncontrada from './pages/NoEncontrada';
 import LoginRoute from './components/auth/LoginRoute';
@@ -10,7 +10,7 @@ import { ROLES_ADMIN, RUTAS } from './config/rutas';
 
 /*
  * Carga diferida por pantalla (Issue 3.47): el navegador del alumno ya no descarga el código del
- * panel ni del docente. Home y la página «no encontrada» van en el paquete principal porque son
+ * panel ni del docente. Home y la página “no encontrada” van en el paquete principal porque son
  * la entrada pública. Cada pantalla es su propio paquete y Vite agrupa lo que comparten.
  */
 const Consulta = lazy(() => import('./pages/Consulta'));
@@ -18,8 +18,13 @@ const CambiarClavePage = lazy(() => import('./pages/CambiarClavePage'));
 const InicioEstudiante = lazy(() => import('./pages/InicioEstudiante'));
 const HorarioMisCursosPage = lazy(() => import('./pages/HorarioMisCursosPage'));
 const PerfilAlumnoPage = lazy(() => import('./pages/PerfilAlumnoPage'));
-const MapaOcupacionPage = lazy(() => import('./pages/MapaOcupacionPage'));
 const RutaAlumnoPage = lazy(() => import('./pages/RutaAlumnoPage'));
+/** La antigua “Ruta” lleva al mapa, con el destino que traiga el enlace. */
+const RedirigirAlMapa: React.FC = () => {
+  const { search } = useLocation();
+  return <Navigate to={`${RUTAS.mapaAlumno}${search}`} replace />;
+};
+
 const TelegramAlumnoPage = lazy(() => import('./pages/TelegramAlumnoPage'));
 const AyudaAlumno = lazy(() => import('./pages/AyudaAlumno'));
 const ConfiguracionAlumno = lazy(() => import('./pages/ConfiguracionAlumno'));
@@ -27,7 +32,7 @@ const InicioDocentePage = lazy(() => import('./pages/docente/InicioDocentePage')
 const HorarioDocentePage = lazy(() => import('./pages/docente/HorarioDocentePage'));
 const EspaciosDocentePage = lazy(() => import('./pages/docente/EspaciosDocentePage'));
 const IncidenciasDocentePage = lazy(() => import('./pages/docente/IncidenciasDocentePage'));
-// DO-06: la ruta antigua del pedido de software lleva a «Mis solicitudes».
+// DO-06: la ruta antigua del pedido de software lleva a “Mis solicitudes”.
 const SolicitudesSoftwareDocentePage = lazy(
   () => import('./pages/docente/SolicitudesSoftwareDocentePage'),
 );
@@ -114,23 +119,16 @@ export const AppRoutes: React.FC = () => {
               </RutaProtegida>
             }
           />
-          {/* Pantallas en desarrollo (Issues 3.18 y 3.19): se anuncian sin romper la navegación. */}
+          {/* El mapa y la ruta son una sola pantalla: el mapa sirve para llegar a algún sitio. */}
           <Route
             path={RUTAS.mapaAlumno}
-            element={
-              <RutaProtegida rolesPermitidos={['ALUMNO']} rutaLogin={RUTAS.loginAlumno}>
-                <MapaOcupacionPage />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path={RUTAS.rutaAlumno}
             element={
               <RutaProtegida rolesPermitidos={['ALUMNO']} rutaLogin={RUTAS.loginAlumno}>
                 <RutaAlumnoPage />
               </RutaProtegida>
             }
           />
+          <Route path={RUTAS.rutaAlumno} element={<RedirigirAlMapa />} />
           {/* Avisos por Telegram (Issue 3.28): el backend ya está listo, falta la pantalla. */}
           <Route
             path={RUTAS.telegramAlumno}
@@ -244,7 +242,7 @@ export const AppRoutes: React.FC = () => {
               </RutaProtegida>
             }
           />
-          {/* Issue 4.64: «Periodos» ahora es una sección de Datos académicos. */}
+          {/* Issue 4.64: “Periodos” ahora es una sección de Datos académicos. */}
           <Route path="/admin/periodos" element={<Navigate to={RUTAS.periodosAdmin} replace />} />
           <Route
             path={RUTAS.cargaAdmin}

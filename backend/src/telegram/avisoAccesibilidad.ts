@@ -13,7 +13,7 @@ export interface DependenciasAvisoAccesibilidad {
 }
 
 /**
- * Texto del aviso al alumno (Issue 3.60). Habla de «aulas accesibles en el piso 1», nunca de la
+ * Texto del aviso al alumno (Issue 3.60). Habla de “aulas accesibles en el piso 1”, nunca de la
  * condición del alumno (RNF-11), y no incluye el motivo de un rechazo: puede traer datos
  * personales y el alumno lo ve en su perfil.
  */

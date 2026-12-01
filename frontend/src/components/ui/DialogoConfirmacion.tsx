@@ -15,10 +15,10 @@ export interface DialogoConfirmacionProps {
   variante?: 'primario' | 'peligro';
   cargando?: boolean;
   textoCargando?: string;
-  /** Deshabilita «Confirmar» (por ejemplo, hasta escribir el código pedido). La descripción dice por qué. */
+  /** Deshabilita “Confirmar” (por ejemplo, hasta escribir el código pedido). La descripción dice por qué. */
   confirmarDeshabilitado?: boolean;
   /**
-   * T-14: para lo que no se puede deshacer, «Confirmar» se habilita solo al escribir este nombre
+   * T-14: para lo que no se puede deshacer, “Confirmar” se habilita solo al escribir este nombre
    * (el de lo que se borra o anula). Sin mayúsculas ni espacios de más.
    */
   nombreAEscribir?: string;
@@ -29,7 +29,7 @@ export interface DialogoConfirmacionProps {
 /**
  * Confirmación modal única del sistema (acciones destructivas o que cambian muchos datos).
  * Sustituye a las confirmaciones en línea que cada pantalla armaba a su manera. El foco entra en
- * «Cancelar» cuando la acción es peligrosa, Escape cancela y el foco vuelve a quien la abrió.
+ * “Cancelar” cuando la acción es peligrosa, Escape cancela y el foco vuelve a quien la abrió.
  */
 export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
   abierto,
@@ -92,7 +92,7 @@ export const DialogoConfirmacion: React.FC<DialogoConfirmacionProps> = ({
         {nombreAEscribir && (
           <label htmlFor={idEscrito} className="flex flex-col gap-1">
             <span className={CLASE_ETIQUETA}>
-              Escribe «{nombreAEscribir}» para confirmar. No se puede deshacer.
+              Escribe “{nombreAEscribir}” para confirmar. No se puede deshacer.
             </span>
             <input
               id={idEscrito}

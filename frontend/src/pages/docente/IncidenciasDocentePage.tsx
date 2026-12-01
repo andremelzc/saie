@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { resumenUbicacion, textoFranjas } from '../../utils/horario';
 import PaginaDocente from '../../components/docente/PaginaDocente';
 import { EsqueletoCarga, EstadoVacio } from '../../components/estudiante/ElementosHorario';
 import { Aviso } from '../../components/ui/Aviso';
@@ -6,7 +7,12 @@ import { ImagenProtegida } from '../../components/ui/ImagenProtegida';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO_FILTRO, CLASE_CAMPO_TEXTO } from '../../components/ui/campos';
+import {
+  CLASE_AYUDA,
+  CLASE_CAMPO_FILTRO,
+  CLASE_CAMPO_TEXTO,
+  CLASE_ETIQUETA,
+} from '../../components/ui/campos';
 import { Desplegable } from '../../components/ui/Desplegable';
 import { CLASE_PIE_MODAL, Modal } from '../../components/ui/Modal';
 import {
@@ -16,6 +22,7 @@ import {
 } from '../../components/ui/TablaDesplegable';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { ICONOS } from '../../components/ui/iconos';
+import { Icono } from '../../components/ui/Icono';
 import { useAccion } from '../../hooks/useAccion';
 import { useCarga, type EstadoCarga } from '../../hooks/useCarga';
 import {
@@ -249,7 +256,7 @@ const FilaIncidencia: React.FC<{
   );
 };
 
-/** «Mis incidencias»: el error y el vacío nunca aparecen a la vez (Issue 7.16). */
+/** “Mis incidencias”: el error y el vacío nunca aparecen a la vez (Issue 7.16). */
 const SeccionMisIncidencias: React.FC<{ estado: EstadoCarga<IncidenciaDocenteDTO[]> }> = ({
   estado,
 }) => {
@@ -445,6 +452,9 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
               ...asignaciones.map((a) => ({
                 valor: a.asignacionId,
                 etiqueta: formatearSeccion({ ...a, tipoEspacioRequerido: a.espacios[0]?.tipo }),
+                descripcion: [textoFranjas(a.horarios), resumenUbicacion(a.espacios)]
+                  .filter(Boolean)
+                  .join(' · '),
               })),
             ]}
           />
@@ -495,19 +505,60 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
           />
         </Campo>
         <div className="flex flex-col gap-1">
-          <Campo
-            etiqueta="Foto del problema (opcional)"
-            ayuda="JPEG, PNG o WebP de hasta 2 MB. Jefatura la verá en la ficha de la incidencia."
-          >
-            <input
-              type="file"
-              accept={TIPOS_IMAGEN_EVIDENCIA.join(',')}
-              onChange={(e) => elegirFoto(e.target.files?.[0])}
-              aria-invalid={errorFoto ? true : undefined}
-              aria-describedby={errorFoto ? 'error-foto-incidencia' : undefined}
-              className="text-sm file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-saie-border file:bg-white file:px-3 file:text-sm file:font-medium"
-            />
-          </Campo>
+          <div className="flex flex-col gap-1">
+            <span id="titulo-foto-incidencia" className={CLASE_ETIQUETA}>
+              Foto del problema (opcional)
+            </span>
+            {/* El input nativo queda oculto tras una tarjeta: muestra la foto elegida y deja quitarla. */}
+            <div
+              className={`flex items-center gap-3 rounded-xl border border-dashed px-3 py-2.5 ${
+                errorFoto ? 'border-saie-danger-strong' : 'border-saie-border'
+              } focus-within:border-saie-primary focus-within:ring-3 focus-within:ring-saie-primary/20`}
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-saie-primary/10 text-saie-primary"
+              >
+                <Icono trazo={ICONOS.subir} className="h-4.5 w-4.5" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-saie-text">
+                {foto ? foto.name : <span className="text-saie-muted">Ninguna foto elegida</span>}
+              </span>
+              {foto && (
+                <button
+                  type="button"
+                  aria-label="Quitar la foto"
+                  title="Quitar"
+                  onClick={() => {
+                    setFoto(null);
+                    setErrorFoto(null);
+                  }}
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-saie-muted transition-colors hover:bg-saie-primary/10 hover:text-saie-primary"
+                >
+                  <Icono trazo={ICONOS.cerrar} className="h-4 w-4" />
+                </button>
+              )}
+              <label className="shrink-0 cursor-pointer rounded-lg border border-saie-border bg-white px-3 py-1.5 text-sm font-medium text-saie-text transition-colors hover:border-saie-primary hover:text-saie-primary">
+                {foto ? 'Cambiar' : 'Elegir foto'}
+                <input
+                  type="file"
+                  accept={TIPOS_IMAGEN_EVIDENCIA.join(',')}
+                  onChange={(e) => {
+                    elegirFoto(e.target.files?.[0]);
+                    // Permite volver a elegir el mismo archivo tras quitarlo.
+                    e.target.value = '';
+                  }}
+                  aria-labelledby="titulo-foto-incidencia"
+                  aria-invalid={errorFoto ? true : undefined}
+                  aria-describedby={errorFoto ? 'error-foto-incidencia' : 'ayuda-foto-incidencia'}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+            <span id="ayuda-foto-incidencia" className={CLASE_AYUDA}>
+              JPEG, PNG o WebP de hasta 2 MB. Jefatura la verá en la ficha de la incidencia.
+            </span>
+          </div>
           {errorFoto && (
             <p
               id="error-foto-incidencia"
@@ -576,6 +627,7 @@ export const IncidenciasDocentePage: React.FC<{ ahora?: Date }> = ({ ahora }) =>
         titulo="Nueva incidencia"
         subtitulo="La atenderá Soporte técnico (Jefatura)."
         hayCambios={!confirmacion && (form !== null || foto !== null)}
+        tamano="formulario"
       >
         {cuerpo()}
       </Modal>

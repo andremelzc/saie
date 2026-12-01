@@ -53,8 +53,8 @@ export function parsearCsv(texto: string): Record<string, string>[] {
 }
 
 /**
- * §8.6 B: un Excel «tal como llega» escribe el tipo de aula a su manera («Laboratorio», «Teoría»,
- * «Lab.»). Se lleva a los valores del sistema; lo que no se reconoce queda igual y lo rechaza el
+ * §8.6 B: un Excel “tal como llega” escribe el tipo de aula a su manera (“Laboratorio”, “Teoría”,
+ * “Lab.”). Se lleva a los valores del sistema; lo que no se reconoce queda igual y lo rechaza el
  * validador con su mensaje.
  */
 function normalizarTipoEspacio(valor: string): string {
@@ -153,7 +153,7 @@ export function aplicarColumnas(tipo: TipoImportacion, entrada: TablaConColumnas
     .filter(([, encabezado]) => typeof encabezado === 'string' && encabezado !== '')
     .map(([campo, encabezado]) => {
       const i = encabezados.indexOf(encabezado);
-      if (i < 0) throw new HttpError(400, `La columna «${encabezado}» no está en el archivo`);
+      if (i < 0) throw new HttpError(400, `La columna “${encabezado}” no está en el archivo`);
       return [campo, i] as const;
     });
   const fijos = Object.entries(entrada.valoresFijos ?? {}).filter(

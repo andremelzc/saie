@@ -19,7 +19,7 @@ export interface IncidenciaAdminDTO {
     identificador: string;
     pabellon: string;
     piso: number;
-    /** J-08: para ofrecer «Marcar 1 PC fuera de servicio» solo en laboratorios. */
+    /** J-08: para ofrecer “Marcar 1 PC fuera de servicio” solo en laboratorios. */
     tipo?: TipoEspacio;
     aforoNominal?: number;
     pcsMalogradas?: number | null;

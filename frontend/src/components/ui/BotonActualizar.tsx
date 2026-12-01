@@ -13,7 +13,7 @@ export interface BotonActualizarProps {
    * que `cargando` pasa de verdadero a falso.
    */
   actualizadoEn?: Date | number | null;
-  /** Nombre accesible del botón (por defecto «Actualizar datos»). */
+  /** Nombre accesible del botón (por defecto “Actualizar datos”). */
   etiqueta?: string;
   className?: string;
 }
@@ -22,8 +22,8 @@ const UN_MINUTO = 60_000;
 
 /**
  * T-07 / J-31: recargar no es la acción principal de ninguna pantalla, pero tiene que verse como
- * botón: borde neutro, ícono ⟳ y «Actualizar», a la derecha del título, con «Actualizado hace N
- * min» delante (su nombre accesible sigue siendo «Actualizar datos»). En `LayoutAdmin` se pasa con la prop
+ * botón: borde neutro, ícono ⟳ y “Actualizar”, a la derecha del título, con “Actualizado hace N
+ * min” delante (su nombre accesible sigue siendo “Actualizar datos”). En `LayoutAdmin` se pasa con la prop
  * `actualizar`.
  */
 export const BotonActualizar: React.FC<BotonActualizarProps> = ({

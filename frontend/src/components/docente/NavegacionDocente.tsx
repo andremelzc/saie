@@ -14,8 +14,8 @@ interface EnlaceDocente {
 const ENLACES_DOCENTE: EnlaceDocente[] = [
   { to: RUTAS.inicioDocente, etiqueta: 'Inicio', trazo: ICONOS.inicio },
   { to: RUTAS.horarioDocente, etiqueta: 'Horario', trazo: ICONOS.calendario },
-  { to: RUTAS.espaciosDocente, etiqueta: 'Espacios', trazo: ICONOS.edificio },
-  // DO-06: todos los pedidos a Coordinación (software incluido) en «Mis solicitudes».
+  { to: RUTAS.espaciosDocente, etiqueta: 'Mapa', trazo: ICONOS.mapa },
+  // DO-06: todos los pedidos a Coordinación (software incluido) en “Mis solicitudes”.
   { to: RUTAS.solicitudesDocente, etiqueta: 'Solicitudes', trazo: ICONOS.portapapeles },
   { to: RUTAS.incidenciasDocente, etiqueta: 'Incidencias', trazo: ICONOS.alerta },
 ];

@@ -10,7 +10,7 @@ import { plural } from '../../utils/texto';
 const CLAVE = 'reorganizacion';
 
 /**
- * «Reorganizar con prioridad» (Issue 2.26, riesgo R9). Solo aparece durante las primeras semanas del
+ * “Reorganizar con prioridad” (Issue 2.26, riesgo R9). Solo aparece durante las primeras semanas del
  * ciclo: procesa primero las secciones en revisión y puede mover a otras de aula. Antes de confirmar
  * muestra cuántas cambiarían; los alumnos afectados reciben el aviso por Telegram.
  */

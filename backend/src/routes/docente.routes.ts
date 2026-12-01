@@ -7,6 +7,8 @@ import {
   listarIncidenciasDocente,
   obtenerEstadoLaboratorio,
   obtenerHorario,
+  consultarFichaEspacio,
+  consultarMapaDocente,
 } from '../controllers/docente.controller';
 import {
   buscarSoftwareCatalogo,
@@ -43,6 +45,9 @@ router.use(authGuard, roleGuard(RolCuenta.DOCENTE));
 
 router.get('/horario', obtenerHorario); // Issue 7.2
 router.get('/espacios/explorador', explorarEspaciosDocente); // Issue 7.3
+// El mismo mapa de ocupación (solo lectura) que tenía el alumno: libre u ocupado por franja.
+router.get('/mapa-ocupacion', consultarMapaDocente);
+router.get('/espacios/:espacioId/ficha', consultarFichaEspacio);
 router.get('/espacios/:espacioId/horario', consultarHorarioEspacio); // DO-07
 router.get('/laboratorio-estado/:espacioId', obtenerEstadoLaboratorio); // Issue 7.4
 router.post('/incidencias', crearIncidencia); // Issue 7.5
@@ -62,7 +67,7 @@ router.get('/solicitudes', listarMisSolicitudes);
 // Declaración de accesibilidad del docente (Issue 3.61): la aprueba Coordinación, como la del alumno.
 router.get('/accesibilidad', obtenerAccesibilidadDelDocente);
 router.put('/accesibilidad', declararAccesibilidadDelDocente);
-// «Dictar todo en laboratorio» (Issue 7.17): el docente lo pide para su sección de teoría.
+// “Dictar todo en laboratorio” (Issue 7.17): el docente lo pide para su sección de teoría.
 router.post('/solicitudes-laboratorio', crearSolicitudLaboratorio);
 router.get('/solicitudes-laboratorio', listarMisSolicitudesLaboratorio);
 

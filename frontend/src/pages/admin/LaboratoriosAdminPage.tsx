@@ -52,7 +52,7 @@ const OPCIONES_ESTADO: { valor: FiltroEstado; etiqueta: string }[] = [
 // C-06: las palabras de `diccionarios.ts`, las mismas de Espacios y el Mapa.
 const ETIQUETA_ESTADO: Record<EstadoOcupacionEspacio, string> = OCUPACION_ESPACIO;
 
-/** minúsculas y sin tildes ni separadores, para buscar «lab 04» o «Lab-04» por igual. */
+/** minúsculas y sin tildes ni separadores, para buscar “lab 04” o “Lab-04” por igual. */
 const normalizar = (texto: string) =>
   texto
     .normalize('NFD')
@@ -125,7 +125,7 @@ export const LaboratoriosAdminPage: React.FC = () => {
   const [pabellon, setPabellon] = useState('TODOS');
   const [piso, setPiso] = useState('TODOS');
   const [estado, setEstado] = useState<FiltroEstado>('TODOS');
-  // La fila abierta vive en la URL (`?lab=<id>`): «Atrás» la cierra y el enlace se comparte.
+  // La fila abierta vive en la URL (`?lab=<id>`): “Atrás” la cierra y el enlace se comparte.
   const detalle = useDetalleEnUrl('lab');
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [noDisponibleId, setNoDisponibleId] = useState<string | null>(null);

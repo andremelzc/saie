@@ -5,7 +5,7 @@ import { cambiosDeAulaDocente } from './docente.service';
 import { obtenerPeriodoVigente } from './periodo.service';
 
 /**
- * AC-07: el alumno ve en el portal el mismo aviso de «Cambio de aula» que el docente (Issue 7.18),
+ * AC-07: el alumno ve en el portal el mismo aviso de “Cambio de aula” que el docente (Issue 7.18),
  * sobre las secciones en las que está matriculado. El alumno sale del token.
  */
 export async function listarCambiosAulaAlumno(

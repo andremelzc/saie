@@ -60,7 +60,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
         role="status"
         aria-label="Consultando espacios"
         aria-busy="true"
-        className={`w-full max-w-xl mx-auto p-4 sm:p-6 bg-white border border-saie-divider rounded-xl shadow-sm flex flex-col gap-3 ${className}`}
+        className={`w-full p-4 sm:p-6 bg-white border border-saie-divider rounded-xl shadow-sm flex flex-col gap-3 ${className}`}
       >
         <div aria-hidden="true" className="h-5 w-1/3 rounded saie-esqueleto" />
         <div aria-hidden="true" className="h-6 w-2/3 rounded saie-esqueleto" />
@@ -78,7 +78,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
       <div
         role="alert"
         aria-label="Error de consulta"
-        className={`w-full max-w-xl mx-auto p-4 sm:p-5 bg-white border border-saie-danger/30 border-l-4 border-l-saie-danger rounded-xl shadow-sm flex items-start gap-3.5 ${className}`}
+        className={`w-full p-4 sm:p-5 bg-white border border-saie-danger/30 rounded-xl shadow-sm flex items-start gap-3.5 ${className}`}
       >
         <div className="w-10 h-10 shrink-0 rounded-full bg-saie-danger-soft border border-saie-danger/30 flex items-center justify-center text-saie-danger">
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -101,7 +101,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
       <div
         role="status"
         aria-label="Sin resultados de consulta"
-        className={`w-full max-w-xl mx-auto p-6 sm:p-8 bg-white border border-saie-divider rounded-xl shadow-sm flex flex-col items-center text-center ${className}`}
+        className={`w-full p-6 sm:p-8 bg-white border border-saie-divider rounded-xl shadow-sm flex flex-col items-center text-center ${className}`}
       >
         <div className="w-12 h-12 rounded-full bg-saie-canvas border border-saie-divider flex items-center justify-center text-saie-primary mb-3">
           <svg
@@ -143,9 +143,9 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
   const tieneEspacios = espacios.length > 0;
   const esBloqueMultiple = espacios.length > 1;
 
-  // Un estado «VIGENTE» que llega sin espacios no es una clase confirmada: se trata como
+  // Un estado “VIGENTE” que llega sin espacios no es una clase confirmada: se trata como
   // pendiente. Así la insignia y los avisos cuentan siempre la misma historia (antes se veía
-  // «Espacio confirmado» junto a «Aún no hay aula asignada»).
+  // “Espacio confirmado” junto a “Aún no hay aula asignada”).
   const estadoVisible = estadoAMostrar(estadoAsignacion, espacios.length) ?? 'VIGENTE';
 
   // Extracción de datos generales de ubicación cuando es un espacio único
@@ -153,8 +153,8 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
 
   return (
     <article
-      aria-label={`Resultado de consulta para ${codigoCurso || 'curso'} sección ${codigoSeccion}`}
-      className={`w-full max-w-xl mx-auto bg-white border border-saie-divider rounded-xl shadow-sm p-4 sm:p-6 flex flex-col gap-4 text-saie-text transition-all ${className}`}
+      aria-label={`Resultado de consulta para ${codigoCurso || 'curso'} · ${grupoYTipo({ codigoSeccion })}`}
+      className={`w-full bg-white border border-saie-divider rounded-xl shadow-sm p-4 sm:p-6 flex flex-col gap-4 text-saie-text transition-all ${className}`}
     >
       {/* Cabecera del Curso y Estado */}
       <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 border-b border-saie-divider pb-3">
@@ -187,7 +187,7 @@ export const TarjetaResultado: React.FC<TarjetaResultadoProps> = ({
         <div
           role="note"
           aria-label="Detalle de la revisión de esta clase"
-          className="p-3 bg-saie-warning-soft border-l-4 border-saie-warning-strong rounded-r-md text-sm text-saie-warning-strong flex items-start gap-2"
+          className="p-3 bg-saie-warning-soft border border-saie-warning-strong/30 rounded-lg text-sm text-saie-warning-strong flex items-start gap-2"
         >
           <svg
             className="w-5 h-5 text-saie-warning-strong shrink-0 mt-0.5"

@@ -14,8 +14,8 @@ export interface NombreSeccionProps {
 }
 
 /**
- * La sección por su curso y su grupo: «Redes y Transmisión de Datos · Grupo 2 · Laboratorio»
- * (T-01), con el código del curso aparte si se pide. Nunca «2-LAB» a la vista.
+ * La sección por su curso y su grupo: “Redes y Transmisión de Datos · Grupo 2 · Laboratorio”
+ * (T-01), con el código del curso aparte si se pide. Nunca “2-LAB” a la vista.
  */
 export const NombreSeccion: React.FC<NombreSeccionProps> = ({
   seccion,

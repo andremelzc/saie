@@ -29,7 +29,10 @@ export interface EstadoTelegramDTO {
 
 /** Cuerpo de PATCH /v1/estudiante/perfil: solo se envía lo que se modificó. */
 export interface CambiosPerfil {
-  datosPersonales?: Pick<DatosAlumnoDTO, 'dni' | 'fechaNacimiento' | 'telefono' | 'direccion'>;
+  /** El DNI no se puede borrar: se omite si no cambia de valor vacío. */
+  datosPersonales?: Pick<DatosAlumnoDTO, 'fechaNacimiento' | 'telefono' | 'direccion'> & {
+    dni?: string;
+  };
 }
 
 /** ES-05: código de un solo uso para vincular Telegram. */

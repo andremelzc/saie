@@ -3,7 +3,7 @@ import type { ReporteAsignacionesDTO } from '../../types/admin';
 import { cuandoDeClase, lugarDe } from '../../utils/clasesEnFecha';
 import { formatearSeccion } from '../../utils/etiquetas';
 
-/** DO-12: «Cambios por fecha», al final del Informe de salones. La tabla semanal no cambia. */
+/** DO-12: “Cambios por fecha”, al final del Informe de salones. La tabla semanal no cambia. */
 export const CambiosDelInforme: React.FC<{
   cambios: ReporteAsignacionesDTO['cambiosPorFecha'];
 }> = ({ cambios }) =>

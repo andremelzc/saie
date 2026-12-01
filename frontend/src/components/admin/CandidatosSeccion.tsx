@@ -12,7 +12,7 @@ import { EsqueletoCarga } from '../ui/EstadosCarga';
 /** Cuántos laboratorios libres se listan; el resto se resume. */
 const MAX_LIBRES = 3;
 
-/** J-02: «Instalar aquí» abre Cambio de laboratorio con el laboratorio y los programas marcados. */
+/** J-02: “Instalar aquí” abre Cambio de laboratorio con el laboratorio y los programas marcados. */
 function rutaInstalarAqui(lab: Pick<LaboratorioCandidatoDTO, 'id' | 'faltanIds'>): string {
   const params = new URLSearchParams({ lab: lab.id });
   if (lab.faltanIds.length > 0) params.set('marcar', lab.faltanIds.join(','));

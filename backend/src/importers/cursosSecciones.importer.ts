@@ -27,11 +27,11 @@ const CODIGO_CURSO = /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6,}\b/g;
 
 /** DA-04: el docente de una sección debe estar registrado antes de importarla. */
 export function mensajeDocenteNoRegistrado(codigo: string): string {
-  return `el docente ${codigo} no está registrado: impórtalo en «Docentes» antes que las secciones`;
+  return `el docente ${codigo} no está registrado: impórtalo en “Docentes” antes que las secciones`;
 }
 
 export const MENSAJE_NOMBRE_CURSO_MEZCLADO =
-  'El nombre del curso trae datos de otro curso (horas, otro código o «--»): revisa que no se hayan pegado dos cursos';
+  'El nombre del curso trae datos de otro curso (horas, otro código o “--”): revisa que no se hayan pegado dos cursos';
 
 /**
  * Issue 1.20 (riesgo R47): al extraer el horario de un PDF se pegaron dos cursos en uno y el

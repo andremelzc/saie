@@ -32,10 +32,10 @@ function textoAviso(aviso: AvisoEstadoPeriodoDTO): string {
 }
 
 /**
- * A-02 / A-03 / A-05 e Issue 4.64 — la tarjeta del periodo de «Datos académicos». El título es un
+ * A-02 / A-03 / A-05 e Issue 4.64 — la tarjeta del periodo de “Datos académicos”. El título es un
  * selector de periodo: la tarjeta muestra el elegido (sus cifras, lo que le falta y su acción
- * principal) y en «⋯» están «Registrar periodo…» y «Cerrar periodo…». La acción depende del estado:
- * vigente, «Asignar aulas»; en preparación, «Activar»; concluido, «Volver a activar».
+ * principal) y en “⋯” están “Registrar periodo…” y “Cerrar periodo…”. La acción depende del estado:
+ * vigente, “Asignar aulas”; en preparación, “Activar”; concluido, “Volver a activar”.
  */
 export const PanelEstadoPeriodo: React.FC<{
   estado: EstadoPeriodoDTO | null;

@@ -7,15 +7,15 @@ export interface EstadoAsignacionProps {
   estado: string | null | undefined;
   /**
    * Cantidad de espacios que trae la asignación. Si se informa y es 0, una asignación VIGENTE
-   * se muestra como «Sin aula asignada»: nunca se presenta como confirmada sin un espacio.
+   * se muestra como “Sin aula asignada”: nunca se presenta como confirmada sin un espacio.
    */
   cantidadEspacios?: number;
   className?: string;
   conIcono?: boolean;
   tamano?: 'sm' | 'md';
   /**
-   * T-04: el panel dice «Vigente / En revisión / Reemplazada»; los portales y la consulta pública
-   * dicen «Aula confirmada» en lugar de «Vigente». Por defecto, el panel.
+   * T-04: el panel dice “Vigente / En revisión / Reemplazada”; los portales y la consulta pública
+   * dicen “Aula confirmada” en lugar de “Vigente”. Por defecto, el panel.
    */
   audiencia?: AudienciaEstado;
 }

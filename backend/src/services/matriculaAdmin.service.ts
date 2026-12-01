@@ -106,7 +106,7 @@ export async function matricularAlumno(
   if (!alumno) {
     throw new HttpError(
       404,
-      `No hay un alumno con el código ${entrada.codigo}: créalo primero con «Nuevo alumno»`,
+      `No hay un alumno con el código ${entrada.codigo}: créalo primero con “Nuevo alumno”`,
     );
   }
   const ya = await prisma.matricula.findUnique({
@@ -164,7 +164,7 @@ function aAlumnoMatriculado(alumno: {
 /**
  * DA-03 — DELETE /api/v1/admin/secciones/:id/matriculas/:alumnoId
  *
- * Devuelve al alumno retirado, para que la pantalla ofrezca «Deshacer» (volver a matricularlo
+ * Devuelve al alumno retirado, para que la pantalla ofrezca “Deshacer” (volver a matricularlo
  * con el mismo código).
  */
 export async function retirarAlumno(

@@ -15,7 +15,7 @@ import {
 
 type Seccion = UsoSoftwareDTO['secciones'][number];
 
-/** Cuántas secciones se nombran antes de resumir el resto en «y N más». */
+/** Cuántas secciones se nombran antes de resumir el resto en “y N más”. */
 const MAXIMO_NOMBRADAS = 3;
 
 /** Por qué no lo tiene: sin aula, o en qué laboratorio que no lo tiene. */

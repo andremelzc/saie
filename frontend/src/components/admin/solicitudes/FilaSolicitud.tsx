@@ -3,8 +3,8 @@ import { BadgeEstado, type TonoBadge } from '../../ui/BadgeEstado';
 import { FlechaDetalle } from '../../ui/FlechaDetalle';
 
 /**
- * La tabla de «Solicitudes»: qué se pide, quién, de qué tipo, en qué estado y cuándo llegó. Por
- * debajo de `lg` cada fila se apila como tarjeta, igual que en «Alertas».
+ * La tabla de “Solicitudes”: qué se pide, quién, de qué tipo, en qué estado y cuándo llegó. Por
+ * debajo de `lg` cada fila se apila como tarjeta, igual que en “Alertas”.
  */
 const REJILLA =
   'grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_10rem_8rem_5rem_5rem]';

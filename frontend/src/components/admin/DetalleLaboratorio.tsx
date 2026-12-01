@@ -33,7 +33,7 @@ const nombreClase = (c: Clase) =>
     tipoEspacioRequerido: 'LABORATORIO',
   });
 
-/** Une palabras con comas y una «y» final: lunes, martes y sábado. */
+/** Une palabras con comas y una “y” final: lunes, martes y sábado. */
 const enumerar = (partes: string[]) =>
   partes.length <= 1 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
 

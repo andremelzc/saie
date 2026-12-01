@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
+import { textoFranjas } from '../../utils/horario';
+import { Desplegable } from '../ui/Desplegable';
 import { EsqueletoCarga } from '../estudiante/ElementosHorario';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
+import { PieAsistente } from '../ui/PieAsistente';
 import { Campo } from '../ui/Campo';
+import { Icono } from '../ui/Icono';
+import { ICONOS } from '../ui/iconos';
 import { CLASE_CAMPO } from '../ui/campos';
 import { EstadoError } from '../ui/EstadoError';
 import { useAccion } from '../../hooks/useAccion';
@@ -29,7 +34,11 @@ type Eleccion = { tipo: 'CATALOGO'; software: SoftwareDelCatalogoDTO } | { tipo:
  * catálogo: si el programa ya está (en cualquier versión), se pide como requisito de la sección
  * sin crearlo de nuevo; si no, se propone uno nuevo.
  */
-export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado }) => {
+export const PedirSoftware: React.FC<{
+  onEnviado?: () => void;
+  /** Dentro del asistente de “Nueva solicitud”: “Atrás” vuelve a elegir el tipo. */
+  onVolver?: () => void;
+}> = ({ onEnviado, onVolver }) => {
   const secciones = useCarga(() => obtenerSeccionesParaClase('docente'), {
     clave: 'secciones-clase-en-fecha',
   });
@@ -67,6 +76,20 @@ export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado 
     const r = await busqueda.ejecutar(() => buscarEnCatalogo(q), { avisarError: false });
     if (r?.ok) setResultados(r.valor);
     else if (r) setErrorEnvio(r.error);
+  }
+
+  /**
+   * Al vaciar la búsqueda, lo que colgaba de ella (resultados, lo elegido y el programa nuevo a
+   * medio escribir) se va con ella: sin texto no hay nada que pedir.
+   */
+  function vaciarBusqueda() {
+    setTexto('');
+    setResultados(null);
+    setEleccion(null);
+    setNombre('');
+    setVersion('');
+    setCategoria('');
+    setErrores((p) => ({ ...p, texto: undefined, nombre: undefined }));
   }
 
   function reiniciar() {
@@ -135,97 +158,146 @@ export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado 
     );
   }
 
+  /** Una opción elegible (programa del catálogo o “proponer uno nuevo”), como tarjeta-radio. */
+  const opcion = (
+    elegido: boolean,
+    onElegir: () => void,
+    titulo: React.ReactNode,
+    detalle: React.ReactNode,
+    punteada = false,
+  ) => (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={elegido}
+      onClick={onElegir}
+      className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+        elegido
+          ? 'border-saie-primary bg-saie-primary/5'
+          : `${punteada ? 'border-dashed' : ''} border-saie-divider bg-white hover:border-saie-primary/60`
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+          elegido ? 'border-saie-primary' : 'border-saie-border'
+        }`}
+      >
+        {elegido && <span className="h-2.5 w-2.5 rounded-full bg-saie-primary" />}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold text-saie-text">{titulo}</span>
+        <span className="text-sm text-saie-muted">{detalle}</span>
+      </span>
+    </button>
+  );
+
+  const proponerNuevo = () => {
+    setEleccion({ tipo: 'NUEVO' });
+    if (!nombre) setNombre(texto.trim());
+  };
+
   const renderResultados = (): React.ReactNode => {
-    if (!resultados) return null;
+    if (!resultados) {
+      return (
+        <p className="m-0 text-sm text-saie-muted">
+          ¿No está en el catálogo?{' '}
+          <button
+            type="button"
+            onClick={proponerNuevo}
+            className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline"
+          >
+            Pídelo
+          </button>
+        </p>
+      );
+    }
     return (
-      <div className="flex flex-col gap-2">
-        {resultados.length === 0 ? (
-          <p className="m-0 text-sm text-saie-muted">«{texto.trim()}» no está en el catálogo.</p>
-        ) : (
-          <ul aria-label="Programas del catálogo" className="m-0 flex list-none flex-col gap-2 p-0">
-            {resultados.map((s) => {
-              const elegido = eleccion?.tipo === 'CATALOGO' && eleccion.software.id === s.id;
-              return (
-                <li
-                  key={s.id}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 ${
-                    elegido ? 'border-saie-primary bg-saie-primary/5' : 'border-saie-divider'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="m-0 font-semibold">{nombreConVersion(s)}</p>
-                    <p className="m-0 text-sm text-saie-muted">
-                      {etiquetaCategoria(s.categoria)} ·{' '}
-                      {s.laboratorios
-                        ? `instalado en ${plural(s.laboratorios, 'laboratorio', 'laboratorios')}`
-                        : 'todavía no está instalado en ningún laboratorio'}
-                    </p>
-                  </div>
-                  <Boton
-                    variante={elegido ? 'primario' : 'secundario'}
-                    aria-pressed={elegido}
-                    onClick={() => setEleccion({ tipo: 'CATALOGO', software: s })}
-                  >
-                    {elegido ? 'Elegido' : 'Pedirlo para mi sección'}
-                  </Boton>
-                </li>
-              );
-            })}
-          </ul>
+      <div role="radiogroup" aria-label="Programa que pides" className="flex flex-col gap-2">
+        {resultados.length === 0 && (
+          <p className="m-0 text-sm text-saie-muted">“{texto.trim()}” no está en el catálogo.</p>
         )}
-        <Boton
-          variante="fantasma"
-          claseContenedor="self-start"
-          aria-pressed={eleccion?.tipo === 'NUEVO'}
-          onClick={() => {
-            setEleccion({ tipo: 'NUEVO' });
-            setNombre(texto.trim());
-          }}
-        >
-          {resultados.length === 0
-            ? 'Pedir que lo agreguen al catálogo'
-            : 'No es ninguno de estos: pedir otro programa o versión'}
-        </Boton>
+        {resultados.map((s) => (
+          <React.Fragment key={s.id}>
+            {opcion(
+              eleccion?.tipo === 'CATALOGO' && eleccion.software.id === s.id,
+              () => setEleccion({ tipo: 'CATALOGO', software: s }),
+              nombreConVersion(s),
+              `${etiquetaCategoria(s.categoria)} · ${
+                s.laboratorios
+                  ? `instalado en ${plural(s.laboratorios, 'laboratorio', 'laboratorios')}`
+                  : 'aún no está instalado en ningún laboratorio'
+              }`,
+            )}
+          </React.Fragment>
+        ))}
+        {opcion(
+          eleccion?.tipo === 'NUEVO',
+          proponerNuevo,
+          resultados.length === 0 ? 'Pedir que lo agreguen al catálogo' : 'No es ninguno de estos',
+          'Propón el programa (o la versión) que necesitas.',
+          true,
+        )}
       </div>
     );
   };
 
+  const textoEnviar =
+    eleccion?.tipo === 'CATALOGO'
+      ? `Pedir ${nombreConVersion(eleccion.software)}`
+      : 'Enviar solicitud';
+  const botonEnviar = (
+    <Boton type="submit" cargando={accion.cargando} textoCargando="Enviando…" disabled={!eleccion}>
+      {textoEnviar}
+    </Boton>
+  );
+
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
+    <form onSubmit={enviar} noValidate className={`flex flex-col gap-5 ${onVolver ? 'grow' : ''}`}>
+      {/* 1. Para qué sección. */}
       <div className="flex flex-col gap-1">
-        <Campo etiqueta="Sección">
-          <select
-            value={seccionId}
-            onChange={(e) => {
-              setSeccionId(e.target.value);
-              setErrores((p) => ({ ...p, seccion: undefined }));
-            }}
-            aria-invalid={errores.seccion ? true : undefined}
-            aria-describedby={errores.seccion ? 'error-seccion-software' : undefined}
-            className={CLASE_CAMPO}
-          >
-            <option value="">Elige una sección…</option>
-            {deLaboratorio.map((s) => (
-              <option key={s.seccionId} value={s.seccionId}>
-                {formatearSeccion(s)}
-              </option>
-            ))}
-          </select>
-        </Campo>
+        <Desplegable
+          etiqueta="¿Para qué sección?"
+          placeholder="Elige una sección…"
+          filtrable
+          anchoLibre
+          valor={seccionId}
+          onCambiar={(v) => {
+            setSeccionId(v);
+            setErrores((p) => ({ ...p, seccion: undefined }));
+          }}
+          invalido={Boolean(errores.seccion)}
+          descritoPor={errores.seccion ? 'error-seccion-software' : undefined}
+          opciones={deLaboratorio.map((s) => ({
+            valor: s.seccionId,
+            etiqueta: formatearSeccion(s),
+            descripcion: `${textoFranjas(s.franjas)} · ${plural(s.alumnos, 'alumno', 'alumnos')}`,
+          }))}
+        />
         <ErrorCampo id="error-seccion-software" mensaje={errores.seccion} />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Campo
-          etiqueta="Busca el programa en el catálogo"
-          ayuda="Si ya está, lo pides para tu sección sin esperar a que lo agreguen."
-        >
-          <div className="flex gap-2">
+      {/* 2. Qué programa: primero se busca en el catálogo. */}
+      <div className="flex flex-col gap-2">
+        <label htmlFor="buscar-software" className="text-sm font-medium text-saie-text">
+          ¿Qué programa necesitas?
+        </label>
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
             <input
-              type="search"
+              id="buscar-software"
+              type="text"
+              role="searchbox"
               value={texto}
               maxLength={100}
+              placeholder="Ej.: Python, MATLAB, AutoCAD"
+              autoComplete="off"
               onChange={(e) => {
+                if (!e.target.value.trim()) {
+                  vaciarBusqueda();
+                  setTexto(e.target.value);
+                  return;
+                }
                 setTexto(e.target.value);
                 setErrores((p) => ({ ...p, texto: undefined }));
               }}
@@ -233,29 +305,54 @@ export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado 
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   void buscar();
+                } else if (e.key === 'Escape' && texto) {
+                  // Escape limpia el campo en vez de cerrar el modal.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  vaciarBusqueda();
                 }
               }}
               aria-invalid={errores.texto ? true : undefined}
-              aria-describedby={errores.texto ? 'error-texto-software' : undefined}
-              className={CLASE_CAMPO}
+              aria-describedby={errores.texto ? 'error-texto-software' : 'ayuda-buscar-software'}
+              className={`${CLASE_CAMPO} w-full ${texto ? 'pr-10' : ''}`}
             />
-            <Boton
-              variante="secundario"
-              cargando={busqueda.cargando}
-              textoCargando="Buscando…"
-              onClick={() => void buscar()}
-            >
-              Buscar
-            </Boton>
+            {texto && (
+              <button
+                type="button"
+                aria-label="Borrar la búsqueda"
+                title="Borrar"
+                onClick={() => {
+                  vaciarBusqueda();
+                  document.getElementById('buscar-software')?.focus();
+                }}
+                className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-saie-muted transition-colors hover:bg-saie-primary/10 hover:text-saie-primary"
+              >
+                <Icono trazo={ICONOS.cerrar} className="h-4 w-4" />
+              </button>
+            )}
           </div>
-        </Campo>
+          <Boton
+            variante="secundario"
+            cargando={busqueda.cargando}
+            textoCargando="Buscando…"
+            onClick={() => void buscar()}
+          >
+            Buscar
+          </Boton>
+        </div>
         <ErrorCampo id="error-texto-software" mensaje={errores.texto} />
+        {!errores.texto && (
+          <p id="ayuda-buscar-software" className="m-0 text-sm text-saie-muted">
+            Búscalo primero: si ya está en el catálogo, lo pides sin esperar a que lo agreguen.
+          </p>
+        )}
+        {renderResultados()}
       </div>
 
-      {renderResultados()}
-
+      {/* Programa nuevo: nombre a todo el ancho; versión y categoría, lado a lado. */}
       {eleccion?.tipo === 'NUEVO' && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <fieldset className="m-0 flex flex-col gap-4 rounded-xl border border-saie-divider bg-saie-canvas/60 p-4">
+          <legend className="px-1 text-sm font-semibold text-saie-text">El programa nuevo</legend>
           <div className="flex flex-col gap-1">
             <Campo etiqueta="Nombre del programa">
               <input
@@ -273,70 +370,62 @@ export const PedirSoftware: React.FC<{ onEnviado?: () => void }> = ({ onEnviado 
             </Campo>
             <ErrorCampo id="error-nombre-software" mensaje={errores.nombre} />
           </div>
-          <Campo etiqueta="Versión (opcional)">
-            <input
-              type="text"
-              value={version}
-              maxLength={30}
-              onChange={(e) => setVersion(e.target.value)}
-              className={CLASE_CAMPO}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Campo etiqueta="Versión (opcional)">
+              <input
+                type="text"
+                value={version}
+                maxLength={30}
+                placeholder="Ej.: 3.12"
+                onChange={(e) => setVersion(e.target.value)}
+                className={CLASE_CAMPO}
+              />
+            </Campo>
+            <Desplegable
+              etiqueta="Categoría (opcional)"
+              anchoLibre
+              valor={categoria}
+              onCambiar={(v) => setCategoria(v as CategoriaSoftware | '')}
+              opciones={[
+                { valor: '', etiqueta: 'Sin categoría' },
+                ...CATEGORIAS_SOFTWARE.map((c) => ({ valor: c.valor, etiqueta: c.etiqueta })),
+              ]}
+            />
+          </div>
+        </fieldset>
+      )}
+
+      {/* 3. Para qué: con el programa ya elegido. */}
+      {eleccion && (
+        <div className="flex flex-col gap-1">
+          <Campo
+            etiqueta="¿Para qué lo necesitas?"
+            ayuda="La práctica o el trabajo del curso que lo requiere."
+          >
+            <textarea
+              value={justificacion}
+              maxLength={500}
+              rows={3}
+              onChange={(e) => {
+                setJustificacion(e.target.value);
+                setErrores((p) => ({ ...p, justificacion: undefined }));
+              }}
+              aria-invalid={errores.justificacion ? true : undefined}
+              aria-describedby={errores.justificacion ? 'error-justificacion-software' : undefined}
+              className={`${CLASE_CAMPO} py-2`}
             />
           </Campo>
-          <Campo etiqueta="Categoría (opcional)">
-            <select
-              value={categoria}
-              onChange={(e) => setCategoria(e.target.value as CategoriaSoftware | '')}
-              className={CLASE_CAMPO}
-            >
-              <option value="">Sin categoría</option>
-              {CATEGORIAS_SOFTWARE.map((c) => (
-                <option key={c.valor} value={c.valor}>
-                  {c.etiqueta}
-                </option>
-              ))}
-            </select>
-          </Campo>
+          <ErrorCampo id="error-justificacion-software" mensaje={errores.justificacion} />
         </div>
       )}
 
-      {eleccion && (
-        <>
-          <div className="flex flex-col gap-1">
-            <Campo
-              etiqueta="¿Para qué lo necesitas?"
-              ayuda="La práctica o el trabajo del curso que lo requiere."
-            >
-              <textarea
-                value={justificacion}
-                maxLength={500}
-                rows={3}
-                onChange={(e) => {
-                  setJustificacion(e.target.value);
-                  setErrores((p) => ({ ...p, justificacion: undefined }));
-                }}
-                aria-invalid={errores.justificacion ? true : undefined}
-                aria-describedby={
-                  errores.justificacion ? 'error-justificacion-software' : undefined
-                }
-                className={`${CLASE_CAMPO} py-2`}
-              />
-            </Campo>
-            <ErrorCampo id="error-justificacion-software" mensaje={errores.justificacion} />
-          </div>
-          {errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
-          <Boton
-            type="submit"
-            claseContenedor="self-start"
-            cargando={accion.cargando}
-            textoCargando="Enviando…"
-          >
-            {eleccion.tipo === 'CATALOGO'
-              ? `Pedir ${nombreConVersion(eleccion.software)} para mi sección`
-              : 'Enviar solicitud'}
-          </Boton>
-        </>
+      {errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
+
+      {onVolver ? (
+        <PieAsistente onVolver={onVolver}>{botonEnviar}</PieAsistente>
+      ) : (
+        eleccion && <div className="self-start">{botonEnviar}</div>
       )}
-      {!eleccion && errorEnvio && <Aviso tono="error">{errorEnvio}</Aviso>}
     </form>
   );
 };

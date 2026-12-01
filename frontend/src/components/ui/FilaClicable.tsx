@@ -14,7 +14,7 @@ export interface FilaClicableProps {
 
 /**
  * T-08: la fila de una tabla del panel. Toda la fila abre el detalle; la vía del teclado es
- * `BotonFila` en la primera celda (foco y Enter). Las acciones extra van en `MenuAcciones` («⋯»),
+ * `BotonFila` en la primera celda (foco y Enter). Las acciones extra van en `MenuAcciones` (“⋯”),
  * que no abre la fila.
  */
 export const FilaClicable: React.FC<FilaClicableProps> = ({
@@ -58,7 +58,7 @@ export const FilaClicable: React.FC<FilaClicableProps> = ({
 
 /**
  * El nombre de la fila como botón: es lo que se alcanza con Tab y se abre con Enter. Para el
- * lector de pantalla añade «, ver detalle» (o `textoOculto`).
+ * lector de pantalla añade “, ver detalle” (o `textoOculto`).
  */
 export const BotonFila: React.FC<{
   onAbrir: () => void;

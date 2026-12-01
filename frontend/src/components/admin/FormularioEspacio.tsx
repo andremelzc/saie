@@ -23,7 +23,7 @@ import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
  *
  * El backend decide qué se puede editar (`camposEditables`); el formulario solo muestra esos
  * campos y, al editar, envía únicamente los que cambian. Un campo fuera de lo permitido se
- * rechaza con 403, así que mandarlos «por si acaso» rompería el guardado.
+ * rechaza con 403, así que mandarlos “por si acaso” rompería el guardado.
  *
  * El alta es solo de Coordinación Académica (así lo define el endpoint) y sí envía todos los
  * campos del espacio, incluidos los de laboratorio cuando el tipo es laboratorio.
@@ -325,7 +325,7 @@ const Casilla: React.FC<{
 );
 
 /**
- * Etiqueta de campo. E-05: se marcan los opcionales con «(opcional)» y los obligatorios no llevan
+ * Etiqueta de campo. E-05: se marcan los opcionales con “(opcional)” y los obligatorios no llevan
  * asterisco (su control lleva `aria-required`).
  */
 const EtiquetaCampo: React.FC<{
@@ -454,7 +454,7 @@ const GrupoSoftware: React.FC<{
         <p className={CLASE_AYUDA}>
           {total === 0
             ? 'El catálogo de software está vacío.'
-            : `No hay software que coincida con «${busqueda.trim()}».`}
+            : `No hay software que coincida con “${busqueda.trim()}”.`}
         </p>
       );
     }
@@ -623,7 +623,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
   );
   const cambios = calcularCambios(vigente, original, campos);
   const hayCambios = modo === 'crear' ? true : Object.keys(cambios).length > 0;
-  // En el alta «hayCambios» siempre es verdadero (hay un espacio por crear): para decidir si se
+  // En el alta “hayCambios” siempre es verdadero (hay un espacio por crear): para decidir si se
   // pide confirmación al cerrar se compara con el formulario vacío.
   const sinGuardar = JSON.stringify(form) !== JSON.stringify(original);
 

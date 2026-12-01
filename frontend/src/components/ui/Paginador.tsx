@@ -12,9 +12,9 @@ export interface PaginadorProps {
   onCambiarTamano: (tamano: number) => void;
   /** Tamaños que se ofrecen; el backend acepta de 1 a 200. */
   opcionesTamano?: number[];
-  /** Nombre accesible de la navegación, p. ej. «Paginación de secciones». */
+  /** Nombre accesible de la navegación, p. ej. “Paginación de secciones”. */
   etiqueta?: string;
-  /** Sustantivo plural para el resumen («secciones», «registros»…). */
+  /** Sustantivo plural para el resumen (“secciones”, “registros”…). */
   nombreRegistros?: string;
   className?: string;
 }
@@ -25,7 +25,7 @@ const CLASE_SELECT =
 const formato = new Intl.NumberFormat('es-PE');
 
 /**
- * Paginador reutilizable (Issue 4.38): resumen «Mostrando X–Y de TOTAL», anterior/siguiente,
+ * Paginador reutilizable (Issue 4.38): resumen “Mostrando X–Y de TOTAL”, anterior/siguiente,
  * salto a cualquier página y tamaño de página. Todo son controles nativos, así que se usa
  * entero con el teclado. No conoce la pantalla que lo usa: recibe y devuelve números.
  */

@@ -658,7 +658,7 @@ export async function listarClasesParaCoordinacion(
 }
 
 /**
- * Todos los espacios para «Mover clases de este día»: también las aulas teóricas y los que están
+ * Todos los espacios para “Mover clases de este día”: también las aulas teóricas y los que están
  * fuera de servicio, aunque Jefatura no sea su responsable.
  */
 export async function listarEspaciosParaMover(
@@ -673,7 +673,7 @@ export async function listarEspaciosParaMover(
   return espacios.map(aEspacioAsignado);
 }
 
-/** «Mover clases de este día»: qué se dicta en un espacio una fecha. */
+/** “Mover clases de este día”: qué se dicta en un espacio una fecha. */
 export async function listarClasesDeEspacio(
   espacioId: string,
   fecha: string,
@@ -779,7 +779,7 @@ export async function crearClaseEnFecha(
     asegurarEspaciosPermitidos(actor, contexto, entrada.espacioIds);
     validarEspacios(contexto, entrada.espacioIds);
     if (anteriores.length > 0) {
-      // El docente lo ve en «Mis solicitudes»: su pedido quedó anulado y dónde será la clase.
+      // El docente lo ve en “Mis solicitudes”: su pedido quedó anulado y dónde será la clase.
       const nuevos = contexto.espacios.filter((e) => entrada.espacioIds.includes(e.id));
       await tx.claseEnFecha.updateMany({
         where: { id: { in: anteriores.map((a) => a.id) } },
@@ -891,7 +891,7 @@ export async function resolverClaseEnFecha(
       return;
     }
     if (clase.sinAula) {
-      throw new HttpError(409, 'Se quedó sin aula: recházala o elige otra desde «Mover clases»');
+      throw new HttpError(409, 'Se quedó sin aula: recházala o elige otra desde “Mover clases”');
     }
     const fecha = isoDeFechaDb(clase.fecha);
     const { horaInicio, horaFin } = franjaDeClase(clase);
@@ -1010,7 +1010,7 @@ export async function actorDe(
 /**
  * DO-12: el motor asigna por semana y no mira las clases por fecha. Tras una corrida, si una de
  * ellas quedó en un espacio ya tomado (o fuera de servicio), se le busca otro; si no hay, queda
- * marcada «sin aula» y encabeza la bandeja de Coordinación. Nada choca en silencio.
+ * marcada “sin aula” y encabeza la bandeja de Coordinación. Nada choca en silencio.
  */
 export async function reubicarClasesEnChoque(
   periodo: string,

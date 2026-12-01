@@ -4,6 +4,7 @@ import { AsignacionCambiadaEvento, EspacioEventoDTO } from '../events/tipos';
 import { ClienteTelegram, ErrorTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { formatearEspacios } from '../lib/formatoEspacio';
+import { rotuloClasePorCodigo } from '../lib/clasesAgrupadas';
 
 const NOMBRE_DIA: Record<DiaSemana, string> = {
   LUNES: 'Lunes',
@@ -47,7 +48,7 @@ export function formatearAvisoCambioAula(evento: AsignacionCambiadaEvento): stri
     'Cambio de aula',
     '',
     `Curso: ${evento.codigoCurso} - ${evento.nombreCurso}`,
-    `Sección: ${evento.codigoSeccion}`,
+    `Clase: ${rotuloClasePorCodigo(evento.codigoSeccion)}`,
     `Antes: ${aulas(evento.espaciosAnteriores)}`,
     `Ahora: ${aulas(evento.espaciosNuevos)}`,
     `Horario: ${horario || 'sin horario registrado'}`,

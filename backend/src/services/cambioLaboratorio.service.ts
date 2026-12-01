@@ -52,14 +52,14 @@ export interface SimulacionCambioLaboratorioDTO {
   sinLugar: AsignacionAfectadaDTO[];
   /** J-03: en revisión por falta de software, que con el cambio podrían venir aquí. */
   podrianAsignarse: SeccionCambioDTO[];
-  /** «Lo piden N secciones»: por id de software (instalado o propuesto), cuántas asignadas aquí lo usan. */
+  /** “Lo piden N secciones”: por id de software (instalado o propuesto), cuántas asignadas aquí lo usan. */
   demandaPorSoftware: Record<string, number>;
 }
 
 /** J-03: una sección en revisión que se volvió a intentar tras instalar. */
 export interface ReasignacionTrasInstalarDTO extends SeccionCambioDTO {
   estado: EstadoAsignacion | 'PENDIENTE';
-  /** Espacios en que quedó («Lab 05 · Nuevo Pabellón»). */
+  /** Espacios en que quedó (“Lab 05 · Nuevo Pabellón”). */
   espacios: string[];
   /** Por qué sigue en revisión, sin el código interno; `null` si quedó asignada. */
   motivo: string | null;
@@ -166,7 +166,7 @@ export async function simularCambioLaboratorio(
           asignaciones,
         ).filter((a) => !sinLugarAntes.has(a.asignacionId));
 
-  // «Lo piden N secciones»: por cada programa instalado o propuesto, las asignadas aquí que lo usan.
+  // “Lo piden N secciones”: por cada programa instalado o propuesto, las asignadas aquí que lo usan.
   const demandaPorSoftware: Record<string, number> = {};
   const filas = new Map([...filasActuales, ...filasNuevas].map((f) => [f.id, f]));
   for (const [id, fila] of filas) {

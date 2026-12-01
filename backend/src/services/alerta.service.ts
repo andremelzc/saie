@@ -238,7 +238,7 @@ export async function listarAlertasActivas(
   return alertas.map(aAlertaDTO);
 }
 
-/** AC-03: «Docker Desktop sigue sin instalar para 1 sección (CC-101 grupo 2)». */
+/** AC-03: “Docker Desktop sigue sin instalar para 1 sección (CC-101 grupo 2)”. */
 export function mensajeCausaPersiste(tipo: TipoAlerta, afectadas: AsignacionAfectadaDTO[]): string {
   const secciones = afectadas.length === 1 ? '1 sección' : `${afectadas.length} secciones`;
   const detalle = afectadas
@@ -264,7 +264,7 @@ export const TIPOS_CON_CAUSA: TipoAlerta[] = [
  * exige una sección), vuelve a evaluar sus alertas pendientes de software, de capacidad y de
  * espacio deshabilitado (F-16) con el estado ya guardado:
  * - si ninguna asignación sigue afectada, la alerta se cierra sola y el Historial lo registra con
- *   la causa del cambio («Resuelta automáticamente: se instaló MATLAB 2024a»);
+ *   la causa del cambio (“Resuelta automáticamente: se instaló MATLAB 2024a”);
  * - si sigue habiendo afectadas, el motivo y la lista se rehacen con el estado actual, sin
  *   acumular causas que ya no aplican. Si había varias pendientes del mismo tipo, queda la más
  *   reciente.

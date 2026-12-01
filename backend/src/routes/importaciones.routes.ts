@@ -10,8 +10,8 @@ import {
 import { authGuard, roleGuard } from '../middlewares/auth.middleware';
 
 /**
- * DA-05, A-02 y §8.6 C de la auditoría: historial de importaciones con «Deshacer», estado del
- * periodo y «Pegar lista». Se monta en `/api/v1/admin`, después del router de administración.
+ * DA-05, A-02 y §8.6 C de la auditoría: historial de importaciones con “Deshacer”, estado del
+ * periodo y “Pegar lista”. Se monta en `/api/v1/admin`, después del router de administración.
  * Solo Coordinación Académica.
  */
 const router = Router();

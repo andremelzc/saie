@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PaginaDocente from '../../components/docente/PaginaDocente';
-import AccesibilidadDocente from '../../components/docente/AccesibilidadDocente';
-import CambiarTipoAula from '../../components/docente/CambiarTipoAula';
-import ClasesDeUnDia from '../../components/docente/ClasesDeUnDia';
-import PedirSoftware from '../../components/docente/PedirSoftware';
+import AsistenteSolicitud from '../../components/docente/AsistenteSolicitud';
+import { TIPOS_SOLICITUD } from '../../components/docente/tiposSolicitud';
 import { EsqueletoCarga, EstadoVacio } from '../../components/estudiante/ElementosHorario';
 import { BadgeEstado, type TonoBadge } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { ICONOS } from '../../components/ui/iconos';
-import { Modal } from '../../components/ui/Modal';
 import {
   CELDA_FILA,
   FilaDesplegable,
@@ -21,7 +18,6 @@ import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
 import { useAccion } from '../../hooks/useAccion';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { retirarClaseEnFecha } from '../../services/clasesEnFecha';
-import { CLAVE_HORARIO_DOCENTE, obtenerHorarioDocente } from '../../services/docente';
 import {
   CLAVE_ACCESIBILIDAD_DOCENTE,
   CLAVE_SOLICITUDES_DOCENTE,
@@ -30,34 +26,6 @@ import {
   type TipoSolicitudDocente,
 } from '../../services/solicitudesDocente';
 import { formatearFechaCorta } from '../../utils/fechas';
-
-const TIPOS: { tipo: TipoSolicitudDocente; etiqueta: string; descripcion: string; url: string }[] =
-  [
-    {
-      tipo: 'SOFTWARE',
-      etiqueta: 'Software',
-      descripcion: 'Un programa que tu clase de laboratorio necesita',
-      url: 'software',
-    },
-    {
-      tipo: 'TIPO_AULA',
-      etiqueta: 'Cambiar el tipo de aula',
-      descripcion: 'Dictar todo un grupo en laboratorio o todo en aula teórica',
-      url: 'tipo-aula',
-    },
-    {
-      tipo: 'ACCESIBILIDAD',
-      etiqueta: 'Aulas en el piso 1',
-      descripcion: 'Que tus clases sean en el piso 1',
-      url: 'accesibilidad',
-    },
-    {
-      tipo: 'CLASE_DIA',
-      etiqueta: 'Clase de un solo día',
-      descripcion: 'Cambiar el aula de una fecha o recuperar una clase',
-      url: 'clase-dia',
-    },
-  ];
 
 const ETIQUETA_TIPO: Record<TipoSolicitudDocente, string> = {
   SOFTWARE: 'Software',
@@ -75,20 +43,6 @@ const ESTADOS: Record<string, { etiqueta: string; tono: TonoBadge }> = {
 };
 
 type Filtro = 'PENDIENTES' | 'RESUELTAS' | 'TODAS';
-
-/** El formulario de cambiar el tipo de aula necesita el horario del docente. */
-const FormularioTipoAula: React.FC<{ onEnviado: () => void }> = ({ onEnviado }) => {
-  const { datos, cargando, error, recargar } = useCarga(obtenerHorarioDocente, {
-    clave: CLAVE_HORARIO_DOCENTE,
-  });
-  if (cargando && !datos) return <EsqueletoCarga texto="Cargando tus clases…" forma="formulario" />;
-  if (error) {
-    return (
-      <EstadoError mensaje={`No pudimos cargar tus clases. ${error}`} onReintentar={recargar} />
-    );
-  }
-  return datos ? <CambiarTipoAula horario={datos} soloFormulario onEnviado={onEnviado} /> : null;
-};
 
 const COLUMNAS = 'lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_7rem_7rem_6rem]';
 const TITULOS = ['Pedido', 'Tipo', 'Estado', 'Fecha'];
@@ -123,7 +77,7 @@ const FilaSolicitud: React.FC<{
     >
       {s.motivo && (
         <p className="m-0 text-sm text-saie-text">
-          <span className="font-semibold">Tu motivo: </span>«{s.motivo}»
+          <span className="font-semibold">Tu motivo: </span>“{s.motivo}”
         </p>
       )}
       {s.respuesta ? (
@@ -160,8 +114,8 @@ const FilaSolicitud: React.FC<{
 };
 
 /**
- * DO-06: «Mis solicitudes». Todo lo que el docente pide a Coordinación (software, tipo de aula,
- * aulas en el piso 1 y clases de un día) se pide con «Nueva solicitud» y se sigue en una sola
+ * DO-06: “Mis solicitudes”. Todo lo que el docente pide a Coordinación (software, tipo de aula,
+ * aulas en el piso 1 y clases de un día) se pide con “Nueva solicitud” y se sigue en una sola
  * lista, con el estado y la respuesta de cada pedido.
  */
 export const SolicitudesDocentePage: React.FC = () => {
@@ -169,27 +123,25 @@ export const SolicitudesDocentePage: React.FC = () => {
   const lista = useCarga(obtenerSolicitudesDocente, { clave: CLAVE_SOLICITUDES_DOCENTE });
   const retiro = useAccion();
   const [filtro, setFiltro] = useState<Filtro>('TODAS');
-  const nueva = TIPOS.find((t) => t.url === params.get('nueva'))?.tipo ?? null;
-  const [eligiendo, setEligiendo] = useState(false);
-  /** Hay algo escrito en el formulario: cerrar la ventana pide confirmar. */
-  const [escrito, setEscrito] = useState(false);
+  // `?nueva=software` abre el asistente ya en ese tipo (enlaces desde otras pantallas).
+  const nueva = TIPOS_SOLICITUD.find((t) => t.url === params.get('nueva'))?.tipo ?? null;
+  const [abierto, setAbierto] = useState(false);
   const [abiertaClave, setAbiertaClave] = useState<string | null>(null);
   const [retirando, setRetirando] = useState<SolicitudDocenteDTO | null>(null);
 
-  const abrir = (tipo: TipoSolicitudDocente | null) => {
-    const siguientes = new URLSearchParams(params);
-    const url = TIPOS.find((t) => t.tipo === tipo)?.url;
-    if (url) siguientes.set('nueva', url);
-    else siguientes.delete('nueva');
-    setParams(siguientes, { replace: true });
-    setEligiendo(false);
-    setEscrito(false);
+  const cerrar = () => {
+    setAbierto(false);
+    if (params.has('nueva')) {
+      const siguientes = new URLSearchParams(params);
+      siguientes.delete('nueva');
+      setParams(siguientes, { replace: true });
+    }
   };
 
   const alEnviar = () => {
     invalidarCacheCarga(CLAVE_ACCESIBILIDAD_DOCENTE);
     lista.recargar();
-    abrir(null);
+    cerrar();
   };
 
   async function retirar(id: string) {
@@ -205,24 +157,6 @@ export const SolicitudesDocentePage: React.FC = () => {
   const resueltas = todas.filter((s) => s.estado !== 'PENDIENTE');
   const visibles =
     filtro === 'PENDIENTES' ? pendientes : filtro === 'RESUELTAS' ? resueltas : todas;
-  const tipoAbierto = TIPOS.find((t) => t.tipo === nueva);
-
-  const renderFormulario = (): React.ReactNode => {
-    switch (nueva) {
-      case 'SOFTWARE':
-        return <PedirSoftware onEnviado={alEnviar} />;
-      case 'TIPO_AULA':
-        return <FormularioTipoAula onEnviado={alEnviar} />;
-      case 'ACCESIBILIDAD':
-        // Sin cerrar al enviar: el bloque muestra en qué quedó el pedido y deja retirarlo.
-        return <AccesibilidadDocente sinMarco onEnviado={lista.recargar} />;
-      case 'CLASE_DIA':
-        return <ClasesDeUnDia soloFormulario onEnviado={alEnviar} />;
-      default:
-        return null;
-    }
-  };
-
   const renderLista = (): React.ReactNode => {
     if (lista.error) return <EstadoError mensaje={lista.error} onReintentar={lista.recargar} />;
     if (!lista.datos) {
@@ -272,7 +206,7 @@ export const SolicitudesDocentePage: React.FC = () => {
     <PaginaDocente
       titulo="Mis solicitudes"
       descripcion="Lo que pides a Coordinación y en qué quedó cada pedido"
-      acciones={<Boton onClick={() => setEligiendo(true)}>Nueva solicitud</Boton>}
+      acciones={<Boton onClick={() => setAbierto(true)}>Nueva solicitud</Boton>}
     >
       <section aria-label="Mis pedidos" className="flex flex-col gap-3">
         <SelectorSegmentado
@@ -288,42 +222,22 @@ export const SolicitudesDocentePage: React.FC = () => {
         />
         {renderLista()}
       </section>
-      <Modal
-        abierto={eligiendo || tipoAbierto !== undefined}
-        onCerrar={() => abrir(null)}
-        titulo={
-          tipoAbierto
-            ? `Nueva solicitud: ${tipoAbierto.etiqueta.toLowerCase()}`
-            : '¿Qué quieres pedir?'
-        }
-        subtitulo={tipoAbierto?.descripcion}
-        hayCambios={escrito}
-      >
-        {tipoAbierto ? (
-          <div onInput={() => setEscrito(true)}>{renderFormulario()}</div>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {TIPOS.map((t) => (
-              <li key={t.tipo}>
-                <button
-                  type="button"
-                  onClick={() => abrir(t.tipo)}
-                  className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-saie-divider bg-white px-4 py-3 text-left transition-colors hover:border-saie-primary hover:bg-saie-primary/5 focus-visible:outline-2 focus-visible:outline-saie-primary"
-                >
-                  <span className="text-sm font-semibold text-saie-text">{t.etiqueta}</span>
-                  <span className="text-sm text-saie-muted">{t.descripcion}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Modal>
+      <AsistenteSolicitud
+        abierto={abierto || nueva !== null}
+        tipoInicial={nueva}
+        onCerrar={cerrar}
+        onEnviado={alEnviar}
+        onCambioAccesibilidad={() => {
+          invalidarCacheCarga(CLAVE_ACCESIBILIDAD_DOCENTE);
+          lista.recargar();
+        }}
+      />
       <DialogoConfirmacion
         abierto={retirando !== null}
         titulo="¿Retirar el pedido?"
         descripcion={
           retirando
-            ? `Se cancela «${retirando.resumen}» y el espacio reservado queda libre. Si lo necesitas otra vez, tendrás que pedirlo de nuevo.`
+            ? `Se cancela “${retirando.resumen}” y el espacio reservado queda libre. Si lo necesitas otra vez, tendrás que pedirlo de nuevo.`
             : ''
         }
         textoConfirmar="Retirar el pedido"

@@ -15,7 +15,7 @@ const ANCHOS: Record<TamanoDrawer, string> = {
 
 /**
  * Pie fijo para las acciones de un formulario dentro del drawer: se queda pegado al borde
- * inferior mientras el contenido se desplaza, así «Guardar» y el estado de los cambios no
+ * inferior mientras el contenido se desplaza, así “Guardar” y el estado de los cambios no
  * quedan escondidos al final de un formulario largo.
  */
 export const CLASE_PIE_DRAWER =
@@ -30,7 +30,7 @@ export interface NavegacionDetalle {
   onAnterior?: () => void;
   /** Sin función, el botón queda deshabilitado (última fila). */
   onSiguiente?: () => void;
-  /** «3 de 25». */
+  /** “3 de 25”. */
   posicion?: string;
 }
 
@@ -40,7 +40,7 @@ export interface DrawerProps {
   titulo: string;
   /** Segunda línea del encabezado: tipo, ubicación u otro dato que da contexto. */
   subtitulo?: string;
-  /** Insignia de estado bajo el título (p. ej. «En servicio»). */
+  /** Insignia de estado bajo el título (p. ej. “En servicio”). */
   insignia?: React.ReactNode;
   tamano?: TamanoDrawer;
   /** Con `true`, cerrar (×, Escape o clic en el fondo) pide confirmar que se descartan cambios. */
@@ -101,7 +101,7 @@ const BotonFlecha: React.FC<{ trazo: string; etiqueta: string; onClick?: () => v
 
 /**
  * Panel lateral accesible: diálogo modal que entra desde la derecha, con encabezado de contexto,
- * cierre con Escape, con el fondo o con «×» (pidiendo confirmación si hay cambios sin guardar),
+ * cierre con Escape, con el fondo o con “×” (pidiendo confirmación si hay cambios sin guardar),
  * foco atrapado y devuelto a quien lo abrió. Con `fijoEnPantallaAncha`, en pantallas anchas es un
  * panel no modal junto a la lista (L-04).
  */

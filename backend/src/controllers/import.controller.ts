@@ -95,7 +95,7 @@ export async function previsualizarImportacion(req: Request, res: Response): Pro
   }
 }
 
-/** Issue 1.19 — GET /api/v1/import/trabajos/:id: avance («2300 de 4470») y, al terminar, el resultado. */
+/** Issue 1.19 — GET /api/v1/import/trabajos/:id: avance (“2300 de 4470”) y, al terminar, el resultado. */
 export async function consultarTrabajoImportacion(req: Request, res: Response): Promise<void> {
   try {
     const data = obtenerTrabajoImportacion(String(req.params.id), req.auth?.sub ?? null);
@@ -133,7 +133,7 @@ export async function leerExcel(req: Request, res: Response): Promise<void> {
 }
 
 /**
- * DA-04 — POST /api/v1/import/pdf-sum: lee el «Reporte de Programación de Asignaturas» del SUM
+ * DA-04 — POST /api/v1/import/pdf-sum: lee el “Reporte de Programación de Asignaturas” del SUM
  * (cuerpo `application/pdf`) y devuelve las tablas de docentes, cursos y secciones y horarios para
  * el asistente, más lo que hay que confirmar. No escribe nada ni guarda el PDF.
  */

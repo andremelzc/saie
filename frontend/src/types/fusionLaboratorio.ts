@@ -1,7 +1,7 @@
 import type { DiaSemana } from './consulta';
 
 /**
- * «Dictar todo en laboratorio» (Issue 7.17). Contrato de
+ * “Dictar todo en laboratorio” (Issue 7.17). Contrato de
  * backend/src/services/fusionLaboratorio.service.ts.
  */
 
@@ -26,7 +26,7 @@ export type SeccionFusionDTO = {
 };
 
 /**
- * Una solicitud de «dictar todo en laboratorio». `resultado` dice dónde quedó la sección al
+ * Una solicitud de “dictar todo en laboratorio”. `resultado` dice dónde quedó la sección al
  * aprobarla; `motivoRechazo`, por qué no se aprobó.
  */
 export type SolicitudLaboratorioDTO = {

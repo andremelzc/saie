@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import LayoutEstudiante from '../components/estudiante/LayoutEstudiante';
-import { Aviso } from '../components/ui/Aviso';
 import { EstadoError } from '../components/ui/EstadoError';
 import { Icono } from '../components/estudiante/ElementosHorario';
 import SeccionEditable from '../components/estudiante/SeccionEditable';
@@ -24,7 +23,9 @@ const CAMPOS_DATOS_PERSONALES: CampoPerfil[] = [
     clave: 'dni',
     etiqueta: 'DNI',
     tipo: 'numero',
-    ayuda: '8 dígitos.',
+    // F-20: la consulta pública por alumno pide el código y el DNI.
+    ayuda: 'Obligatorio. Con tu código y tu DNI puedes consultar tus aulas sin iniciar sesión.',
+    textoVacio: 'Falta registrarlo',
     placeholder: '12345678',
     autoComplete: 'off',
   },
@@ -33,8 +34,6 @@ const CAMPOS_DATOS_PERSONALES: CampoPerfil[] = [
     etiqueta: 'Fecha de nacimiento',
     tipo: 'fecha',
     autoComplete: 'bday',
-    // F-20: la consulta pública por alumno pide el código y esta fecha.
-    ayuda: 'Con tu código y esta fecha puedes consultar tus aulas sin iniciar sesión.',
     formatoLectura: (valor) => formatearFecha(valor) ?? valor,
   },
   {
@@ -58,12 +57,12 @@ export interface PerfilAlumnoProps {
   /** Perfil del alumno (GET /v1/estudiante/perfil). Mientras sea null se muestra la carga. */
   perfil?: PerfilAlumnoDTO | null;
   cargando?: boolean;
-  /** Mensaje de error de carga; muestra el botón «Reintentar» si hay `onReintentar`. */
+  /** Mensaje de error de carga; muestra el botón “Reintentar” si hay `onReintentar`. */
   error?: string | null;
   onReintentar?: () => void;
   /** Guarda los cambios (PATCH /v1/estudiante/perfil) y devuelve el perfil actualizado. */
   onGuardar: (cambios: CambiosPerfil) => Promise<PerfilAlumnoDTO>;
-  /** ES-07: el bloque «Accesibilidad», que carga y guarda por su cuenta. */
+  /** ES-07: el bloque “Accesibilidad”, que carga y guarda por su cuenta. */
   accesibilidad?: React.ReactNode;
 }
 
@@ -81,8 +80,8 @@ const EsqueletoPerfil: React.FC = () => (
 );
 
 /**
- * Pantalla «Mi perfil» del alumno (Issue 3.17): datos institucionales (solo lectura), datos
- * personales editables y «Accesibilidad» (ES-07). SAIE no pide datos de salud (ES-06).
+ * Pantalla “Mi perfil” del alumno (Issue 3.17): datos institucionales (solo lectura), datos
+ * personales editables y “Accesibilidad” (ES-07). SAIE no pide datos de salud (ES-06).
  */
 export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
   perfil = null,
@@ -152,13 +151,6 @@ export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
             </p>
           </div>
         </section>
-
-        {!alumno.fechaNacimiento && (
-          <Aviso tono="info" role="status">
-            Registra tu fecha de nacimiento en Datos personales para consultar tus aulas desde la
-            página de consulta sin iniciar sesión.
-          </Aviso>
-        )}
 
         <SeccionEditable
           id="datos-personales"

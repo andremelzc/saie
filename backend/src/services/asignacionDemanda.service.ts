@@ -66,7 +66,7 @@ function resumir(
   };
 }
 
-/** F-21: el antes y el después de «Buscar una mejor aula». */
+/** F-21: el antes y el después de “Buscar una mejor aula”. */
 function comparar(
   calculo: ResultadoSeccionIndividual,
   simulada: boolean,
@@ -110,7 +110,7 @@ async function verificarTrasSeccion(
 }
 
 /**
- * Issue 2.26: «Reorganizar con prioridad». Corre el periodo procesando primero las escaladas y sin
+ * Issue 2.26: “Reorganizar con prioridad”. Corre el periodo procesando primero las escaladas y sin
  * conservar asignaciones, con el mismo candado que las demás corridas (409 si hay otra en curso).
  * Quien llama decide si la reorganización está permitida (ventana al inicio del ciclo).
  */
@@ -149,7 +149,7 @@ export async function ejecutarReorganizacionConPrioridad(
  * - `origen` (Issue 2.18) marca en la auditoría si la corrida vino de Coordinación o de la
  *   tarea programada por tiempo.
  * - F-21: en el modo por sección, `conservar: false` busca sin conservar la asignación actual
- *   («Buscar una mejor aula») y `simular: true` devuelve la propuesta sin guardar.
+ *   (“Buscar una mejor aula”) y `simular: true` devuelve la propuesta sin guardar.
  */
 export async function ejecutarAsignacionADemanda(
   seccionId: string | undefined,
@@ -205,7 +205,7 @@ export async function ejecutarAsignacionADemanda(
       return resumir('periodo', null, null, [], null);
     }
 
-    // F-01: un periodo sin secciones no es «conforme»: no hay nada que asignar. A demanda se le
+    // F-01: un periodo sin secciones no es “conforme”: no hay nada que asignar. A demanda se le
     // dice a Coordinación; la corrida programada no falla y devuelve el resumen vacío.
     const secciones = await prisma.seccion.count({ where: { periodo, activa: true } });
     if (secciones === 0) {

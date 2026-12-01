@@ -12,17 +12,17 @@ export interface AccionMenu {
 
 export interface MenuAccionesProps {
   acciones: AccionMenu[];
-  /** Nombre accesible del botón: «Más acciones de Python 3.12». */
+  /** Nombre accesible del botón: “Más acciones de Python 3.12”. */
   etiqueta: string;
-  /** `fila` (por defecto): botón de ícono. `boton`: «Más acciones» con texto. */
+  /** `fila` (por defecto): botón de ícono. `boton`: “Más acciones” con texto. */
   variante?: 'fila' | 'boton';
   className?: string;
 }
 
 /**
- * Menú «⋯» de las acciones extra de una fila o de un detalle (T-08 / T-14), hermano de `MenuMas`
+ * Menú “⋯” de las acciones extra de una fila o de un detalle (T-08 / T-14), hermano de `MenuMas`
  * (que lleva enlaces de navegación): aquí cada opción es una acción. La fila se abre al pulsarla;
- * lo que no es «abrir el detalle» vive aquí, y las acciones destructivas van al final, en rojo, y
+ * lo que no es “abrir el detalle” vive aquí, y las acciones destructivas van al final, en rojo, y
  * siempre piden confirmación (`DialogoConfirmacion`) en la pantalla que las usa.
  *
  * Es un `role="menu"`: las flechas recorren las opciones, Inicio y Fin van a los extremos, Escape

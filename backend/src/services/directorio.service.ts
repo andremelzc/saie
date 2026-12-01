@@ -17,6 +17,7 @@ import {
   SeccionDePersonaDTO,
 } from '../types/directorio';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { contarSecciones } from '../lib/clasesAgrupadas';
 
 /**
  * E-01 / E-03 / E-04 — directorio de docentes y alumnos para Coordinación.
@@ -229,7 +230,10 @@ export async function listarDirectorioDocentes(
       where,
       include: {
         cuenta: { select: SELECT_CUENTA },
-        _count: { select: { secciones: { where: { ...enPeriodo(periodo), activa: true } } } },
+        secciones: {
+          where: { ...enPeriodo(periodo), activa: true },
+          select: { cursoId: true, codigoSeccion: true },
+        },
       },
       orderBy: [{ nombre: 'asc' }, { codigoDocente: 'asc' }],
       skip: (filtros.pagina - 1) * filtros.limite,
@@ -244,7 +248,7 @@ export async function listarDirectorioDocentes(
       nombre: d.nombre,
       correo: d.correoInstitucional,
       departamento: d.departamento,
-      seccionesQueDicta: d._count.secciones,
+      seccionesQueDicta: contarSecciones(d.secciones),
       condicionAccesible: d.condicionAccesible,
       estadoCuenta: estadoDeCuenta(d.cuenta),
     })),
@@ -283,7 +287,11 @@ export async function obtenerDocenteDetalle(
     nombre: docente.nombre,
     correo: docente.correoInstitucional,
     departamento: docente.departamento,
-    seccionesQueDicta: secciones.filter((s) => s.activa).length,
+    seccionesQueDicta: contarSecciones(
+      secciones
+        .filter((s) => s.activa)
+        .map((s) => ({ cursoId: s.codigoCurso, codigoSeccion: s.codigoSeccion })),
+    ),
     estadoCuenta: estadoDeCuenta(docente.cuenta),
     cuenta: aCuentaDTO(docente.cuenta),
     secciones,
@@ -343,10 +351,9 @@ export async function listarDirectorioAlumnos(
       where,
       include: {
         cuenta: { select: SELECT_CUENTA },
-        _count: {
-          select: {
-            matriculas: { where: { seccion: { ...enPeriodo(periodo), activa: true } } },
-          },
+        matriculas: {
+          where: { seccion: { ...enPeriodo(periodo), activa: true } },
+          select: { seccion: { select: { cursoId: true, codigoSeccion: true } } },
         },
       },
       orderBy: [{ nombre: 'asc' }, { codigo: 'asc' }],
@@ -361,7 +368,7 @@ export async function listarDirectorioAlumnos(
       codigo: a.codigo,
       nombre: a.nombre,
       correo: a.correo,
-      seccionesMatriculadas: a._count.matriculas,
+      seccionesMatriculadas: contarSecciones(a.matriculas.map((m) => m.seccion)),
       movilidadReducida: a.condicionAccesible,
       estadoCuenta: estadoDeCuenta(a.cuenta),
     })),
@@ -408,7 +415,11 @@ export async function obtenerAlumnoDetalle(
     codigo: alumno.codigo,
     nombre: alumno.nombre,
     correo: alumno.correo,
-    seccionesMatriculadas: matriculas.filter((m) => m.activa).length,
+    seccionesMatriculadas: contarSecciones(
+      matriculas
+        .filter((m) => m.activa)
+        .map((m) => ({ cursoId: m.codigoCurso, codigoSeccion: m.codigoSeccion })),
+    ),
     estadoCuenta: estadoDeCuenta(alumno.cuenta),
     cuenta: aCuentaDTO(alumno.cuenta),
     matriculas,

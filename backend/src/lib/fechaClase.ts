@@ -11,7 +11,7 @@ export const aFechaDb = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 export const isoDeFechaDb = (fecha: Date): string => fecha.toISOString().slice(0, 10);
 
 /**
- * «2026-02-31» no es una fecha: `new Date` la corre al 3 de marzo sin avisar. Es válida solo si
+ * “2026-02-31” no es una fecha: `new Date` la corre al 3 de marzo sin avisar. Es válida solo si
  * vuelve igual.
  */
 export function esFechaValida(iso: string): boolean {
@@ -26,7 +26,7 @@ const FORMATO_ISO_LIMA = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/** La fecha de un instante en Lima: «2026-12-10». */
+/** La fecha de un instante en Lima: “2026-12-10”. */
 export const isoEnLima = (instante: Date): string => FORMATO_ISO_LIMA.format(instante);
 
 export function sumarDias(iso: string, dias: number): string {
@@ -100,7 +100,7 @@ const MESES = [
   'dic.',
 ];
 
-/** «jueves 10 dic.». */
+/** “jueves 10 dic.”. */
 export function textoFecha(iso: string): string {
   const fecha = aFechaDb(iso);
   return `${nombreDia(diaDeISO(iso)).toLowerCase()} ${fecha.getUTCDate()} ${MESES[fecha.getUTCMonth()]}`;

@@ -31,7 +31,7 @@ const VISTAS: { valor: Vista; etiqueta: string }[] = [
   { valor: '3d', etiqueta: '3D' },
 ];
 
-/** Flechas hacia fuera: «ampliar», distinto de las esquinas de «Ver todo el piso». */
+/** Flechas hacia fuera: “ampliar”, distinto de las esquinas de “Ver todo el piso”. */
 const TRAZO_AMPLIAR = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
 
 const ANCHO_FILTRO = '[&_button]:min-w-40!';
@@ -85,7 +85,7 @@ export interface VistaMapaProps {
   /** Piso mostrado (modo controlado). `todos` es el edificio cerrado de la maqueta. */
   piso?: Piso;
   onPisoCambiado?: (p: Piso) => void;
-  /** Si se da `onFranjaCambiada`, aparece «Cuándo». `null` es «ahora». */
+  /** Si se da `onFranjaCambiada`, aparece “Cuándo”. `null` es “ahora”. */
   franja?: Franja | null;
   onFranjaCambiada?: (f: Franja | null) => void;
   /** Filtro con el que abre (J-25: Jefatura ve sus laboratorios y el resto atenuado). */
@@ -100,8 +100,8 @@ export interface VistaMapaProps {
  * Mapa de ocupación con dos vistas sobre los mismos planos: el plano 2D (por defecto) y la
  * maqueta 3D opcional, que se descarga solo al elegirla y, sin WebGL, muestra el plano 2D.
  *
- * Arriba, una sola fila de controles como en el resto del panel: el buscador, el piso, «Cuándo»,
- * el tipo y, al final, 2D/3D y «Ampliar». Abajo, la leyenda, que también filtra por estado. El
+ * Arriba, una sola fila de controles como en el resto del panel: el buscador, el piso, “Cuándo”,
+ * el tipo y, al final, 2D/3D y “Ampliar”. Abajo, la leyenda, que también filtra por estado. El
  * detalle del espacio elegido flota sobre el mapa, que no cambia de tamaño.
  */
 export const VistaMapa: React.FC<VistaMapaProps> = ({

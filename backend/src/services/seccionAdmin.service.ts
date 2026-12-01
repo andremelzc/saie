@@ -1,4 +1,4 @@
-import { rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
+import { contarSecciones, rotuloSeccionPorCodigo } from '../lib/clasesAgrupadas';
 import {
   DiaSemana,
   EstadoAsignacion,
@@ -174,7 +174,7 @@ const NOMBRE_DIA: Record<DiaSemana, string> = {
   DOMINGO: 'Domingo',
 };
 
-/** «Lunes 08:00–10:00»: así se muestra una franja en avisos y en la auditoría. */
+/** “Lunes 08:00–10:00”: así se muestra una franja en avisos y en la auditoría. */
 export function textoFranja(f: FranjaSeccionInput): string {
   return `${NOMBRE_DIA[f.diaSemana]} ${f.horaInicio}–${f.horaFin}`;
 }
@@ -377,7 +377,7 @@ export interface DocenteParaAsignarDTO {
   codigoDocente: string;
   nombre: string;
   departamento: string;
-  /** §8.4: carga actual («dicta 4 secciones») en el periodo vigente, para elegir con criterio. */
+  /** §8.4: carga actual (“dicta 4 secciones”) en el periodo vigente, para elegir con criterio. */
   seccionesQueDicta: number;
 }
 
@@ -406,12 +406,19 @@ export async function listarDocentesParaAsignar(
       codigoDocente: true,
       nombre: true,
       departamento: true,
-      _count: { select: { secciones: { where: { periodo: periodo ?? '', activa: true } } } },
+      secciones: {
+        where: { periodo: periodo ?? '', activa: true },
+        select: { cursoId: true, codigoSeccion: true },
+      },
     },
     orderBy: [{ nombre: 'asc' }],
     take: Math.min(Math.max(limite, 1), 200),
   });
-  return docentes.map(({ _count, ...d }) => ({ ...d, seccionesQueDicta: _count?.secciones ?? 0 }));
+  // La teoría y el laboratorio de un mismo grupo son una sola sección.
+  return docentes.map(({ secciones, ...d }) => ({
+    ...d,
+    seccionesQueDicta: contarSecciones(secciones ?? []),
+  }));
 }
 
 // ==========================================
@@ -425,7 +432,7 @@ export async function listarDocentesParaAsignar(
  * asignada y el software nuevo no está instalado en ella, se genera la alerta de software
  * correspondiente: el cambio no se queda solo en la sección, se refleja en el panel.
  */
-/** «Python 3.11», o «Python 3.11 (versión mínima)» si la sección no acepta cualquier versión. */
+/** “Python 3.11”, o “Python 3.11 (versión mínima)” si la sección no acepta cualquier versión. */
 function etiquetaSoftwareRequerido(
   software: { nombre: string; version: string },
   comparacion: string | undefined,
@@ -788,7 +795,7 @@ function exigirCoordinacion(auth: TokenPayload): void {
 /**
  * DA-02 — POST /api/v1/admin/secciones (solo Coordinación).
  *
- * Crea la sección sin aula: queda «sin asignar» (o «sin horario») y se asigna con la corrida o
+ * Crea la sección sin aula: queda “sin asignar” (o “sin horario”) y se asigna con la corrida o
  * con `POST /asignacion/seccion/:id`. No toca ninguna otra sección del curso.
  */
 export async function crearSeccion(
@@ -932,7 +939,7 @@ export async function desactivarSeccion(
 
 /**
  * POST /api/v1/admin/secciones/:id/reactivar: vuelve a contar la sección. Queda sin aula hasta la
- * próxima asignación. No se reactiva la que se unió a otra al aprobar «Dictar en laboratorio».
+ * próxima asignación. No se reactiva la que se unió a otra al aprobar “Dictar en laboratorio”.
  */
 export async function reactivarSeccion(
   seccionId: string,
@@ -958,7 +965,7 @@ export async function reactivarSeccion(
   if (fusion) {
     throw new HttpError(
       409,
-      'Esta sección se unió a otra al aprobar «Dictar en laboratorio»: no se puede reactivar sola',
+      'Esta sección se unió a otra al aprobar “Dictar en laboratorio”: no se puede reactivar sola',
     );
   }
 

@@ -58,12 +58,12 @@ const ETIQUETAS_ALERTA: Record<TipoAlerta, string> = {
   SOFTWARE: 'Falta software',
   CAPACIDAD: 'No caben',
   ESPACIO_DESHABILITADO: 'Aula deshabilitada',
-  // D-03: no es una solicitud (esas van a «Solicitudes»), sino lo que el sistema detecta: una
+  // D-03: no es una solicitud (esas van a “Solicitudes”), sino lo que el sistema detecta: una
   // sección con alumnos con movilidad reducida que quedó fuera del piso 1.
   ACCESIBILIDAD: 'Fuera del piso 1',
 };
 
-/** Por qué una sección puede quedar sin aula; «Sin horarios definidos» no va aquí (es un dato incompleto). */
+/** Por qué una sección puede quedar sin aula; “Sin horarios definidos” no va aquí (es un dato incompleto). */
 const MOTIVOS_SIN_AULA = [
   'SOFTWARE_FALTANTE',
   'CAPACIDAD_INSUFICIENTE',
@@ -79,7 +79,7 @@ const TIPOS_ALERTA: TipoAlerta[] = [
   'ACCESIBILIDAD',
 ];
 
-/** Minúsculas y sin tildes, para que «calculo» encuentre «Cálculo». */
+/** Minúsculas y sin tildes, para que “calculo” encuentre “Cálculo”. */
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
@@ -104,7 +104,7 @@ const codigoMotivo = (s: SeccionEscaladaDTO) =>
 /**
  * Issue 4.10 — lista real de alertas. El backend ya restringe a Jefatura a sus laboratorios.
  * Al resolver una alerta se quita de la lista local y se confirma con un aviso; no se inventa
- * un estado «Resuelta» que el backend no devuelve.
+ * un estado “Resuelta” que el backend no devuelve.
  */
 /**
  * El cuerpo de la tabla cuando no hay filas. Sin alertas es una buena noticia (✓ en verde); con
@@ -163,7 +163,7 @@ export const AlertasAdmin: React.FC = () => {
   const esCoordinacion = sesion?.rol === 'COORDINACION_ACADEMICA';
   const [errorAccion, setErrorAccion] = useState<{
     mensaje: string;
-    /** Sin «Reintentar» cuando la causa sigue presente (AC-03): reintentar daría lo mismo. */
+    /** Sin “Reintentar” cuando la causa sigue presente (AC-03): reintentar daría lo mismo. */
     reintentar?: () => void;
   } | null>(null);
   const [filtroElegido, setFiltroElegido] = useState<Filtro>('TODAS');
@@ -174,7 +174,7 @@ export const AlertasAdmin: React.FC = () => {
   const sinAula = esCoordinacion
     ? separarDatosIncompletos(escaladas.datos?.secciones ?? []).enRevision
     : [];
-  // La fila abierta va en la URL: así el Inicio enlaza a uno concreto y «Atrás» lo cierra.
+  // La fila abierta va en la URL: así el Inicio enlaza a uno concreto y “Atrás” lo cierra.
   const [params, setParams] = useSearchParams();
   const seccionAbierta = params.get(PARAMS_PROBLEMAS.seccion);
   const alertaAbierta = params.get(PARAMS_PROBLEMAS.alerta);
@@ -243,7 +243,7 @@ export const AlertasAdmin: React.FC = () => {
     const resultado = await ejecutar(() => resolverAlerta(id), {
       exito: () =>
         espacio ? `Alerta de ${espacio} marcada como resuelta.` : 'Alerta marcada como resuelta.',
-      // El error se muestra en línea, con su «Reintentar».
+      // El error se muestra en línea, con su “Reintentar”.
       avisarError: false,
     });
     if (resultado?.ok) {
@@ -332,7 +332,7 @@ export const AlertasAdmin: React.FC = () => {
     >
       {/*
         J-32: la misma fila de filtros que las demás tablas del panel, sin etiquetas visibles (la
-        lupa y «Todos los motivos» ya dicen qué es cada uno). El motivo agrupa las secciones sin
+        lupa y “Todos los motivos” ya dicen qué es cada uno). El motivo agrupa las secciones sin
         aula y las alertas de aula, con su cifra; a la derecha, cuántas se ven.
       */}
       <FilaFiltros etiqueta="Filtrar alertas" className="items-center!">
@@ -391,13 +391,13 @@ export const AlertasAdmin: React.FC = () => {
             setBusqueda('');
           }}
         />
-        {/* Cuántas se ven: con filtros, «1 de 2»; sin filtros, el total. */}
-        {/* Ancho fijo: que «1 de 12 alertas» no achique el buscador al filtrar. */}
+        {/* Cuántas se ven: con filtros, “1 de 2”; sin filtros, el total. */}
+        {/* Ancho fijo: que “1 de 12 alertas” no achique el buscador al filtrar. */}
         <p
           role="status"
           className="m-0 text-sm text-saie-muted sm:ml-auto sm:min-w-32 sm:text-right"
         >
-          {/* Mientras carga no hay cifra: «0 alertas» sería falso. */}
+          {/* Mientras carga no hay cifra: “0 alertas” sería falso. */}
           {cargandoProblemas
             ? ''
             : filtrando
@@ -447,7 +447,7 @@ export const AlertasAdmin: React.FC = () => {
           <ZonaActualizable actualizando={cargando && datos !== null}>
             {/*
               La tabla se queda aunque no haya filas: el vacío es un mensaje en su cuerpo, no otra
-              pantalla. «Quitar filtros» ya está en la fila de filtros.
+              pantalla. “Quitar filtros” ya está en la fila de filtros.
             */}
             <div className="overflow-hidden rounded-xl border border-saie-divider bg-white">
               <CabeceraProblemas

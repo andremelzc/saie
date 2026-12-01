@@ -8,7 +8,7 @@ export interface ErroresCambioClave {
 
 /**
  * Reglas que se pueden comprobar sin el servidor; las demás (clave actual, código) las dice él.
- * `nombreActual` es «inicial» en el primer ingreso: esa persona nunca eligió una clave.
+ * `nombreActual` es “inicial” en el primer ingreso: esa persona nunca eligió una clave.
  */
 export function validarCambioClave(
   claveActual: string,

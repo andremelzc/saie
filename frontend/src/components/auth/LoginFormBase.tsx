@@ -20,7 +20,7 @@ const MENSAJE_CREDENCIALES =
   'Credenciales inválidas. Las cuentas de acceso son administradas por Coordinación Académica.';
 
 /**
- * Mensaje del login. Un 401 es «credenciales inválidas»; si no hubo respuesta (servidor caído,
+ * Mensaje del login. Un 401 es “credenciales inválidas”; si no hubo respuesta (servidor caído,
  * sin internet, tiempo agotado) se dice eso, y solo se muestra el texto del servidor si es seguro.
  */
 function mensajeDeLogin(err: unknown): string {

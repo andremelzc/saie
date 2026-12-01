@@ -256,7 +256,7 @@ const ElegirDocente: React.FC<{
 };
 
 /**
- * DA-02: «Nueva sección» sin CSV. Curso (se busca o se crea), código de la sección, tipo de aula,
+ * DA-02: “Nueva sección” sin CSV. Curso (se busca o se crea), código de la sección, tipo de aula,
  * docente y horario. La sección nueva queda sin aula: se asigna con la próxima asignación o desde
  * su detalle. El software que exija un laboratorio se agrega después, editándola. Solo Coordinación.
  */
@@ -361,7 +361,7 @@ export const NuevaSeccion: React.FC<NuevaSeccionProps> = ({ onCreada, abiertaAlI
             onCambiar={setFranjas}
             errores={intentado ? erroresFranjas : {}}
           />
-          {/* T-13: al pie, a la derecha: «Cancelar» y luego el envío. */}
+          {/* T-13: al pie, a la derecha: “Cancelar” y luego el envío. */}
           <div className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap justify-end gap-2`}>
             <Boton variante="cancelar" tamano="sm" onClick={cerrar} disabled={accion.cargando}>
               Cancelar

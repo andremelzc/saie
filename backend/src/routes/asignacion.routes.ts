@@ -23,11 +23,11 @@ router.use(authGuard, roleGuard(RolCuenta.COORDINACION_ACADEMICA));
 
 router.post('/batch', ejecutarBatch);
 router.post('/seccion/:id', ejecutarSeccion);
-// B-02: «Asignar a mano», con motivo; las corridas no la mueven.
+// B-02: “Asignar a mano”, con motivo; las corridas no la mueven.
 router.get('/seccion/:id/manual/opciones', opcionesManual);
 router.post('/seccion/:id/manual', asignarManual);
 
-// Issue 2.26: «Reorganizar con prioridad», solo al inicio del ciclo.
+// Issue 2.26: “Reorganizar con prioridad”, solo al inicio del ciclo.
 router.get('/reorganizacion', consultarReorganizacion);
 router.post('/reorganizacion', ejecutarReorganizacion);
 

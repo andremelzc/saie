@@ -15,7 +15,7 @@ export interface PanelEspacioProps {
   espacio?: EspacioMapa2D;
   /** Texto cuando no hay selección. */
   vacio?: string;
-  /** Si se da, aparece el botón «Cerrar detalle». */
+  /** Si se da, aparece el botón “Cerrar detalle”. */
   onCerrar?: () => void;
   /**
    * En pantallas pequeñas, con un espacio elegido, el detalle se fija sobre el borde inferior (como

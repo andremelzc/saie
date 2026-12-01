@@ -9,11 +9,11 @@ import type {
 import { plural } from './texto';
 
 /**
- * Textos de «Datos académicos» (DA-01, DA-05, A-02, §8 de Coordinación): nombres de cada tipo de
+ * Textos de “Datos académicos” (DA-01, DA-05, A-02, §8 de Coordinación): nombres de cada tipo de
  * carga, del modo y del origen, y el resumen de un lote del historial.
  */
 
-/** Tipos de carga en el orden del menú «Importar ▾»: de la más frecuente a la menos (§8.3). */
+/** Tipos de carga en el orden del menú “Importar ▾”: de la más frecuente a la menos (§8.3). */
 export const TIPOS_CARGA: {
   tipo: TipoImportacion;
   titulo: string;
@@ -47,7 +47,7 @@ export const ETIQUETA_ORIGEN: Record<OrigenImportacion, string> = {
 };
 
 /**
- * Resumen de un lote: «12 nuevas · 3 actualizadas · 2 retiradas», o los errores si no se guardó.
+ * Resumen de un lote: “12 nuevas · 3 actualizadas · 2 retiradas”, o los errores si no se guardó.
  * Las cifras salen de los cambios aplicados (`entidad.accion`).
  */
 export function resumirLote(lote: LoteImportacionDTO): string {
@@ -90,7 +90,7 @@ export function enlaceDeAviso(aviso: AvisoEstadoPeriodoDTO): string | null {
   return RUTAS.seccionesAdmin;
 }
 
-/** Descarga los errores de una importación como CSV («fila,error»). */
+/** Descarga los errores de una importación como CSV (“fila,error”). */
 export function descargarErroresCsv(nombre: string, errores: string[]): void {
   if (typeof URL.createObjectURL !== 'function') return;
   const filas = errores.map((error) => {

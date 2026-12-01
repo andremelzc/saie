@@ -43,7 +43,7 @@ const REGLAS: Record<Clave, Regla[]> = {
 };
 
 const CLAVES = Object.keys(ETIQUETAS) as Clave[];
-/** E-05: los que el formulario exige; los demás se marcan «(opcional)». */
+/** E-05: los que el formulario exige; los demás se marcan “(opcional)”. */
 const CLAVES_OBLIGATORIAS: Clave[] = ['nombre', 'categoria', 'tipoLicencia'];
 
 function valoresIniciales(s: SoftwareCatalogoDTO | null): Valores {
@@ -282,7 +282,7 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
       )}
       {errorServidor && <Aviso tono="error">{errorServidor}</Aviso>}
 
-      {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
+      {/* T-13: enviar al pie, a la derecha, junto a “Cancelar”. */}
       <GrupoAcciones className={`${CLASE_PIE_MODAL} mt-auto!`}>
         <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={cargando}>
           Cancelar

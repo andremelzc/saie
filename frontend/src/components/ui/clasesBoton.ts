@@ -27,7 +27,7 @@ const TAMANOS: Record<TamanoBoton, string> = {
 
 /**
  * Clases de un botón del sistema. Las comparten `Boton` y `BotonEnlace` para que un enlace con
- * aspecto de botón (por ejemplo «Cargar horario») sea idéntico a un botón.
+ * aspecto de botón (por ejemplo “Cargar horario”) sea idéntico a un botón.
  */
 export function clasesBoton(
   variante: VarianteBoton = 'primario',

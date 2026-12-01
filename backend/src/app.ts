@@ -53,7 +53,7 @@ export const createApp = (): Application => {
   app.use('/api/v1/consulta', consultaRouter);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/admin', adminRouter);
-  // DA-05 / A-02 / §8.6 C: historial de importaciones, estado del periodo y «Pegar lista».
+  // DA-05 / A-02 / §8.6 C: historial de importaciones, estado del periodo y “Pegar lista”.
   app.use('/api/v1/admin', importacionesRouter);
   app.use('/api/v1/estudiante', estudianteRouter);
   app.use('/api/v1/docente', docenteRouter);

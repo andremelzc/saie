@@ -22,7 +22,7 @@ function avisarCodigoDesconocido(diccionario: string, codigo: string): void {
   const clave = `${diccionario}:${codigo}`;
   if (avisados.has(clave)) return;
   avisados.add(clave);
-  console.warn(`[SAIE] El código «${codigo}» no tiene traducción en «${diccionario}».`);
+  console.warn(`[SAIE] El código “${codigo}” no tiene traducción en “${diccionario}”.`);
 }
 
 /** Busca un código en un diccionario; si no existe devuelve `porDefecto` y lo registra. */
@@ -42,8 +42,8 @@ export function buscarEnDiccionario<T>(
 const DESCONOCIDO: EntradaEstado = { etiqueta: TEXTO_NO_DISPONIBLE, tono: 'neutro' };
 
 /**
- * Estado de una asignación de aula en el panel (T-04): un solo vocabulario, «Vigente», «En
- * revisión» y «Reemplazada», con el mismo color en todas las pantallas.
+ * Estado de una asignación de aula en el panel (T-04): un solo vocabulario, “Vigente”, “En
+ * revisión” y “Reemplazada”, con el mismo color en todas las pantallas.
  */
 export const ESTADO_ASIGNACION: Record<string, EntradaEstado> = {
   VIGENTE: { etiqueta: 'Vigente', tono: 'exito' },
@@ -133,7 +133,7 @@ export const ROL: Record<RolCuenta, string> = {
   DOCENTE: 'Docente',
 };
 
-/** Campos de un espacio, con el artículo para frases como «puedes editar el código». */
+/** Campos de un espacio, con el artículo para frases como “puedes editar el código”. */
 export const CAMPO_ESPACIO: Record<string, string> = {
   identificador: 'el código',
   pabellon: 'el pabellón',
@@ -200,7 +200,7 @@ export const OCUPACION_ESPACIO = {
   DESHABILITADO: 'Fuera de servicio',
 } as const;
 
-/** «Ocupado hasta 12:00», o solo «Ocupado» si no se sabe hasta cuándo. */
+/** “Ocupado hasta 12:00”, o solo “Ocupado” si no se sabe hasta cuándo. */
 export function textoOcupacion(
   estado: keyof typeof OCUPACION_ESPACIO,
   hasta?: string | null,

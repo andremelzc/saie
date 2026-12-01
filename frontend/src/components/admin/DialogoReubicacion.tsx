@@ -9,7 +9,7 @@ const MAX_CON_ALTERNATIVA = 5;
 export interface DialogoReubicacionProps {
   abierto: boolean;
   alertaId: string;
-  /** «Lab 01 · Nuevo Pabellón»: el espacio de la alerta. */
+  /** “Lab 01 · Nuevo Pabellón”: el espacio de la alerta. */
   espacio: string;
   /** F-09: simula la reubicación. Sin ella, el diálogo solo explica qué va a pasar. */
   simular?: (alertaId: string) => Promise<SimulacionReubicacionDTO>;
@@ -23,7 +23,7 @@ type Estado =
   | { fase: 'lista'; secciones: SeccionSimuladaDTO[] }
   | { fase: 'sin-simulacion' };
 
-// T-01: la simulación no trae el nombre del curso; al menos el grupo y el tipo, nunca «2-LAB».
+// T-01: la simulación no trae el nombre del curso; al menos el grupo y el tipo, nunca “2-LAB”.
 const nombre = (s: SeccionSimuladaDTO) => `${s.codigoCurso} · ${grupoYTipo(s)}`;
 
 /**

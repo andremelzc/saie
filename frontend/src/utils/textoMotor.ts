@@ -4,22 +4,22 @@ import { etiquetaRol, motivoBreve } from './admin';
 import { etiquetaReglaVerificacion } from './diccionarios';
 import { formatearFechaCorta } from './fechas';
 import { plural } from './texto';
-import { formatearEspacio, formatearEspacios, formatearSeccion } from './etiquetas';
+import { formatearEspacio, formatearEspacios, formatearSeccion, grupoYTipo } from './etiquetas';
 
 /**
  * Issue 4.49 — frases legibles a partir del texto que deja el motor de asignación.
  *
  * El backend guarda en `detalle` (auditoría), `violacion.detalle` (verificador) y `alerta.motivo`
  * un texto pensado para soporte: UUID de espacios y corridas, códigos de reglas y comparaciones
- * como «30 < 35». Aquí se reconoce cada forma conocida y se reescribe en lenguaje llano, con el
+ * como “30 < 35”. Aquí se reconoce cada forma conocida y se reescribe en lenguaje llano, con el
  * aula y su ubicación en lugar del UUID. El texto crudo no se pierde: la pantalla lo muestra
- * solo bajo «Detalle técnico».
+ * solo bajo “Detalle técnico”.
  *
  * Mientras el backend no envíe los campos estructurados (Issue 4.48), los UUID de espacios se
  * cruzan con el listado de espacios (`obtenerEspacios`).
  */
 
-/** Lo mínimo de un espacio para nombrarlo: «Aula 102 (Pabellón C, piso 3)». */
+/** Lo mínimo de un espacio para nombrarlo: “Aula 102 (Pabellón C, piso 3)”. */
 export interface EspacioNombrable {
   id: string;
   identificador: string;
@@ -36,13 +36,13 @@ export function indexarEspacios(espacios: readonly EspacioNombrable[] | null | u
   return new Map((espacios ?? []).map((e) => [e.id, e])) as EspaciosPorId;
 }
 
-/** «Aula 102 · Pabellón C, piso 3»; si el espacio no está en el listado, «un espacio». */
+/** “Aula 102 · Pabellón C, piso 3”; si el espacio no está en el listado, “un espacio”. */
 export function nombrarEspacio(id: string, espacios: EspaciosPorId): string {
   const e = espacios.get(id);
   return e ? formatearEspacio(e, 'largo') : 'un espacio';
 }
 
-/** «Aula 102 y Aula 103 · Pabellón C, piso 3»: la ubicación una vez si todos la comparten. */
+/** “Aula 102 y Aula 103 · Pabellón C, piso 3”: la ubicación una vez si todos la comparten. */
 export function nombrarEspacios(ids: readonly string[], espacios: EspaciosPorId): string {
   if (ids.length === 0) return 'ningún espacio';
   const conocidos = ids.flatMap((id) => espacios.get(id) ?? []);
@@ -74,7 +74,7 @@ function motivoLlano(motivo: string): string {
   return `${motivoBreve(motivo)}.`;
 }
 
-/** Nombre de la sección del registro: «Cálculo I · Grupo 1» (T-01). */
+/** Nombre de la sección del registro: “Cálculo I · Grupo 1” (T-01). */
 function nombreSeccion(r: RegistroAuditoriaDTO): string {
   return r.seccion ? formatearSeccion(r.seccion) : 'La sección';
 }
@@ -82,9 +82,9 @@ function nombreSeccion(r: RegistroAuditoriaDTO): string {
 export interface FraseRegistro {
   /** Lo que se muestra en la tabla o la tarjeta. */
   frase: string;
-  /** Contexto corto: «Asignación automática del 12 oct, 10:32» o `null` si no viene de una corrida. */
+  /** Contexto corto: “Asignación automática del 12 oct, 10:32” o `null` si no viene de una corrida. */
   contexto: string | null;
-  /** El texto del motor tal cual, para el bloque «Detalle técnico». */
+  /** El texto del motor tal cual, para el bloque “Detalle técnico”. */
   tecnico: string;
 }
 
@@ -162,7 +162,7 @@ export function fraseDeRegistro(r: RegistroAuditoriaDTO, espacios: EspaciosPorId
   );
   if (noConforme) {
     const total = Number(noConforme[1]);
-    // Lo que falló, no el nombre de la regla: «falta software», no «software completo (1)».
+    // Lo que falló, no el nombre de la regla: “falta software”, no “software completo (1)”.
     const reglas = [...noConforme[2].matchAll(/([A-Z_]+)\s*\((\d+)\)/g)].map(([, regla, n]) => {
       const falla = FALLA_REGLA[regla] ?? etiquetaReglaVerificacion(regla).toLowerCase();
       return Number(n) > 1 ? `${falla} (${n})` : falla;
@@ -229,9 +229,9 @@ const MINUSCULAS = new Set([
 ]);
 
 /**
- * Algunos textos guardan el curso como viene del SUM, en mayúsculas («PROGRAMACIÓN Y
- * COMPUTACIÓN (sección 1)»): se escribe como en el resto del panel («Programación y
- * Computación · Grupo 1»). Solo se tocan tramos de dos o más palabras en mayúsculas, para no
+ * Algunos textos guardan el curso como viene del SUM, en mayúsculas (“PROGRAMACIÓN Y
+ * COMPUTACIÓN (sección 1)”): se escribe como en el resto del panel (“Programación y
+ * Computación · Grupo 1”). Solo se tocan tramos de dos o más palabras en mayúsculas, para no
  * cambiar siglas sueltas como PC o SUM.
  */
 function sinMayusculas(texto: string): string {
@@ -253,7 +253,7 @@ function sinMayusculas(texto: string): string {
 
 /**
  * L-05: los asientos de edición anteriores guardaban el nombre interno del campo
- * («pcsMalogradas: 0 → 14»). Se muestran con el nombre llano, como los nuevos.
+ * (“pcsMalogradas: 0 → 14”). Se muestran con el nombre llano, como los nuevos.
  */
 const CAMPOS_LLANOS: Record<string, string> = {
   identificador: 'código',
@@ -288,7 +288,7 @@ export function fraseDeViolacion(detalle: string, espacios: EspaciosPorId): stri
     /^Comparte el espacio \[([^\]]*)\] con la secci[oó]n (\S+) en horarios solapados/i,
   );
   if (comparte) {
-    return `Comparte ${nombrarEspacios(idsEntreCorchetes(comparte[1]), espacios)} con la sección ${comparte[2]} a la misma hora.`;
+    return `Comparte ${nombrarEspacios(idsEntreCorchetes(comparte[1]), espacios)} con otra clase (${grupoYTipo({ codigoSeccion: comparte[2] })}) a la misma hora.`;
   }
   const capacidad = texto.match(/^Capacidad real (\d+)\s*<\s*(\d+) matriculados/i);
   if (capacidad) {
@@ -306,7 +306,7 @@ export function fraseDeViolacion(detalle: string, espacios: EspaciosPorId): stri
   );
 }
 
-/** Si la frase legible es distinta del texto crudo, vale la pena ofrecer el «Detalle técnico». */
+/** Si la frase legible es distinta del texto crudo, vale la pena ofrecer el “Detalle técnico”. */
 export function tieneDetalleTecnico(frase: string, crudo: string): boolean {
   return frase.trim() !== crudo.trim();
 }

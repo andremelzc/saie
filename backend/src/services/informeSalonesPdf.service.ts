@@ -24,8 +24,8 @@ import { nombreDia } from '../lib/horario';
  * P-01 — GET /api/v1/admin/reporte.pdf[?periodo=]
  *
  * El Informe de salones como documento institucional: cabecera, bloque de datos, una tabla por
- * ciclo del plan de estudios (como el reporte del SUM) con bordes, «SIN AULA» en negrita y
- * «Página X de Y». Si ningún curso tiene ciclo cargado, se agrupa por tipo de espacio.
+ * ciclo del plan de estudios (como el reporte del SUM) con bordes, “SIN AULA” en negrita y
+ * “Página X de Y”. Si ningún curso tiene ciclo cargado, se agrupa por tipo de espacio.
  */
 
 const TITULO = 'Cuadro de asignación de aulas';

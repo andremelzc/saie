@@ -137,10 +137,15 @@ export const ElegirEspacio: React.FC<ElegirEspacioProps> = ({
                 return (
                   <label
                     key={valor}
-                    className="flex min-h-11 shrink-0 items-center gap-3 rounded-lg border border-saie-divider bg-white px-3 py-2 text-sm"
+                    className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                      elegida === valor
+                        ? 'border-saie-primary bg-saie-primary/5'
+                        : 'border-saie-divider bg-white hover:border-saie-primary/60'
+                    }`}
                   >
                     <input
                       type="radio"
+                      className="h-4 w-4 shrink-0"
                       name="espacio-de-clase"
                       value={valor}
                       checked={elegida === valor}

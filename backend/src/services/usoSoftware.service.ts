@@ -8,7 +8,7 @@ import { obtenerPeriodoVigente } from './periodo.service';
 /**
  * C-03 — GET /api/v1/admin/software/:id/uso. Dónde está instalado un programa y qué secciones
  * del periodo vigente lo exigen, con el estado de cada una: en un laboratorio que lo tiene, en uno
- * al que «le falta», o sin aula. La comparación respeta la versión pedida (como el motor).
+ * al que “le falta”, o sin aula. La comparación respeta la versión pedida (como el motor).
  */
 export async function obtenerUsoSoftware(
   softwareId: string,

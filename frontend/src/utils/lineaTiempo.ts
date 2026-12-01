@@ -6,7 +6,7 @@ import { formatearEspacios } from './etiquetas';
 export interface PasoLineaTiempo {
   id: string;
   fecha: string;
-  /** «Asignada a Aula 102», «Pasó a revisión», «Reasignada a Lab 04». */
+  /** “Asignada a Aula 102”, “Pasó a revisión”, “Reasignada a Lab 04”. */
   titulo: string;
   /** Ubicación del aula o motivo de la revisión, en lenguaje llano. */
   detalle: string | null;

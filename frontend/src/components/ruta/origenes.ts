@@ -13,7 +13,7 @@ export interface OpcionOrigen {
 }
 
 export interface GrupoOrigen {
-  /** «Pabellón antiguo · piso 1». */
+  /** “Pabellón antiguo · piso 1”. */
   titulo: string;
   opciones: OpcionOrigen[];
 }
@@ -30,7 +30,7 @@ export function leerOrigen(valor: string): { id: string; piso?: number } {
 const numeroDe = (id: string) => /-(\d+)[a-z]?$/.exec(id)?.[1] ?? '';
 
 /**
- * Cómo se llama un lugar en la lista, o `null` si no es un sitio donde alguien diga «estoy aquí»
+ * Cómo se llama un lugar en la lista, o `null` si no es un sitio donde alguien diga “estoy aquí”
  * (puertas, salas sin nombre). Las figuras repetidas (baños, oficinas, escaleras, patios) llevan su
  * número para distinguirlas; si solo hay una de su clase en el pabellón, va sin número.
  */

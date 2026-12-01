@@ -2,7 +2,7 @@
  * Controles del mapa: los mismos del resto de la aplicación, en su tamaño compacto de 44 px (el
  * mínimo táctil; el de 48 px sobra en una barra de herramientas). Los botones salen de
  * `clasesBoton` y los campos tienen el radio, el borde (3.68:1, WCAG 1.4.11) y el foco de
- * `CLASE_CAMPO`; así el buscador, el día y la hora, los filtros y «Ampliar mapa» se ven y se miden
+ * `CLASE_CAMPO`; así el buscador, el día y la hora, los filtros y “Ampliar mapa” se ven y se miden
  * igual que un formulario cualquiera.
  */
 

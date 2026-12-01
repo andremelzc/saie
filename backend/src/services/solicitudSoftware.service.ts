@@ -192,8 +192,8 @@ export async function crearSolicitud(
   }
   // Issue 4.64 (R50): no se piden programas para una sección de un periodo cerrado.
   await asegurarPeriodoEscribible(prisma, seccion.periodo);
-  // F-03: un docente solo pide software para sus propias secciones, como en «Dictar en
-  // laboratorio». Si no, podría cambiar los requisitos de la clase de otro y dejarla sin aula.
+  // F-03: un docente solo pide software para sus propias secciones, como en “Dictar en
+  // laboratorio”. Si no, podría cambiar los requisitos de la clase de otro y dejarla sin aula.
   if (seccion.docenteId !== docente.id) {
     throw new HttpError(403, 'No encontramos esa sección entre las tuyas');
   }
@@ -241,7 +241,7 @@ export async function crearSolicitud(
     }
   }
 
-  // F-11: el mismo pedido pendiente no se repite (como en «Dictar en laboratorio»).
+  // F-11: el mismo pedido pendiente no se repite (como en “Dictar en laboratorio”).
   const pendientes = await prisma.solicitudSoftware.findMany({
     where: { docenteId: docente.id, estado: EstadoSolicitud.PENDIENTE },
     select: { nombre: true, version: true },
@@ -477,7 +477,7 @@ export async function aprobarSolicitud(
   });
 }
 
-/** L-05: « (pedido de Ana Prueba para Redes · Grupo 1 · Laboratorio)». */
+/** L-05: “ (pedido de Ana Prueba para Redes · Grupo 1 · Laboratorio)”. */
 function detalleSolicitud(
   s: Prisma.SolicitudSoftwareGetPayload<{ include: typeof incluirSolicitud }>,
 ) {

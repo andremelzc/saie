@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { responderError } from '../lib/http';
 import { normalizarDia } from '../lib/horario';
+import { filtrosDeMapa, MapaOcupacionQuerySchema } from '../lib/franja';
+import { obtenerMapaDocente } from '../services/ocupacion.service';
+import { obtenerFichaEspacio } from '../services/docente.service';
 import {
   CrearIncidenciaSchema,
   explorarEspacios,
@@ -89,6 +92,28 @@ export async function explorarEspaciosDocente(req: Request, res: Response): Prom
       },
       prisma,
     );
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** GET /api/v1/docente/mapa-ocupacion — libre u ocupado, con aforo y la clase que lo ocupa. */
+export async function consultarMapaDocente(req: Request, res: Response): Promise<void> {
+  try {
+    const q = MapaOcupacionQuerySchema.parse(req.query);
+    const data = await obtenerMapaDocente(filtrosDeMapa(q), prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** GET /api/v1/docente/espacios/:espacioId/ficha — aforo, equipos y software de un espacio. */
+export async function consultarFichaEspacio(req: Request, res: Response): Promise<void> {
+  try {
+    const { espacioId } = z.object({ espacioId: z.string().min(1) }).parse(req.params);
+    const data = await obtenerFichaEspacio(espacioId, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

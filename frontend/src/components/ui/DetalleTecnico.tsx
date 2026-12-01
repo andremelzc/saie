@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Bloque plegable «Detalle técnico» (Issues 4.49 y 3.52): el texto del motor tal cual, para
+ * Bloque plegable “Detalle técnico” (Issues 4.49 y 3.52): el texto del motor tal cual, para
  * soporte. La interfaz muestra la frase legible; esto solo aparece si alguien lo despliega.
  */
 export const DetalleTecnico: React.FC<{ texto: string; className?: string }> = ({

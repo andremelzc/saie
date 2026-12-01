@@ -259,7 +259,7 @@ export async function asignarSeccionAMano(
 }
 
 /**
- * POST /v1/asignaciones/seccion/:id con `conservar: false` (F-21, «Buscar una mejor aula»). Con
+ * POST /v1/asignaciones/seccion/:id con `conservar: false` (F-21, “Buscar una mejor aula”). Con
  * `simular` devuelve la propuesta sin guardar; sin él, la aplica.
  */
 export async function buscarMejorAula(
@@ -291,7 +291,7 @@ export const INTERVALO_AVANCE_MS = 1500;
 /**
  * Importa el CSV en segundo plano (Issue 1.19): el servidor responde enseguida con un trabajo y
  * aquí se consulta su avance hasta que termina, sin límite de espera de pantalla. `onProgreso`
- * recibe las filas procesadas y el total («2300 de 4470»).
+ * recibe las filas procesadas y el total (“2300 de 4470”).
  */
 export async function importarCsv(
   tipo: TipoImportacion,

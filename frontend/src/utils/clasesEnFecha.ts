@@ -19,7 +19,7 @@ const MESES = [
   'dic.',
 ];
 
-/** «jueves 10 dic.» para una fecha `AAAA-MM-DD`. */
+/** “jueves 10 dic.” para una fecha `AAAA-MM-DD`. */
 export function textoDeFecha(iso: string): string {
   const [anio, mes, dia] = iso.split('-').map(Number);
   // A mediodía UTC la fecha es la misma en Lima.
@@ -70,13 +70,13 @@ export function textoDeCambio(cambio: CambioEnFechaDTO): string {
   return `Cambio de aula solo el ${fecha}${habitual}`;
 }
 
-/** «Jueves 10 dic., 18:00–20:00». */
+/** “Jueves 10 dic., 18:00–20:00”. */
 export function cuandoDeClase(c: { fecha: string; horaInicio: string; horaFin: string }): string {
   const fecha = textoDeFecha(c.fecha);
   return `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)}, ${c.horaInicio}–${c.horaFin}`;
 }
 
-/** El antes y el después: «Aula 201 · Nuevo Pabellón, piso 2 → Lab 04 …». */
+/** El antes y el después: “Aula 201 · Nuevo Pabellón, piso 2 → Lab 04 …”. */
 export function antesYDespues(c: ClaseEnFechaDTO): string {
   const nuevo = c.sinAula ? 'sin aula' : lugarDe(c.espacios);
   return c.tipo === 'RECUPERACION' ? nuevo : `${lugarDe(c.espaciosHabituales)} → ${nuevo}`;

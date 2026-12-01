@@ -25,11 +25,11 @@ import {
 } from '../types/importacion';
 
 /**
- * DA-05 (auditoría): historial de importaciones y «Deshacer».
+ * DA-05 (auditoría): historial de importaciones y “Deshacer”.
  *
  * Cada importación queda en `importaciones` (quién, cuándo, tipo y resultado, Issue 4.54) y su
  * detalle en `lotes_importacion`: modo, origen, archivo, errores de cada intento y los cambios
- * aplicados con su valor anterior. «Deshacer» recorre esos cambios en orden inverso y solo
+ * aplicados con su valor anterior. “Deshacer” recorre esos cambios en orden inverso y solo
  * revierte lo que sigue como lo dejó la importación; lo que cambió después se informa y se deja.
  */
 
@@ -105,7 +105,7 @@ const ORIGEN_LLANO: Record<OrigenImportacionDTO, string> = {
   pdf: 'reporte del SUM',
 };
 
-/** L-05: «3 nuevos · 6 actualizados · 1 retirado», a partir de las cifras `entidad.accion`. */
+/** L-05: “3 nuevos · 6 actualizados · 1 retirado”, a partir de las cifras `entidad.accion`. */
 function cifrasLlanas(cifras: Record<string, number>): string {
   let nuevos = 0;
   let actualizados = 0;
@@ -137,7 +137,7 @@ export async function registrarImportacionEnHistorial(
     cambios: CambioAplicado[];
   },
 ): Promise<void> {
-  const archivo = datos.contexto.nombreArchivo ? ` «${datos.contexto.nombreArchivo}»` : '';
+  const archivo = datos.contexto.nombreArchivo ? ` “${datos.contexto.nombreArchivo}”` : '';
   await registrarDecision(prisma, {
     tipoEvento: 'IMPORTACION',
     cuentaId: datos.cuentaId,

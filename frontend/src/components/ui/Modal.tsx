@@ -13,10 +13,13 @@ export interface ModalProps {
   /** Con `true`, cerrar (×, Escape o clic en el fondo) pide confirmar que se descartan cambios. */
   hayCambios?: boolean;
   /**
-   * `md` (por defecto), formularios; `lg`, asistentes con tablas; `corto`, de pocos campos, con el
-   * alto de su contenido.
+   * `md` (por defecto), asistentes de alto fijo (no saltan al cambiar de paso); `lg`, asistentes con
+   * tablas; `formulario`, un formulario de un solo paso, del alto de su contenido hasta llenar la
+   * pantalla (solo se desplaza si no cabe); `corto`, de pocos campos, angosto.
    */
-  tamano?: 'md' | 'lg' | 'corto';
+  tamano?: 'md' | 'lg' | 'formulario' | 'corto';
+  /** Por encima de la ventana del mapa a pantalla completa (que ya está sobre la página). */
+  sobreMapa?: boolean;
   /**
    * El contenido. Un pie con `CLASE_PIE_MODAL` queda fijo abajo mientras el formulario se
    * desplaza.
@@ -41,6 +44,7 @@ export const CLASE_PIE_ASISTENTE =
 const TAMANOS = {
   md: 'h-[min(45rem,100%)] max-w-2xl',
   lg: 'h-[min(45rem,100%)] max-w-4xl',
+  formulario: 'max-h-full max-w-2xl',
   corto: 'max-h-full max-w-lg',
 };
 
@@ -59,6 +63,7 @@ export const Modal: React.FC<ModalProps> = ({
   subtitulo,
   hayCambios = false,
   tamano = 'md',
+  sobreMapa = false,
   children,
 }) => {
   const idTitulo = useId();
@@ -89,7 +94,9 @@ export const Modal: React.FC<ModalProps> = ({
   if (!abierto) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-6">
+    <div
+      className={`fixed inset-0 ${sobreMapa ? 'z-70' : 'z-40'} flex items-center justify-center p-2 sm:p-6`}
+    >
       <div
         className="saie-velo absolute inset-0 bg-saie-text/40"
         onClick={solicitarCierre}

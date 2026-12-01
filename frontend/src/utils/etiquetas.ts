@@ -41,7 +41,7 @@ export const ETIQUETA_TIPO_ESPACIO: Record<TipoEspacio, string> = {
   LABORATORIO: 'Laboratorio',
 };
 
-/** Plural para los filtros («Aulas teóricas», «Laboratorios»). */
+/** Plural para los filtros (“Aulas teóricas”, “Laboratorios”). */
 export const ETIQUETA_TIPO_ESPACIO_PLURAL: Record<TipoEspacio, string> = {
   AULA_TEORICA: 'Aulas teóricas',
   LABORATORIO: 'Laboratorios',
@@ -60,7 +60,7 @@ export const ESTADO_ALERTA: Record<EstadoAlerta, EstadoVisual> = {
 };
 
 /**
- * Estado de una asignación tal como lo ve quien coordina. «Escalada» es jerga del motor: para
+ * Estado de una asignación tal como lo ve quien coordina. “Escalada” es jerga del motor: para
  * la persona significa que la sección espera revisión. T-04: el texto sale de `diccionarios.ts`.
  */
 export const ESTADO_ASIGNACION: Record<EstadoAsignacion, EstadoVisual> = {
@@ -129,13 +129,13 @@ const DIA_LARGO: Record<DiaSemana, string> = {
   DOMINGO: 'Domingo',
 };
 
-/** «Lunes» o «Lun» a partir del enum; si llega un valor desconocido se devuelve tal cual. */
+/** “Lunes” o “Lun” a partir del enum; si llega un valor desconocido se devuelve tal cual. */
 export function etiquetaDia(dia: string, corto = false): string {
   const tabla = corto ? DIA_CORTO : DIA_LARGO;
   return tabla[dia as DiaSemana] ?? dia;
 }
 
-/** «Sábado 10:00–12:00»: la única forma de escribir un día con su hora (T-02). */
+/** “Sábado 10:00–12:00”: la única forma de escribir un día con su hora (T-02). */
 export function formatearBloqueHorario(
   diaSemana: string,
   horaInicio: string,
@@ -144,13 +144,13 @@ export function formatearBloqueHorario(
   return `${etiquetaDia(diaSemana)} ${horaInicio.slice(0, 5)}–${horaFin.slice(0, 5)}`;
 }
 
-/** «1 sección», «3 secciones»: plural sencillo para los conteos de la interfaz. */
+/** “1 sección”, “3 secciones”: plural sencillo para los conteos de la interfaz. */
 export function plural(cantidad: number, singular: string, pluralTexto = `${singular}s`): string {
   return `${cantidad} ${cantidad === 1 ? singular : pluralTexto}`;
 }
 
 /**
- * Resumen en una línea del verificador: «Verificación correcta · 229 asignaciones · 0 problemas».
+ * Resumen en una línea del verificador: “Verificación correcta · 229 asignaciones · 0 problemas”.
  * Es lo único que la pantalla necesita mostrar; el detalle por regla se abre bajo demanda.
  */
 export function textoResumenVerificacion(verificacion: ResultadoVerificacionDTO | null): string {
@@ -171,7 +171,7 @@ export interface EspacioConUbicacion {
 /** `corto` para espacios reducidos; `largo` para detalles. */
 export type FormaEspacio = 'corto' | 'largo';
 
-/** «Aula 306 - Laboratorio 07»: el identificador de un laboratorio incluye su aula. */
+/** “Aula 306 - Laboratorio 07”: el identificador de un laboratorio incluye su aula. */
 const LABORATORIO_CON_AULA = /^\s*(aula\s+\S+)\s*[-–]\s*laboratorio\s+(\S+)\s*$/i;
 
 function partesDelNombre(identificador: string): { nombre: string; aula: string } {
@@ -181,18 +181,38 @@ function partesDelNombre(identificador: string): { nombre: string; aula: string 
     : { nombre: identificador, aula: '' };
 }
 
+/** Un espacio en piezas, para mostrarlo jerarquizado: “Lab 08”, “Aula 307”, “Nuevo Pabellón, piso 3”. */
+export interface PiezasEspacio {
+  nombre: string;
+  /** El aula de un laboratorio (“Aula 307”); vacío en un aula teórica. */
+  aula: string;
+  /** Pabellón y piso; vacío si el dato no llegó. */
+  lugar: string;
+}
+
+export function piezasEspacio(e: EspacioConUbicacion): PiezasEspacio {
+  const { nombre, aula } = partesDelNombre(e.identificador);
+  return {
+    nombre,
+    aula: aula.replace(/^\s*\(|\)\s*$/g, ''),
+    lugar: e.pabellon
+      ? `${nombrePabellon(e.pabellon)}${e.piso != null ? `, piso ${e.piso}` : ''}`
+      : '',
+  };
+}
+
 /**
- * El nombre sin la ubicación, para tablas que ya tienen una columna de ubicación: «Aula 203» o
- * «Lab 08 (Aula 104)», nunca el identificador crudo «Aula 104 - Laboratorio 08».
+ * El nombre sin la ubicación, para tablas que ya tienen una columna de ubicación: “Aula 203” o
+ * “Lab 08 (Aula 104)”, nunca el identificador crudo “Aula 104 - Laboratorio 08”.
  */
 export function nombreEspacio(identificador: string): string {
   const { nombre, aula } = partesDelNombre(identificador);
   return `${nombre}${aula}`;
 }
 
-/** «Nuevo» en la forma corta; «Nuevo Pabellón» o «Pabellón C» en la larga. */
+/** “Nuevo” en la forma corta; “Nuevo Pabellón” o “Pabellón C” en la larga. */
 export function nombrePabellon(pabellon: string, forma: FormaEspacio = 'largo'): string {
-  // En la forma corta, «C» a secas no diría que es un pabellón: se conserva la palabra.
+  // En la forma corta, “C” a secas no diría que es un pabellón: se conserva la palabra.
   if (forma === 'corto' && !/^pabell/i.test(pabellon)) {
     const corto = pabellon.replace(/\s+pabell[oó]n$/i, '');
     if (corto.length > 2) return corto;
@@ -207,8 +227,8 @@ function ubicacion(e: EspacioConUbicacion, forma: FormaEspacio): string {
 }
 
 /**
- * Nombre único de un espacio (T-03): «Aula 203 · Antiguo» o «Aula 203 · Antiguo Pabellón,
- * piso 2». Los laboratorios: «Lab 07 · Nuevo (Aula 306)».
+ * Nombre único de un espacio (T-03): “Aula 203 · Antiguo” o “Aula 203 · Antiguo Pabellón,
+ * piso 2”. Los laboratorios: “Lab 07 · Nuevo (Aula 306)”.
  */
 export function formatearEspacio(e: EspacioConUbicacion, forma: FormaEspacio = 'corto'): string {
   const { nombre, aula } = partesDelNombre(e.identificador);
@@ -217,8 +237,8 @@ export function formatearEspacio(e: EspacioConUbicacion, forma: FormaEspacio = '
 
 /**
  * C-11: el único orden de los espacios en todo el panel: pabellón, piso y número. Con nombres
- * repetidos entre pabellones («Laboratorio 01» en los dos), ordenar solo por nombre los mezcla.
- * Los laboratorios se ordenan por su número de laboratorio («Lab 01, Lab 02…»), no por su aula.
+ * repetidos entre pabellones (“Laboratorio 01” en los dos), ordenar solo por nombre los mezcla.
+ * Los laboratorios se ordenan por su número de laboratorio (“Lab 01, Lab 02…”), no por su aula.
  */
 export function compararEspacios(a: EspacioConUbicacion, b: EspacioConUbicacion): number {
   const nombre = (e: EspacioConUbicacion) => partesDelNombre(e.identificador).nombre;
@@ -237,7 +257,7 @@ function unirConY(partes: string[]): string {
 
 /**
  * Varios espacios; si todos están en el mismo lugar, la ubicación se escribe una vez:
- * «Aula 203 y Aula 204 · Antiguo». Sin espacios devuelve una cadena vacía.
+ * “Aula 203 y Aula 204 · Antiguo”. Sin espacios devuelve una cadena vacía.
  */
 export function formatearEspacios(
   espacios: readonly EspacioConUbicacion[],
@@ -255,9 +275,9 @@ export function formatearEspacios(
 }
 
 /**
- * ES-02: el bloque de espacios de una sección, dicho al alumno: «Tu sección usa 3 laboratorios
+ * ES-02: el bloque de espacios de una sección, dicho al alumno: “Tu sección usa 3 laboratorios
  * contiguos: Lab 08 (Aula 307), Lab 04 (Aula 303) y Lab 06 (Aula 305), piso 3 del Nuevo
- * Pabellón. Siéntate en cualquiera.» El backend arma la misma frase para la ruta.
+ * Pabellón. Siéntate en cualquiera.” El backend arma la misma frase para la ruta.
  */
 export function fraseBloque(
   espacios: readonly (EspacioConUbicacion & { tipo?: TipoEspacio })[],
@@ -285,7 +305,7 @@ export function fraseBloque(
   return `Tu sección usa ${espacios.length} ${clase}: ${lista}${lugar}. Siéntate en cualquiera.`;
 }
 
-/** Palabras que van en minúscula dentro de un nombre («Bases de Datos», «Redes y Transmisión»). */
+/** Palabras que van en minúscula dentro de un nombre (“Bases de Datos”, “Redes y Transmisión”). */
 const PALABRAS_MENORES = new Set(
   'a al con de del e el en la las los o para por sin sobre u y'.split(' '),
 );
@@ -312,7 +332,7 @@ export function formatearNombre(texto: string): string {
 }
 
 /**
- * «Redes y Transmisión de Datos · Grupo 2 · Laboratorio»: la sección por su curso y su grupo
+ * “Redes y Transmisión de Datos · Grupo 2 · Laboratorio”: la sección por su curso y su grupo
  * (T-01). El código del curso, si hace falta, va aparte como dato secundario.
  */
 export function formatearSeccion(seccion: SeccionNombrable): string {
@@ -324,13 +344,13 @@ export interface SeccionNombrable {
   nombreCurso: string;
   codigoSeccion: string;
   /**
-   * Si no llega, se deduce del código: «2-LAB» es de laboratorio. Sin el sufijo no se sabe, y el
-   * rótulo queda en «Grupo 2», sin inventar el tipo.
+   * Si no llega, se deduce del código: “2-LAB” es de laboratorio. Sin el sufijo no se sabe, y el
+   * rótulo queda en “Grupo 2”, sin inventar el tipo.
    */
   tipoEspacioRequerido?: TipoEspacio | null;
 }
 
-/** «Grupo 2 · Laboratorio», o solo «Grupo 2» si el tipo no se conoce. */
+/** “Grupo 2 · Laboratorio”, o solo “Grupo 2” si el tipo no se conoce. */
 export function grupoYTipo(seccion: Omit<SeccionNombrable, 'nombreCurso'>): string {
   const tipo =
     seccion.tipoEspacioRequerido ??
@@ -338,4 +358,11 @@ export function grupoYTipo(seccion: Omit<SeccionNombrable, 'nombreCurso'>): stri
   return tipo
     ? rotuloClase({ codigoSeccion: seccion.codigoSeccion, tipoEspacioRequerido: tipo })
     : `Grupo ${grupoDeSeccion(seccion.codigoSeccion)}`;
+}
+
+/** “GAMARRA MORENO, JUAN CARLOS” → “Juan”; sin coma, la primera palabra. Para los saludos. */
+export function primerNombre(completo: string | undefined | null): string {
+  if (!completo) return '';
+  const nombres = completo.includes(',') ? completo.split(',')[1] : completo;
+  return formatearNombre(nombres.trim().split(/\s+/)[0] ?? '');
 }

@@ -36,16 +36,16 @@ import { plural } from '../../utils/texto';
 import { resumirLote, tituloTipoCarga, TIPOS_CARGA } from '../../utils/importacion';
 
 /**
- * «Datos académicos» (§8.3 de Coordinación; A-02, A-03, A-04, A-05, DA-01 y DA-05).
+ * “Datos académicos” (§8.3 de Coordinación; A-02, A-03, A-04, A-05, DA-01 y DA-05).
  *
- * - «Estado del periodo» reemplaza las cuatro tarjetas de carga: se calcula sobre la base, dice
- *   qué falta y termina en «Asignar aulas» cuando nada bloquea.
- * - «Importar ▾», el único botón principal, abre el asistente de tres pasos, ordenado por
+ * - “Estado del periodo” reemplaza las cuatro tarjetas de carga: se calcula sobre la base, dice
+ *   qué falta y termina en “Asignar aulas” cuando nada bloquea.
+ * - “Importar ▾”, el único botón principal, abre el asistente de tres pasos, ordenado por
  *   frecuencia (Matrículas primero).
- * - «Importaciones» es la tabla del panel: se filtra por datos y resultado, y cada fila se
- *   despliega con lo que cambió, sus errores y «Deshacer».
+ * - “Importaciones” es la tabla del panel: se filtra por datos y resultado, y cada fila se
+ *   despliega con lo que cambió, sus errores y “Deshacer”.
  *
- * Un enlace `#carga-<tipo>` (p. ej. «Cargar horario» desde el Inicio) abre el asistente de ese tipo.
+ * Un enlace `#carga-<tipo>` (p. ej. “Cargar horario” desde el Inicio) abre el asistente de ese tipo.
  */
 
 type Ayuda = 'guia' | 'plantillas';
@@ -108,7 +108,7 @@ export const CargaDatos: React.FC = () => {
   const [confirmarAsignar, setConfirmarAsignar] = useState(false);
   const accionAsignar = useAccion();
 
-  // `#periodos` (lo que era la pantalla «Periodos»): enfoca la tarjeta del periodo.
+  // `#periodos` (lo que era la pantalla “Periodos”): enfoca la tarjeta del periodo.
   // Se espera al historial: mientras carga, la página todavía no tiene su altura.
   const historialListo = historial.datos !== null;
   useEffect(() => {

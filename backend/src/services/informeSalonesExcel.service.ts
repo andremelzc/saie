@@ -126,7 +126,7 @@ export async function generarExcelInformeSalones(
     );
     for (const s of grupo.secciones) {
       const fila = filaDeDatos(hoja, filaSeccion(s));
-      // «SIN AULA» en negrita, como en el PDF: se lee también en blanco y negro.
+      // “SIN AULA” en negrita, como en el PDF: se lee también en blanco y negro.
       if (!s.aula) fila.getCell(6).font = { bold: true };
     }
   }

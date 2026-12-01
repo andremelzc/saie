@@ -9,7 +9,7 @@ export interface FormatoDescarga<T extends string> {
 }
 
 /**
- * «Descargar ▾»: un solo botón para los formatos de un documento, como «Importar ▾» en Datos
+ * “Descargar ▾”: un solo botón para los formatos de un documento, como “Importar ▾” en Datos
  * académicos. Es un botón de despliegue (`aria-expanded`) con botones normales: Escape lo cierra y
  * devuelve el foco.
  */

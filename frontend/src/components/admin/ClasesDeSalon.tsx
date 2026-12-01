@@ -76,7 +76,7 @@ export const ClasesDelDia: React.FC<{ espacioId: string; fecha: string }> = ({
             </div>
             {!c.horarioId && (
               <p className="m-0 text-sm text-saie-muted">
-                Es una recuperación: para cambiarla, Coordinación la anula en «Solicitudes» y se
+                Es una recuperación: para cambiarla, Coordinación la anula en “Solicitudes” y se
                 crea de nuevo.
               </p>
             )}

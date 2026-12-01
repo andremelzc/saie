@@ -5,7 +5,7 @@ import { Prisma, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
  *
  * El motor y las alertas ya dejaban asiento en `RegistroAuditoria`; editar un espacio, una
  * sección o el software de un laboratorio no. Este módulo registra esos cambios con la cuenta
- * que los hizo y una lista `[{ campo, anterior, nuevo }]`, para responder «¿quién cambió esto?».
+ * que los hizo y una lista `[{ campo, anterior, nuevo }]`, para responder “¿quién cambió esto?”.
  *
  * Reglas (RNF-09): solo se auditan campos de negocio que el servicio ya valida; nunca claves,
  * tokens ni datos de la ficha médica. Si no cambió ningún valor no se crea asiento.
@@ -40,7 +40,7 @@ export function calcularCambios(campos: CamposAuditados): CambioCampo[] {
 
 /**
  * L-05: nombre llano de cada campo y, si hace falta, de sus valores. El Historial muestra
- * «PCs fuera de servicio: 0 → 14», no `pcsMalogradas: 0 → 14`. Un campo que no está aquí se
+ * “PCs fuera de servicio: 0 → 14”, no `pcsMalogradas: 0 → 14`. Un campo que no está aquí se
  * muestra con su nombre tal cual.
  */
 const CAMPOS_LLANOS: Record<string, { nombre: string; valores?: Record<string, string> }> = {
@@ -79,7 +79,7 @@ function mostrar(valor: ValorAuditado, valores?: Record<string, string>): string
   return valores?.[String(valor)] ?? String(valor);
 }
 
-/** «capacidad: 30 → 35; piso: 1 → 2» (texto de `detalle`, sin nombres internos). */
+/** “capacidad: 30 → 35; piso: 1 → 2” (texto de `detalle`, sin nombres internos). */
 export function describirCambios(cambios: CambioCampo[]): string {
   return cambios
     .map((c) => {
@@ -99,7 +99,7 @@ export interface AccionDePersona {
     | TipoDecision;
   /** Cuenta que hizo el cambio (`auth.sub`). */
   cuentaId: string;
-  /** Qué se editó, en lenguaje llano («Espacio A-101 editado»). */
+  /** Qué se editó, en lenguaje llano (“Espacio A-101 editado”). */
   descripcion: string;
   cambios: CambioCampo[];
   espacioId?: string;

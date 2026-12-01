@@ -12,13 +12,13 @@ interface EnlaceEstudiante {
 }
 
 /**
- * ES-03: las cinco secciones de uso diario, como el portal docente. Telegram, Configuración, Ayuda,
- * «Cambiar mi clave» y «Cerrar sesión» van en el menú de la cuenta (`CabeceraAlumno`).
+ * ES-03: las cuatro secciones de uso diario (el mapa y la ruta son una sola), como el portal
+ * docente. Telegram, Configuración, Ayuda, “Cambiar mi clave” y “Cerrar sesión” van en el menú de
+ * la cuenta (`CabeceraAlumno`).
  */
 const ENLACES_ESTUDIANTE: EnlaceEstudiante[] = [
   { to: RUTAS.inicioAlumno, etiqueta: 'Inicio', trazo: ICONOS.inicio },
   { to: RUTAS.horarioAlumno, etiqueta: 'Horario', trazo: ICONOS.calendario },
-  { to: RUTAS.rutaAlumno, etiqueta: 'Ruta', trazo: ICONOS.ruta },
   { to: RUTAS.mapaAlumno, etiqueta: 'Mapa', trazo: ICONOS.mapa },
   { to: RUTAS.perfilAlumno, etiqueta: 'Perfil', trazo: ICONOS.usuario },
 ];
@@ -34,8 +34,8 @@ const claseLink = ({ isActive }: { isActive: boolean }) =>
  * Barra de navegación del área del estudiante (Issue 3.29).
  *
  * Es lo que permite que la portada sea un tablero: cada sección está a un clic y no hay que
- * volver al inicio para cambiar de sitio. Por debajo de `lg` (1024 px) se fija abajo con las cinco
- * secciones, sin «Más» (ES-03); desde `lg` va bajo la cabecera, como en el portal docente.
+ * volver al inicio para cambiar de sitio. Por debajo de `lg` (1024 px) se fija abajo con las cuatro
+ * secciones, sin “Más” (ES-03); desde `lg` va bajo la cabecera, como en el portal docente.
  */
 export interface NavegacionEstudianteProps {
   /**

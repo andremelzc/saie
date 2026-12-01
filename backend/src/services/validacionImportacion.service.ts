@@ -181,7 +181,7 @@ async function validarHorarios(
 }
 
 /**
- * DA-01: en modo «Agregar y actualizar» las franjas de una sección que no vienen en el archivo se
+ * DA-01: en modo “Agregar y actualizar” las franjas de una sección que no vienen en el archivo se
  * conservan. Si el archivo trae una franja nueva para esa sección, se avisa: puede ser un cambio
  * de horario que en este modo se sumaría al anterior. Devuelve las franjas que se conservan.
  */
@@ -211,7 +211,7 @@ function avisarFranjasConservadas(
     r.advertencias.push(
       `${seccion} conserva ${quedan.map(formatearBloqueHorario).join(', ')} además de las franjas del archivo${
         cruces ? ', y se cruzan' : ''
-      }. Si cambió de horario, elige «Sincronizar con el archivo» para reemplazarlo`,
+      }. Si cambió de horario, elige “Sincronizar con el archivo” para reemplazarlo`,
     );
   }
   return conservadas;
@@ -222,7 +222,7 @@ function avisarChoquesDeDocentes(
   validas: FilaValida<z.output<typeof HorarioSchema>>[],
   secciones: Map<string, SeccionReferida>,
   r: ValidacionImportacion,
-  /** DA-01: en modo «Agregar», franjas que la sección conserva aunque no vengan en el archivo. */
+  /** DA-01: en modo “Agregar”, franjas que la sección conserva aunque no vengan en el archivo. */
   conservadas: Map<string, HorarioSlot[]> | null = null,
 ): void {
   // Se cruzan las franjas del
@@ -445,7 +445,7 @@ export const MENSAJE_CARACTERES_DANADOS =
   'El archivo tiene caracteres dañados: guárdalo como CSV UTF-8 en Excel';
 
 /**
- * Issue 1.18 (riesgo R38): un CSV leído con la codificación equivocada trae «�» en lugar de las
+ * Issue 1.18 (riesgo R38): un CSV leído con la codificación equivocada trae “�” en lugar de las
  * tildes y la ñ, y no se puede reparar después. Ninguna fila con ese carácter llega a la base.
  */
 function marcarCaracteresDanados(filas: unknown[], errores: string[]): void {

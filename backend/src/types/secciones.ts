@@ -123,9 +123,9 @@ export interface ReasignacionSeccionDTO {
   motivoEscalamiento: string | null;
   /** `true` si la asignación vigente se conservó (el aula sigue sirviendo con el horario nuevo). */
   conservada: boolean;
-  /** F-06: qué cambió y motivó la reasignación: «El horario», «El tipo de espacio» o ambos. */
+  /** F-06: qué cambió y motivó la reasignación: “El horario”, “El tipo de espacio” o ambos. */
   cambio: string;
-  /** F-06: los espacios en que quedó («Lab 05 · Nuevo Pabellón»); vacío si quedó en revisión. */
+  /** F-06: los espacios en que quedó (“Lab 05 · Nuevo Pabellón”); vacío si quedó en revisión. */
   espacios: string[];
 }
 

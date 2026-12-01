@@ -14,7 +14,7 @@ import { mapearSoftwareInstalado } from './software.service';
 
 /** F-08 — GET /admin/solicitudes-software/:id/efecto: qué pasa si se aprueba para la sección. */
 export interface EfectoAprobacionDTO {
-  /** «GNU Octave 9» o «GNU Octave (cualquier versión)», según la regla elegida. */
+  /** “GNU Octave 9” o “GNU Octave (cualquier versión)”, según la regla elegida. */
   software: string;
   /** Laboratorios habilitados que ya lo tienen, con su pabellón. */
   laboratoriosConSoftware: string[];
@@ -157,7 +157,7 @@ export async function listarSoftwarePorInstalar(
 
   const resultado: SoftwarePorInstalarDTO[] = [];
   for (const s of aprobadas) {
-    // Solo cuenta si quedó como requisito de la sección («Agregar a la sección»).
+    // Solo cuenta si quedó como requisito de la sección (“Agregar a la sección”).
     const requisito = s.seccion?.softwareRequerido.find((r) => r.softwareId === s.softwareId);
     if (!s.seccion || !requisito) continue;
     const req: SoftwareRequeridoInput = {

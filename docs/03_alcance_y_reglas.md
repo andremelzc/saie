@@ -44,6 +44,8 @@ Una vez congelado en la línea base funcional, cualquier cambio sigue el procedi
 
 ### 2.3. Orden de evaluación (asignación individual)
 
+Así se ubica una sección sola entre los espacios que están libres (por ejemplo, al reintentar o al darla de alta). Si de esta forma no entra, el sistema usa el motor global (2.4) para buscar un reparto del periodo en el que sí entre.
+
 ```
 Sección
   │
@@ -67,14 +69,23 @@ Sección
 
 Los filtros baratos (1–3) van primero para reducir el espacio de búsqueda antes de la búsqueda de bloques, que es la operación más costosa. El desempate final por identificador hace que el motor sea **determinista**: la misma entrada produce siempre la misma salida, lo que permite probarlo y cumplir RNF-06.
 
-### 2.4. Orden de la asignación batch
+### 2.4. Asignación del periodo (motor global)
 
-En una corrida batch las secciones se procesan en este orden, porque las más restringidas deben elegir primero:
+La corrida del periodo no ubica las secciones una por una: busca el **mejor reparto de todo el periodo a la vez** (D-07). Asignar en orden dejaba que el orden decidiera el resultado: una sección sin software podía quedarse con el único laboratorio que tenía el programa que otra necesitaba, y esa otra quedaba escalada aunque existiera un reparto en el que entraban las dos.
 
-1. Secciones con al menos un alumno con movilidad reducida (compiten por el Piso 1).
-2. Secciones de laboratorio con stack de software requerido (pool más pequeño).
-3. Mayor número de matriculados primero (necesitan bloques más grandes).
-4. Desempate por código de curso y código de sección.
+1. **Candidatos.** Para cada sección se calculan sus bloques posibles con las reglas duras R-01 a R-06, sin chocar con las asignaciones fijadas a mano. Cada sección conserva sus 15 mejores opciones, más la que ya tenía.
+2. **Modelo.** Un solver de programación entera (HiGHS) elige un bloque por sección de modo que ningún espacio tenga dos secciones a la misma hora (R-02). Aulas y laboratorios se resuelven por separado porque no comparten espacios.
+3. **Prioridades**, de mayor a menor (costo con pesos escalonados):
+   1. Que quede asignada la mayor cantidad de secciones.
+   2. R-07: movilidad reducida en Piso 1; fuera de él, lo más cerca del ascensor.
+   3. R-04: menos espacios por sección.
+   4. Mover lo menos posible a las secciones que ya tienen aula. En “Reorganizar con prioridad” mover cuesta poco, para que el periodo entero se ordene mejor.
+   5. R-08: secciones del mismo curso en el mismo pabellón y piso.
+   6. R-09: menos asientos sobrantes.
+4. **Garantías.** El solver arranca desde el reparto del motor voraz (2.3 aplicado en orden) y solo lo mejora, con un límite de tiempo, en un hilo aparte para no bloquear el servidor. Si el solver falla, se usa el motor voraz. Se mantiene la verificación de doble reserva (Issue 2.20).
+5. **Escalamiento (R-10).** Una sección queda escalada solo si no existe ningún reparto en el que entre. El motivo dice la causa real, por ejemplo: “Ni reacomodando el periodo hay lugar: el lunes de 08:00 a 10:00 los 2 laboratorios con [MATLAB] los usan otras secciones que tampoco tienen otro lugar”.
+
+Una sección cuyos datos no cambiaron se mueve solo si lo pide una prioridad mayor (por ejemplo, para que otra sección con software escaso o con movilidad reducida tenga lugar). En el Historial queda como “Reacomodada”, y sus alumnos reciben el aviso de cambio de aula. Una sección cuyos datos cambiaron (por ejemplo, al juntar sus horas de teoría y de laboratorio) se queda en sus espacios de antes si siguen libres en todas sus horas.
 
 ### 2.5. Asignación manual (secciones escaladas)
 
@@ -114,7 +125,6 @@ Coordinación Académica puede elegir espacios a mano para una sección escalada
 | **Navegación paso a paso (indoor)** | Se muestra el espacio en el plano SVG del piso. Un navegador guiado exige posicionamiento en interiores, fuera del alcance del curso. |
 | **Aplicación móvil nativa** | Una web responsive cubre la consulta desde el móvil sin publicar en tiendas de aplicaciones. |
 | **Notificaciones por correo, SMS o push móvil** | Cada canal agrega infraestructura (servidor de correo, proveedor de SMS, certificados push). Se incorpora únicamente Telegram (D-06), cuya API es gratuita. |
-| **Optimización global exacta** (programación entera) | El motor usa una heurística determinista con orden de prioridad. Es explicable, fácil de probar y suficiente para el tamaño del edificio. |
 | **Varias facultades o sedes** | El MVP modela un solo edificio de 3 pisos con ascensor. El modelo de datos (`pabellón`) permite crecer después sin rediseño. |
 
 ---
@@ -128,6 +138,7 @@ Coordinación Académica puede elegir espacios a mano para una sección escalada
 | **D-03** | La contigüidad se modela como pares explícitos (`EspacioContiguo`), no por numeración. | Deducir contigüidad de números consecutivos (201–202). | La numeración no garantiza que haya puerta entre salas; los pares los define Coordinación con el plano. |
 | **D-04** | La consulta por código de alumno o curso es pública, pero solo devuelve datos de ubicación y horario. | Exigir inicio de sesión para toda consulta. | Reduce fricción el primer día de clases (RNF-01) sin exponer datos personales ni de salud (RNF-09). |
 | **D-05** | El motor es determinista (desempate por identificador). | Desempate aleatorio. | Permite pruebas parametrizadas reproducibles e idempotencia (RNF-06). |
+| **D-07** | La corrida del periodo resuelve todas las secciones a la vez con programación entera (HiGHS), con el motor voraz como punto de partida y respaldo (2.4). Revierte la exclusión anterior de la optimización global. | Heurística voraz con orden de prioridad. | Con la heurística, el orden decidía el resultado: el software escaso, el Piso 1 y la cercanía entre paralelas quedaban a merced de quién se asignaba primero, y secciones con lugar posible quedaban escaladas. El periodo (unas 230 secciones y 50 espacios) se resuelve en segundos. El resultado sigue siendo determinista (D-05): la misma entrada arma el mismo modelo. |
 | **D-06** | Los avisos al estudiante se envían solo por Telegram, con vinculación voluntaria mediante código y clave de SAIE. El sistema incorpora un bus de eventos interno y una tarea programada externa; no incorpora colas ni servicios de mensajería. | Correo electrónico (ya existe `correo` por alumno); SMS y WhatsApp (de pago). | La Bot API de Telegram es gratuita y el alumno participa una sola vez. El bus es del mismo proceso, proporcional al tamaño del sistema. |
 
 ---

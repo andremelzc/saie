@@ -4,7 +4,7 @@ import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_ACTIVA } from './clasesMenu';
 import { ICONOS } from './iconos';
 
 /**
- * Pestaña «Más» de las barras inferiores del panel y del área del alumno (Issues 4.35 y 3.34):
+ * Pestaña “Más” de las barras inferiores del panel y del área del alumno (Issues 4.35 y 3.34):
  * agrupa las pestañas secundarias por debajo de `lg`. Es un botón de despliegue (`aria-expanded`), no un `role="menu"`: lleva
  * enlaces normales. Escape lo cierra y devuelve el foco al botón; también se cierra al elegir
  * un destino, al hacer clic fuera o al sacar el foco del menú.

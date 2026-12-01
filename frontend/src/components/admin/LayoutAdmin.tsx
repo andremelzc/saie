@@ -31,9 +31,9 @@ const CLASE_ANCHO: Record<AnchoPagina, string> = {
 /**
  * Marco común del panel administrativo.
  *
- * Navegación: cabecera guinda con el rol y el menú de la cuenta («Cambiar mi clave» y «Cerrar
- * sesión»), y barra de pestañas abajo por debajo de `lg` y arriba desde `lg`. La barra mide el
- * ancho disponible y manda a «Más» solo lo que no cabe (ver `BarraPestanas`). Los destinos de
+ * Navegación: cabecera guinda con el rol y el menú de la cuenta (“Cambiar mi clave” y “Cerrar
+ * sesión”), y barra de pestañas abajo por debajo de `lg` y arriba desde `lg`. La barra mide el
+ * ancho disponible y manda a “Más” solo lo que no cabe (ver `BarraPestanas`). Los destinos de
  * cada rol salen de `pestanasDeRol` (`utils/admin.ts`).
  *
  * L-03: la cabecera de la página (título, actualizar, acciones y `filtros`) queda fija arriba al
@@ -43,11 +43,11 @@ export interface LayoutAdminProps {
   titulo: string;
   /** Qué se hace en la pantalla. No el rol: el rol ya está en la cabecera (J-29). */
   subtitulo?: string;
-  /** Acciones de la pantalla (p. ej. «Nuevo espacio» o «Guía y plantillas»). */
+  /** Acciones de la pantalla (p. ej. “Nuevo espacio” o “Guía y plantillas”). */
   acciones?: React.ReactNode;
   /**
-   * T-07: botón ⟳ junto al título con «Actualizado hace N min». Reemplaza al botón de texto
-   * «Actualizar datos».
+   * T-07: botón ⟳ junto al título con “Actualizado hace N min”. Reemplaza al botón de texto
+   * “Actualizar datos”.
    */
   actualizar?: BotonActualizarProps;
   /** L-03: filtros de la pantalla; van dentro de la cabecera fija, bajo el título. */
@@ -160,7 +160,7 @@ export const LayoutAdmin: React.FC<LayoutAdminProps> = ({
               </h1>
               {subtitulo && <p className="m-0 mt-1 text-sm text-saie-muted">{subtitulo}</p>}
             </div>
-            {/* «Actualizar» va a la derecha, con las acciones: junto al título competía con él. */}
+            {/* “Actualizar” va a la derecha, con las acciones: junto al título competía con él. */}
             {(actualizar || acciones) && (
               <div className="flex flex-wrap items-center gap-3">
                 {actualizar && <BotonActualizar {...actualizar} />}

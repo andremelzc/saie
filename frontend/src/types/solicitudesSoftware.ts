@@ -10,7 +10,7 @@ export type CategoriaSoftware =
   | 'REDES'
   | 'SIMULACION'
   | 'OFIMATICA'
-  // C-04: «Otro» agrupaba un tercio del catálogo.
+  // C-04: “Otro” agrupaba un tercio del catálogo.
   | 'DISENO_MODELADO'
   | 'DATOS_ANALITICA'
   | 'HERRAMIENTAS_DESARROLLO'

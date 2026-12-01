@@ -10,7 +10,7 @@ import {
 /**
  * Issue 4.54 — Registro de las importaciones de datos maestros.
  *
- * «Última carga» y su estado salían del navegador (`localStorage`) y de la memoria de React: en
+ * “Última carga” y su estado salían del navegador (`localStorage`) y de la memoria de React: en
  * otro equipo, en modo privado o tras limpiar datos aparecían vacíos, y la carga de otra persona
  * de Coordinación nunca se veía. Cada importación queda ahora en la tabla `importaciones`, con
  * la cuenta que la hizo, la fecha y el resultado, y el panel la lee del servidor.

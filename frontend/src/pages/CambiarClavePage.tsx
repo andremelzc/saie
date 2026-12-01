@@ -12,7 +12,7 @@ import { useTituloPagina } from '../hooks/useTituloPagina';
  * llevan el login y `RutaProtegida` mientras la cuenta deba cambiar la clave que le entregó
  * Coordinación; mientras tanto el servidor rechaza el resto de las peticiones. Al guardar, la
  * persona pasa a su área sin volver a iniciar sesión. F-19: también se llega por iniciativa propia
- * desde «Cambiar mi clave» del menú de la cuenta (portales) o de la cabecera del panel; en el
+ * desde “Cambiar mi clave” del menú de la cuenta (portales) o de la cabecera del panel; en el
  * panel se abre dentro de él, con su menú, para no parecer que la sesión se cerró.
  */
 export const CambiarClavePage: React.FC = () => {

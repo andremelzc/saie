@@ -16,7 +16,7 @@ export interface LaboratorioCandidatoDTO {
   aforoReal: number;
   /** El aforo alcanza para los matriculados. */
   alcanza: boolean;
-  /** Programas requeridos que no tiene, como «GNS3 2.2». */
+  /** Programas requeridos que no tiene, como “GNS3 2.2”. */
   faltan: string[];
   /** Ids del catálogo de esos programas, para marcarlos al instalar (J-02). */
   faltanIds: string[];
@@ -43,7 +43,7 @@ export interface LaboratorioOcupadoDTO {
 export interface CandidatosSeccionDTO {
   seccionId: string;
   alumnosMatriculados: number;
-  /** Lo que pide la sección, como «GNS3 2.2». */
+  /** Lo que pide la sección, como “GNS3 2.2”. */
   programas: string[];
   /** Libres en todas sus franjas: primero los que necesitan menos programas, luego por aforo. */
   libres: LaboratorioCandidatoDTO[];

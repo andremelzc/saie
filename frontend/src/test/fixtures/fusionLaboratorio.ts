@@ -1,6 +1,6 @@
 import type { SolicitudLaboratorioDTO } from '../../types/fusionLaboratorio';
 
-/** Solicitud pendiente de «dictar todo en laboratorio» (Issue 7.17): teoría `2` y `2-LAB`. */
+/** Solicitud pendiente de “dictar todo en laboratorio” (Issue 7.17): teoría `2` y `2-LAB`. */
 export const solicitudLaboratorio = (
   o: Partial<SolicitudLaboratorioDTO> = {},
 ): SolicitudLaboratorioDTO => ({

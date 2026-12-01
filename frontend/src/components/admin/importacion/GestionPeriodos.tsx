@@ -11,9 +11,9 @@ import { activarPeriodo, cerrarPeriodo, registrarPeriodo } from '../../../servic
 import type { PeriodoListadoDTO } from '../../../types/admin';
 
 /**
- * Issue 4.64 / F-01: registrar, activar y cerrar periodos, desde la tarjeta del periodo de «Datos
- * académicos». Un periodo se activa solo si tiene secciones, horarios y matrículas; el vigente
- * anterior queda «concluido» (solo consulta) y se puede volver a activar mientras no se cierre.
+ * Issue 4.64 / F-01: registrar, activar y cerrar periodos, desde la tarjeta del periodo de “Datos
+ * académicos”. Un periodo se activa solo si tiene secciones, horarios y matrículas; el vigente
+ * anterior queda “concluido” (solo consulta) y se puede volver a activar mientras no se cierre.
  * Cerrar es aparte, sin vuelta atrás, y pide escribir el código del periodo.
  */
 

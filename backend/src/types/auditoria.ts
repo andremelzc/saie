@@ -125,7 +125,7 @@ export interface ListadoHistorialDTO {
 
 /** Una fila del informe imprimible: la sección y el aula que tiene asignada. */
 export interface ReporteSeccionDTO {
-  /** A-09: para enlazar la fila «Sin aula» con la sección en Secciones. */
+  /** A-09: para enlazar la fila “Sin aula” con la sección en Secciones. */
   seccionId: string;
   codigoCurso: string;
   nombreCurso: string;

@@ -89,8 +89,8 @@ function resumirSeccion(seccion: SeccionConAsignacion) {
 }
 
 /**
- * Issue 3.37 — La consulta pública solo expone el nombre de pila. Acepta «Nombre Apellido» y
- * «Apellido, Nombre»; si el nombre viene vacío devuelve una cadena vacía.
+ * Issue 3.37 — La consulta pública solo expone el nombre de pila. Acepta “Nombre Apellido” y
+ * “Apellido, Nombre”; si el nombre viene vacío devuelve una cadena vacía.
  */
 export function soloNombreDePila(nombreCompleto: string): string {
   const limpio = nombreCompleto.trim();

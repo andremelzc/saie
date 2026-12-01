@@ -19,8 +19,8 @@ import { formatearSoftware } from '../lib/software';
 
 /**
  * B-01: Coordinación pide a Jefatura instalar en un laboratorio el software que le falta a una
- * sección en revisión. Jefatura lo ve en «Pendientes» y se da por atendido solo, cuando el
- * laboratorio ya tiene todo lo pedido (al guardar el software en «Cambio de laboratorio»).
+ * sección en revisión. Jefatura lo ve en “Pendientes” y se da por atendido solo, cuando el
+ * laboratorio ya tiene todo lo pedido (al guardar el software en “Cambio de laboratorio”).
  */
 export const PedidoInstalacionSchema = z
   .object({

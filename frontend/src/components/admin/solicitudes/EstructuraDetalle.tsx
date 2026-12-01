@@ -3,7 +3,7 @@ import { formatearFechaCorta } from '../../../utils/fechas';
 
 /**
  * El esqueleto común del detalle de una solicitud, en tres partes y siempre en el mismo orden:
- * 1. lo que pasa: «Si la apruebas» (pendiente) o «Resultado» (resuelta), con lugares y horarios;
+ * 1. lo que pasa: “Si la apruebas” (pendiente) o “Resultado” (resuelta), con lugares y horarios;
  * 2. lo que escribió quien la pidió, como cita;
  * 3. el pie: las acciones, o quién la resolvió y cuándo, en pequeño.
  */
@@ -55,7 +55,7 @@ const VERBO: Record<string, string> = {
   RETIRADA: 'Retirada',
 };
 
-/** «Aprobada por Coordinación el 29 nov.»: dato de registro, en gris. */
+/** “Aprobada por Coordinación el 29 nov.”: dato de registro, en gris. */
 const PieResolucion: React.FC<{
   estado: string;
   fecha: string | null | undefined;

@@ -30,7 +30,7 @@ export interface DependenciasBot {
 export const MENSAJES = {
   bienvenida:
     'Hola, soy el bot de avisos de SAIE.\n\n' +
-    'Para vincular tu cuenta, entra a SAIE, abre Telegram en tu perfil y pulsa «Generar código». ' +
+    'Para vincular tu cuenta, entra a SAIE, abre Telegram en tu perfil y pulsa “Generar código”. ' +
     'Toca el enlace que aparece o escríbeme aquí el código de 6 dígitos. Nunca te pediré tu clave.\n\n' +
     'Una vez vinculado, podrás consultar:\n' +
     '• /hoy — Tus clases de hoy\n' +
@@ -50,7 +50,7 @@ export const MENSAJES = {
   // ES-05: si alguien envía su código y su clave, no se verifica nada y se borra el mensaje.
   noEnviesClave:
     'Borré tu mensaje: no envíes tu clave por chat. Para vincular tu cuenta, entra a SAIE, ' +
-    'abre Telegram en tu perfil y pulsa «Generar código».',
+    'abre Telegram en tu perfil y pulsa “Generar código”.',
   bloqueado: (segundos: number) =>
     `Demasiados intentos. Vuelve a intentarlo en ${Math.ceil(segundos / 60)} minuto(s).`,
   chatEnUso:
@@ -74,7 +74,7 @@ function comandoDe(texto: string): string | null {
   return texto.split(/\s/)[0].split('@')[0].toLowerCase();
 }
 
-/** ES-05: un mensaje de dos palabras que no es comando parece «código clave»; nunca se verifica. */
+/** ES-05: un mensaje de dos palabras que no es comando parece “código clave”; nunca se verifica. */
 function pareceCredenciales(texto: string): boolean {
   return !texto.startsWith('/') && texto.trim().split(/\s+/).length === 2;
 }
@@ -99,7 +99,7 @@ async function ignorandoErrores(tarea: Promise<void>): Promise<void> {
  * código de vinculación, si llega por el enlace), `/ayuda`, `/baja`, `/hoy`, `/ahora`, `/horario`
  * y un mensaje con solo el código de 6 dígitos. Solo conversaciones privadas.
  *
- * - El bot nunca pide ni verifica la clave. Si alguien la envía («código clave»), se borra el
+ * - El bot nunca pide ni verifica la clave. Si alguien la envía (“código clave”), se borra el
  *   mensaje y se le explica cómo vincular con el código.
  * - Código inválido: respuesta genérica y se cuenta el fallo; tras varios, el chat se bloquea un
  *   tiempo (el bloqueo se informa sin verificar nada más).

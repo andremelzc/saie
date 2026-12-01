@@ -6,7 +6,7 @@ import { rotuloClase } from './clasesAgrupadas';
  * escriben los nombres igual que la interfaz (`frontend/src/utils/etiquetas.ts`).
  */
 
-/** Palabras que van en minúscula dentro de un nombre («Bases de Datos», «Redes y Transmisión»). */
+/** Palabras que van en minúscula dentro de un nombre (“Bases de Datos”, “Redes y Transmisión”). */
 const PALABRAS_MENORES = new Set(
   'a al con de del e el en la las los o para por sin sobre u y'.split(' '),
 );
@@ -32,7 +32,7 @@ export function formatearNombre(texto: string): string {
   });
 }
 
-/** «Redes y Transmisión de Datos · Grupo 2 · Laboratorio»: la sección por su curso y su grupo. */
+/** “Redes y Transmisión de Datos · Grupo 2 · Laboratorio”: la sección por su curso y su grupo. */
 export function formatearSeccion(seccion: {
   nombreCurso: string;
   codigoSeccion: string;

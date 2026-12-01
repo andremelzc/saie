@@ -8,9 +8,9 @@ import { ultimoLoteGuardado } from './loteImportacion.service';
  * A-02 / A-03 / A-05 (auditoría) — GET /api/v1/admin/periodo/estado[?periodo=].
  *
  * El estado de cada dato se calcula sobre la base, venga del seed, de un CSV o de un alta a mano
- * («116 secciones · 3 sin horario · 1 sin docente»), y no sobre si hubo una carga por archivo.
+ * (“116 secciones · 3 sin horario · 1 sin docente”), y no sobre si hubo una carga por archivo.
  * Cada aviso trae el filtro de la lista que muestra lo que falta; cuando nada bloquea,
- * `listoParaAsignar` permite ofrecer «Asignar aulas» al final de la lista de verificación.
+ * `listoParaAsignar` permite ofrecer “Asignar aulas” al final de la lista de verificación.
  */
 
 function plural(n: number, singular: string, varias: string): string {

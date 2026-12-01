@@ -33,7 +33,7 @@ export async function listarImportaciones(req: Request, res: Response): Promise<
   }
 }
 
-/** DA-05 — GET /api/v1/admin/importaciones/:id: el lote con sus errores («Ver errores»). */
+/** DA-05 — GET /api/v1/admin/importaciones/:id: el lote con sus errores (“Ver errores”). */
 export async function obtenerImportacion(req: Request, res: Response): Promise<void> {
   try {
     const data = await obtenerLote(prisma, String(req.params.id));
@@ -69,7 +69,7 @@ export async function consultarEstadoPeriodo(req: Request, res: Response): Promi
   }
 }
 
-/** §8.6 C — POST /api/v1/admin/secciones/:id/matriculas/lote («Pegar lista»). */
+/** §8.6 C — POST /api/v1/admin/secciones/:id/matriculas/lote (“Pegar lista”). */
 export async function matricularListaPegada(req: Request, res: Response): Promise<void> {
   try {
     const entrada = ListaMatriculasSchema.parse(req.body ?? {});

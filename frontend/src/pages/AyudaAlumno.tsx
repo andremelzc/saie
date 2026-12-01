@@ -31,9 +31,9 @@ const GRUPOS: GrupoPreguntas[] = [
         ),
       },
       {
-        pregunta: '¿Qué significa «En revisión» o «Sin asignar»?',
+        pregunta: '¿Qué significa “En revisión” o “Sin asignar”?',
         respuesta:
-          'Tu curso todavía no tiene un aula o laboratorio confirmado. «Sin asignar» quiere decir que aún no se asigna; «en revisión» que Coordinación Académica lo está resolviendo a mano. Cuando se confirme, el estado cambia solo.',
+          'Tu curso todavía no tiene un aula o laboratorio confirmado. “Sin asignar” quiere decir que aún no se asigna; “en revisión” que Coordinación Académica lo está resolviendo a mano. Cuando se confirme, el estado cambia solo.',
       },
       {
         pregunta: '¿Por qué mi aula cambió?',
@@ -51,7 +51,7 @@ const GRUPOS: GrupoPreguntas[] = [
         respuesta: (
           <>
             Entra a <Link to={RUTAS.perfilAlumno || '/estudiante/perfil'}>Mi perfil</Link>, pulsa
-            «Editar» en la sección que quieras cambiar y guarda.
+            “Editar” en la sección que quieras cambiar y guarda.
           </>
         ),
       },
@@ -59,7 +59,7 @@ const GRUPOS: GrupoPreguntas[] = [
         pregunta: '¿Cómo pido que mis clases sean en el piso 1?',
         respuesta: (
           <>
-            En tu perfil, en «Accesibilidad», puedes pedirlo para siempre o hasta una fecha.
+            En tu perfil, en “Accesibilidad”, puedes pedirlo para siempre o hasta una fecha.
             Coordinación Académica lo aprueba y ahí mismo ves qué clases quedaron en el piso 1.
           </>
         ),
@@ -104,7 +104,7 @@ const GRUPOS: GrupoPreguntas[] = [
 ];
 
 /**
- * Pantalla «Ayuda» del alumno (Issue 3.17): preguntas frecuentes agrupadas por tema. Es de
+ * Pantalla “Ayuda” del alumno (Issue 3.17): preguntas frecuentes agrupadas por tema. Es de
  * solo lectura y no necesita datos del backend. Es alcanzable desde el inicio del alumno.
  */
 export const AyudaAlumno: React.FC = () => (

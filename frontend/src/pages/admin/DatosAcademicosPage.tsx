@@ -24,10 +24,10 @@ const esPestana = (v: string | null): v is PestanaDatos => v === 'docentes' || v
 
 /**
  * Datos académicos (auditoría §8, E-01 y E-03): las personas del periodo en un solo lugar. Cada
- * pestaña tiene su lista con búsqueda y el estado de la cuenta, el alta («Nuevo docente»,
- * «Nuevo alumno») y el detalle de cada persona, desde donde se corrigen sus datos, se restablece
+ * pestaña tiene su lista con búsqueda y el estado de la cuenta, el alta (“Nuevo docente”,
+ * “Nuevo alumno”) y el detalle de cada persona, desde donde se corrigen sus datos, se restablece
  * su clave y se desactiva o reactiva su acceso (E-02, E-04). La pestaña, la persona abierta y el
- * alta viven en la URL, así «Atrás» cierra el panel y el enlace se comparte.
+ * alta viven en la URL, así “Atrás” cierra el panel y el enlace se comparte.
  */
 export const DatosAcademicosPage: React.FC = () => {
   const [params, setParams] = useSearchParams();

@@ -7,7 +7,7 @@ import { Boton } from '../ui/Boton';
 /**
  * F-04: credenciales iniciales de las cuentas que creó una importación. El servidor las entrega
  * una sola vez: se descargan o se imprimen aquí, antes de salir de la pantalla. Después, solo
- * queda «Restablecer clave» en Claves y contraseñas.
+ * queda “Restablecer clave” en Claves y contraseñas.
  */
 
 const SIN_SECCION = 'Docentes';

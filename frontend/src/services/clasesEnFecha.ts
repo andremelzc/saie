@@ -92,7 +92,7 @@ export async function obtenerClasesDeEspacio(
   return data.data;
 }
 
-/** Todos los espacios, para «Salón no disponible». */
+/** Todos los espacios, para “Salón no disponible”. */
 export async function obtenerEspaciosParaMover(): Promise<EspacioAsignadoDTO[]> {
   const { data } = await api.get<Respuesta<EspacioAsignadoDTO[]>>(`${base('admin')}/espacios`);
   return data.data;

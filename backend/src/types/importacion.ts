@@ -33,7 +33,7 @@ export interface ResultadoImportacionDTO {
   /** `true` si ninguna fila fue rechazada. */
   exitosa: boolean;
   /**
-   * Issue 1.16: la importación es «todo o nada». `true` si se guardaron las filas; `false` si el
+   * Issue 1.16: la importación es “todo o nada”. `true` si se guardaron las filas; `false` si el
    * archivo tenía al menos un error y no se guardó ninguna.
    */
   guardadas: boolean;
@@ -66,7 +66,7 @@ export interface VistaPreviaImportacionDTO {
   advertencias: string[];
   /** Por ejemplo `{ matriculasNuevas: 12, matriculasRetiradas: 3 }`. */
   cambios: Record<string, number>;
-  /** Los mismos cambios en frases («Se quitarán 3 matrículas (retiros)»), en orden de lectura. */
+  /** Los mismos cambios en frases (“Se quitarán 3 matrículas (retiros)”), en orden de lectura. */
   frases: string[];
   /** Detalle de lo que se quita o se reemplaza, para que Coordinación lo pueda revisar. */
   retiros: string[];
@@ -96,7 +96,7 @@ export interface UltimaImportacionDTO {
 export type UltimasImportacionesDTO = Record<TipoImportacion, UltimaImportacionDTO | null>;
 
 // ---------------------------------------------------------------------------------------------
-// DA-01 / DA-05 / §8 de Coordinación: modos, lotes, deshacer, Excel, «Pegar lista» y estado.
+// DA-01 / DA-05 / §8 de Coordinación: modos, lotes, deshacer, Excel, “Pegar lista” y estado.
 // ---------------------------------------------------------------------------------------------
 
 /**
@@ -124,7 +124,7 @@ export interface ContextoImportacion {
 export type EstadoFilaVistaPrevia = 'nueva' | 'con-cambios' | 'sin-cambios' | 'con-errores';
 
 export interface CambioCampoDTO {
-  /** Nombre legible del dato: «Tipo de aula», «Hora de fin», «Créditos»… */
+  /** Nombre legible del dato: “Tipo de aula”, “Hora de fin”, “Créditos”… */
   campo: string;
   antes: string | null;
   despues: string | null;
@@ -133,7 +133,7 @@ export interface CambioCampoDTO {
 export interface FilaVistaPreviaDTO {
   /** Línea de la hoja (la 1 es la cabecera, IM-02). */
   fila: number;
-  /** Qué es la fila, legible: «202SW0303 sec. 1 (2026-2)», «20200001 en 202SW0303 sec. 1». */
+  /** Qué es la fila, legible: “202SW0303 sec. 1 (2026-2)”, “20200001 en 202SW0303 sec. 1”. */
   clave: string;
   estado: EstadoFilaVistaPrevia;
   /** Antes → después de cada dato que cambia; vacío en filas nuevas o sin cambios. */
@@ -185,9 +185,9 @@ export interface LoteImportacionDTO {
 }
 
 export interface DetalleLoteImportacionDTO extends LoteImportacionDTO {
-  /** Una entrada por fila rechazada («Fila 3: …»), para «Ver errores» y «Descargar errores». */
+  /** Una entrada por fila rechazada (“Fila 3: …”), para “Ver errores” y “Descargar errores”. */
   errores: string[];
-  /** Lo que «Deshacer» no pudo revertir porque cambió después (solo si ya se deshizo). */
+  /** Lo que “Deshacer” no pudo revertir porque cambió después (solo si ya se deshizo). */
   deshacerOmitidos: string[];
 }
 
@@ -251,7 +251,7 @@ export interface LecturaPdfSumDTO {
   aConfirmar: AConfirmarPdfSumDTO[];
 }
 
-/** §8.6 C: resultado de «Pegar lista» de códigos en una sección. */
+/** §8.6 C: resultado de “Pegar lista” de códigos en una sección. */
 export interface ListaMatriculasDTO {
   seccion: {
     id: string;
@@ -283,7 +283,7 @@ export interface AvisoEstadoPeriodoDTO {
     | 'sin-matriculas'
     | 'laboratorio-sin-software'
     | 'docentes-sin-cuenta';
-  /** «3 secciones sin horario». */
+  /** “3 secciones sin horario”. */
   mensaje: string;
   cantidad: number;
   /** `true` si impide asignar aulas. */

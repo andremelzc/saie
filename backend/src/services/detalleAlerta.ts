@@ -17,7 +17,7 @@ export const INCLUIR_ALERTA = {
               curso: true,
               softwareRequerido: { include: { software: true } },
               _count: { select: { matriculas: true } },
-              // Caso 1 de «Pedir instalación»: el pedido pendiente de la sección (se filtra por
+              // Caso 1 de “Pedir instalación”: el pedido pendiente de la sección (se filtra por
               // el espacio de la alerta al armar el detalle).
               pedidosInstalacion: {
                 where: { estado: EstadoPedidoInstalacion.PENDIENTE },

@@ -12,7 +12,7 @@ import { logger } from './logger';
  * producción va por el pooler de Supabase (Supavisor) en modo transacción (`DATABASE_URL`, puerto
  * 6543): cada consulta puede caer en una conexión distinta, el `pg_advisory_unlock` se ejecuta en
  * otra sesión (devuelve `false`) y el candado queda retenido para siempre por una conexión
- * inactiva del pooler, con 409 «Ya hay una corrida de asignación en curso» sin que haya ninguna.
+ * inactiva del pooler, con 409 “Ya hay una corrida de asignación en curso” sin que haya ninguna.
  *
  * Aquí el lock se toma y se suelta con un cliente propio sobre `DIRECT_URL` (conexión de sesión)
  * y `connection_limit=1`: siempre la misma sesión. Si esa sesión muere, Postgres libera el lock

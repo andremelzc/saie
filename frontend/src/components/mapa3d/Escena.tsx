@@ -43,6 +43,8 @@ import { bloquesDeEscalera } from './escalera';
 import { aplicarMovimiento } from './camara';
 import type { MovimientoCamara } from './teclado';
 import type { EspacioMapa } from './tipos';
+import type { TrazoPiso } from '../mapa2d/capaRuta';
+import Recorrido3D from './Recorrido3D';
 
 /** El plano se dibuja en XZ (SVG x -> x, SVG y -> z) y se extruye hacia arriba (+Y). */
 const ORIENTACION_PLANO = {
@@ -259,7 +261,7 @@ function cajaDe(shapes: Shape[]): Caja2D {
 // ---------------------------------------------------------------------------
 
 function textoDeEtiqueta(figura: FiguraPlano): string[] {
-  // C-13: el mismo rótulo que el plano 2D («Lab 08» o el número del aula).
+  // C-13: el mismo rótulo que el plano 2D (“Lab 08” o el número del aula).
   if (CLASES_RESERVABLES.has(figura.clase)) {
     return rotuloDeFigura(figura.id, figura.clase, figura.nombre ?? '');
   }
@@ -1033,8 +1035,10 @@ export interface EscenaProps {
   onHover?: (id: string | null, x: number, y: number) => void;
   /** Se pulsa un piso del edificio cerrado: se abre ese piso. */
   onPiso: (numero: number) => void;
-  /** Orden para la cámara (botones «Reiniciar vista» y «Vista desde arriba», o el buscador). */
+  /** Orden para la cámara (botones “Reiniciar vista” y “Vista desde arriba”, o el buscador). */
   orden?: OrdenCamara | null;
+  /** Recorrido de una ruta, por piso (pantalla “Mapa” del alumno). */
+  capaRuta?: Record<number, TrazoPiso>;
 }
 
 /** Columna translúcida que atraviesa los pisos visibles por donde pasa una escalera o ascensor. */
@@ -1079,6 +1083,7 @@ export default function Escena({
   onHover,
   onPiso,
   orden,
+  capaRuta,
 }: EscenaProps) {
   const base = planos[pisos[0]];
   const { x, y: z, ancho, alto } = base.caja;
@@ -1169,6 +1174,8 @@ export default function Escena({
           onPiso={onPiso}
         />
       ))}
+
+      {capaRuta && <Recorrido3D capa={capaRuta} pisos={pisos} />}
 
       {conector && <ColumnaConexion planos={planos} pisos={pisos} id={conector} />}
 

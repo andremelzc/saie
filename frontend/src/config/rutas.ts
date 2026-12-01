@@ -25,7 +25,7 @@ export const RUTAS = {
   inicioAdmin: '/admin',
   alertasAdmin: '/admin/alertas',
   cargaAdmin: '/admin/carga',
-  /** Issue 4.64: los periodos son una sección de «Datos académicos». */
+  /** Issue 4.64: los periodos son una sección de “Datos académicos”. */
   periodosAdmin: '/admin/carga#periodos',
   espaciosAdmin: '/admin/espacios',
   seccionesAdmin: '/admin/secciones',
@@ -51,7 +51,7 @@ export const RUTAS = {
   solicitudesAdmin: '/admin/solicitudes',
 } as const;
 
-/** Parámetros de `/admin/alertas` («Alertas»): la fila que se abre desplegada. */
+/** Parámetros de `/admin/alertas` (“Alertas”): la fila que se abre desplegada. */
 /** `?nuevo=1` abre el alta de la pantalla: lo usan los accesos directos del Inicio. */
 export const PARAM_NUEVO = 'nuevo';
 
@@ -111,6 +111,26 @@ export function rutaEditarHorarioSeccion(codigoCurso: string, seccionId: string)
   return `${RUTAS.seccionesAdmin}?${params.toString()}`;
 }
 
+/** Parámetros de la pantalla “Mapa y ruta” del alumno. */
+export const PARAMS_RUTA = { curso: 'curso', seccion: 'seccion', espacio: 'espacio' } as const;
+
+/**
+ * Enlace a la ruta hacia una clase (curso y sección), ya elegida como destino. Si la sección usa
+ * varios espacios, `espacio` (su identificador) dice a cuál de ellos se va.
+ */
+export function enlaceRutaAClase(
+  codigoCurso: string,
+  codigoSeccion: string,
+  espacio?: string,
+): string {
+  const params = new URLSearchParams({
+    [PARAMS_RUTA.curso]: codigoCurso,
+    [PARAMS_RUTA.seccion]: codigoSeccion,
+  });
+  if (espacio) params.set(PARAMS_RUTA.espacio, espacio);
+  return `${RUTAS.mapaAlumno}?${params.toString()}`;
+}
+
 export const ROLES_ADMIN: RolCuenta[] = ['COORDINACION_ACADEMICA', 'JEFATURA_LABORATORIOS'];
 
 /** Pantalla de login que corresponde a cada rol. */
@@ -154,3 +174,10 @@ export function rutaHistorialSeccion(seccionId: string, nombre: string): string 
   });
   return `${RUTAS.auditoriaAdmin}?${params.toString()}`;
 }
+
+/** Parámetro del horario que lo abre en un día (“Tu semana” del Inicio lleva a ese día). */
+export const PARAM_DIA = 'dia';
+
+/** El horario abierto en un día: `/estudiante/horario?dia=MARTES`. */
+export const enlaceAlDia = (rutaHorario: string, dia: string): string =>
+  `${rutaHorario}?${new URLSearchParams({ [PARAM_DIA]: dia }).toString()}`;

@@ -11,7 +11,7 @@ export interface VentanaMapaProps {
 
 /**
  * Ventana modal que cubre casi toda la página y contiene solo el mapa. No es la pantalla completa
- * del navegador: la página queda detrás, atenuada, y se vuelve a ella con «Cerrar», Escape o un
+ * del navegador: la página queda detrás, atenuada, y se vuelve a ella con “Cerrar”, Escape o un
  * clic fuera. El foco queda dentro de la ventana y regresa al botón que la abrió.
  */
 export const VentanaMapa: React.FC<VentanaMapaProps> = ({ titulo, onCerrar, children }) => {

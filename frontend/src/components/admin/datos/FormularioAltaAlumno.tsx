@@ -20,7 +20,7 @@ import {
 } from '../../../utils/altaUsuarios';
 
 /**
- * E-03: el alta va dentro de la lista de «Docentes y alumnos», en un modal.
+ * E-03: el alta va dentro de la lista de “Docentes y alumnos”, en un modal.
  *
  * Alta individual de alumnos (Issue 4.17, solo Coordinación): para las altas tardías que no
  * vienen en la matrícula masiva. El servidor crea la cuenta con el código como usuario y una
@@ -30,7 +30,7 @@ import {
 export interface FormularioAltaAlumnoProps {
   /** Tras el alta: la lista se recarga para mostrar a la persona nueva. */
   onCreado?: (usuario: UsuarioCreadoDTO) => void;
-  /** «Listo» del resultado: cierra el panel. */
+  /** “Listo” del resultado: cierra el panel. */
   onCerrar: () => void;
 }
 

@@ -7,15 +7,15 @@ import { Acordeon } from '../../ui/Acordeon';
 import { Boton } from '../../ui/Boton';
 
 /**
- * Guía y plantillas de «Datos académicos». Explica el orden de carga, los dos modos (DA-01), el
- * historial con «Deshacer» (DA-05) y los formatos, una sola vez (A-04).
+ * Guía y plantillas de “Datos académicos”. Explica el orden de carga, los dos modos (DA-01), el
+ * historial con “Deshacer” (DA-05) y los formatos, una sola vez (A-04).
  */
 
 const ERRORES_FRECUENTES = [
   {
     mensaje: 'No existe la sección … para el curso … en el periodo …',
     causa: 'Se cargaron horarios o matrículas antes que las secciones.',
-    accion: 'Carga primero «Cursos y secciones» de ese periodo.',
+    accion: 'Carga primero “Cursos y secciones” de ese periodo.',
   },
   {
     mensaje: 'El software no está registrado',

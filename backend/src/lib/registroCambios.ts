@@ -2,7 +2,7 @@ import { ComparacionVersion, ModoImportacion, TipoEspacio } from '@prisma/client
 
 /**
  * DA-05 (auditoría): cada importación guarda los cambios que aplicó, con el valor anterior, para
- * poder deshacerla. Los importadores van agregando entradas a medida que escriben; «Deshacer» las
+ * poder deshacerla. Los importadores van agregando entradas a medida que escriben; “Deshacer” las
  * recorre en orden inverso y solo revierte lo que sigue como lo dejó la importación.
  */
 

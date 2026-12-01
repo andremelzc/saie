@@ -94,6 +94,8 @@ export interface Mapa2DProps {
   rueda?: 'siempre' | 'con-ctrl';
   /** Muestra la leyenda de estados (por defecto, sí). La pantalla de ruta pone la suya. */
   leyenda?: boolean;
+  /** Alto máximo del plano (clase de Tailwind), p. ej. para que quepa en una ventana sin scroll. */
+  altoMaximo?: string;
   className?: string;
 }
 
@@ -119,7 +121,7 @@ const DIRECCION_TECLA: Record<string, Direccion> = {
 
 /** Líneas de texto que se dibujan dentro de una figura. */
 function lineasDeEtiqueta(f: FiguraPlano2D): string[] {
-  // C-13: «Lab 08» o el número del aula, para reconocer cada espacio sin pulsarlo.
+  // C-13: “Lab 08” o el número del aula, para reconocer cada espacio sin pulsarlo.
   if (CLASES_RESERVABLES.has(f.clase)) return rotuloDeFigura(f.id, f.clase, f.nombre);
   if (ABREVIATURAS[f.clase]) return [ABREVIATURAS[f.clase]];
   if (f.clase === 'patio' || f.clase === 'puerta' || !f.nombre) return [];
@@ -271,7 +273,7 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
   }
 
   const nombre = espacio.nombre ?? f.nombre ?? f.id;
-  // Los dos pabellones repiten los números («Aula 101»): el lector de pantalla necesita distinguirlos.
+  // Los dos pabellones repiten los números (“Aula 101”): el lector de pantalla necesita distinguirlos.
   const pabellon = pabellonDe(f.id);
   const pabellonTexto = pabellon ? `${PABELLON_TEXTO[pabellon].toLowerCase()}, ` : '';
   return (
@@ -475,8 +477,9 @@ const Norte: React.FC<{ vista: CajaPlano }> = ({ vista }) => {
     strokeWidth: 0.7 * u,
     paintOrder: 'stroke' as const,
   };
+  // Abajo a la derecha: arriba a la derecha están los botones de zoom, que la taparían.
   const cx = vista.x + vista.ancho - 6 * u;
-  const cy = vista.y + 9 * u;
+  const cy = vista.y + vista.alto - 5 * u;
   return (
     <g aria-hidden="true" pointerEvents="none">
       <g transform={`rotate(${NORTE_GRADOS} ${cx} ${cy})`}>
@@ -683,7 +686,7 @@ const BotonZoom: React.FC<{
  *
  * Cada figura se enlaza con su espacio por el `id` del plano (`NUE-101`). El estado se distingue
  * por color y por patrón (la alerta va rayada), el laboratorio por su borde azul y el texto
- * «LAB», y cada espacio es un botón operable con el teclado (Tab, y las flechas para pasar al
+ * “LAB”, y cada espacio es un botón operable con el teclado (Tab, y las flechas para pasar al
  * espacio vecino). El plano se acerca y desplaza con rueda, gestos, botones o teclado.
  */
 export const Mapa2D: React.FC<Mapa2DProps> = ({
@@ -706,6 +709,7 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
   marcaActiva,
   rueda,
   leyenda = true,
+  altoMaximo,
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
@@ -953,7 +957,7 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
             aria-describedby={idAyuda}
             style={{ touchAction: aTocar }}
             className={`h-auto w-full select-none ${zoom > 1.01 ? 'cursor-grab active:cursor-grabbing' : ''} ${
-              lateral ? 'max-h-[calc(100vh-9rem)]' : 'max-h-[75vh]'
+              altoMaximo ?? (lateral ? 'max-h-[calc(100vh-9rem)]' : 'max-h-[75vh]')
             }`}
             onPointerDown={alPulsar}
             onPointerMove={alMover}
@@ -1056,7 +1060,8 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              {/* Flechas hacia dentro: encuadrar el piso (no es pantalla completa). */}
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
             </svg>
           </BotonZoom>
         </div>

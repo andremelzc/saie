@@ -141,13 +141,13 @@ const Celdas: React.FC<{ s: SeccionSinSoftware; version: number }> = ({ s, versi
 };
 
 /**
- * El nombre del laboratorio: «Lab 01» si el pabellón ya está en la frase; «Lab 11 · Antiguo» si
+ * El nombre del laboratorio: “Lab 01” si el pabellón ya está en la frase; “Lab 11 · Antiguo” si
  * no (los números de laboratorio se repiten entre pabellones).
  */
 const nombreCorto = (lab: LaboratorioCandidatoDTO, conPabellon: boolean) =>
   conPabellon ? formatearEspacio(lab).split(' (')[0] : formatearEspacio(lab).split(' · ')[0];
 
-/** Los laboratorios de la frase, sin el aula: «Lab 01, Lab 02 y Lab 03 · Antiguo». */
+/** Los laboratorios de la frase, sin el aula: “Lab 01, Lab 02 y Lab 03 · Antiguo”. */
 const quitarAula = (texto: string) => texto.replace(/\s\(Aula [^)]+\)/g, '');
 
 /** Qué hay que hacer y dónde, en una sola frase. */
@@ -184,8 +184,8 @@ const CLASE_ENLACE =
   'cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-saie-primary underline-offset-2 hover:underline';
 
 /**
- * Los laboratorios como enlaces en una línea, del tamaño del texto de la fila: «Ya lo instalé en:
- * Lab 01 · Lab 02 · ✓ Lab 03». Cada enlace abre la ventana donde se marca el software.
+ * Los laboratorios como enlaces en una línea, del tamaño del texto de la fila: “Ya lo instalé en:
+ * Lab 01 · Lab 02 · ✓ Lab 03”. Cada enlace abre la ventana donde se marca el software.
  */
 const EnlacesLaboratorios: React.FC<{
   rotulo: string;
@@ -318,9 +318,9 @@ const Detalle: React.FC<{
 };
 
 /**
- * J-06: la pestaña «Secciones sin software» de Pendientes: una fila por sección (la cifra de la
+ * J-06: la pestaña “Secciones sin software” de Pendientes: una fila por sección (la cifra de la
  * pestaña coincide con lo que se ve). Al desplegarla salen los pedidos de Coordinación (B-01), lo
- * aprobado sin instalar (J-19) y dónde instalarlo (J-01); «Instalar aquí» abre el laboratorio con
+ * aprobado sin instalar (J-19) y dónde instalarlo (J-01); “Instalar aquí” abre el laboratorio con
  * los programas marcados, sin salir de la pantalla (J-02). Al guardar, la sección se asigna sola.
  */
 export const PendientesSoftware: React.FC = () => {

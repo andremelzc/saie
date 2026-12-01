@@ -45,7 +45,7 @@ const POR_TANDA = 20;
 /** Lo que dice la fila: qué datos, cuándo, cómo terminó y cuánto cambió. */
 const CeldasLote: React.FC<{ lote: LoteImportacionDTO }> = ({ lote }) => {
   const resultado = RESULTADO[resultadoDe(lote)];
-  // El origen solo cuando dice algo: el archivo o «Lista pegada», nunca quién (es Coordinación).
+  // El origen solo cuando dice algo: el archivo o “Lista pegada”, nunca quién (es Coordinación).
   const detalle = [
     lote.modo ? ETIQUETA_MODO[lote.modo] : null,
     lote.periodo,
@@ -73,8 +73,8 @@ const CeldasLote: React.FC<{ lote: LoteImportacionDTO }> = ({ lote }) => {
 };
 
 /**
- * DA-05 — «Importaciones»: la misma tabla que el resto del panel. Se filtra por datos y por
- * resultado; cada fila se despliega con lo que cambió, los errores y «Deshacer». Muestra de a 20.
+ * DA-05 — “Importaciones”: la misma tabla que el resto del panel. Se filtra por datos y por
+ * resultado; cada fila se despliega con lo que cambió, los errores y “Deshacer”. Muestra de a 20.
  */
 export const HistorialImportaciones: React.FC<{
   historial: HistorialImportacionesDTO | null;

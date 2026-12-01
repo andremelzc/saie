@@ -36,7 +36,7 @@ export interface SolicitudAccesibilidadAdminDTO {
   fechaSolicitud: string;
   fechaResolucion: string | null;
   motivoRechazo: string | null;
-  /** «3 de 4 clases quedaron en el piso 1»; solo en las aprobadas. */
+  /** “3 de 4 clases quedaron en el piso 1”; solo en las aprobadas. */
   resultado: string | null;
   /** Issue 3.61 (R15): quién la declara; `alumno` trae el código y nombre de cualquiera de los dos. */
   tipo?: 'ALUMNO' | 'DOCENTE';
@@ -65,7 +65,7 @@ export interface ClasePiso1DTO extends SesionDTO {
   enPiso1: boolean;
 }
 
-/** Lo que se envía desde el bloque «Accesibilidad» (alumno y docente). */
+/** Lo que se envía desde el bloque “Accesibilidad” (alumno y docente). */
 export interface DeclaracionAccesibilidad {
   declarado: boolean;
   fechaFin?: string | null;

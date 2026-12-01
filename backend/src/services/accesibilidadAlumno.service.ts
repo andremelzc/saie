@@ -14,7 +14,7 @@ import { obtenerPeriodoVigente } from './periodo.service';
 import { INCLUIR_SECCION_CON_ASIGNACION } from '../lib/horario';
 
 /**
- * ES-07: el bloque «Accesibilidad» del perfil del alumno. El alumno sale del token, así que solo
+ * ES-07: el bloque “Accesibilidad” del perfil del alumno. El alumno sale del token, así que solo
  * puede ver y pedir lo suyo.
  */
 

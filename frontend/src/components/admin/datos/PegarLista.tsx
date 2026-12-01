@@ -15,9 +15,9 @@ export interface PegarListaProps {
 }
 
 /**
- * §8.6 C — «Pegar lista»: una columna de códigos copiada de cualquier lado. Primero muestra quiénes
+ * §8.6 C — “Pegar lista”: una columna de códigos copiada de cualquier lado. Primero muestra quiénes
  * se matriculan, quiénes ya estaban y qué códigos no existen; al confirmar, matricula por la
- * importación de matrículas en modo «Agregar» (nunca retira a nadie), queda en el historial y se
+ * importación de matrículas en modo “Agregar” (nunca retira a nadie), queda en el historial y se
  * puede deshacer.
  */
 const textoMatriculados = (n: number) =>

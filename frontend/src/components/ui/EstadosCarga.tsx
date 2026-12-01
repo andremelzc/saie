@@ -9,7 +9,7 @@ export interface EstadoVacioProps {
   /** Trazo del ícono (por defecto un calendario); usa uno que diga de qué es el vacío. */
   icono?: string;
   descripcion: string;
-  /** Acción que resuelve el vacío (p. ej. «Limpiar filtros» o «Ir a Carga de datos»). */
+  /** Acción que resuelve el vacío (p. ej. “Limpiar filtros” o “Ir a Carga de datos”). */
   accion?: React.ReactNode;
   /**
    * Variante en una fila, sin animación de entrada, para paneles de altura fija (los tableros del
@@ -107,7 +107,7 @@ const COLUMNAS_GENERICAS = 'grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_4re
  * - `filas`: lista compacta; `sinBorde` si ya va dentro de una tarjeta.
  * - `detalle`: dos bloques de texto. `formulario`: etiquetas y campos.
  * - `lista` (tarjetas apiladas), `tarjeta` (rejilla) y `texto` (párrafo).
- * El brillo se detiene con «Reducir movimiento».
+ * El brillo se detiene con “Reducir movimiento”.
  */
 export const EsqueletoCarga: React.FC<{
   texto?: string;

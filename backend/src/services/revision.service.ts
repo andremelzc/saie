@@ -19,7 +19,7 @@ export async function listarSeccionesEscaladas(
   if (!periodo) {
     return { periodo: null, total: 0, secciones: [] };
   }
-  // UI-01: «ninguna en revisión» no es lo mismo que «todas con aula».
+  // UI-01: “ninguna en revisión” no es lo mismo que “todas con aula”.
   const sinAsignar = await prisma.seccion.count({
     where: {
       periodo,

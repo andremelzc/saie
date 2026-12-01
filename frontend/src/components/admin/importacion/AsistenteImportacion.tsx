@@ -41,9 +41,9 @@ import type {
  *
  * 1. Archivo: se elige el archivo, qué columna es cada dato (§8.6 B) y el modo (DA-01).
  * 2. Revisar cambios: cada fila clasificada (nuevas, con cambios con su antes → después, sin
- *    cambios, con errores y, en «Sincronizar», lo que se retira). Las filas con errores se corrigen
+ *    cambios, con errores y, en “Sincronizar”, lo que se retira). Las filas con errores se corrigen
  *    o se excluyen aquí mismo, sin volver a editar el archivo.
- * 3. Confirmar: el resumen y «Importar». El resultado queda en Importaciones, con «Deshacer».
+ * 3. Confirmar: el resumen y “Importar”. El resultado queda en Importaciones, con “Deshacer”.
  *
  * A-04: la ayuda del formato se dice una sola vez, aquí.
  */
@@ -111,7 +111,7 @@ function textoAsignacion(asignacion: NonNullable<ResultadoImportacionDTO['asigna
 
 export const AsistenteImportacion: React.FC<{
   tipo: TipoImportacion | null;
-  /** Periodo vigente: valor por omisión de la columna «Periodo» si el archivo no la trae. */
+  /** Periodo vigente: valor por omisión de la columna “Periodo” si el archivo no la trae. */
   periodoVigente: string | null;
   onCerrar: () => void;
   /** La importación terminó (con o sin errores): la pantalla recarga estado e historial. */
@@ -147,7 +147,7 @@ export const AsistenteImportacion: React.FC<{
 
 /**
  * DA-04: una tabla que ya se leyó en el servidor (el reporte del SUM). El asistente arranca con
- * ella y sigue igual: columnas, vista previa, validadores, historial y «Deshacer».
+ * ella y sigue igual: columnas, vista previa, validadores, historial y “Deshacer”.
  */
 export interface TablaYaLeida {
   tabla: TablaImportacionDTO;
@@ -165,11 +165,11 @@ export const ContenidoAsistente: React.FC<{
   inicial?: TablaYaLeida;
   /** Si al terminar se asignan las aulas (por omisión, sí). */
   asignarPorOmision?: boolean;
-  /** Texto del botón que cierra el resultado (por omisión, «Listo»). */
+  /** Texto del botón que cierra el resultado (por omisión, “Listo”). */
   textoListo?: string;
   /** Hay un archivo leído sin importar: cerrar pide confirmación. */
   onCambios?: (hay: boolean) => void;
-  /** Una acción más del pie, junto a «Atrás» (p. ej. omitir la tabla). */
+  /** Una acción más del pie, junto a “Atrás” (p. ej. omitir la tabla). */
   accionExtra?: React.ReactNode;
 }> = ({
   tipo,
@@ -393,7 +393,7 @@ export const ContenidoAsistente: React.FC<{
   const hayCambiosGuardados =
     (conteos?.nuevas ?? 0) + (conteos?.conCambios ?? 0) + (conteos?.seRetiran ?? 0) > 0;
 
-  /** Una fila que no se pudo interpretar se muestra con sus valores, no como «Fila 3». */
+  /** Una fila que no se pudo interpretar se muestra con sus valores, no como “Fila 3”. */
   const claveVisible = (f: FilaVistaPreviaDTO) => {
     const indice = indiceOriginal(f.fila);
     if (!f.clave.startsWith('Fila ') || indice === undefined) return f.clave;
@@ -408,8 +408,8 @@ export const ContenidoAsistente: React.FC<{
         {resultado.exitosa ? (
           <Aviso tono="exito">
             <strong>Importación guardada. </strong>
-            {plural(resultado.filasRecibidas, 'fila importada', 'filas importadas')} en modo «
-            {ETIQUETA_MODO[resultado.modo ?? modo]}».
+            {plural(resultado.filasRecibidas, 'fila importada', 'filas importadas')} en modo “
+            {ETIQUETA_MODO[resultado.modo ?? modo]}”.
           </Aviso>
         ) : resultado.parcial ? (
           <Aviso tono="error">
@@ -883,7 +883,7 @@ export const ContenidoAsistente: React.FC<{
                   erroresPendientes
                     ? 'Corrige o excluye las filas con errores.'
                     : hayRetiros && !retirosConfirmados
-                      ? 'Confirma en «Se retiran» lo que se quitará.'
+                      ? 'Confirma en “Se retiran” lo que se quitará.'
                       : undefined
                 }
               >

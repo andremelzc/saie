@@ -184,7 +184,7 @@ router.patch('/software/:id/estado', soloJefatura, cambiarEstadoCatalogo);
 router.get('/accesibilidad', soloCoordinacion, listarAccesibilidadAdmin);
 router.patch('/accesibilidad/:id/resolver', soloCoordinacion, resolverAccesibilidadAdmin);
 
-// «Dictar todo en laboratorio» (Issue 7.17): Coordinación aprueba o rechaza lo que piden los docentes.
+// “Dictar todo en laboratorio” (Issue 7.17): Coordinación aprueba o rechaza lo que piden los docentes.
 router.get('/solicitudes-laboratorio', soloCoordinacion, listarSolicitudesLaboratorioAdmin);
 // AC-01: vista previa de la aprobación (sin guardar nada).
 router.get(
@@ -198,8 +198,8 @@ router.patch(
   resolverSolicitudLaboratorioAdmin,
 );
 
-// Clases de un solo día (DO-12). La bandeja es de Coordinación; los cambios directos («Mover
-// clases de este día») también de Jefatura.
+// Clases de un solo día (DO-12). La bandeja es de Coordinación; los cambios directos (“Mover
+// clases de este día”) también de Jefatura.
 router.get('/clases-en-fecha', soloCoordinacion, clasesParaCoordinacion);
 router.patch('/clases-en-fecha/:id/resolver', soloCoordinacion, resolverClase);
 router.patch('/clases-en-fecha/:id/anular', soloCoordinacion, anularClase);
@@ -272,7 +272,7 @@ router.patch('/cursos/:id', soloCoordinacion, modificarCurso);
 router.post('/secciones', soloCoordinacion, altaSeccion);
 router.delete('/secciones/:id', soloCoordinacion, bajaSeccion);
 router.post('/secciones/:id/reactivar', soloCoordinacion, reactivacionSeccion);
-// DA-03: matricular y retirar a un alumno («Pegar lista» está en importaciones.routes).
+// DA-03: matricular y retirar a un alumno (“Pegar lista” está en importaciones.routes).
 router.get('/secciones/:id/matriculas', soloCoordinacion, matriculados);
 router.post('/secciones/:id/matriculas', soloCoordinacion, matricular);
 router.delete('/secciones/:id/matriculas/:alumnoId', soloCoordinacion, retirar);

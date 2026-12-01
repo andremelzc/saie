@@ -37,17 +37,17 @@ export interface MetricaProps {
   tono?: TonoMetrica;
   /** Trazo del ícono (de `ICONOS`). */
   icono?: string;
-  /** Mientras carga se muestra un esqueleto, nunca «…». */
+  /** Mientras carga se muestra un esqueleto, nunca “…”. */
   cargando?: boolean;
   /** Cambio respecto de la corrida anterior; se omite si no hay con qué comparar. */
   delta?: number | null;
-  /** Explica un valor vacío: «Tras asignar las aulas». */
+  /** Explica un valor vacío: “Tras asignar las aulas”. */
   sinDato?: string;
   /** La lista a la que lleva la cifra: toda la tarjeta es el enlace. */
   to?: string;
-  /** Texto del enlace, con objeto: «Ver alertas», «Ver historial». */
+  /** Texto del enlace, con objeto: “Ver alertas”, “Ver historial”. */
   textoEnlace?: string;
-  /** M-01: el desglose bajo la cifra: «1 en revisión · 3 sin horario». */
+  /** M-01: el desglose bajo la cifra: “1 en revisión · 3 sin horario”. */
   detalle?: string;
   /** Indicador principal del tablero: ocupa más y destaca. */
   principal?: boolean;

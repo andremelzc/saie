@@ -193,7 +193,7 @@ const CLASE_ACCION =
 
 /**
  * B-05: el bloque de una sección en revisión: el motivo redactado, desde cuándo, dónde podría ir
- * (laboratorios) y «Reintentar».
+ * (laboratorios) y “Reintentar”.
  */
 const EnRevision: React.FC<{
   seccion: SeccionAdminDTO;
@@ -251,8 +251,8 @@ const EnRevision: React.FC<{
  */
 export const SeccionesAdmin: React.FC = () => {
   const [params, setParams] = useSearchParams();
-  // Un enlace puede traer la búsqueda ya puesta (`?buscar=DEMO001`), p. ej. desde «Datos
-  // incompletos» del Inicio: así la sección enlazada queda en la primera página.
+  // Un enlace puede traer la búsqueda ya puesta (`?buscar=DEMO001`), p. ej. desde “Datos
+  // incompletos” del Inicio: así la sección enlazada queda en la primera página.
   const [texto, setTexto] = useState(() => params.get(PARAMS_SECCIONES.buscar) ?? '');
   const [tipo, setTipo] = useState<'TODOS' | TipoEspacio>('TODOS');
   // B-04: el estado vive en la URL (`?estado=EN_REVISION`), así otras pantallas enlazan al filtro.
@@ -267,7 +267,7 @@ export const SeccionesAdmin: React.FC = () => {
   const periodo = filtroPeriodo.periodo;
   const [pagina, setPagina] = useState(1);
   const [tamanoPagina, setTamanoPagina] = useState(leerTamanoPagina);
-  // La fila abierta vive en la URL (`?seccion=<id>`): «Atrás» la cierra y el enlace se comparte (Issue 4.51).
+  // La fila abierta vive en la URL (`?seccion=<id>`): “Atrás” la cierra y el enlace se comparte (Issue 4.51).
   const detalle = useDetalleEnUrl(PARAMS_SECCIONES.seccion);
   const seleccionadaId = detalle.valor;
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -310,7 +310,7 @@ export const SeccionesAdmin: React.FC = () => {
     // Se espera a saber cuál es el vigente para no pedir el listado dos veces.
     habilitado: filtroPeriodo.listo,
   });
-  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no «sin resultados».
+  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no “sin resultados”.
   const cargando = cargandoDatos || !filtroPeriodo.listo;
   // Docentes y catálogo solo hacen falta al editar: no se piden hasta abrir la edición (Issue 3.49).
   const docentes = useCarga(obtenerDocentes, {

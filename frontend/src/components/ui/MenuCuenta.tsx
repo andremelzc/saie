@@ -13,13 +13,13 @@ export interface EnlaceCuenta {
 
 export interface MenuCuentaProps {
   /**
-   * Destinos de uso ocasional del rol (Telegram, Configuración, Ayuda…). «Cambiar mi clave» y
-   * «Cerrar sesión» los pone el menú: van siempre, en ese orden y al final.
+   * Destinos de uso ocasional del rol (Telegram, Configuración, Ayuda…). “Cambiar mi clave” y
+   * “Cerrar sesión” los pone el menú: van siempre, en ese orden y al final.
    */
   enlaces?: EnlaceCuenta[];
-  /** Destino de «Cambiar mi clave»; por defecto, la pantalla común `RUTAS.cambiarClave`. */
+  /** Destino de “Cambiar mi clave”; por defecto, la pantalla común `RUTAS.cambiarClave`. */
   rutaCambiarClave?: string;
-  /** Texto del botón (por defecto «Mi cuenta»). */
+  /** Texto del botón (por defecto “Mi cuenta”). */
   etiqueta?: string;
   className?: string;
 }
@@ -41,8 +41,8 @@ const Trazo: React.FC<{ d: string }> = ({ d }) => (
 
 /**
  * ES-03 / F-19 / L-01: el menú de la cuenta, en la cabecera guinda de los portales y del panel en
- * el teléfono. Reúne lo de una sola vez (Telegram, Configuración, Ayuda), «Cambiar mi clave» y
- * «Cerrar sesión», para que la barra de navegación quede con los destinos de uso diario. Como
+ * el teléfono. Reúne lo de una sola vez (Telegram, Configuración, Ayuda), “Cambiar mi clave” y
+ * “Cerrar sesión”, para que la barra de navegación quede con los destinos de uso diario. Como
  * `MenuMas`, es un botón de despliegue con enlaces normales: Escape lo cierra y devuelve el foco,
  * y se cierra al elegir, al hacer clic fuera o al sacar el foco.
  */

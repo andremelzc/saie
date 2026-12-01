@@ -779,7 +779,7 @@ export async function cargarPlantilla(
   const resEspacios = await sembrarEspaciosYContiguedades(prisma, datos.espacios, datos.contiguos);
 
   // El Excel es la fuente de verdad de la contigüidad: los pares que ya no están en la hoja
-  // «Contiguos» (p. ej. tras recalcularla desde los planos) se quitan de la base.
+  // “Contiguos” (p. ej. tras recalcularla desde los planos) se quitan de la base.
   const espaciosDb = await prisma.espacio.findMany({
     select: { id: true, pabellon: true, identificador: true },
   });

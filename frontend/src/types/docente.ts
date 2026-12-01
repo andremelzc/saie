@@ -35,6 +35,8 @@ export type CambioAulaDocenteDTO = { id: string; fecha: string } & Pick<
 export type EspacioCambioAulaDTO = CambioAulaDocenteDTO['espaciosNuevos'][number];
 
 export interface HorarioDocenteDTO extends HorarioSemanalDTO {
+  /** Para el saludo de la portada (“Buenas noches, Juan”). */
+  nombreDocente?: string;
   asignacionesActivas: AsignacionActivaDocenteDTO[];
   /** Alumnos distintos de esas secciones; ausente si no hay ninguno matriculado. */
   alumnosACargo?: number;
@@ -157,7 +159,7 @@ export interface IncidenciaAdminDTO {
     identificador: string;
     pabellon: string;
     piso: number;
-    /** J-08: para ofrecer «Marcar 1 PC fuera de servicio» solo en laboratorios. */
+    /** J-08: para ofrecer “Marcar 1 PC fuera de servicio” solo en laboratorios. */
     tipo?: 'AULA_TEORICA' | 'LABORATORIO';
     aforoNominal?: number;
     pcsMalogradas?: number | null;

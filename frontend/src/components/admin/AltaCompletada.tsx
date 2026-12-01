@@ -9,16 +9,16 @@ import { formatearNombre } from '../../utils/etiquetas';
 
 export interface AltaCompletadaProps {
   usuario: UsuarioCreadoDTO;
-  /** «alumno» o «docente», para el texto. */
+  /** “alumno” o “docente”, para el texto. */
   tipo: 'alumno' | 'docente';
   onOtro: () => void;
-  /** E-03: dentro del panel de la lista, «Listo» lo cierra en lugar de volver al inicio. */
+  /** E-03: dentro del panel de la lista, “Listo” lo cierra en lugar de volver al inicio. */
   onCerrar?: () => void;
 }
 
 /**
  * Resultado de un alta individual. F-04: la clave inicial es aleatoria, como en la importación y
- * en «Restablecer clave»; se muestra una sola vez y la cuenta debe cambiarla en su primer ingreso.
+ * en “Restablecer clave”; se muestra una sola vez y la cuenta debe cambiarla en su primer ingreso.
  * El foco pasa aquí para que el lector de pantalla lo anuncie.
  */
 export const AltaCompletada: React.FC<AltaCompletadaProps> = ({

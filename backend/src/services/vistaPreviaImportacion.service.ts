@@ -20,7 +20,7 @@ import { filaDeHoja } from '../lib/filaDeHoja';
  * Issue 1.17 (riesgo R35) y §8.5 de Coordinación: vista previa de una importación. Calcula, sin
  * escribir nada, lo que el importador haría con el mismo archivo y el mismo modo (DA-01): cada fila
  * clasificada en nueva, con cambios (antes → después), sin cambios o con errores, y en modo
- * «Sincronizar» lo que se retiraría. Usa los mismos esquemas y claves que los importadores.
+ * “Sincronizar” lo que se retiraría. Usa los mismos esquemas y claves que los importadores.
  */
 
 type Db = PrismaClient;
@@ -36,12 +36,12 @@ function plural(n: number, singular: string, varias: string): string {
   return `${n} ${n === 1 ? singular : varias}`;
 }
 
-/** El verbo concuerda con la cantidad: «Se quitará 1 matrícula», «Se quitarán 3». */
+/** El verbo concuerda con la cantidad: “Se quitará 1 matrícula”, “Se quitarán 3”. */
 function segun(n: number, singular: string, varias: string): string {
   return n === 1 ? singular : varias;
 }
 
-/** IM-10: una línea que solo diría «0 cambios» no se muestra. */
+/** IM-10: una línea que solo diría “0 cambios” no se muestra. */
 function siHay(cantidad: number, frase: string): string[] {
   return cantidad > 0 ? [frase] : [];
 }
@@ -62,7 +62,7 @@ function filasValidas<T>(
 const claveSeccion = (codigoCurso: string, codigoSeccion: string, periodo: string) =>
   `${codigoCurso}|${codigoSeccion}|${periodo}`;
 
-/** «202SW0104 · Grupo 1 · Laboratorio»: la sección sin su código interno (`1-LAB`). */
+/** “202SW0104 · Grupo 1 · Laboratorio”: la sección sin su código interno (`1-LAB`). */
 const rotulo = (codigoCurso: string, codigoSeccion: string) =>
   `${codigoCurso} · ${rotuloClase({
     codigoSeccion,
@@ -546,7 +546,7 @@ async function vistaDocentes(filas: unknown[], db: Db): Promise<Calculo> {
   };
 }
 
-/** Agrupa los errores de validación («Fila 5: …») por su línea de la hoja. */
+/** Agrupa los errores de validación (“Fila 5: …”) por su línea de la hoja. */
 function erroresPorFila(errores: string[]): Map<number, string[]> {
   const porFila = new Map<number, string[]>();
   for (const e of errores) {

@@ -38,7 +38,7 @@ export interface ResumenAsignacionDTO {
   verificacion: ResultadoVerificacion | null;
   resultados: ResultadoSeccionDTO[];
   /**
-   * F-21: solo en el modo por sección con `conservar: false` («Buscar una mejor aula»): el antes y
+   * F-21: solo en el modo por sección con `conservar: false` (“Buscar una mejor aula”): el antes y
    * el después. `simulada` dice si se guardó (false) o es solo la vista previa (true).
    */
   comparacion?: ComparacionAsignacionDTO;

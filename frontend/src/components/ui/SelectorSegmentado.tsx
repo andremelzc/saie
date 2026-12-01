@@ -10,7 +10,7 @@ export interface SelectorSegmentadoProps<T extends string> {
   opciones: OpcionSegmentada<T>[];
   valor: T;
   onCambiar: (valor: T) => void;
-  /** Etiqueta accesible del grupo (p. ej. «Tipo de vista del horario»). */
+  /** Etiqueta accesible del grupo (p. ej. “Tipo de vista del horario”). */
   etiquetaGrupo: string;
   /** Deshabilita todas las opciones (p. ej. mientras no hay un laboratorio elegido). */
   deshabilitado?: boolean;
@@ -34,7 +34,7 @@ export interface SelectorSegmentadoProps<T extends string> {
 }
 
 /**
- * Control segmentado (Guía de diseño 2.3, «Día / Semana»). Cada opción es un botón con
+ * Control segmentado (Guía de diseño 2.3, “Día / Semana”). Cada opción es un botón con
  * `aria-pressed`, con área táctil de al menos 44 px. Las columnas son de igual ancho y la opción
  * activa se marca con una pastilla guinda que se desliza de una a otra.
  *

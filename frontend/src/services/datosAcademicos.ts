@@ -19,7 +19,7 @@ import type {
 } from '../types/datosAcademicos';
 
 /**
- * Cliente de «Datos académicos» (auditoría §8): directorio de personas (E-01, E-04), cursos y
+ * Cliente de “Datos académicos” (auditoría §8): directorio de personas (E-01, E-04), cursos y
  * secciones sin CSV (DA-02) y matrícula individual (DA-03). Todo es solo de Coordinación.
  */
 

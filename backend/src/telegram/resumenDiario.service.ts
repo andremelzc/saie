@@ -97,7 +97,7 @@ export function formatearResumenDiario(
 const nombresDe = (c: ClaseConDetalle): string[] =>
   espaciosDeClase(c).map((e) => formatearEspacio(e));
 
-/** DO-12: «• Redes, 18:00: cambia de aula a Lab 04 · Nuevo». */
+/** DO-12: “• Redes, 18:00: cambia de aula a Lab 04 · Nuevo”. */
 function lineaDeManana(c: ClaseConDetalle): string {
   const lugar = nombresDe(c).join(', ') || 'aula por confirmar';
   const que = c.horarioId ? 'cambia de aula a' : 'recuperación en';

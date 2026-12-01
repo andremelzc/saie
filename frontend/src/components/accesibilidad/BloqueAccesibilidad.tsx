@@ -4,6 +4,8 @@ import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 import { Campo } from '../ui/Campo';
+import { Icono } from '../ui/Icono';
+import { ICONOS } from '../ui/iconos';
 import { CLASE_CAMPO } from '../ui/campos';
 import { EstadoError } from '../ui/EstadoError';
 import { useAccion } from '../../hooks/useAccion';
@@ -20,7 +22,7 @@ import { formatearSeccion } from '../../utils/etiquetas';
 
 const MAX_COMENTARIO = 300;
 
-/** « hasta el 20 de diciembre de 2026» o vacío si no vence. */
+/** “ hasta el 20 de diciembre de 2026” o vacío si no vence. */
 function textoHasta(fecha: string | null | undefined): string {
   return fecha ? ` hasta el ${formatearFechaCivil(fecha) ?? fecha}` : '';
 }
@@ -111,14 +113,14 @@ export interface BloqueAccesibilidadProps {
   declarar: (entrada: DeclaracionAccesibilidad) => Promise<EstadoPersonalAccesibilidadDTO>;
   /** En el portal del alumno, el resultado recuerda que la ruta va por el ascensor. */
   notaRuta?: boolean;
-  /** DO-06: avisa a «Mis solicitudes» para que recargue su lista. */
+  /** DO-06: avisa a “Mis solicitudes” para que recargue su lista. */
   onEnviado?: () => void;
   /** Dentro de una ventana, que ya tiene marco y título. */
   sinMarco?: boolean;
 }
 
 /**
- * ES-07: el bloque «Accesibilidad», igual para alumnos y docentes. Pide aulas en el piso 1,
+ * ES-07: el bloque “Accesibilidad”, igual para alumnos y docentes. Pide aulas en el piso 1,
  * permanente o hasta una fecha, con un comentario opcional y sin pedir diagnósticos; Coordinación
  * lo aprueba (Issues 3.60 y 3.61).
  */
@@ -173,22 +175,37 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
   return (
     <section
       aria-labelledby={idTitulo}
-      className={`flex flex-col gap-3 ${
-        sinMarco ? '' : 'rounded-2xl border border-saie-divider bg-white p-5'
+      className={`flex flex-col gap-4 ${
+        sinMarco ? '' : 'rounded-2xl border border-saie-divider bg-white p-5 shadow-sm sm:p-6'
       }`}
     >
-      <div className="flex flex-col gap-1">
-        <h2 id={idTitulo} className={sinMarco ? 'sr-only' : 'm-0 text-base font-bold'}>
+      {/* La misma cabecera que “Datos personales”: ícono, título y una línea que lo explica. */}
+      {sinMarco ? (
+        <h2 id={idTitulo} className="sr-only">
           Accesibilidad
         </h2>
-        <p className="m-0 text-sm font-semibold text-saie-text">
-          ¿Necesitas que tus clases sean en el piso 1?
-        </p>
-        <p className="m-0 text-sm text-saie-muted">
-          Pídelo aquí: cuando Coordinación Académica lo apruebe, el sistema prioriza aulas del piso
-          1 para tus clases. No hace falta que expliques tu condición ni que envíes diagnósticos.
-        </p>
-      </div>
+      ) : (
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-saie-primary/10 text-saie-primary"
+          >
+            <Icono trazo={ICONOS.edificio} className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 id={idTitulo} className="m-0 font-serif text-xl font-bold leading-7">
+              Accesibilidad
+            </h2>
+            <p className="m-0 mt-0.5 text-sm text-saie-muted">
+              ¿Necesitas que tus clases sean en el piso 1?
+            </p>
+          </div>
+        </div>
+      )}
+      <p className="m-0 text-sm text-saie-text">
+        Pídelo aquí: cuando Coordinación Académica lo apruebe, el sistema prioriza aulas del piso 1
+        para tus clases. No hace falta que expliques tu condición ni que envíes diagnósticos.
+      </p>
 
       {error && <EstadoError mensaje={error} onReintentar={recargar} />}
       {datos && <EstadoPedido datos={datos} />}
@@ -197,7 +214,7 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
       )}
 
       {datos && !declarada && (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <SelectorFecha
             etiqueta="¿Hasta cuándo? (solo si es temporal)"
             ayuda="Déjala vacía si no tiene fin."
@@ -207,22 +224,23 @@ export const BloqueAccesibilidad: React.FC<BloqueAccesibilidadProps> = ({
               setErrorFecha(null);
             }}
             error={errorFecha}
-            className="min-w-56 max-w-sm"
           />
           <Campo
+            className="sm:col-span-2"
             etiqueta="Comentario (opcional)"
-            ayuda="Algo que ayude a ubicarte mejor, por ejemplo «evitar escaleras». Sin diagnósticos."
+            ayuda="Algo que ayude a ubicarte mejor, por ejemplo “evitar escaleras”. Sin diagnósticos."
           >
             <textarea
               value={comentario}
               maxLength={MAX_COMENTARIO}
               rows={2}
               onChange={(e) => setComentario(e.target.value)}
-              className={CLASE_CAMPO}
+              className={`${CLASE_CAMPO} py-3`}
             />
           </Campo>
           <Boton
-            claseContenedor="self-start"
+            tamano="sm"
+            claseContenedor="self-start sm:col-span-2"
             onClick={() => enviar(true)}
             cargando={accion.cargando}
             textoCargando="Enviando…"

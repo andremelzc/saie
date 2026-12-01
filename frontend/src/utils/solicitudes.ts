@@ -34,7 +34,7 @@ export function etiquetaCategoria(categoria: CategoriaSoftware | null): string {
   return CATEGORIAS_SOFTWARE.find((c) => c.valor === categoria)?.etiqueta ?? 'Sin categoría';
 }
 
-/** «Docker 24.0» o solo «Docker» si la solicitud no indica versión. */
+/** “Docker 24.0” o solo “Docker” si la solicitud no indica versión. */
 export function nombreConVersion(solicitud: Pick<SolicitudSoftwareDTO, 'nombre' | 'version'>) {
   return solicitud.version ? `${solicitud.nombre} ${solicitud.version}` : solicitud.nombre;
 }

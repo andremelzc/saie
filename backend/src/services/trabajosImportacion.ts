@@ -12,7 +12,7 @@ import { CONTEXTO_POR_DEFECTO, ejecutarImportacion } from './importacion.service
 /**
  * Issue 1.19 (riesgo R39 de la auditoría): una importación grande (miles de matrículas) tarda más
  * que el tiempo de espera de la pantalla. Se procesa en segundo plano: la pantalla recibe un
- * identificador y consulta el avance («procesando 2300 de 4470»). Mientras haya una importación
+ * identificador y consulta el avance (“procesando 2300 de 4470”). Mientras haya una importación
  * del mismo tipo en curso no se acepta otra: antes, reintentar tras un error de tiempo agotado
  * dejaba dos cargas simultáneas sobre los mismos datos.
  *

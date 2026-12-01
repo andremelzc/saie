@@ -47,7 +47,7 @@ import { Desplegable } from '../../components/ui/Desplegable';
 
 /**
  * Issue 4.19 — cambio de laboratorio (Jefatura). Software y PCs se editan en dos pestañas,
- * pero se guardan juntos: un solo botón, un solo estado de «guardado» y un solo error.
+ * pero se guardan juntos: un solo botón, un solo estado de “guardado” y un solo error.
  */
 
 type Pestana = 'software' | 'pcs';
@@ -89,7 +89,7 @@ function mensajeCatalogoVacio(totalCatalogo: number, busqueda: string): string {
   if (totalCatalogo === 0) {
     return 'No hay software activo en el catálogo. Coordinación debe registrarlo primero.';
   }
-  return `No hay software que coincida con «${busqueda.trim()}».`;
+  return `No hay software que coincida con “${busqueda.trim()}”.`;
 }
 
 /** Estado de la barra de guardado: cuántos cambios faltan guardar o si no hay ninguno. */
@@ -122,7 +122,7 @@ function programasCambiados(seleccion: Set<string>, original: string[]): number 
 
 type FiltroInstalados = 'todos' | 'instalados' | 'no-instalados';
 
-/** «Lo piden 3 secciones» (J-16): cuántas asignadas aquí usan el programa. */
+/** “Lo piden 3 secciones” (J-16): cuántas asignadas aquí usan el programa. */
 function textoDemanda(n: number | undefined): string | null {
   if (!n) return null;
   return n === 1 ? 'Lo pide 1 sección' : `Lo piden ${n} secciones`;
@@ -130,7 +130,7 @@ function textoDemanda(n: number | undefined): string | null {
 
 /** Pestaña de software: búsqueda, catálogo y selección. */
 const PanelSoftware: React.FC<{
-  /** J-02: programas que llegan marcados desde «Instalar aquí»; van primero y resaltados. */
+  /** J-02: programas que llegan marcados desde “Instalar aquí”; van primero y resaltados. */
   resaltados: Set<string>;
   /** J-16: por id de programa, cuántas secciones asignadas aquí lo usan. */
   demanda: Record<string, number>;
@@ -379,8 +379,8 @@ const nombreSeccion = (s: { codigoCurso: string; codigoSeccion: string; nombreCu
   `${formatearSeccion(s)} (${s.codigoCurso})`;
 
 /**
- * J-16 / J-17: el detalle del motor es el mismo de las alertas («Capacidad real del bloque 1 < 14
- * alumnos matriculados»); aquí se redacta para quien está por guardar.
+ * J-16 / J-17: el detalle del motor es el mismo de las alertas (“Capacidad real del bloque 1 < 14
+ * alumnos matriculados”); aquí se redacta para quien está por guardar.
  */
 function fraseEfecto(detalle: string): string {
   const capacidad = /^Capacidad real del bloque (\d+) < (\d+) alumnos/.exec(detalle);
@@ -533,7 +533,7 @@ const IncidenciasACerrar: React.FC<{
 interface CambioLaboratorioProps {
   /** Dentro de un modal: el laboratorio ya está elegido y no se muestra el selector. */
   labFijo?: string;
-  /** Programas que llegan marcados desde «Instalar aquí». */
+  /** Programas que llegan marcados desde “Instalar aquí”. */
   marcarFijo?: string[];
   onCancelar?: () => void;
   onGuardado?: (mensaje: string) => void;
@@ -571,7 +571,7 @@ export const CambioLaboratorio: React.FC<CambioLaboratorioProps> = ({
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<Mensaje>(null);
   const [ultimaGuardado, setUltimaGuardado] = useState<string | null>(null);
-  /** J-02: programas que llegaron marcados desde «Instalar aquí». */
+  /** J-02: programas que llegaron marcados desde “Instalar aquí”. */
   const [resaltados, setResaltados] = useState<Set<string>>(new Set());
   const [filtro, setFiltro] = useState<FiltroInstalados>('todos');
   const [simulacion, setSimulacion] = useState<{
@@ -676,7 +676,7 @@ export const CambioLaboratorio: React.FC<CambioLaboratorioProps> = ({
     setFiltro('todos');
   }
 
-  // «Reportar cambio» desde la lista de laboratorios llega con `?lab=<id>`: se elige ese laboratorio
+  // “Reportar cambio” desde la lista de laboratorios llega con `?lab=<id>`: se elige ese laboratorio
   // una sola vez, en cuanto llega el listado.
   if (!urlAplicada && labs.datos) {
     setUrlAplicada(true);
@@ -684,7 +684,7 @@ export const CambioLaboratorio: React.FC<CambioLaboratorioProps> = ({
     const elegido = labs.datos.find((l) => l.id === deUrl);
     if (deUrl && elegido) {
       elegirLab(deUrl);
-      // J-02: «Instalar aquí» llega con `&marcar=<ids>`: esos programas quedan marcados y primero.
+      // J-02: “Instalar aquí” llega con `&marcar=<ids>`: esos programas quedan marcados y primero.
       const marcar = marcarFijo ?? (params.get('marcar') ?? '').split(',').filter(Boolean);
       if (marcar.length > 0) {
         const instalados = elegido.softwareInstalado?.map((x) => x.id) ?? [];
@@ -940,7 +940,7 @@ export const CambioLaboratorio: React.FC<CambioLaboratorioProps> = ({
               disabled={!puedeGuardar}
               cargando={guardando}
               textoCargando="Guardando…"
-              // En el modal, «Sin cambios» ya lo dice la insignia de la izquierda.
+              // En el modal, “Sin cambios” ya lo dice la insignia de la izquierda.
               motivoDeshabilitado={enModal && !hayCambios ? undefined : motivoDeshabilitado}
             >
               Guardar cambios

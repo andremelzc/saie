@@ -40,7 +40,7 @@ export function leerContexto(
       : {};
   const modo = (texto(json.modo) ?? texto(consulta.modo) ?? 'agregar').toLowerCase();
   if (!(MODOS_IMPORTACION as readonly string[]).includes(modo)) {
-    throw new HttpError(400, 'El modo debe ser «agregar» o «sincronizar»');
+    throw new HttpError(400, 'El modo debe ser “agregar” o “sincronizar”');
   }
   const origenPorDefecto: OrigenImportacionDTO =
     typeof cuerpo === 'string' ? 'csv' : json.tabla ? 'texto' : 'json';
@@ -163,7 +163,7 @@ export async function leerXlsx(
   const hoja = hojaPedida
     ? libro.getWorksheet(hojaPedida)
     : (libro.worksheets.find((h) => h.actualRowCount > 0) ?? libro.worksheets[0]);
-  if (!hoja) throw new HttpError(400, `El archivo no tiene una hoja llamada «${hojaPedida}»`);
+  if (!hoja) throw new HttpError(400, `El archivo no tiene una hoja llamada “${hojaPedida}”`);
 
   const filasHoja: string[][] = [];
   const columnas = hoja.columnCount;

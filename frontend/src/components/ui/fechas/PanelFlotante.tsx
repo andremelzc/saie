@@ -5,7 +5,7 @@ const MARGEN = 8;
 /**
  * La tarjeta del calendario, junto a su campo. Usa la capa superior del navegador (`popover`), así
  * no la recorta el desplazamiento de un modal, y se queda dentro de su árbol: el foco atrapado y
- * el «clic fuera» siguen funcionando. Se abre abajo o, si no cabe, arriba.
+ * el “clic fuera” siguen funcionando. Se abre abajo o, si no cabe, arriba.
  */
 export const PanelFlotante: React.FC<{
   ancla: React.RefObject<HTMLElement | null>;

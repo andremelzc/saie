@@ -5,6 +5,7 @@ import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
 import { formatearEspacio } from '../lib/formatoEspacio';
+import { rotuloClasePorCodigo } from '../lib/clasesAgrupadas';
 
 /**
  * Issue 4.60: avisos inmediatos a Jefatura de Laboratorios por Telegram.
@@ -46,7 +47,7 @@ export interface ResumenAvisoJefatura {
   fallidos: number;
 }
 
-/** Lee `TELEGRAM_CHAT_JEFATURA` («-100123,-100456») y descarta los valores vacíos. */
+/** Lee `TELEGRAM_CHAT_JEFATURA` (“-100123,-100456”) y descarta los valores vacíos. */
 export function chatsDeJefatura(valor = process.env.TELEGRAM_CHAT_JEFATURA): string[] {
   return (valor ?? '')
     .split(',')
@@ -76,7 +77,7 @@ export function formatearAvisoIncidencia(datos: DatosAvisoIncidencia): string {
     `Código: ${datos.identificadorSeguimiento}`,
     `Tipo: ${TIPO_INCIDENCIA[datos.tipo]}`,
     `Espacio: ${datos.espacio}`,
-    `Clase: ${datos.curso} - Sección ${datos.seccion}`,
+    `Clase: ${datos.curso} · ${rotuloClasePorCodigo(datos.seccion)}`,
     `Descripción: ${recortar(datos.descripcion)}`,
     '',
     'Revísala en SAIE, en Incidencias.',

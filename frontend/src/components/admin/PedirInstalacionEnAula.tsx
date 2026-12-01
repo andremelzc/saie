@@ -23,7 +23,7 @@ export interface PedirInstalacionEnAulaProps {
 }
 
 /**
- * Caso 1 de «Pedir instalación»: la sección ya tiene laboratorio y ahí le falta un programa
+ * Caso 1 de “Pedir instalación”: la sección ya tiene laboratorio y ahí le falta un programa
  * (alerta de software). No se elige dónde: se pide en su laboratorio, para que siga en él. La
  * alerta se cierra sola cuando Jefatura lo instala.
  */

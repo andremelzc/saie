@@ -55,7 +55,7 @@ export function nuevaFranja(existentes: Franja[]): FranjaEditable {
   return { clave: nuevaClave(), diaSemana: dia, horaInicio: '08:00', horaFin: '10:00' };
 }
 
-/** «Lunes 08:00–10:00». */
+/** “Lunes 08:00–10:00”. */
 export function textoFranja(f: Franja): string {
   return formatearBloqueHorario(f.diaSemana, f.horaInicio, f.horaFin);
 }

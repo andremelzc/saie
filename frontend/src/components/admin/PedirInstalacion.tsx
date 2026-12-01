@@ -21,7 +21,7 @@ function ordenar(a: LaboratorioCandidatoDTO, b: LaboratorioCandidatoDTO): number
   return Number(b.alcanza) - Number(a.alcanza) || a.faltan.length - b.faltan.length;
 }
 
-/** «A», «A y B» o «A, B y C». */
+/** “A”, “A y B” o “A, B y C”. */
 function enumerar(partes: string[]): string {
   return partes.length < 2
     ? (partes[0] ?? '')
@@ -38,7 +38,7 @@ export interface PedirInstalacionProps {
 }
 
 /**
- * B-01, caso 2 de «Pedir instalación»: la sección está sin aula porque ningún laboratorio libre a
+ * B-01, caso 2 de “Pedir instalación”: la sección está sin aula porque ningún laboratorio libre a
  * su hora tiene lo que pide. Coordinación elige dónde instalarlo (uno o varios, si uno no alcanza)
  * y se pide a Jefatura en cada uno. Los que la sección usaba van primero y ya marcados. Cuando se
  * instala, hay que reintentar para asignarle esos laboratorios.
@@ -75,7 +75,7 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
   const seleccion = opciones.filter((l) => elegidos.has(l.id));
   const caben = [...seleccion, ...yaLoTienen].reduce((t, l) => t + l.aforoReal, 0);
   const hoy = fechaIsoEnLima(new Date());
-  const programas = (candidatos.datos?.programas ?? []).map((p) => `«${p}»`).join(', ');
+  const programas = (candidatos.datos?.programas ?? []).map((p) => `“${p}”`).join(', ');
 
   function alternar(id: string) {
     const nuevo = new Set(elegidos);
@@ -104,10 +104,10 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
     if (resultado?.ok) {
       invalidarCacheCarga('escaladas');
       const lugares = enumerar(seleccion.map((l) => formatearEspacio(l)));
-      const faltan = [...new Set(seleccion.flatMap((l) => l.faltan))].map((p) => `«${p}»`);
+      const faltan = [...new Set(seleccion.flatMap((l) => l.faltan))].map((p) => `“${p}”`);
       const esos = seleccion.length === 1 ? 'ese laboratorio' : 'esos laboratorios';
       onPedido?.(
-        `Se pidió a Jefatura instalar ${enumerar(faltan)} en ${lugares}. La sección sigue sin laboratorio: cuando Jefatura lo instale, pulsa «Reintentar» para asignarle ${esos}.`,
+        `Se pidió a Jefatura instalar ${enumerar(faltan)} en ${lugares}. La sección sigue sin laboratorio: cuando Jefatura lo instale, pulsa “Reintentar” para asignarle ${esos}.`,
       );
       onCerrar();
     }
@@ -148,8 +148,8 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
           // Antes decía que ningún laboratorio estaba libre, aunque los había y ya lo tenían.
           <Aviso tono="info">
             Los laboratorios libres a esa hora ya tienen {programas || 'lo que pide la sección'}: no
-            hace falta instalar nada. Si juntos no alcanzan para {alumnos} alumnos, prueba «Asignar
-            a mano».
+            hace falta instalar nada. Si juntos no alcanzan para {alumnos} alumnos, prueba “Asignar
+            a mano”.
           </Aviso>
         ) : (
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
@@ -234,7 +234,7 @@ export const PedirInstalacion: React.FC<PedirInstalacionProps> = ({
 
         {accion.error && <Aviso tono="error">{accion.error}</Aviso>}
 
-        {/* T-13: enviar al pie, a la derecha, junto a «Cancelar». */}
+        {/* T-13: enviar al pie, a la derecha, junto a “Cancelar”. */}
         <GrupoAcciones className={enPagina ? '' : CLASE_PIE_DRAWER}>
           <Boton type="button" variante="cancelar" tamano="sm" onClick={onCerrar}>
             Cancelar

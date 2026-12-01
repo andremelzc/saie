@@ -5,7 +5,7 @@ import { CLASE_CAMPO_FILTRO } from '../ui/campos';
 
 export interface SelectorPeriodoProps {
   filtro: PeriodoFiltro;
-  /** Ofrece «Todos los periodos» (el historial; en secciones e informe siempre hay uno). */
+  /** Ofrece “Todos los periodos” (el historial; en secciones e informe siempre hay uno). */
   permitirTodos?: boolean;
   className?: string;
 }

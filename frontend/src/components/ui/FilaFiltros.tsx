@@ -1,7 +1,7 @@
 import React from 'react';
 
 export interface FilaFiltrosProps {
-  /** Nombre accesible del grupo: «Filtros de incidencias». */
+  /** Nombre accesible del grupo: “Filtros de incidencias”. */
   etiqueta: string;
   children: React.ReactNode;
   className?: string;

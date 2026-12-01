@@ -24,7 +24,7 @@ export interface CampoFormularioProps {
 }
 
 /**
- * Campo de texto de los formularios del panel: etiqueta siempre visible, «(opcional)» en los
+ * Campo de texto de los formularios del panel: etiqueta siempre visible, “(opcional)” en los
  * campos que se pueden dejar vacíos (E-05: sin asteriscos; el obligatorio lleva `aria-required`),
  * y el error o la ayuda enlazados con `aria-describedby`.
  */

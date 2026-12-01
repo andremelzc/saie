@@ -17,12 +17,12 @@ import { leerPdfSum } from '../../../services/importaciones';
 import type { LecturaPdfSumDTO, TipoImportacion } from '../../../types/admin';
 
 /**
- * DA-04 (auditoría): importar el «Reporte de Programación de Asignaturas» del SUM.
+ * DA-04 (auditoría): importar el “Reporte de Programación de Asignaturas” del SUM.
  *
  * El servidor lee el PDF y lo convierte en las mismas filas que los CSV de docentes, cursos y
- * secciones y horarios. Aquí se revisa lo leído, con una pestaña «A confirmar» para lo que el
+ * secciones y horarios. Aquí se revisa lo leído, con una pestaña “A confirmar” para lo que el
  * reporte no define, y luego cada tabla pasa por el asistente de siempre (columnas, vista previa,
- * validadores, historial y «Deshacer»), en el orden en que dependen una de otra.
+ * validadores, historial y “Deshacer”), en el orden en que dependen una de otra.
  */
 
 type TablaPdf = keyof LecturaPdfSumDTO['tablas'];
@@ -206,7 +206,7 @@ const ContenidoPdfSum: React.FC<{
         texto={
           cargando ? 'Leyendo el reporte…' : archivo ? archivo.name : 'Arrastra el PDF o elígelo'
         }
-        ayuda="El «Reporte de Programación de Asignaturas» tal como se descarga del SUM, de hasta 10 MB. No se guarda: solo se leen sus tablas."
+        ayuda="El “Reporte de Programación de Asignaturas” tal como se descarga del SUM, de hasta 10 MB. No se guarda: solo se leen sus tablas."
         accept=".pdf,application/pdf"
         elegido={lectura !== null}
         onElegir={(f) => void elegir(f)}
@@ -296,7 +296,7 @@ const VistaTabla: React.FC<{ lectura: LecturaPdfSumDTO; tabla: TablaPdf }> = ({
   tabla,
 }) => {
   const t = lectura.tablas[tabla];
-  // Los valores del sistema se muestran con su nombre («Aula teórica», «Miércoles»).
+  // Los valores del sistema se muestran con su nombre (“Aula teórica”, “Miércoles”).
   const columnaTipo = t.encabezados.indexOf(t.columnasSugeridas.tipoEspacioRequerido ?? '');
   const columnaDia = t.encabezados.indexOf(t.columnasSugeridas.diaSemana ?? '');
   const mostrar = (v: string, j: number) =>

@@ -13,7 +13,7 @@ import { DialogoConfirmacion } from '../../ui/DialogoConfirmacion';
 import { EsqueletoCarga } from '../../ui/EstadosCarga';
 import { PegarLista } from './PegarLista';
 
-/** Cuánto dura el aviso con «Deshacer» tras retirar a un alumno (§8.4). */
+/** Cuánto dura el aviso con “Deshacer” tras retirar a un alumno (§8.4). */
 const SEGUNDOS_DESHACER = 10;
 
 export interface AlumnosSeccionProps {
@@ -25,7 +25,7 @@ export interface AlumnosSeccionProps {
 }
 
 /**
- * DA-03: los alumnos de la sección, con «Matricular» por código y «Retirar», que se puede deshacer
+ * DA-03: los alumnos de la sección, con “Matricular” por código y “Retirar”, que se puede deshacer
  * durante unos segundos. Las advertencias (el aula ya no alcanza, un alumno que necesita el piso
  * 1) quedan a la vista: la sección no se reasigna sola.
  */
@@ -41,7 +41,7 @@ export const AlumnosSeccion: React.FC<AlumnosSeccionProps> = ({ seccionId, activ
   const [porRetirar, setPorRetirar] = useState<AlumnoMatriculadoDTO | null>(null);
   const idCodigo = useId();
 
-  // El aviso con «Deshacer» se va solo pasado un rato.
+  // El aviso con “Deshacer” se va solo pasado un rato.
   useEffect(() => {
     if (!retirado) return;
     const t = window.setTimeout(() => setRetirado(null), SEGUNDOS_DESHACER * 1000);

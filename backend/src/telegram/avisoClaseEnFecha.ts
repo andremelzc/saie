@@ -12,6 +12,7 @@ import {
 import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
+import { rotuloClasePorCodigo } from '../lib/clasesAgrupadas';
 
 /**
  * DO-12: avisos de las clases de un solo día. Solo clases y aulas: nunca datos de salud (RNF-11).
@@ -30,10 +31,10 @@ export const chatDeCoordinacion = (): string | null =>
   process.env.TELEGRAM_CHAT_COORDINACION?.trim() || null;
 
 function curso(c: ClaseConDetalle): string {
-  return `${c.seccion.curso.nombre} (sección ${c.seccion.codigoSeccion})`;
+  return `${c.seccion.curso.nombre} (${rotuloClasePorCodigo(c.seccion.codigoSeccion)})`;
 }
 
-/** «hoy 18:00» o «jueves 10 dic. 18:00–20:00». */
+/** “hoy 18:00” o “jueves 10 dic. 18:00–20:00”. */
 function cuando(c: ClaseConDetalle, ahora: Date): string {
   const fecha = isoDeFechaDb(c.fecha);
   const { horaInicio, horaFin } = franjaDeClase(c);
@@ -97,8 +98,8 @@ export async function avisarClaseEnFecha(
     await enviar(
       coordinacion,
       suceso === 'URGENTE'
-        ? `⚠️ Pedido urgente: ${curso(clase)}, ${cuando(clase, ahora)}, pide ${lugar(clase)}. Motivo: ${clase.motivo}. Resuélvelo en SAIE, «Solicitudes de aula».`
-        : `La clase de un solo día de ${curso(clase)}, ${cuando(clase, ahora)}, se quedó sin aula. Revísala en SAIE, «Solicitudes de aula».`,
+        ? `⚠️ Pedido urgente: ${curso(clase)}, ${cuando(clase, ahora)}, pide ${lugar(clase)}. Motivo: ${clase.motivo}. Resuélvelo en SAIE, “Solicitudes de aula”.`
+        : `La clase de un solo día de ${curso(clase)}, ${cuando(clase, ahora)}, se quedó sin aula. Revísala en SAIE, “Solicitudes de aula”.`,
     );
   }
 

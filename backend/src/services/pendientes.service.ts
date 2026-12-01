@@ -96,8 +96,8 @@ export interface ResumenSolicitudesDTO {
 }
 
 /**
- * GET /api/v1/admin/solicitudes/resumen (solo Coordinación): el contador del menú «Solicitudes» y
- * la cifra «Solicitudes por atender» del Inicio. Las clases de un día cuentan las pendientes y
+ * GET /api/v1/admin/solicitudes/resumen (solo Coordinación): el contador del menú “Solicitudes” y
+ * la cifra “Solicitudes por atender” del Inicio. Las clases de un día cuentan las pendientes y
  * las que se quedaron sin aula, que también esperan una decisión.
  */
 export async function resumenSolicitudes(

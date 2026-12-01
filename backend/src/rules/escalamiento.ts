@@ -121,9 +121,17 @@ export function clasificarMotivoEscalamiento(
     }
 
     if (labsConSoftware.length === 0) {
+      const instaladoEnAlguno = espaciosTipoTotal.some(
+        (lab) => validarSoftwareLaboratorio(lab.softwareInstalado, softwareRequerido).cumple,
+      );
+      const lista = softwareRequerido.map(formatearSoftware).join(', ');
       return {
         tipo: MotivoEscalamientoTipo.SOFTWARE_FALTANTE,
-        descripcion: `Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [${softwareRequerido.map(formatearSoftware).join(', ')}].`,
+        // Si ningún laboratorio lo tiene, la solución es instalarlo, no cambiar el horario.
+        descripcion: instaladoEnAlguno
+          ? `Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [${lista}].`
+          : // La lista va al final, como en el otro caso: la interfaz la lee de ahí.
+            `Ningún laboratorio tiene instalado el software requerido (hace falta instalarlo en al menos uno): [${lista}].`,
         detallesTecnicos: {
           softwareRequerido: softwareRequerido.map(formatearSoftware),
           laboratoriosDisponiblesEvaluados: disponiblesTipo.map((l) => l.identificador),

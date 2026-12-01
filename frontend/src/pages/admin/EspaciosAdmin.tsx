@@ -172,11 +172,11 @@ export const EspaciosAdmin: React.FC = () => {
   const [piso, setPiso] = useState('TODOS');
   const [estado, setEstado] = useState<FiltroEstado>('TODOS');
   const [texto, setTexto] = useState('');
-  // La fila abierta vive en la URL por id (`?espacio=<id>`): «Atrás» la cierra y el enlace se
+  // La fila abierta vive en la URL por id (`?espacio=<id>`): “Atrás” la cierra y el enlace se
   // comparte (Issue 4.51). AC-02: por id y no por nombre, porque hay aulas con el mismo nombre en
   // los dos pabellones.
   const detalle = useDetalleEnUrl('espacio');
-  /** El espacio recién creado o editado: el listado tarda en recargarse y no debe parecer «inexistente». */
+  /** El espacio recién creado o editado: el listado tarda en recargarse y no debe parecer “inexistente”. */
   const [guardadoReciente, setGuardadoReciente] = useState<EspacioAdminDTO | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const altaPedida = useAltaDesdeEnlace();
@@ -456,7 +456,7 @@ export const EspaciosAdmin: React.FC = () => {
           <span>
             {ES_UUID.test(detalle.valor ?? '')
               ? 'No encontramos ese espacio. Puede que se haya eliminado.'
-              : `No encontramos el espacio «${detalle.valor}». Puede que el enlace sea antiguo o que el código haya cambiado.`}
+              : `No encontramos el espacio “${detalle.valor}”. Puede que el enlace sea antiguo o que el código haya cambiado.`}
           </span>
           <Boton variante="secundario" tamano="sm" onClick={detalle.cerrar}>
             Quitar del enlace

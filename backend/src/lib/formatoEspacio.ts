@@ -9,7 +9,7 @@ export interface EspacioConUbicacion {
 /** `corto` para espacios reducidos; `largo` para detalles. */
 export type FormaEspacio = 'corto' | 'largo';
 
-/** «Aula 306 - Laboratorio 07»: el identificador de un laboratorio incluye su aula. */
+/** “Aula 306 - Laboratorio 07”: el identificador de un laboratorio incluye su aula. */
 const LABORATORIO_CON_AULA = /^\s*(aula\s+\S+)\s*[-–]\s*laboratorio\s+(\S+)\s*$/i;
 
 function partesDelNombre(identificador: string): { nombre: string; aula: string } {
@@ -19,9 +19,9 @@ function partesDelNombre(identificador: string): { nombre: string; aula: string 
     : { nombre: identificador, aula: '' };
 }
 
-/** «Nuevo» en la forma corta; «Nuevo Pabellón» o «Pabellón C» en la larga. */
+/** “Nuevo” en la forma corta; “Nuevo Pabellón” o “Pabellón C” en la larga. */
 export function nombrePabellon(pabellon: string, forma: FormaEspacio = 'largo'): string {
-  // En la forma corta, «C» a secas no diría que es un pabellón: se conserva la palabra.
+  // En la forma corta, “C” a secas no diría que es un pabellón: se conserva la palabra.
   if (forma === 'corto' && !/^pabell/i.test(pabellon)) {
     const corto = pabellon.replace(/\s+pabell[oó]n$/i, '');
     if (corto.length > 2) return corto;
@@ -36,8 +36,8 @@ function ubicacion(e: EspacioConUbicacion, forma: FormaEspacio): string {
 }
 
 /**
- * Nombre único de un espacio (T-03): «Aula 203 · Antiguo» o «Aula 203 · Antiguo Pabellón,
- * piso 2». Los laboratorios: «Lab 07 · Nuevo (Aula 306)».
+ * Nombre único de un espacio (T-03): “Aula 203 · Antiguo” o “Aula 203 · Antiguo Pabellón,
+ * piso 2”. Los laboratorios: “Lab 07 · Nuevo (Aula 306)”.
  */
 export function formatearEspacio(e: EspacioConUbicacion, forma: FormaEspacio = 'corto'): string {
   const { nombre, aula } = partesDelNombre(e.identificador);
@@ -52,7 +52,7 @@ function unirConY(partes: string[]): string {
 
 /**
  * Varios espacios; si todos están en el mismo lugar, la ubicación se escribe una vez:
- * «Aula 203 y Aula 204 · Antiguo». Sin espacios devuelve una cadena vacía.
+ * “Aula 203 y Aula 204 · Antiguo”. Sin espacios devuelve una cadena vacía.
  */
 export function formatearEspacios(
   espacios: readonly EspacioConUbicacion[],
@@ -70,9 +70,9 @@ export function formatearEspacios(
 }
 
 /**
- * ES-02: el bloque de espacios de una sección, dicho al alumno: «Tu sección usa 3 laboratorios
+ * ES-02: el bloque de espacios de una sección, dicho al alumno: “Tu sección usa 3 laboratorios
  * contiguos: Lab 08 (Aula 307), Lab 04 (Aula 303) y Lab 06 (Aula 305), piso 3 del Nuevo
- * Pabellón. Siéntate en cualquiera.»
+ * Pabellón. Siéntate en cualquiera.”
  */
 export function fraseBloque(
   espacios: readonly (EspacioConUbicacion & { tipo?: string | null })[],

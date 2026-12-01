@@ -25,15 +25,23 @@ export interface OrquestarAsignacionInput {
   asignacionPrevia?: AsignacionExistenteContexto | null;
   maxEspaciosPorBloque?: number;
   /**
-   * F-21: `false` no conserva la asignación previa aunque siga sirviendo («Buscar una mejor
-   * aula»). Por defecto se conserva (Issue 2.20), salvo que haya un bloque con menos espacios.
+   * F-21: `false` no conserva la asignación previa aunque siga sirviendo (“Buscar una mejor
+   * aula”). Por defecto se conserva (Issue 2.20), salvo que haya un bloque con menos espacios.
    */
   conservar?: boolean;
   /**
-   * F-21: entre bloques con la misma cantidad de espacios, preferir los que incluyen estos (los
-   * de la asignación anterior), para que la mayoría de los alumnos no cambie de salón.
+   * Entre bloques con la misma cantidad de espacios, preferir los que incluyen estos (los de la
+   * asignación anterior), para que los alumnos no cambien de salón sin necesidad: al buscar una
+   * mejor aula (F-21) y cuando la sección cambia (p. ej. al juntar sus horas de teoría y de
+   * laboratorio, sigue en el mismo laboratorio si está libre en todas sus horas).
    */
   preferirEspacioIds?: string[];
+  /**
+   * Software escaso: cuánto vale cada laboratorio por su software (`calcularValorSoftware`). Entre
+   * laboratorios, se prefiere el que menos vale, para no gastar uno con software escaso en quien no
+   * lo necesita.
+   */
+  valorSoftwareEspacio?: Map<string, number>;
 }
 
 /**
@@ -66,7 +74,7 @@ export function buscarBloqueMenor(
 
 /**
  * Issue 2.21: dos bloques cuyo desperdicio de asientos cae en el mismo tramo de este tamaño se
- * consideran «de tamaño parecido», y entre ellos decide la cercanía con las secciones del curso.
+ * consideran “de tamaño parecido”, y entre ellos decide la cercanía con las secciones del curso.
  * Fuera de ese margen gana siempre el bloque más justo: las aulas se ocupan de menor a mayor.
  */
 export const MARGEN_DESPERDICIO_ASIENTOS = 10;
@@ -183,6 +191,7 @@ export function orquestarAsignacionSeccion(input: OrquestarAsignacionInput): Res
     maxEspaciosPorBloque = 4,
     conservar = true,
     preferirEspacioIds,
+    valorSoftwareEspacio,
   } = input;
 
   const huellaEntrada = calcularHuellaEntradaSeccion(seccion);
@@ -328,6 +337,8 @@ export function orquestarAsignacionSeccion(input: OrquestarAsignacionInput): Res
   //    las aulas se ocupan de menor a mayor; la cercanía solo desempata entre aulas parecidas):
   // (1) Si aplica movilidad reducida: Piso 1 tiene máxima prioridad
   // (2) Menor cantidad de espacios en el bloque
+  //     Los que incluyen los espacios actuales de la sección (no cambiar de salón sin necesidad)
+  //     En laboratorios, el de software menos pedido (no gastar uno con software escaso)
   // (3) Menor desperdicio de aforo, por tramos de MARGEN_DESPERDICIO_ASIENTOS
   // (4) Mayor puntaje de cercanía entre secciones paralelas
   // (5) Menor desperdicio exacto
@@ -348,11 +359,18 @@ export function orquestarAsignacionSeccion(input: OrquestarAsignacionInput): Res
       return a.bloque.espacios.length - b.bloque.espacios.length;
     }
 
-    // F-21: al mejorar una asignación, primero los bloques que comparten espacios con la anterior.
+    // Primero los bloques que comparten espacios con la asignación anterior.
     if (preferidos.size > 0) {
       const enComun = (x: BloqueConMetricas) =>
         x.bloque.espacioIds.filter((id) => preferidos.has(id)).length;
       if (enComun(a) !== enComun(b)) return enComun(b) - enComun(a);
+    }
+
+    // Software escaso: el laboratorio que menos secciones con software exigido podría atender.
+    if (valorSoftwareEspacio && seccion.tipoEspacioRequerido === TipoEspacio.LABORATORIO) {
+      const valor = (x: BloqueConMetricas) =>
+        x.bloque.espacioIds.reduce((suma, id) => suma + (valorSoftwareEspacio.get(id) ?? 0), 0);
+      if (valor(a) !== valor(b)) return valor(a) - valor(b);
     }
 
     if (tramoDesperdicio(a) !== tramoDesperdicio(b)) {

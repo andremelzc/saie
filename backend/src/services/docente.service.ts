@@ -68,7 +68,7 @@ interface SeccionParaAviso {
 }
 
 function mismosEspacios(a: EspacioCambioAulaDTO[], b: EspacioCambioAulaDTO[]): boolean {
-  // El pabellón cuenta: hay un «Aula 201» en cada uno.
+  // El pabellón cuenta: hay un “Aula 201” en cada uno.
   const clave = (l: EspacioCambioAulaDTO[]) =>
     l
       .map((e) => `${e.pabellon} ${e.identificador}`)
@@ -190,6 +190,7 @@ export async function obtenerHorarioDocente(
     );
 
   return {
+    nombreDocente: docente.nombre,
     periodo,
     vista: dia ? 'dia' : 'semana',
     dias: agruparPorDia(
@@ -272,7 +273,7 @@ export async function explorarEspacios(
     })),
   }));
 
-  // DO-12: «ahora» cuenta las clases de hoy que están en otra aula. Una franja elegida a mano es
+  // DO-12: “ahora” cuenta las clases de hoy que están en otra aula. Una franja elegida a mano es
   // la semana tipo.
   const hoy = isoEnLima(ahora);
   if (!filtros.franja && periodoVigente) {
@@ -691,5 +692,65 @@ export async function obtenerEstadoLaboratorioDocente(
       valorNuevo: h.valorNuevo,
       fechaCambio: h.fechaCambio,
     })),
+  };
+}
+
+/** Ficha de un espacio para el mapa del docente: aforo, equipos y software instalado. */
+export interface FichaEspacioDocenteDTO {
+  id: string;
+  identificador: string;
+  tipo: TipoEspacio;
+  pabellon: string;
+  piso: number;
+  aforoNominal: number;
+  /** En un laboratorio, las PCs que funcionan; en un aula, el aforo. */
+  capacidadReal: number;
+  pcsMalogradas: number | null;
+  descripcionUso: string | null;
+  /** Solo en laboratorios: lo instalado, por nombre. */
+  software: { nombre: string; version: string; categoria: string }[];
+}
+
+/**
+ * GET /docente/espacios/:espacioId/ficha — cualquier espacio habilitado (no solo los de sus
+ * clases): al elegir dónde dar o recuperar una clase, el docente necesita el aforo y, en un
+ * laboratorio, qué programas tiene.
+ */
+export async function obtenerFichaEspacio(
+  espacioId: string,
+  prisma: Pick<PrismaClient, 'espacio'>,
+): Promise<FichaEspacioDocenteDTO> {
+  const espacio = await prisma.espacio.findUnique({
+    where: { id: espacioId },
+    include: {
+      softwareInstaladoCatalogo: {
+        where: { software: { activo: true } },
+        include: { software: true },
+      },
+    },
+  });
+  if (!espacio || espacio.habilitado === false) {
+    throw new HttpError(404, 'No encontramos ese espacio');
+  }
+  return {
+    id: espacio.id,
+    identificador: espacio.identificador,
+    tipo: espacio.tipo,
+    pabellon: espacio.pabellon,
+    piso: espacio.piso,
+    aforoNominal: espacio.aforoNominal,
+    capacidadReal: calcularCapacidadReal(espacio),
+    pcsMalogradas: espacio.tipo === TipoEspacio.LABORATORIO ? (espacio.pcsMalogradas ?? 0) : null,
+    descripcionUso: espacio.descripcionUso,
+    software:
+      espacio.tipo === TipoEspacio.LABORATORIO
+        ? espacio.softwareInstaladoCatalogo
+            .map((f) => ({
+              nombre: f.software.nombre,
+              version: f.software.version,
+              categoria: f.software.categoria,
+            }))
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+        : [],
   };
 }

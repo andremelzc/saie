@@ -18,7 +18,7 @@ const claseLink = ({ isActive }: { isActive: boolean }) =>
 
 /**
  * Barra de pestañas del panel (Issue 4.35, ampliada): se adapta al ancho REAL disponible en vez
- * de cortar en un ancho fijo. Mide cada pestaña y manda a «Más» solo las que no caben, a
+ * de cortar en un ancho fijo. Mide cada pestaña y manda a “Más” solo las que no caben, a
  * cualquier tamaño de pantalla, texto grande o idioma. Las pestañas que no caben siguen en el
  * documento pero invisibles (así conservan su medida y no estorban a lectores de pantalla ni al
  * teclado). Sin medidas (p. ej. en pruebas) se muestran todas.

@@ -23,7 +23,7 @@ type Simulacion =
   | { estado: 'listo'; datos: SimulacionLaboratorioDTO }
   | { estado: 'error'; mensaje: string };
 
-/** Una sección como está hoy: «Grupo 1 · Teoría: jue 08:00–09:00, en Aula 203 …». */
+/** Unas horas de la sección como están hoy: “Horas de teoría: jue 08:00–09:00, en Aula 203 …”. */
 const LineaSeccion: React.FC<{
   nombre: string;
   seccion: ReturnType<typeof seccionesDeSolicitud>['origen'];
@@ -38,7 +38,7 @@ const LineaSeccion: React.FC<{
 /**
  * DO-11 y DO-12 — un docente pide dictar todo su grupo en laboratorio o todo en teoría. Pendiente,
  * muestra el antes y el después: el después sale de una simulación (solo lee, no guarda), así que
- * al abrir la fila ya se sabe si hay lugar; si no lo hay, «Aprobar» queda deshabilitado.
+ * al abrir la fila ya se sabe si hay lugar; si no lo hay, “Aprobar” queda deshabilitado.
  */
 export const DetalleSolicitudLaboratorio: React.FC<{
   solicitud: SolicitudLaboratorioDTO;
@@ -56,14 +56,17 @@ export const DetalleSolicitudLaboratorio: React.FC<{
   const software = aTeoria ? (origen.software ?? []) : [];
   const titulo = `${formatearNombre(s.curso.nombre)} · Grupo ${s.grupo}`;
   const destinoTexto = aTeoria ? 'aula teórica' : 'laboratorio';
-  // Con el tipo siempre explícito: el código de la teoría no lo dice («1» y no «1-LAB»).
-  const nombreTeoria = `Grupo ${s.grupo} · Teoría`;
-  const nombreLab = `Grupo ${s.grupo} · Laboratorio`;
+  // Teoría y laboratorio son horas de una misma sección (en la base, dos registros: `1` y `1-LAB`).
+  const nombreTeoria = 'Horas de teoría';
+  const nombreLab = 'Horas de laboratorio';
   const nombreOrigen = aTeoria ? nombreLab : nombreTeoria;
   const nombreDestino = aTeoria ? nombreTeoria : nombreLab;
+  const pasan = aTeoria
+    ? 'Las horas de laboratorio pasan a aula teórica'
+    : 'Las horas de teoría pasan a laboratorio';
   const cabe = simulacion?.estado === 'listo' && simulacion.datos.cabe;
 
-  // Al abrir una pendiente, se calcula dónde quedaría el grupo.
+  // Al abrir una pendiente, se calcula dónde quedaría la sección.
   useEffect(() => {
     if (!pendiente) return;
     let vigente = true;
@@ -81,7 +84,7 @@ export const DetalleSolicitudLaboratorio: React.FC<{
     const r = await accion.ejecutar(() => resolverSolicitudLaboratorio(s.id, decision), {
       exito: (dto) =>
         decision.decision === 'APROBAR'
-          ? `Aprobada: ${titulo} queda todo en ${destinoTexto}. ${dto.resultado ?? 'La sección se reasignó'}.`
+          ? `Aprobada: ${titulo} se dicta toda en ${destinoTexto}. ${dto.resultado ?? 'La sección se reasignó'}.`
           : `Solicitud de ${titulo} rechazada.`,
     });
     if (!r?.ok) return;
@@ -104,7 +107,6 @@ export const DetalleSolicitudLaboratorio: React.FC<{
           `${simulacion.datos.resultado}.`}
         {simulacion?.estado === 'error' && 'No se pudo calcular dónde quedará.'}
       </span>
-      <span className="block text-saie-muted">{nombreOrigen} se retira.</span>
     </>
   );
 
@@ -128,7 +130,7 @@ export const DetalleSolicitudLaboratorio: React.FC<{
           <DialogoConfirmacion
             abierto={aprobando}
             titulo={`¿Dictar todo en ${destinoTexto} para ${titulo}?`}
-            descripcion={`${nombreOrigen} se retira y sus horas pasan a ${nombreDestino}. ${
+            descripcion={`${pasan}: la sección queda en un mismo espacio en todas sus horas. ${
               simulacion?.estado === 'listo' ? `${simulacion.datos.resultado}. ` : ''
             }Se avisará a los alumnos.`}
             confirmarDeshabilitado={!cabe}
@@ -186,7 +188,7 @@ export const DetalleSolicitudLaboratorio: React.FC<{
           {s.motivoRechazo && (
             <LineaRoja etiqueta="Motivo del rechazo:">{s.motivoRechazo}</LineaRoja>
           )}
-          <p className="m-0 text-sm text-saie-text">El grupo sigue como estaba.</p>
+          <p className="m-0 text-sm text-saie-text">La sección sigue como estaba.</p>
         </>
       )}
     </EstructuraDetalle>

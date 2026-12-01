@@ -3,7 +3,7 @@ import { FlechaDetalle } from './FlechaDetalle';
 import { CLASE_BOTON_ICONO } from './clasesIcono';
 
 /**
- * La tabla de entidades del panel, como en «Alertas» y «Solicitudes»: cabecera en gris, una fila
+ * La tabla de entidades del panel, como en “Alertas” y “Solicitudes”: cabecera en gris, una fila
  * por elemento y el detalle desplegado ahí mismo. Las acciones van como íconos al final de la
  * fila. Por debajo de `lg` cada fila se apila como tarjeta.
  *
@@ -47,7 +47,7 @@ export const FilaDesplegable: React.FC<{
   columnas: string;
   /** Las celdas, cada una con `CELDA_FILA`. */
   celdas: React.ReactNode;
-  /** De qué es la fila, para nombrar sus botones («Editar Aula 101»). */
+  /** De qué es la fila, para nombrar sus botones (“Editar Aula 101”). */
   nombre: string;
   /** Con función, la fila ofrece el lápiz. */
   onEditar?: () => void;
@@ -130,7 +130,7 @@ export const FilaDesplegable: React.FC<{
 
 /**
  * Una fila de la misma tabla que no se despliega: sus celdas y, al final, sus acciones (botones
- * pequeños o «⋯»). Para listas cortas cuyo detalle ya cabe en la fila, como los periodos.
+ * pequeños o “⋯”). Para listas cortas cuyo detalle ya cabe en la fila, como los periodos.
  */
 export const FilaTabla: React.FC<{
   columnas: string;

@@ -63,7 +63,7 @@ interface Fila extends DatosFilaSolicitud {
 /** Todas las de software (sin filtrar por estado): el filtro de la tabla decide. */
 const todasLasDeSoftware = () => obtenerSolicitudes();
 
-/** Minúsculas y sin tildes, para que «calculo» encuentre «Cálculo». */
+/** Minúsculas y sin tildes, para que “calculo” encuentre “Cálculo”. */
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
@@ -215,7 +215,7 @@ const SinFilas: React.FC<{ busqueda: string; filtrando: boolean; estado: FiltroE
 
 /**
  * D-03: lo que piden las personas (accesibilidad, tipo de aula, software y clases de un día) en
- * una sola tabla, como «Alertas»: se filtra por tipo y estado, y cada fila se despliega con lo que
+ * una sola tabla, como “Alertas”: se filtra por tipo y estado, y cada fila se despliega con lo que
  * pasa si se aprueba, el motivo de quien lo pidió y las acciones. `?tipo=` abre con ese tipo.
  */
 export const SolicitudesAdminPage: React.FC = () => {
@@ -332,12 +332,12 @@ export const SolicitudesAdminPage: React.FC = () => {
             setBusqueda('');
           }}
         />
-        {/* Ancho fijo: que «1 de 12 solicitudes pendientes» no achique el buscador al filtrar. */}
+        {/* Ancho fijo: que “1 de 12 solicitudes pendientes” no achique el buscador al filtrar. */}
         <p
           role="status"
           className="m-0 text-sm text-saie-muted sm:ml-auto sm:min-w-52 sm:text-right"
         >
-          {/* Mientras carga no hay cifra: «0 solicitudes» sería falso. */}
+          {/* Mientras carga no hay cifra: “0 solicitudes” sería falso. */}
           {cargandoPrimera
             ? ''
             : filtrando

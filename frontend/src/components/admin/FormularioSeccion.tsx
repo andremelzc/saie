@@ -95,7 +95,7 @@ export const FormularioSeccion: React.FC<FormularioSeccionProps> = ({
   const [resumenVisible, setResumenVisible] = useState(false);
   const validarTipo = (t: TipoEspacio, software: Record<string, ComparacionVersion>) =>
     t === 'AULA_TEORICA' && Object.keys(software).length > 0
-      ? 'Un aula teórica no tiene software: elige «Laboratorio» o quita el software marcado.'
+      ? 'Un aula teórica no tiene software: elige “Laboratorio” o quita el software marcado.'
       : null;
 
   const hayCambios =
@@ -269,7 +269,7 @@ export const FormularioSeccion: React.FC<FormularioSeccionProps> = ({
                       onCambiar={(v) =>
                         setElegidos((actual) => ({ ...actual, [s.id]: v as ComparacionVersion }))
                       }
-                      // Spec 08 §3: «mínima» solo con versiones numéricas (3.11, 2024.1).
+                      // Spec 08 §3: “mínima” solo con versiones numéricas (3.11, 2024.1).
                       opciones={COMPARACIONES.filter(
                         (c) => c.valor !== 'MINIMA' || admiteMinima || elegidos[s.id] === 'MINIMA',
                       )}

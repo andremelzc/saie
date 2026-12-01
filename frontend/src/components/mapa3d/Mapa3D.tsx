@@ -114,6 +114,7 @@ export default function Mapa3D({
   ordenCamara,
   onAviso = (mensaje) => console.warn(`[Mapa3D] ${mensaje}`),
   fallback = null,
+  capaRuta,
   className = '',
 }: Mapa3DProps) {
   const webgl = useMemo(() => hayWebGL(), []);
@@ -253,12 +254,10 @@ export default function Mapa3D({
         Flechas: girar · Mayús + flechas: mover · + y −: zoom · 0: reiniciar
       </p>
       {cargando && (
-        <p
-          role="status"
-          className="absolute inset-0 flex items-center justify-center text-saie-muted"
-        >
-          Cargando el mapa 3D…
-        </p>
+        <div role="status" aria-busy="true" className="absolute inset-0 p-3">
+          <span className="sr-only">Cargando el mapa 3D…</span>
+          <span aria-hidden="true" className="saie-esqueleto block h-full rounded-lg" />
+        </div>
       )}
 
       {!cargando && estado.error && (
@@ -296,6 +295,7 @@ export default function Mapa3D({
                 onHover={(id, x, y) => setApuntado(id ? { id, x, y } : null)}
                 onPiso={elegirPiso}
                 orden={orden}
+                capaRuta={capaRuta}
               />
             </Canvas>
           </LimiteError>

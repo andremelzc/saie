@@ -1,9 +1,9 @@
 import type { Pestana } from './admin';
 
 /**
- * Qué pestañas se mandan a «Más» para que la barra quepa en el ancho que tenga: de las últimas
+ * Qué pestañas se mandan a “Más” para que la barra quepa en el ancho que tenga: de las últimas
  * secundarias a las últimas principales, sin tocar nunca la primera (Inicio). `anchos` son los
- * anchos naturales de cada pestaña; `anchoMas` reserva el botón «Más»; `espacio` es la separación.
+ * anchos naturales de cada pestaña; `anchoMas` reserva el botón “Más”; `espacio` es la separación.
  */
 export function pestanasQueNoCaben(
   pestanas: Pick<Pestana, 'to' | 'secundaria'>[],

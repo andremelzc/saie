@@ -28,7 +28,7 @@ export interface SimulacionReubicacionDTO {
   secciones: SeccionSimuladaDTO[];
 }
 
-/** Una sección nombrada para el resultado: «202SW0104 · 1-LAB». */
+/** Una sección nombrada para el resultado: “202SW0104 · 1-LAB”. */
 export interface SeccionNombradaDTO {
   seccionId: string;
   codigoCurso: string;
@@ -87,7 +87,7 @@ async function cargarAlertaPendiente(alertaId: string, prisma: PrismaClient) {
   return { alerta, secciones: [...secciones.values()] };
 }
 
-/** «Lab 01 · Nuevo Pabellón, Lab 02 · Nuevo Pabellón»: los espacios con su pabellón. */
+/** “Lab 01 · Nuevo Pabellón, Lab 02 · Nuevo Pabellón”: los espacios con su pabellón. */
 async function nombrarEspacios(ids: string[], prisma: PrismaClient): Promise<string> {
   if (ids.length === 0) return '';
   const espacios = await prisma.espacio.findMany({
@@ -106,7 +106,7 @@ async function espaciosActuales(seccionId: string, prisma: PrismaClient): Promis
   return vigente?.espacios.map((e) => e.espacioId) ?? [];
 }
 
-/** El motor para una sección, sin guardar: el mismo cálculo que «Reintentar». */
+/** El motor para una sección, sin guardar: el mismo cálculo que “Reintentar”. */
 async function simularSeccion(seccionId: string, prisma: PrismaClient) {
   const resumen = await ejecutarAsignacionADemanda(seccionId, prisma, 'DEMANDA', {
     simular: true,
@@ -140,7 +140,7 @@ export async function simularReubicacionDeAlerta(
 }
 
 /**
- * Issue 2.22 (riesgo R3 de la auditoría) / F-09: «Reubicar secciones» desde una alerta.
+ * Issue 2.22 (riesgo R3 de la auditoría) / F-09: “Reubicar secciones” desde una alerta.
  *
  * Reevalúa con el motor cada sección afectada, una tras otra. Antes de mover una sección se
  * simula: si no tiene alternativa, conserva su espacio actual (aunque no alcance), salvo que

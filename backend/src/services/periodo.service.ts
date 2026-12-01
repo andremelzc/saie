@@ -16,8 +16,8 @@ import { registrarAccionDePersona } from './auditoriaAcciones.service';
  * Issue 4.64 (riesgos R25, R49–R52 de la auditoría): gestión de periodos desde Coordinación.
  *
  * El periodo vigente es el que tiene estado VIGENTE en la tabla `periodos` (a lo sumo uno). Ya no
- * sale de una variable de entorno ni del texto «más reciente»: cargar datos nunca lo cambia, solo
- * «Activar periodo». `PERIODO_VIGENTE` dejó de usarse.
+ * sale de una variable de entorno ni del texto “más reciente”: cargar datos nunca lo cambia, solo
+ * “Activar periodo”. `PERIODO_VIGENTE` dejó de usarse.
  */
 
 type DbLectura = Pick<PrismaClient, 'periodo'>;
@@ -153,7 +153,7 @@ export const NuevoPeriodoSchema = z
 
 export type NuevoPeriodoInput = z.infer<typeof NuevoPeriodoSchema>;
 
-/** Registra un periodo nuevo, siempre «en preparación». */
+/** Registra un periodo nuevo, siempre “en preparación”. */
 export async function registrarPeriodo(
   entrada: NuevoPeriodoInput,
   auth: TokenPayload,

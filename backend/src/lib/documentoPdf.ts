@@ -3,7 +3,7 @@ import { RolCuenta } from '@prisma/client';
 
 /**
  * P-01 (§9.2 de Coordinación): plantilla común de los documentos que exporta el SAIE. Cabecera
- * institucional, bloque de datos «Etiqueta : valor» y pie con «Página X de Y». Se genera en el
+ * institucional, bloque de datos “Etiqueta : valor” y pie con “Página X de Y”. Se genera en el
  * servidor para que el documento se vea igual en cualquier equipo. Blanco y negro, una sola
  * familia (Inter) y sin datos personales: solo el rol que lo generó.
  */
@@ -108,7 +108,7 @@ export function dibujarCabecera(doc: PDFKit.PDFDocument, titulo: string): void {
   doc.y = yLinea + 44;
 }
 
-/** Bloque «Etiqueta : valor», como el del reporte del SUM. */
+/** Bloque “Etiqueta : valor”, como el del reporte del SUM. */
 export function dibujarDatos(doc: PDFKit.PDFDocument, datos: [string, string][]): void {
   const x = MARGEN.lados;
   const anchoEtiqueta = 120;
@@ -126,7 +126,7 @@ export function dibujarDatos(doc: PDFKit.PDFDocument, datos: [string, string][])
 
 /**
  * Al cerrar el documento: en las páginas 2 en adelante, una línea de referencia arriba; en
- * todas, el pie con el texto común y «Página X de Y».
+ * todas, el pie con el texto común y “Página X de Y”.
  */
 export function cerrarPaginas(doc: PDFKit.PDFDocument, referencia: string, pie: string): void {
   const { start, count } = doc.bufferedPageRange();
@@ -170,7 +170,7 @@ export function aBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
   });
 }
 
-/** «29/11/2026 09:37» en hora de Lima. */
+/** “29/11/2026 09:37” en hora de Lima. */
 export function fechaHoraLima(fecha: Date): string {
   const partes = new Intl.DateTimeFormat('es-PE', {
     timeZone: 'America/Lima',

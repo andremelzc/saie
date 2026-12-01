@@ -60,7 +60,7 @@ const OpcionesSeccionSchema = z
 export async function ejecutarSeccion(req: Request, res: Response): Promise<void> {
   try {
     const { id } = SeccionParamSchema.parse(req.params);
-    // F-21: `conservar: false` («Buscar una mejor aula») y `simular: true` (vista previa).
+    // F-21: `conservar: false` (“Buscar una mejor aula”) y `simular: true` (vista previa).
     const opciones = OpcionesSeccionSchema.parse(req.body ?? {});
     const data = await ejecutarAsignacionADemanda(id, prisma, 'DEMANDA', opciones);
     res.status(200).json({ success: true, data });

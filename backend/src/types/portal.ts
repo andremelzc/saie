@@ -130,6 +130,8 @@ export interface CambioAulaDocenteDTO extends Pick<
 }
 
 export interface HorarioDocenteDTO extends HorarioSemanalDTO {
+  /** Para el saludo de la portada (“Buenas noches, Juan”). */
+  nombreDocente?: string;
   asignacionesActivas: AsignacionActivaDocenteDTO[];
   /** Alumnos distintos de esas secciones; ausente si no hay ninguno matriculado. */
   alumnosACargo?: number;

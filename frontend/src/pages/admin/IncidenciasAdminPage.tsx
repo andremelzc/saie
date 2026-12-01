@@ -55,7 +55,7 @@ const MAX_COMENTARIO = 1000;
 const COMENTARIO_PC = 'Se marcó 1 PC fuera de servicio hasta repararla.';
 const CLAVE_INCIDENCIAS = 'incidencias';
 
-/** Minúsculas y sin tildes, para que «proyector» encuentre «Proyéctor». */
+/** Minúsculas y sin tildes, para que “proyector” encuentre “Proyéctor”. */
 const normalizar = (texto: string) =>
   texto
     .normalize('NFD')
@@ -73,7 +73,7 @@ const TITULO_BLOQUE = 'm-0 text-sm font-medium text-saie-muted';
 const COLUMNAS = 'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_9rem_6rem]';
 const TITULOS = ['Incidencia', 'Lugar', 'Próxima clase', 'Prioridad'];
 
-/** J-20: la próxima clase en ese espacio dice la urgencia real: «…, hoy 14:00». */
+/** J-20: la próxima clase en ese espacio dice la urgencia real: “…, hoy 14:00”. */
 function textoProximaClase(inc: IncidenciaAdminDTO): string {
   const p = inc.proximaClase;
   if (!p) return '—';
@@ -247,7 +247,7 @@ const CierreIncidencia: React.FC<{
       : null;
 
   async function cerrar(estado: 'RESUELTA' | 'DESCARTADA', marcarPc = false) {
-    // «Marcar 1 PC…» propone su comentario si no se escribió uno.
+    // “Marcar 1 PC…” propone su comentario si no se escribió uno.
     const comentarioFinal = texto || (marcarPc ? COMENTARIO_PC : '');
     if (comentarioFinal.length < MIN_COMENTARIO) return;
     setEnviando(marcarPc ? 'PC' : estado);
@@ -293,7 +293,7 @@ const CierreIncidencia: React.FC<{
       {errorCierre && <Aviso tono="error">{errorCierre}</Aviso>}
       {/*
         T-09 / T-13: las acciones al pie, a la derecha y con la principal al final. T-14: descartar
-        no se puede deshacer: va en «fantasma» y pide escribir el código de la incidencia.
+        no se puede deshacer: va en “fantasma” y pide escribir el código de la incidencia.
       */}
       <GrupoAcciones className={`${CLASE_PIE_MODAL} mt-auto!`}>
         <Boton

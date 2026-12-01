@@ -9,10 +9,10 @@ export interface DialogoRechazoSolicitudProps {
   titulo: string;
   /** Prefijo de los ids del campo y su error. */
   idBase: string;
-  /** Quién verá el motivo: «el alumno», «el docente». */
+  /** Quién verá el motivo: “el alumno”, “el docente”. */
   destinatario: string;
   textoConfirmar: string;
-  /** Qué se está haciendo: «rechazo» (por defecto) o «anulación» (DO-12). */
+  /** Qué se está haciendo: “rechazo” (por defecto) o “anulación” (DO-12). */
   accion?: 'rechazo' | 'anulación';
   cargando: boolean;
   onConfirmar: (motivo: string) => void;

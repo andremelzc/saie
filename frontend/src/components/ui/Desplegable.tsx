@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CLASE_ETIQUETA } from './campos';
 
 export interface OpcionDesplegable {
@@ -6,10 +7,12 @@ export interface OpcionDesplegable {
   etiqueta: string;
   /** Dato secundario alineado a la derecha, en gris: la cifra de un filtro, por ejemplo. */
   detalle?: string | number;
+  /** Segunda línea, en gris y más pequeña: lo que ayuda a elegir (días, horas, alumnos…). */
+  descripcion?: string;
 }
 
 export interface GrupoDesplegable {
-  /** Título del grupo («Sin aula»), pequeño y en gris; no se puede elegir. */
+  /** Título del grupo (“Sin aula”), pequeño y en gris; no se puede elegir. */
   grupo: string;
   opciones: OpcionDesplegable[];
 }
@@ -21,7 +24,7 @@ export interface DesplegableProps {
   etiqueta: string;
   etiquetaVisible?: boolean;
   /**
-   * El valor que no filtra nada («Todos los motivos»). Con otro elegido, el control se marca en
+   * El valor que no filtra nada (“Todos los motivos”). Con otro elegido, el control se marca en
    * guinda para que se note que la lista está filtrada.
    */
   valorNeutro?: string;
@@ -36,12 +39,32 @@ export interface DesplegableProps {
   invalido?: boolean;
   /** Id del texto de error o de ayuda del campo. */
   descritoPor?: string;
+  /**
+   * Al abrirse muestra un campo para escribir y filtrar las opciones. Por defecto, solo cuando hay
+   * más de 6 opciones (con pocas, buscar estorba).
+   */
+  filtrable?: boolean;
+  /** Texto de ejemplo del campo de filtro. */
+  placeholderFiltro?: string;
+  /**
+   * Sin el ancho mínimo de los filtros: para formularios en columnas estrechas (dentro de un
+   * modal), donde el control ocupa lo que le da su columna.
+   */
+  anchoLibre?: boolean;
+  /** Texto en gris mientras no se elige nada (el valor no es ninguna opción): “Elige una sección…”. */
+  placeholder?: string;
 }
+
+/** Sin tildes ni mayúsculas: “quimica” encuentra “Química”. */
+const normalizar = (texto: string) =>
+  texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('es');
 
 const esGrupo = (e: EntradaDesplegable): e is GrupoDesplegable => 'grupo' in e;
 
-const textoOpcion = (o: OpcionDesplegable) =>
-  o.detalle === undefined ? o.etiqueta : `${o.etiqueta} (${o.detalle})`;
+const textoOpcion = (o: OpcionDesplegable) => {
+  const base = o.detalle === undefined ? o.etiqueta : `${o.etiqueta} (${o.detalle})`;
+  return o.descripcion ? `${base} · ${o.descripcion}` : base;
+};
 
 /** En pantallas táctiles el selector del sistema es más cómodo que una lista pequeña. */
 function usePunteroTactil(): boolean {
@@ -75,15 +98,15 @@ const Flecha: React.FC<{ abierta?: boolean }> = ({ abierta = false }) => (
 );
 
 const CLASE_CONTROL =
-  'flex h-10 pointer-coarse:h-11 w-full min-w-56 cursor-pointer items-center justify-between gap-2 rounded-xl border bg-white px-3 text-left text-base text-saie-text transition-colors hover:bg-saie-canvas focus:border-saie-primary focus:outline-none focus:ring-3 focus:ring-saie-primary/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm';
+  'flex h-10 pointer-coarse:h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border bg-white px-3 text-left text-base text-saie-text transition-colors hover:bg-saie-canvas focus:border-saie-primary focus:outline-none focus:ring-3 focus:ring-saie-primary/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm';
 
 /**
  * Desplegable del sistema, en lugar del `<select>` nativo (que en el escritorio se abre con el
- * aspecto del sistema operativo). Abre una tarjeta blanca como «Más» y «Mi cuenta»; cada opción
+ * aspecto del sistema operativo). Abre una tarjeta blanca como “Más” y “Mi cuenta”; cada opción
  * puede llevar su cifra a la derecha (solo en la lista; cerrado muestra el nombre), la elegida lleva
  * ✓ y las opciones se pueden agrupar. Las que tienen la cifra en 0 se ven en gris.
  *
- * Accesibilidad: patrón «combobox de solo selección» de WAI-ARIA. El foco se queda en el botón y
+ * Accesibilidad: patrón “combobox de solo selección” de WAI-ARIA. El foco se queda en el botón y
  * `aria-activedescendant` marca la opción activa. Flechas, Inicio y Fin recorren; Enter o
  * Espacio eligen; Escape cierra; escribir salta a la opción que empieza por esas letras.
  * Con puntero táctil se usa el `<select>` nativo, con las mismas opciones.
@@ -101,6 +124,10 @@ export const Desplegable: React.FC<DesplegableProps> = ({
   obligatorio,
   invalido,
   descritoPor,
+  filtrable: filtrableDado,
+  placeholderFiltro = 'Escribe para filtrar…',
+  placeholder,
+  anchoLibre = false,
 }) => {
   const id = useId();
   const claseEtiqueta = etiquetaVisible ? CLASE_ETIQUETA : 'sr-only';
@@ -112,29 +139,82 @@ export const Desplegable: React.FC<DesplegableProps> = ({
   const idOpcion = (i: number) => `${id}-opcion-${i}`;
   const tactil = usePunteroTactil();
 
-  const planas = opciones.flatMap((e) => (esGrupo(e) ? e.opciones : [e]));
-  const elegida = planas.find((o) => o.valor === valor) ?? planas[0];
-  const indiceElegida = Math.max(0, planas.indexOf(elegida));
+  const todas = opciones.flatMap((e) => (esGrupo(e) ? e.opciones : [e]));
+  const elegida: OpcionDesplegable | undefined =
+    todas.find((o) => o.valor === valor) ?? (placeholder === undefined ? todas[0] : undefined);
+  const filtrable = filtrableDado ?? todas.length > 6;
 
   const [abierta, setAbierta] = useState(false);
+  const [busqueda, setBusqueda] = useState('');
+  // Las opciones que coinciden con lo escrito (todas las palabras), y sus grupos si les queda alguna.
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  const coincide = (o: OpcionDesplegable) =>
+    palabras.every((pal) =>
+      normalizar(`${o.etiqueta} ${o.descripcion ?? ''} ${o.valor}`).includes(pal),
+    );
+  const visibles: EntradaDesplegable[] =
+    palabras.length === 0
+      ? opciones
+      : opciones.flatMap((e): EntradaDesplegable[] => {
+          if (!esGrupo(e)) return coincide(e) ? [e] : [];
+          const quedan = e.opciones.filter(coincide);
+          return quedan.length > 0 ? [{ ...e, opciones: quedan }] : [];
+        });
+  const planas = visibles.flatMap((e) => (esGrupo(e) ? e.opciones : [e]));
+  const indiceElegida = elegida ? Math.max(0, todas.indexOf(elegida)) : 0;
   const [activa, setActiva] = useState(indiceElegida);
   const raiz = useRef<HTMLDivElement>(null);
   const lista = useRef<HTMLDivElement>(null);
   const tecleado = useRef({ texto: '', hasta: 0 });
+  const botonRef = useRef<HTMLButtonElement>(null);
+  /**
+   * La lista flota sobre todo (portal en `body`, posición fija): dentro de un modal no lo estira
+   * ni lo obliga a desplazarse, y puede salir por debajo de su borde. Si abajo no cabe, se abre
+   * hacia arriba.
+   */
+  const [posicion, setPosicion] = useState<React.CSSProperties | null>(null);
 
-  // Un clic fuera la cierra.
+  // Un clic fuera (del control y de la lista flotante) la cierra.
   useEffect(() => {
     if (!abierta) return;
     const fuera = (e: MouseEvent) => {
-      if (!raiz.current?.contains(e.target as Node)) setAbierta(false);
+      const objetivo = e.target as Node;
+      if (!raiz.current?.contains(objetivo) && !lista.current?.contains(objetivo)) cerrar();
     };
     document.addEventListener('mousedown', fuera);
     return () => document.removeEventListener('mousedown', fuera);
   }, [abierta]);
 
-  // Al abrirse cerca del borde de una ventana, el contenido se desplaza para que se vea entera.
-  useEffect(() => {
-    if (abierta) lista.current?.scrollIntoView?.({ block: 'nearest' });
+  // Coloca la lista junto al control, y la sigue si la página o el modal se desplazan.
+  useLayoutEffect(() => {
+    if (!abierta) return undefined;
+    const colocar = () => {
+      const caja = botonRef.current?.getBoundingClientRect();
+      if (!caja) return;
+      const margen = 8;
+      const abajo = window.innerHeight - caja.bottom - margen;
+      const arriba = caja.top - margen;
+      const haciaArriba = abajo < 220 && arriba > abajo;
+      const alto = Math.min(288, Math.max(120, haciaArriba ? arriba : abajo) - 4);
+      const ancho = Math.min(Math.max(caja.width, 224), window.innerWidth - 2 * margen);
+      const izquierda = Math.min(caja.left, window.innerWidth - ancho - margen);
+      setPosicion({
+        position: 'fixed',
+        left: Math.max(margen, izquierda),
+        minWidth: caja.width,
+        maxWidth: Math.max(ancho, Math.min(384, window.innerWidth - 2 * margen)),
+        maxHeight: alto,
+        ...(haciaArriba ? { bottom: window.innerHeight - caja.top + 4 } : { top: caja.bottom + 4 }),
+      });
+    };
+    colocar();
+    window.addEventListener('resize', colocar);
+    // En captura: también cuando se desplaza el cuerpo de un modal, no solo la página.
+    window.addEventListener('scroll', colocar, true);
+    return () => {
+      window.removeEventListener('resize', colocar);
+      window.removeEventListener('scroll', colocar, true);
+    };
   }, [abierta]);
 
   // La opción activa siempre a la vista dentro de la lista.
@@ -145,13 +225,21 @@ export const Desplegable: React.FC<DesplegableProps> = ({
   }, [abierta, activa]);
 
   function abrir() {
+    setBusqueda('');
     setActiva(indiceElegida);
     setAbierta(true);
   }
 
+  function cerrar() {
+    setAbierta(false);
+    setBusqueda('');
+  }
+
   function elegir(i: number) {
     const opcion = planas[i];
-    setAbierta(false);
+    if (!opcion) return;
+    cerrar();
+    botonRef.current?.focus();
     if (opcion && opcion.valor !== valor) onCambiar(opcion.valor);
   }
 
@@ -193,20 +281,31 @@ export const Desplegable: React.FC<DesplegableProps> = ({
         setActiva(ultimo);
         return;
       case 'Enter':
+        e.preventDefault();
+        elegir(activa);
+        return;
       case ' ':
+        // En el campo de filtro, el espacio se escribe.
+        if (filtrable) return;
         e.preventDefault();
         elegir(activa);
         return;
       case 'Escape':
         e.preventDefault();
         e.stopPropagation();
-        setAbierta(false);
+        cerrar();
+        botonRef.current?.focus();
         return;
       case 'Tab':
-        setAbierta(false);
+        // Desde el campo de filtro (que flota fuera del formulario), el foco vuelve al control.
+        if (e.target !== botonRef.current) {
+          e.preventDefault();
+          botonRef.current?.focus();
+        }
+        cerrar();
         return;
       default:
-        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!filtrable && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
           if (saltarPorTexto(e.key, e.timeStamp)) e.preventDefault();
         }
     }
@@ -224,8 +323,13 @@ export const Desplegable: React.FC<DesplegableProps> = ({
           value={valor}
           onChange={(e) => onCambiar(e.target.value)}
           disabled={deshabilitado}
-          className={`${CLASE_CONTROL} appearance-auto border-saie-border ${claseError}`}
+          className={`${CLASE_CONTROL} ${anchoLibre ? 'min-w-0' : 'min-w-56'} appearance-auto border-saie-border ${claseError}`}
         >
+          {!elegida && placeholder !== undefined && (
+            <option value={valor} disabled>
+              {placeholder}
+            </option>
+          )}
           {opciones.map((e) =>
             esGrupo(e) ? (
               <optgroup key={e.grupo} label={e.grupo}>
@@ -265,7 +369,14 @@ export const Desplegable: React.FC<DesplegableProps> = ({
         <span aria-hidden="true" className="w-4 shrink-0 text-saie-primary">
           {seleccionada ? '✓' : ''}
         </span>
-        <span className="min-w-0 flex-1 truncate">{o.etiqueta}</span>
+        {o.descripcion ? (
+          <span className="flex min-w-0 flex-1 flex-col py-1.5">
+            <span className="truncate">{o.etiqueta}</span>
+            <span className="truncate text-xs font-normal text-saie-muted">{o.descripcion}</span>
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate">{o.etiqueta}</span>
+        )}
         {o.detalle !== undefined && (
           <span className="ml-4 shrink-0 font-normal tabular-nums text-saie-muted">
             {o.detalle}
@@ -281,6 +392,7 @@ export const Desplegable: React.FC<DesplegableProps> = ({
         {etiqueta}
       </span>
       <button
+        ref={botonRef}
         id={idControl}
         type="button"
         role="combobox"
@@ -293,43 +405,74 @@ export const Desplegable: React.FC<DesplegableProps> = ({
         aria-labelledby={`${idEtiqueta} ${idValor}`}
         aria-activedescendant={abierta ? idOpcion(activa) : undefined}
         disabled={deshabilitado}
-        onClick={() => (abierta ? setAbierta(false) : abrir())}
+        onClick={() => (abierta ? cerrar() : abrir())}
         onKeyDown={alPulsarTecla}
-        className={`${CLASE_CONTROL} ${abierta || filtrado ? 'border-saie-primary' : 'border-saie-border'} ${
+        className={`${CLASE_CONTROL} ${anchoLibre ? 'min-w-0' : 'min-w-56'} ${abierta || filtrado ? 'border-saie-primary' : 'border-saie-border'} ${
           filtrado ? 'bg-saie-primary/5! font-semibold text-saie-primary!' : ''
         } ${claseError}`}
       >
         <span id={idValor} className="min-w-0 truncate">
-          {elegida?.etiqueta ?? ''}
+          {elegida ? (
+            elegida.etiqueta
+          ) : (
+            <span className="font-normal text-saie-muted">{placeholder}</span>
+          )}
         </span>
         <Flecha abierta={abierta} />
       </button>
-      {abierta && (
-        <div
-          ref={lista}
-          id={idLista}
-          role="listbox"
-          aria-labelledby={idEtiqueta}
-          tabIndex={-1}
-          className="absolute left-0 top-full z-40 mt-1 flex scroll-mb-24 max-h-[min(18rem,50vh)] w-max min-w-full max-w-[min(24rem,90vw)] flex-col overflow-y-auto rounded-xl border border-saie-border bg-white p-1 shadow-lg"
-        >
-          {opciones.map((e, g) =>
-            esGrupo(e) ? (
-              <div key={e.grupo} role="group" aria-labelledby={`${id}-grupo-${g}`}>
-                <div
-                  id={`${id}-grupo-${g}`}
-                  className="px-3 pb-1 pt-2 text-xs font-semibold text-saie-muted"
-                >
-                  {e.grupo}
-                </div>
-                {e.opciones.map(pintarOpcion)}
+      {abierta &&
+        posicion &&
+        createPortal(
+          <div
+            ref={lista}
+            id={idLista}
+            role="listbox"
+            aria-labelledby={idEtiqueta}
+            tabIndex={-1}
+            style={posicion}
+            className="z-80 flex w-max flex-col overflow-y-auto rounded-xl border border-saie-border bg-white p-1 shadow-lg"
+          >
+            {filtrable && (
+              <div className="sticky top-0 z-10 bg-white p-1 pb-1.5">
+                <input
+                  type="text"
+                  autoFocus
+                  value={busqueda}
+                  onChange={(e) => {
+                    setBusqueda(e.target.value);
+                    setActiva(0);
+                  }}
+                  onKeyDown={alPulsarTecla}
+                  placeholder={placeholderFiltro}
+                  aria-label={`Filtrar: ${etiqueta}`}
+                  aria-controls={idLista}
+                  aria-activedescendant={planas.length > 0 ? idOpcion(activa) : undefined}
+                  autoComplete="off"
+                  className="h-9 w-full rounded-lg border border-saie-border px-2.5 text-base text-saie-text outline-hidden placeholder:text-saie-muted focus:border-saie-primary focus:ring-3 focus:ring-saie-primary/20 sm:text-sm"
+                />
               </div>
-            ) : (
-              pintarOpcion(e)
-            ),
-          )}
-        </div>
-      )}
+            )}
+            {planas.length === 0 && (
+              <p className="m-0 px-3 py-2 text-sm text-saie-muted">Sin coincidencias.</p>
+            )}
+            {visibles.map((e, g) =>
+              esGrupo(e) ? (
+                <div key={e.grupo} role="group" aria-labelledby={`${id}-grupo-${g}`}>
+                  <div
+                    id={`${id}-grupo-${g}`}
+                    className="px-3 pb-1 pt-2 text-xs font-semibold text-saie-muted"
+                  >
+                    {e.grupo}
+                  </div>
+                  {e.opciones.map(pintarOpcion)}
+                </div>
+              ) : (
+                pintarOpcion(e)
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };
