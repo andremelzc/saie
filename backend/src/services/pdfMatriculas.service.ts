@@ -173,7 +173,7 @@ export function interpretarMatriculados(lineas: LineaPdf[]): ReporteMatriculados
     // alumnos: un nombre de curso largo en una sección de un solo alumno).
     const distancia = (t: (typeof tramos)[number]) =>
       r.y > t.arriba ? r.y - t.arriba : r.y < t.abajo ? t.abajo - r.y : 0;
-    const tramo = enPagina.reduce((m, t) => (distancia(t) < distancia(m) ? t : m));
+    const tramo = enPagina.reduce((m, t) => (distancia(t) < distancia(m) ? t : m), enPagina[0]);
     const porPagina = textos[tramo.indice];
     porPagina.set(r.pagina, [...(porPagina.get(r.pagina) ?? []), r]);
   }

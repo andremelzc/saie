@@ -418,7 +418,7 @@ const SIN_DOCENTE = /^(por designar|por asignar|sin docente|a designar|-+)$/i;
 
 /** Pie y cabecera de página que pueden caer dentro de la tabla. */
 export const PIE_DE_PAGINA =
-  /^(pagina|pag|fecha|hora|usuario|total|reporte|impreso|documento verificable)\b|escanee este codigo/i;
+  /(?:^(?:pagina|pag|fecha|hora|usuario|total|reporte|impreso|documento verificable)\b)|(?:escanee este codigo)/i;
 
 /** “- CÁLCULO I” → “CÁLCULO I”: el SUM separa el código del nombre con un guion. */
 const sinGuion = (t: string) => t.replace(/^\s*[-–]\s*/, '').trim();

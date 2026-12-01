@@ -31,7 +31,7 @@ export function useAvisoSalidaInterna(hayCambios: boolean) {
   }, [hayCambios]);
 
   const salir = useCallback(() => {
-    if (destino !== null) navegar(destino);
+    if (destino !== null) void navegar(destino);
     setDestino(null);
   }, [destino, navegar]);
   const quedarse = useCallback(() => setDestino(null), []);
