@@ -1,3 +1,4 @@
+import './lib/zodEspanol.js';
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -9,9 +10,11 @@ import estudianteRouter from './routes/estudiante.routes.js';
 import docenteRouter from './routes/docente.routes.js';
 import asignacionRouter from './routes/asignacion.routes.js';
 import importRouter from './routes/import.routes.js';
+import importacionesRouter from './routes/importaciones.routes.js';
 import telegramRouter from './routes/telegram.routes.js';
 import { logger } from './lib/logger.js';
 import { requestId } from './middlewares/requestId.middleware.js';
+import { crearErrorDeCuerpo } from './middlewares/errorDeCuerpo.middleware.js';
 
 export const createApp = (): Application => {
   const app = express();
@@ -42,12 +45,16 @@ export const createApp = (): Application => {
   app.use('/api/v1/import', importRouter);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  // F-13: un cuerpo mal formado es un error del cliente (400), no del servidor.
+  app.use(crearErrorDeCuerpo('100kb'));
 
   // Rutas base
   app.use('/api', healthRouter);
   app.use('/api/v1/consulta', consultaRouter);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/admin', adminRouter);
+  // DA-05 / A-02 / §8.6 C: historial de importaciones, estado del periodo y “Pegar lista”.
+  app.use('/api/v1/admin', importacionesRouter);
   app.use('/api/v1/estudiante', estudianteRouter);
   app.use('/api/v1/docente', docenteRouter);
   app.use('/api/v1/asignaciones', asignacionRouter);

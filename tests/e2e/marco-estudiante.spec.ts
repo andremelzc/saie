@@ -1,12 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { tokenDePrueba } from "./helpers-panel";
+import { simularRestoDeLaApi, tokenDePrueba } from "./helpers-panel";
 
 /**
  * E2E del marco del área del estudiante (Issue 5.27 / #371).
  *
- * Verifica que logo, insignia de rol y «Cerrar sesión» estén presentes en todas las
- * pantallas del alumno, que no haya scroll horizontal en los breakpoints principales y
- * que la pestaña «Más» muestre las secciones secundarias en móvil.
+ * Verifica que logo, insignia de rol y el menú de la cuenta estén presentes en todas las
+ * pantallas del alumno, que no haya scroll horizontal en los breakpoints principales y que el
+ * menú de la cuenta reúna lo secundario (ES-03: la barra inferior ya no tiene «Más»).
  */
 
 // ---------------------------------------------------------------------------
@@ -160,6 +160,7 @@ async function simularEstudiante(page: Page): Promise<void> {
 
 /** Entra al portal del estudiante con sesión simulada. */
 async function entrarComoAlumno(page: Page): Promise<void> {
+  await simularRestoDeLaApi(page);
   await page.route("**/api/v1/auth/alumno/login", async (route) => {
     await route.fulfill({
       status: 200,
@@ -207,7 +208,8 @@ test.describe("Marco del alumno — logo, rol y «Cerrar sesión» (Issue 5.27)"
       // Insignia de rol (texto visible en la cabecera)
       await expect(page.getByText(/Estudiante/i).first()).toBeVisible();
 
-      // Botón de cierre de sesión accesible en todas las pantallas
+      // «Cerrar sesión» está en el menú de la cuenta, en todas las pantallas (F-19).
+      await page.getByRole("button", { name: "Mi cuenta" }).click();
       await expect(
         page.getByRole("button", { name: /cerrar sesión/i }),
       ).toBeVisible();
@@ -265,53 +267,57 @@ test.describe("Sin scroll horizontal en rutas del alumno (Issue 5.27)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Suite 3: Pestaña «Más» en móvil — secciones secundarias accesibles
+// Suite 3: Menú de la cuenta — lo secundario, fuera de la barra (ES-03)
 // ---------------------------------------------------------------------------
 
-test.describe("Pestaña «Más» en móvil (Issue 5.27)", () => {
+test.describe("Menú de la cuenta del alumno (ES-03 / F-19)", () => {
   test.beforeEach(async ({ page }) => {
     await entrarComoAlumno(page);
   });
 
-  test("la pestaña «Más» es visible en móvil (< lg) y oculta en escritorio", async ({
+  test("la barra inferior del móvil tiene las 4 entradas, sin «Más»", async ({
     page,
   }) => {
-    // En móvil: la pestaña «Más» debe estar en la barra inferior
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/estudiante");
-    const botonMas = page.getByRole("button", { name: /más/i });
-    await expect(botonMas).toBeVisible();
 
-    // En escritorio: la pestaña «Más» desaparece (los links secundarios van inline)
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(botonMas).toBeHidden();
+    const barra = page.getByRole("navigation", {
+      name: "Navegación del área del estudiante",
+    });
+    for (const nombre of ["Inicio", "Horario", "Mapa", "Perfil"]) {
+      await expect(barra.getByRole("link", { name: nombre })).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: /^más$/i })).toHaveCount(0);
   });
 
-  test("«Más» abre el menú con Telegram, Ayuda y Configuración", async ({
+  test("«Mi cuenta» reúne Telegram, Configuración, Ayuda, la clave y la salida", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/estudiante");
 
-    await page.getByRole("button", { name: /más/i }).click();
+    await page.getByRole("button", { name: "Mi cuenta" }).click();
 
-    // Los tres ítems secundarios deben aparecer en el menú desplegable
     await expect(page.getByRole("link", { name: /telegram/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /ayuda/i })).toBeVisible();
     await expect(
       page.getByRole("link", { name: /configuración/i }),
     ).toBeVisible();
+    await expect(page.getByRole("link", { name: /ayuda/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Cambiar mi clave" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /cerrar sesión/i }),
+    ).toBeVisible();
   });
 
-  test("«Más» cierra el menú al hacer clic fuera", async ({ page }) => {
+  test("«Mi cuenta» se cierra con Escape", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/estudiante");
 
-    await page.getByRole("button", { name: /más/i }).click();
-    // Verifica que el menú se abrió
+    await page.getByRole("button", { name: "Mi cuenta" }).click();
     await expect(page.getByRole("link", { name: /telegram/i })).toBeVisible();
 
-    // Clic fuera del menú para cerrarlo
     await page.keyboard.press("Escape");
     await expect(page.getByRole("link", { name: /telegram/i })).toBeHidden();
   });

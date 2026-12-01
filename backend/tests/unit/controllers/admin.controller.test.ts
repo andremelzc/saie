@@ -146,6 +146,7 @@ function mockResponse() {
   res.status = jest.fn().mockReturnValue(res);
   res.json = jest.fn().mockReturnValue(res);
   res.setHeader = jest.fn().mockReturnValue(res);
+  res.set = jest.fn().mockReturnValue(res);
   return res as Response;
 }
 
@@ -292,7 +293,12 @@ describe('Admin Controller (Sprint 4)', () => {
 
       await reubicarSeccionesAlerta(req, res);
 
-      expect(reubicarSeccionesDeAlerta).toHaveBeenCalledWith('alt-1', authAdmin, expect.anything());
+      expect(reubicarSeccionesDeAlerta).toHaveBeenCalledWith(
+        'alt-1',
+        authAdmin,
+        expect.anything(),
+        expect.anything(),
+      );
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({ success: true, data });
     });
@@ -429,12 +435,12 @@ describe('Admin Controller (Sprint 4)', () => {
     });
 
     it('debe responder 201 al dar de alta un docente', async () => {
-      const mockDocente = { id: 'd1', codigoDocente: 'D999' };
+      const mockDocente = { id: 'd1', codigoDocente: '024999' };
       (crearDocente as jest.Mock).mockResolvedValue(mockDocente);
 
       const req = {
         body: {
-          codigoDocente: 'D999',
+          codigoDocente: '024999',
           nombre: 'Prof. Mario',
           correoInstitucional: 'mario@unmsm.edu.pe',
           departamento: 'Sistemas',

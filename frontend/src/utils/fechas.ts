@@ -19,7 +19,17 @@ export function formatearFechaAlerta(iso: string): string {
   });
 }
 
-/** Fecha compacta para «Última carga: 12 oct, 10:32». */
+/** “25 nov.”: el día de un evento, sin hora. */
+export function formatearDiaMes(iso: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return iso;
+  return fecha.toLocaleDateString('es-PE', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: ZONA_HORARIA,
+  });
+}
+
 export function formatearFechaCorta(iso: string): string {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return iso;
@@ -33,7 +43,7 @@ export function formatearFechaCorta(iso: string): string {
 }
 
 /**
- * «hace 5 min», «hace 3 h»; pasadas 24 horas (o si la fecha es futura) la fecha corta. Sirve para
+ * “hace 5 min”, “hace 3 h”; pasadas 24 horas (o si la fecha es futura) la fecha corta. Sirve para
  * lo que importa por su frescura, como la última carga o la detección de una alerta.
  */
 export function formatearFechaRelativa(iso: string, ahora: Date = new Date()): string {
@@ -63,7 +73,7 @@ const MESES = [
   'diciembre',
 ];
 
-/** ISO 8601 → «1 de octubre de 2026» (día de Lima). Devuelve null si no es una fecha válida. */
+/** ISO 8601 → “1 de octubre de 2026” (día de Lima). Devuelve null si no es una fecha válida. */
 export function formatearFechaLarga(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const fecha = new Date(iso);
@@ -77,7 +87,7 @@ export function formatearFechaLarga(iso: string | null | undefined): string | nu
 }
 
 /**
- * Fecha civil sin hora, «2003-04-12» → «12 de abril de 2003». No pasa por `Date` a propósito: una
+ * Fecha civil sin hora, “2003-04-12” → “12 de abril de 2003”. No pasa por `Date` a propósito: una
  * fecha de nacimiento no es un instante y no debe correrse un día por la zona horaria.
  */
 export function formatearFechaCivil(iso: string | null | undefined): string | null {
@@ -90,7 +100,7 @@ export function formatearFechaCivil(iso: string | null | undefined): string | nu
   return `${Number(dia)} de ${nombreMes} de ${anio}`;
 }
 
-/** «domingo 18 de octubre», con el día de Lima. */
+/** “domingo 18 de octubre”, con el día de Lima. */
 export function fechaLarga(fecha: Date): string {
   return new Intl.DateTimeFormat('es-PE', {
     weekday: 'long',

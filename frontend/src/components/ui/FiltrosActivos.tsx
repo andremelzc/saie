@@ -4,9 +4,9 @@ import { Boton } from './Boton';
 export interface FiltroActivo {
   /** Identificador estable del filtro (sirve de `key`). */
   id: string;
-  /** Nombre del filtro, p. ej. «Tipo de espacio». */
+  /** Nombre del filtro, p. ej. “Tipo de espacio”. */
   etiqueta: string;
-  /** Valor legible, p. ej. «Laboratorios» (nunca el código del backend). */
+  /** Valor legible, p. ej. “Laboratorios” (nunca el código del backend). */
   valor: string;
   /** Devuelve ese filtro a su valor por defecto. */
   onQuitar: () => void;
@@ -22,7 +22,7 @@ export interface FiltrosActivosProps {
 
 /**
  * Chips de los filtros aplicados (Issue 4.40, hallazgo DEN-04): cada uno se quita por separado y
- * «Limpiar filtros» los restablece todos. Para el lector de pantalla es un grupo con nombre, una
+ * “Limpiar filtros” los restablece todos. Para el lector de pantalla es un grupo con nombre, una
  * lista y botones que dicen qué filtro quitan.
  */
 export const FiltrosActivos: React.FC<FiltrosActivosProps> = ({

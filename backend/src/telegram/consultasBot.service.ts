@@ -15,6 +15,9 @@ import {
   rotuloClase,
 } from '../lib/clasesAgrupadas';
 import { SesionDTO } from '../types/portal';
+import { formatearEspacios } from '../lib/formatoEspacio';
+import { aplicarClasesEnFecha } from '../services/aulaEnFecha.service';
+import { instanteEnLima, isoEnLima, textoFecha } from '../lib/fechaClase';
 
 export const NOMBRE_DIA: Record<DiaSemana, string> = {
   LUNES: 'Lunes',
@@ -26,10 +29,18 @@ export const NOMBRE_DIA: Record<DiaSemana, string> = {
   DOMINGO: 'Domingo',
 };
 
+/** DO-12: la marca de una clase que ese día es distinta. */
+function marcaDeFecha(sesion: SesionDTO): string {
+  const cambio = sesion.cambioEnFecha;
+  if (!cambio) return '';
+  const que = cambio.tipo === 'RECUPERACION' ? 'recuperación el' : 'solo el';
+  return ` (${que} ${textoFecha(cambio.fecha)})`;
+}
+
 function listarEspacios(sesion: SesionDTO): string {
-  return sesion.espacios.length > 0
-    ? sesion.espacios.map((e) => e.identificador).join(', ')
-    : 'Aula por confirmar';
+  const lugar =
+    sesion.espacios.length > 0 ? formatearEspacios(sesion.espacios) : 'Aula por confirmar';
+  return `${lugar}${marcaDeFecha(sesion)}`;
 }
 
 /**
@@ -53,7 +64,7 @@ function lineasAgrupadas(sesiones: SesionDTO[], sangria = ''): string[] {
 /**
  * Obtiene las sesiones del periodo vigente para el alumno vinculado a este chat.
  */
-async function obtenerSesionesAlumno(chatId: string, prisma: PrismaClient) {
+async function obtenerSesionesAlumno(chatId: string, prisma: PrismaClient, ahora = new Date()) {
   const vinculacion = await prisma.vinculacionTelegram.findUnique({
     where: { chatId },
     include: { alumno: true },
@@ -74,7 +85,13 @@ async function obtenerSesionesAlumno(chatId: string, prisma: PrismaClient) {
   });
 
   const secciones = matriculas.map((m) => m.seccion);
-  const sesiones = construirSesiones(secciones);
+  // DO-12: las clases de un solo día van sobre el horario semanal.
+  const sesiones = await aplicarClasesEnFecha(
+    construirSesiones(secciones),
+    secciones.map((s) => s.id),
+    prisma,
+    ahora,
+  );
   return { alumno: vinculacion.alumno, sesiones, periodo };
 }
 
@@ -86,7 +103,11 @@ export async function consultarClasesHoy(
   prisma: PrismaClient,
   ahora: Date = new Date(),
 ): Promise<string> {
-  const { alumno, sesiones } = await obtenerSesionesAlumno(chatId, prisma);
+  const { alumno, sesiones } = await obtenerSesionesAlumno(
+    chatId,
+    prisma,
+    instanteEnLima(isoEnLima(ahora), '00:00'),
+  );
   if (!alumno) {
     return 'No tienes una cuenta vinculada. Envía tu código y tu clave separados por un espacio (ej: 23200107 miClave).';
   }
@@ -113,7 +134,7 @@ export async function consultarClaseActual(
   prisma: PrismaClient,
   ahora: Date = new Date(),
 ): Promise<string> {
-  const { alumno, sesiones } = await obtenerSesionesAlumno(chatId, prisma);
+  const { alumno, sesiones } = await obtenerSesionesAlumno(chatId, prisma, ahora);
   if (!alumno) {
     return 'No tienes una cuenta vinculada. Envía tu código y tu clave separados por un espacio (ej: 23200107 miClave).';
   }
@@ -133,9 +154,7 @@ export async function consultarClaseActual(
   if (enCurso) {
     const espacios =
       enCurso.espacios.length > 0
-        ? enCurso.espacios
-            .map((e) => `${e.identificador} (Pabellón ${e.pabellon}, Piso ${e.piso})`)
-            .join(', ')
+        ? `${formatearEspacios(enCurso.espacios, 'largo')}${marcaDeFecha(enCurso)}`
         : 'Aula por confirmar';
     const minutosRestantes = minutosDesdeHora(enCurso.horaFin) - minutos;
     return [
@@ -155,9 +174,7 @@ export async function consultarClaseActual(
   if (proxima) {
     const espacios =
       proxima.espacios.length > 0
-        ? proxima.espacios
-            .map((e) => `${e.identificador} (Pabellón ${e.pabellon}, Piso ${e.piso})`)
-            .join(', ')
+        ? `${formatearEspacios(proxima.espacios, 'largo')}${marcaDeFecha(proxima)}`
         : 'Aula por confirmar';
     const minutosParaEmpezar = minutosDesdeHora(proxima.horaInicio) - minutos;
     return [

@@ -1,12 +1,13 @@
 import { PrismaClient } from '@prisma/client';
-import { z } from 'zod';
 import { logger } from '../lib/logger';
-import { aFechaFin, FechaFinCondicionSchema, hoyEnLima } from '../lib/fechaFinCondicion';
+import { aFechaFin, hoyEnLima } from '../lib/fechaFinCondicion';
 import {
   aEstadoAccesibilidadDTO,
   aFechaISO,
+  DeclararAccesibilidadInput,
+  DeclararAccesibilidadSchema,
   declararSolicitud,
-  EstadoAccesibilidadDTO,
+  EstadoPersonalAccesibilidadDTO,
 } from './accesibilidad.service';
 import { obtenerDocenteDeCuenta } from './docente.service';
 
@@ -20,23 +21,11 @@ import { obtenerDocenteDeCuenta } from './docente.service';
  *   quita la marca y la corrida programada reasigna las secciones afectadas.
  */
 
-export const DeclararAccesibilidadDocenteSchema = z
-  .object({
-    declarado: z.boolean({ error: 'declarado debe ser verdadero o falso' }),
-    fechaFin: FechaFinCondicionSchema.optional(),
-  })
-  .strict();
+export const DeclararAccesibilidadDocenteSchema = DeclararAccesibilidadSchema;
 
-export type DeclararAccesibilidadDocenteInput = z.infer<typeof DeclararAccesibilidadDocenteSchema>;
+export type DeclararAccesibilidadDocenteInput = DeclararAccesibilidadInput;
 
-export interface AccesibilidadDocenteDTO {
-  /** La condición está aprobada y rige (el motor ya la considera). */
-  aprobada: boolean;
-  /** Último día de la condición aprobada; `null` si no vence. */
-  vigenteHasta: string | null;
-  /** La solicitud más reciente (pendiente, aprobada o rechazada), si la hay. */
-  solicitud: EstadoAccesibilidadDTO | null;
-}
+export type AccesibilidadDocenteDTO = EstadoPersonalAccesibilidadDTO;
 
 async function estadoDocente(
   docente: { id: string; condicionAccesible: boolean; condicionAccesibleHasta: Date | null },
@@ -80,6 +69,7 @@ export async function declararAccesibilidadDocente(
       docente.condicionAccesible,
       tx,
       aFechaFin(entrada.fechaFin),
+      entrada.comentario,
     );
     if (cambio === 'RETIRADA_APROBADA') {
       await tx.docente.update({
@@ -99,7 +89,7 @@ export interface ResumenVencimiento {
 
 /**
  * Issue 3.61 (R16): quita la condición de quienes tenían una fecha de fin anterior a hoy (hora
- * de Lima). Para un alumno se quita de su ficha y de sus matrículas; para un docente, del docente.
+ * de Lima). Para un alumno se quita de él y de sus matrículas; para un docente, del docente.
  * La corrida programada, que se ejecuta justo después, reasigna las secciones afectadas: el motor
  * ya no las considera de movilidad reducida.
  */
@@ -110,10 +100,10 @@ export async function vencerCondicionesAccesibles(
   const vencida = { condicionAccesible: true, condicionAccesibleHasta: { lt: hoyEnLima(ahora) } };
   const retirar = { condicionAccesible: false, condicionAccesibleHasta: null };
 
-  const fichas = await prisma.fichaMedica.findMany({ where: vencida, select: { alumnoId: true } });
-  const alumnoIds = fichas.map((f) => f.alumnoId);
+  const vencidos = await prisma.alumno.findMany({ where: vencida, select: { id: true } });
+  const alumnoIds = vencidos.map((a) => a.id);
   const [, , docentes] = await prisma.$transaction([
-    prisma.fichaMedica.updateMany({ where: { alumnoId: { in: alumnoIds } }, data: retirar }),
+    prisma.alumno.updateMany({ where: { id: { in: alumnoIds } }, data: retirar }),
     prisma.matricula.updateMany({
       where: { alumnoId: { in: alumnoIds } },
       data: { movilidadReducida: false },

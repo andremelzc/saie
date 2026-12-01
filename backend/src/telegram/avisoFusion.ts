@@ -4,6 +4,7 @@ import { logger } from '../lib/logger';
 import { ClienteTelegram } from './cliente';
 import { ColaEnvios, colaEnvios } from './cola';
 import { enviarConReintentos } from './notificador';
+import { formatearEspacios } from '../lib/formatoEspacio';
 
 const NOMBRE_DIA: Record<DiaSemana, string> = {
   LUNES: 'Lunes',
@@ -29,24 +30,23 @@ export interface ResumenAvisoFusion {
 }
 
 /**
- * Texto del aviso (Issue 7.17): el curso y grupo, que ahora todo se dicta en laboratorio, el
- * horario y el laboratorio. Solo clases y aulas: nunca datos de salud (RNF-11).
+ * Texto del aviso (Issue 7.17 y DO-11): el curso y grupo, en qué tipo de aula se dicta ahora todo,
+ * el horario y el espacio. Solo clases y aulas: nunca datos de salud (RNF-11).
  */
 export function formatearAvisoFusion(evento: SeccionFusionadaEvento): string {
   const horario = evento.horarios
     .map((h) => `${NOMBRE_DIA[h.diaSemana]} ${h.horaInicio}-${h.horaFin}`)
     .join('; ');
   const lugar =
-    evento.espacios.length > 0
-      ? evento.espacios.map((e) => e.identificador).join(', ')
-      : 'por confirmar';
+    evento.espacios.length > 0 ? formatearEspacios(evento.espacios, 'largo') : 'por confirmar';
+  const aTeoria = evento.sentido === 'A_TEORIA';
   return [
     'Cambio en tu curso',
     '',
     `${evento.codigoCurso} - ${evento.nombreCurso} (Grupo ${evento.grupo})`,
-    'Desde ahora todas las clases se dictan en laboratorio.',
+    `Desde ahora todas las clases se dictan en ${aTeoria ? 'aula teórica' : 'laboratorio'}.`,
     `Horario: ${horario || 'sin horario registrado'}`,
-    `Laboratorio: ${lugar}`,
+    `${aTeoria ? 'Aula' : 'Laboratorio'}: ${lugar}`,
   ].join('\n');
 }
 
@@ -77,7 +77,7 @@ export async function avisarFusionALosAlumnos(
     if (resultado !== 'ENVIADO') {
       logger.warn(
         { vinculacionId: id, resultado },
-        'No se pudo avisar por Telegram que el curso se dicta todo en laboratorio',
+        'No se pudo avisar por Telegram que el curso cambió de tipo de aula',
       );
     }
     resultados.push(resultado);

@@ -31,17 +31,19 @@ describe('lineaTiempoDeSeccion (Issue 4.46)', () => {
         id: 'b',
         fechaAsignacion: '2026-10-02T10:00:00Z',
         espacios: [],
-        motivoEscalamiento: '[SIN_HORARIO] No tiene horario',
+        motivoEscalamiento: '[SIN_HORARIOS_DEFINIDOS] No tiene horario',
       }),
     ]);
 
     expect(pasos.map((p) => p.titulo)).toEqual([
-      'Asignada a Lab 03',
+      'Asignada a Lab 03 · Pabellón A',
       'Pasó a revisión',
-      'Reasignada a Lab 05',
+      'Reasignada a Lab 05 · Pabellón A',
     ]);
-    expect(pasos[0].detalle).toBe('Pabellón A · piso 2');
-    expect(pasos[1].detalle).toMatch(/No tiene horario$/);
+    // Un paso automático no repite la ubicación que ya dice el título.
+    expect(pasos[0].detalle).toBeNull();
+    // La revisión muestra el motivo en breve; el detalle técnico va aparte.
+    expect(pasos[1].detalle).toBe('Sin horarios definidos');
     expect(pasos.map((p) => p.actual)).toEqual([false, false, true]);
   });
 

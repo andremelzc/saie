@@ -35,14 +35,14 @@ describe('AyudaAlumno (Issue 3.17)', () => {
 
   it('despliega la respuesta al abrir una pregunta', async () => {
     renderizar();
-    const pregunta = screen.getByText('¿Quién puede ver mi ficha médica?');
+    const pregunta = screen.getByText('¿SAIE guarda datos de mi salud?');
     const detalle = pregunta.closest('details')!;
     expect(detalle).not.toHaveAttribute('open');
 
     fireEvent.click(pregunta);
 
     expect(detalle).toHaveAttribute('open');
-    expect(within(detalle).getByText(/Solo tú, dentro de tu sesión/)).toBeInTheDocument();
+    expect(within(detalle).getByText(/No hace falta contar tu condición/)).toBeInTheDocument();
   });
 
   it('enlaza a las otras pantallas del alumno y permite volver al inicio por la barra de navegación', () => {

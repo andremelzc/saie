@@ -40,7 +40,7 @@ describe('franjasSeccion (Issue 4.62)', () => {
     const [a, b] = editables(['LUNES', '08:00', '10:00'], ['LUNES', '09:00', '11:00']);
     const errores = validarFranjas([a, b]);
     expect(errores[a.clave]).toBeUndefined();
-    expect(errores[b.clave]).toBe('Se cruza con la franja Lunes 08:00 – 10:00.');
+    expect(errores[b.clave]).toBe('Se cruza con la franja Lunes 08:00–10:00.');
   });
 
   it('compara franjas sin importar el orden ni los segundos', () => {

@@ -6,7 +6,7 @@ import PerfilAlumno from './PerfilAlumno';
 import { AuthProvider } from '../context/AuthProvider';
 import { guardarSesion } from '../services/sesion';
 import { ahoraEnSegundos, crearToken } from '../test/helpers';
-import { PERFIL_FIXTURE, PERFIL_VACIO_FIXTURE } from '../test/fixtures/perfil';
+import { PERFIL_FIXTURE } from '../test/fixtures/perfil';
 import { aplicarCambios } from '../utils/perfil';
 
 type Props = Partial<React.ComponentProps<typeof PerfilAlumno>>;
@@ -55,23 +55,17 @@ describe('PerfilAlumno (Issue 3.17)', () => {
     expect(within(seccion(/Datos institucionales/i)).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('muestra los datos personales y la ficha médica en modo lectura', () => {
+  it('muestra los datos personales en modo lectura y no pide datos de salud (ES-06)', () => {
     renderizar();
 
     const personales = seccion(/^Datos personales$/i);
-    expect(within(personales).getByText('72345678')).toBeVisible();
-    expect(within(personales).getByText('12 de abril de 2003')).toBeVisible();
     expect(within(personales).getByText('987654321')).toBeVisible();
-
-    const ficha = seccion(/^Ficha médica$/i);
-    expect(within(ficha).getByText('O+')).toBeVisible();
-    expect(within(ficha).getByText('Penicilina')).toBeVisible();
-    expect(within(ficha).getByText('Sin registrar')).toBeVisible();
+    expect(screen.queryByText(/ficha médica|tipo de sangre|alergias/i)).toBeNull();
   });
 
-  it('avisa que la ficha médica es privada', () => {
-    renderizar();
-    expect(within(seccion(/^Ficha médica$/i)).getByText(/Solo tú la ves/i)).toBeVisible();
+  it('muestra el bloque de accesibilidad que recibe de la página (ES-07)', () => {
+    renderizar({ accesibilidad: <p>Bloque de accesibilidad</p> });
+    expect(screen.getByText('Bloque de accesibilidad')).toBeVisible();
   });
 
   describe('edición de datos personales', () => {
@@ -176,72 +170,6 @@ describe('PerfilAlumno (Issue 3.17)', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('El teléfono no es válido');
       expect(screen.getByLabelText('Teléfono')).toHaveValue('911222333');
       expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled();
-    });
-  });
-
-  describe('ficha médica', () => {
-    it('permite cambiar el tipo de sangre y guardarlo', async () => {
-      renderizar();
-      fireEvent.click(screen.getByRole('button', { name: /Editar ficha médica/i }));
-      fireEvent.change(screen.getByLabelText('Tipo de sangre'), { target: { value: 'AB-' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-
-      await waitFor(() =>
-        expect(within(seccion(/^Ficha médica$/i)).getByText('AB-')).toBeVisible(),
-      );
-    });
-
-    it('ofrece las ocho opciones de tipo de sangre', () => {
-      renderizar();
-      fireEvent.click(screen.getByRole('button', { name: /Editar ficha médica/i }));
-      const select = screen.getByLabelText('Tipo de sangre');
-      // Ocho tipos más «Sin registrar».
-      expect(within(select).getAllByRole('option')).toHaveLength(9);
-    });
-
-    it('rechaza textos demasiado largos', () => {
-      const onGuardar = vi.fn();
-      renderizar({ onGuardar });
-      fireEvent.click(screen.getByRole('button', { name: /Editar ficha médica/i }));
-      fireEvent.change(screen.getByLabelText('Alergias'), { target: { value: 'a'.repeat(501) } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-
-      expect(onGuardar).not.toHaveBeenCalled();
-      expect(screen.getByText('Usa como máximo 500 caracteres.')).toBeVisible();
-    });
-
-    it('si no hay ficha, invita a completarla', () => {
-      renderizar({ perfil: PERFIL_VACIO_FIXTURE });
-
-      const ficha = seccion(/^Ficha médica$/i);
-      expect(within(ficha).getByText(/Aún no registras tu ficha médica/i)).toBeVisible();
-      expect(within(ficha).getByRole('button', { name: /Completar ficha médica/i })).toBeVisible();
-    });
-
-    it('muestra la declaración de accesibilidad en modo lectura', () => {
-      renderizar();
-      const ficha = seccion(/^Ficha médica$/i);
-      expect(within(ficha).getByText('No')).toBeVisible();
-    });
-
-    it('permite declarar una condición de accesibilidad y la envía al backend', async () => {
-      const onGuardar = vi.fn((cambios) =>
-        Promise.resolve(aplicarCambios(PERFIL_FIXTURE, cambios)),
-      );
-      renderizar({ onGuardar });
-      fireEvent.click(screen.getByRole('button', { name: /Editar ficha médica/i }));
-
-      const casilla = screen.getByRole('checkbox', {
-        name: /condición física que te impide subir a pisos superiores/i,
-      });
-      expect(casilla).not.toBeChecked();
-      fireEvent.click(casilla);
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-
-      await waitFor(() => expect(onGuardar).toHaveBeenCalledTimes(1));
-      expect(onGuardar).toHaveBeenCalledWith({
-        fichaMedica: expect.objectContaining({ condicionAccesible: true }),
-      });
     });
   });
 

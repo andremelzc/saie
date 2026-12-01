@@ -17,6 +17,31 @@ export interface SesionDTO {
   horaFin: string;
   espacios: EspacioAsignadoDTO[];
   estadoAsignacion: EstadoAsignacionDTO;
+  /** DO-12: la próxima vez que se dicta no es en el aula habitual, o es una recuperación. */
+  cambioEnFecha?: CambioEnFechaDTO;
+}
+
+/** DO-12: una clase de un solo día, para las vistas que no parten de sesiones. */
+export interface ClasePublicaEnFechaDTO {
+  fecha: string;
+  diaSemana: DiaSemana;
+  horaInicio: string;
+  horaFin: string;
+  tipo: 'CAMBIO' | 'RECUPERACION';
+  sinAula: boolean;
+  espacios: EspacioAsignadoDTO[];
+}
+
+/** DO-12: una clase de un solo día aplicada a una sesión. */
+export interface CambioEnFechaDTO {
+  id: string;
+  /** `AAAA-MM-DD`. */
+  fecha: string;
+  tipo: 'CAMBIO' | 'RECUPERACION';
+  /** Ese día se quedó sin aula y Coordinación la está buscando. */
+  sinAula: boolean;
+  /** El aula de las demás semanas (vacío en una recuperación). */
+  espaciosHabituales: EspacioAsignadoDTO[];
 }
 
 export interface HorarioSemanalDTO {
@@ -44,6 +69,8 @@ export interface CursoMatriculadoDTO {
     horaInicio: string;
     horaFin: string;
     espacios: EspacioAsignadoDTO[];
+    /** DO-12: esa vez es en otra aula, o es una recuperación. */
+    cambioEnFecha?: CambioEnFechaDTO;
   } | null;
 }
 
@@ -57,29 +84,6 @@ export interface PerfilAlumnoDTO {
     telefono: string | null;
     direccion: string | null;
   };
-  fichaMedica: {
-    tipoSangre: string | null;
-    alergias: string | null;
-    condicionEspecial: string | null;
-    contactoEmergencia: string | null;
-    /**
-     * El alumno declaró que tiene una condición que le impide subir a pisos superiores.
-     * El motor lo traduce a `Matricula.movilidadReducida` para priorizar las aulas del Piso 1.
-     */
-    condicionAccesible: boolean;
-    /** Issue 3.61 (R16): último día de la condición aprobada (`AAAA-MM-DD`); `null` = no vence. */
-    condicionAccesibleHasta: string | null;
-  } | null;
-  /**
-   * Issue 3.60: la declaración de accesibilidad más reciente y su estado. `condicionAccesible`
-   * solo es `true` cuando Coordinación la aprobó; mientras tanto la solicitud está `PENDIENTE`.
-   */
-  accesibilidad: {
-    estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
-    fechaSolicitud: string;
-    fechaResolucion: string | null;
-    motivoRechazo: string | null;
-  } | null;
 }
 
 /** Issue 3.28: estado de la vinculación de Telegram que el alumno ve en su perfil. */
@@ -126,7 +130,11 @@ export interface CambioAulaDocenteDTO extends Pick<
 }
 
 export interface HorarioDocenteDTO extends HorarioSemanalDTO {
+  /** Para el saludo de la portada (“Buenas noches, Juan”). */
+  nombreDocente?: string;
   asignacionesActivas: AsignacionActivaDocenteDTO[];
+  /** Alumnos distintos de esas secciones; ausente si no hay ninguno matriculado. */
+  alumnosACargo?: number;
   /** Issue 7.18: cambios de aula de sus secciones en los últimos días, del más reciente al más antiguo. */
   cambiosDeAula: CambioAulaDocenteDTO[];
 }
@@ -140,6 +148,15 @@ export interface EspacioExploradorDTO {
   aforoNominal: number;
   capacidadReal: number;
   disponible: boolean;
+  /** DO-07: si está ocupado en la franja, la hora de ese día en que queda libre. */
+  libreDesde?: string;
+}
+
+/** DO-07: las horas en que un espacio está ocupado cada semana. */
+export interface HorarioEspacioDTO {
+  periodo: string | null;
+  espacio: Pick<EspacioExploradorDTO, 'id' | 'identificador' | 'tipo' | 'pabellon' | 'piso'>;
+  ocupado: HorarioConsultaDTO[];
 }
 
 export interface ExploradorEspaciosDTO {

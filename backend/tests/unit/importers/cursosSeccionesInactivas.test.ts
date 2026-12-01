@@ -1,4 +1,4 @@
-import { EstadoAsignacion, TipoEspacio } from '@prisma/client';
+import { EstadoAsignacion, ModoImportacion, TipoEspacio } from '@prisma/client';
 import {
   claveCursoPeriodo,
   importarCursosYSecciones,
@@ -9,6 +9,9 @@ import {
  * quedan inactivas y su asignación pasa a HISTORICA; las que vuelven a figurar se reactivan.
  */
 
+// DA-01: las ausentes solo se inactivan al sincronizar con el archivo.
+const SINCRONIZAR = { modo: ModoImportacion.SINCRONIZAR };
+
 const fila = (codigoSeccion: string) => ({
   codigoCurso: 'CC-101',
   nombreCurso: 'Algoritmos',
@@ -17,7 +20,7 @@ const fila = (codigoSeccion: string) => ({
   tipoEspacioRequerido: TipoEspacio.AULA_TEORICA,
 });
 
-function crearPrisma(ausentes: { id: string }[]) {
+function crearPrisma(ausentes: { id: string; codigoSeccion?: string }[]) {
   const prisma = {
     curso: { upsert: jest.fn().mockResolvedValue({ id: 'curso-1' }) },
     seccion: {
@@ -44,20 +47,30 @@ describe('importarCursosYSecciones: secciones que dejan de figurar (Issue 1.17)'
   });
 
   it('inactiva las ausentes de cada curso y periodo y pasa su asignación a HISTORICA', async () => {
-    const prisma = crearPrisma([{ id: 'sec-4' }, { id: 'sec-5' }]);
+    const ausente = (id: string, codigoSeccion: string) => ({
+      id,
+      codigoSeccion,
+      curso: { codigo: 'CC-101' },
+    });
+    const prisma = crearPrisma([ausente('sec-4', '4'), ausente('sec-5', '5')]);
 
-    const resultado = await importarCursosYSecciones([fila('1'), fila('2')], prisma as never);
+    const resultado = await importarCursosYSecciones(
+      [fila('1'), fila('2')],
+      prisma as never,
+      SINCRONIZAR,
+    );
 
     expect(resultado.seccionesInactivadas).toBe(2);
-    expect(prisma.seccion.findMany).toHaveBeenCalledWith({
-      where: {
-        cursoId: 'curso-1',
-        periodo: '2026-2',
-        activa: true,
-        id: { notIn: ['sec-1', 'sec-2'] },
-      },
-      select: { id: true },
-    });
+    expect(prisma.seccion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          cursoId: 'curso-1',
+          periodo: '2026-2',
+          activa: true,
+          id: { notIn: ['sec-1', 'sec-2'] },
+        },
+      }),
+    );
     expect(prisma.seccion.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['sec-4', 'sec-5'] } },
       data: { activa: false },
@@ -78,7 +91,7 @@ describe('importarCursosYSecciones: secciones que dejan de figurar (Issue 1.17)'
 
   it('sin ausentes no abre ninguna transacción', async () => {
     const prisma = crearPrisma([]);
-    const resultado = await importarCursosYSecciones([fila('1')], prisma as never);
+    const resultado = await importarCursosYSecciones([fila('1')], prisma as never, SINCRONIZAR);
     expect(resultado.seccionesInactivadas).toBe(0);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -88,8 +101,16 @@ describe('importarCursosYSecciones: secciones que dejan de figurar (Issue 1.17)'
     const resultado = await importarCursosYSecciones(
       [fila('1'), { codigoCurso: '' }],
       prisma as never,
+      SINCRONIZAR,
     );
     expect(resultado.errores).toHaveLength(1);
+    expect(resultado.seccionesInactivadas).toBe(0);
+    expect(prisma.seccion.findMany).not.toHaveBeenCalled();
+  });
+
+  it('al agregar (modo por defecto) no inactiva las ausentes', async () => {
+    const prisma = crearPrisma([{ id: 'sec-4' }]);
+    const resultado = await importarCursosYSecciones([fila('1')], prisma as never);
     expect(resultado.seccionesInactivadas).toBe(0);
     expect(prisma.seccion.findMany).not.toHaveBeenCalled();
   });

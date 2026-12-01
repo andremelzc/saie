@@ -1,5 +1,12 @@
 import { randomUUID } from 'crypto';
-import { EstadoAsignacion, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
+import {
+  DiaSemana,
+  EstadoAsignacion,
+  OrigenAsignacion,
+  PrismaClient,
+  TipoEspacio,
+  TipoEventoAuditoria,
+} from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { EspacioConexo } from '../rules/buscarBloqueContiguo';
 import {
@@ -10,7 +17,10 @@ import {
 import { construirGrafoContiguedad, obtenerEspaciosContiguos } from './contiguedad.service';
 import { mapearSoftwareInstalado, mapearSoftwareRequerido } from './software.service';
 import { orquestarAsignacionSeccion } from '../rules/orquestadorAsignacion';
-import { ejecutarCorridaBatch } from '../rules/corridaBatch';
+import { CorridaBatchInput, ejecutarCorridaBatch } from '../rules/corridaBatch';
+import { ejecutarCorridaGlobal } from '../rules/motorGlobal';
+import { logger } from '../lib/logger';
+import { calcularValorSoftware } from '../rules/softwareEscaso';
 import { consultarUbicacionesSeccionesParalelas } from '../rules/cercaniaParalelas';
 import {
   AsignacionExistenteContexto,
@@ -20,6 +30,7 @@ import {
 } from '../types/asignacion';
 import { OrigenCorrida } from '../types/asignacionDemanda';
 import { AsignacionFueraDePiso1, registrarAlertaAccesibilidad } from './alerta.service';
+import { formatearEspacio } from '../lib/formatoEspacio';
 
 /**
  * Carga los espacios habilitados y construye la función de vecinos contiguos desde Prisma.
@@ -130,17 +141,198 @@ export async function cargarSeccionInputPorId(
   };
 }
 
+/** F-21: opciones de la asignación de una sección. */
+export interface OpcionesAsignacionSeccion {
+  /** `false`: no conservar la asignación actual aunque siga sirviendo (“Buscar una mejor aula”). */
+  conservar?: boolean;
+  /** `true`: calcular sin guardar nada (vista previa). */
+  simular?: boolean;
+  /**
+   * AC-01: simular la sección como quedaría tras “Dictar en laboratorio”, antes de aplicarlo: con
+   * las franjas y los alumnos de la teoría, y sin contar como ocupadas las aulas que la teoría
+   * libera. Solo se usa con `simular: true`.
+   */
+  fusion?: {
+    horariosExtra: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
+    alumnosExtra: number;
+    movilidadReducida: boolean;
+    liberarSeccionIds: string[];
+  };
+}
+
+/** F-21: el resultado de una sección y los datos para mostrar el antes y el después. */
+export interface ResultadoSeccionIndividual {
+  resultado: ResultadoOrquestacion;
+  /** Espacios de la asignación vigente antes de correr (vacío si no tenía). */
+  espacioIdsAnteriores: string[];
+  alumnos: number;
+  espacios: EspacioConexo[];
+}
+
+/**
+ * Motor global: frase del Historial cuando el mejor reparto del periodo mueve a una sección cuyos
+ * datos no cambiaron (por ejemplo, para que otra con software escaso tenga lugar).
+ */
+export function detalleReacomodo(
+  resultado: ResultadoOrquestacion,
+  espacios: EspacioConexo[],
+): string | null {
+  if (!resultado.reacomodada) return null;
+  const porId = new Map(espacios.map((e) => [e.id, e]));
+  const nombres = (ids: string[]) =>
+    ids
+      .map((id) => porId.get(id))
+      .filter((e): e is EspacioConexo => Boolean(e))
+      .map((e) => formatearEspacio(e, 'largo'))
+      .join(', ');
+  return `Reacomodada de ${nombres(resultado.reacomodada.espacioIdsAnteriores)} a ${nombres(resultado.espacioIds)}: el mejor reparto del periodo necesita su espacio para otra sección`;
+}
+
+/**
+ * Software escaso: frase del Historial cuando la corrida mueve una sección para dejarle su
+ * laboratorio a otra que necesita su software.
+ */
+export function detalleReubicacion(
+  resultado: ResultadoOrquestacion,
+  espacios: EspacioConexo[],
+): string | null {
+  if (!resultado.reubicadaPara) return null;
+  const porId = new Map(espacios.map((e) => [e.id, e]));
+  const nombres = (ids: string[]) =>
+    ids
+      .map((id) => porId.get(id))
+      .filter((e): e is EspacioConexo => Boolean(e))
+      .map((e) => formatearEspacio(e, 'largo'))
+      .join(', ');
+  return `Reubicada de ${nombres(resultado.reubicadaPara.espacioIdsAnteriores)} a ${nombres(resultado.espacioIds)}: la sección ${resultado.reubicadaPara.codigoSeccion} necesita el software de ese laboratorio`;
+}
+
+/**
+ * Software escaso: el valor de cada laboratorio según las secciones del periodo que exigen
+ * software (`calcularValorSoftware`), para la asignación de una sola sección.
+ */
+async function cargarValorSoftware(
+  periodo: string,
+  espacios: EspacioConexo[],
+  prisma: PrismaClient,
+): Promise<Map<string, number> | undefined> {
+  // Es una preferencia, no una regla: si la consulta falla, se asigna sin ella.
+  let conSoftware;
+  try {
+    conSoftware = await prisma.seccion.findMany({
+      where: {
+        periodo,
+        activa: true,
+        tipoEspacioRequerido: TipoEspacio.LABORATORIO,
+        softwareRequerido: { some: {} },
+      },
+      include: { softwareRequerido: { include: { software: true } } },
+    });
+  } catch (error: unknown) {
+    logger.warn({ err: error, periodo }, 'No se pudo calcular el valor del software escaso');
+    return undefined;
+  }
+  return calcularValorSoftware(
+    conSoftware.map((s) => ({
+      id: s.id,
+      cursoId: s.cursoId,
+      codigoSeccion: s.codigoSeccion,
+      periodo: s.periodo,
+      tipoEspacioRequerido: s.tipoEspacioRequerido,
+      softwareRequerido: mapearSoftwareRequerido(s.softwareRequerido),
+      alumnosMatriculados: 0,
+      horarios: [],
+    })),
+    espacios,
+  );
+}
+
+/**
+ * R-07: frase del Historial cuando una sección con movilidad reducida pasa al piso 1. Va antes que
+ * las demás frases porque es la razón principal del cambio, aunque además ocupe menos espacios.
+ */
+export function detallePiso1(
+  resultado: ResultadoOrquestacion,
+  espacioIdsAnteriores: string[] | undefined,
+  seccion: { movilidadReducida?: boolean } | undefined,
+  espacios: EspacioConexo[],
+): string | null {
+  if (!seccion?.movilidadReducida || resultado.estado !== EstadoAsignacion.VIGENTE) return null;
+  if (!espacioIdsAnteriores || espacioIdsAnteriores.length === 0) return null;
+  const porId = new Map(espacios.map((e) => [e.id, e]));
+  const de = (ids: string[]) =>
+    ids.map((id) => porId.get(id)).filter((e): e is EspacioConexo => Boolean(e));
+  const nuevos = de(resultado.espacioIds);
+  const anteriores = de(espacioIdsAnteriores);
+  const enPiso1 = (lista: EspacioConexo[]) => lista.length > 0 && lista.every((e) => e.piso === 1);
+  if (!enPiso1(nuevos) || enPiso1(anteriores)) return null;
+  const nombres = (lista: EspacioConexo[]) =>
+    lista.map((e) => formatearEspacio(e, 'largo')).join(', ');
+  return `Reasignada al piso 1 (${nombres(nuevos)}) porque tiene alumnos con movilidad reducida; antes estaba en ${nombres(anteriores)}`;
+}
+
+/**
+ * Frase del Historial de una sección que queda en revisión. Si ya estaba en revisión, se dice que
+ * sigue así y que el motivo cambió (solo se vuelve a escribir cuando el motivo cambia).
+ */
+export function detalleEscalada(
+  resultado: ResultadoOrquestacion,
+  estadoAnterior: EstadoAsignacion | undefined,
+): string {
+  return estadoAnterior === EstadoAsignacion.ESCALADA
+    ? `Sigue en revisión, con el motivo actualizado: ${resultado.motivoEscalamiento}`
+    : `Escalada: ${resultado.motivoEscalamiento}`;
+}
+
+/** F-21: frase del Historial cuando una asignación se reemplaza por una con menos espacios. */
+export function detalleMejora(
+  resultado: ResultadoOrquestacion,
+  espacios: EspacioConexo[],
+): string | null {
+  if (!resultado.mejora) return null;
+  const porId = new Map(espacios.map((e) => [e.id, e]));
+  const nombres = resultado.espacioIds
+    .map((id) => porId.get(id))
+    .filter((e): e is EspacioConexo => Boolean(e))
+    .map((e) => formatearEspacio(e, 'largo'));
+  const n = resultado.espacioIds.length;
+  return `Reasignada: ahora cabe en ${n === 1 ? 'un solo espacio' : `${n} espacios`} (${nombres.join(', ')}); antes ocupaba ${resultado.mejora.espacioIdsAnteriores.length}`;
+}
+
 /**
  * Issue 2.10 & 2.15: Ejecuta la orquestación para una sección individual y persiste el resultado en la BD.
+ * F-21: con `conservar: false` busca sin conservar la asignación actual; con `simular: true` no
+ * guarda nada.
  */
 export async function procesarAsignacionSeccionIndividual(
   seccionId: string,
   prisma: PrismaClient,
+  opciones: OpcionesAsignacionSeccion = {},
 ): Promise<ResultadoOrquestacion> {
-  const seccionInput = await cargarSeccionInputPorId(seccionId, prisma);
-  if (!seccionInput) {
+  return (await calcularAsignacionSeccion(seccionId, prisma, opciones)).resultado;
+}
+
+/** F-21: igual que `procesarAsignacionSeccionIndividual`, con los datos de la comparación. */
+export async function calcularAsignacionSeccion(
+  seccionId: string,
+  prisma: PrismaClient,
+  opciones: OpcionesAsignacionSeccion = {},
+): Promise<ResultadoSeccionIndividual> {
+  const { conservar = true, simular = false, fusion } = opciones;
+  if (fusion && !simular) throw new Error('La simulación de una fusión no se puede guardar');
+  const seccionCargada = await cargarSeccionInputPorId(seccionId, prisma);
+  if (!seccionCargada) {
     throw new Error(`Sección con ID ${seccionId} no encontrada`);
   }
+  const seccionInput = fusion
+    ? {
+        ...seccionCargada,
+        alumnosMatriculados: seccionCargada.alumnosMatriculados + fusion.alumnosExtra,
+        movilidadReducida: seccionCargada.movilidadReducida || fusion.movilidadReducida,
+        horarios: [...seccionCargada.horarios, ...fusion.horariosExtra],
+      }
+    : seccionCargada;
+  const excluidas = [seccionId, ...(fusion?.liberarSeccionIds ?? [])];
 
   const { todosLosEspacios, obtenerVecinos } = await cargarContextoEspacios(prisma);
 
@@ -148,7 +340,7 @@ export async function procesarAsignacionSeccionIndividual(
   const asignacionesVigentesDb = await prisma.asignacion.findMany({
     where: {
       estado: EstadoAsignacion.VIGENTE,
-      seccionId: { not: seccionId },
+      seccionId: { notIn: excluidas },
       // Issue 4.64 (R52): solo cuentan las asignaciones del mismo periodo.
       seccion: { periodo: seccionInput.periodo },
     },
@@ -172,12 +364,14 @@ export async function procesarAsignacionSeccionIndividual(
   }));
 
   // Consultar ubicación de secciones paralelas del mismo curso
-  const paralelas = await consultarUbicacionesSeccionesParalelas(
-    seccionInput.cursoId,
-    seccionId,
-    seccionInput.periodo,
-    prisma,
-  );
+  const paralelas = (
+    await consultarUbicacionesSeccionesParalelas(
+      seccionInput.cursoId,
+      seccionId,
+      seccionInput.periodo,
+      prisma,
+    )
+  ).filter((p) => !excluidas.includes(p.seccionId));
 
   // Consultar asignación previa de esta sección
   const asignacionPreviaDb = await prisma.asignacion.findFirst({
@@ -205,17 +399,82 @@ export async function procesarAsignacionSeccionIndividual(
       }
     : null;
 
-  const resultado = orquestarAsignacionSeccion({
+  const espacioIdsAnteriores =
+    asignacionPrevia?.estado === EstadoAsignacion.VIGENTE ? asignacionPrevia.espacioIds : [];
+  const valorSoftwareEspacio =
+    seccionInput.tipoEspacioRequerido === TipoEspacio.LABORATORIO
+      ? await cargarValorSoftware(seccionInput.periodo, todosLosEspacios, prisma)
+      : undefined;
+
+  const resultadoMotor = orquestarAsignacionSeccion({
     seccion: seccionInput,
     todosLosEspacios,
     asignacionesVigentes: ocupacionesVigentes,
     obtenerVecinosContiguos: obtenerVecinos,
     paralelasAsignadas: paralelas,
     asignacionPrevia,
+    conservar,
+    // Preferir los espacios actuales: al buscar una mejor aula (F-21) y cuando la sección cambió
+    // (p. ej. al juntar sus horas de teoría y de laboratorio, sigue en su mismo laboratorio si
+    // está libre en todas sus horas).
+    preferirEspacioIds: espacioIdsAnteriores,
+    valorSoftwareEspacio,
   });
+  // F-21: sin conservar, el motor puede devolver otro bloque del mismo tamaño. Solo cuenta como
+  // cambio si usa menos espacios; si no, se mantiene la asignación actual.
+  const sinMejora =
+    !conservar &&
+    espacioIdsAnteriores.length > 0 &&
+    (resultadoMotor.estado !== EstadoAsignacion.VIGENTE ||
+      resultadoMotor.espacioIds.length >= espacioIdsAnteriores.length);
+  const resultado: ResultadoOrquestacion = sinMejora
+    ? {
+        ...resultadoMotor,
+        estado: EstadoAsignacion.VIGENTE,
+        espacioIds: espacioIdsAnteriores,
+        motivoEscalamiento: undefined,
+        conservadaPorIdempotencia: true,
+      }
+    : !conservar && espacioIdsAnteriores.length > 0
+      ? { ...resultadoMotor, mejora: { espacioIdsAnteriores } }
+      : resultadoMotor;
+
+  let salida: ResultadoSeccionIndividual = {
+    resultado,
+    espacioIdsAnteriores,
+    alumnos: seccionInput.alumnosMatriculados,
+    espacios: todosLosEspacios,
+  };
+
+  // Motor global: si la sección no entra en lo que está libre, se busca un reparto del periodo en
+  // el que sí entre, moviendo lo mínimo a las demás. Si lo hay, se guarda como una corrida (con
+  // el Historial y los avisos de cada sección que cambia); si no, la sección queda en revisión con
+  // el motivo real (“ni reacomodando…”).
+  if (
+    resultado.estado === EstadoAsignacion.ESCALADA &&
+    conservar &&
+    seccionInput.horarios.length > 0
+  ) {
+    const global = await reacomodarPeriodo(
+      seccionId,
+      seccionInput,
+      fusion?.liberarSeccionIds ?? [],
+      prisma,
+    );
+    const delObjetivo = global?.resultadoBatch.resultados.find((r) => r.seccionId === seccionId);
+    if (global && delObjetivo?.estado === EstadoAsignacion.VIGENTE) {
+      if (!simular) {
+        await persistirCorrida(global.resultadoBatch, global.entrada, 'DEMANDA', {}, prisma);
+      }
+      return { ...salida, resultado: delObjetivo };
+    }
+    if (delObjetivo) salida = { ...salida, resultado: delObjetivo };
+  }
+  if (simular) return salida;
+  const resultadoFinal = salida.resultado;
 
   // Si no fue conservada por idempotencia, persistir en base de datos
-  if (!resultado.conservadaPorIdempotencia) {
+  if (!resultadoFinal.conservadaPorIdempotencia) {
     await prisma.$transaction(async (tx) => {
       // Marcar asignaciones previas como HISTORICA
       await tx.asignacion.updateMany({
@@ -227,11 +486,11 @@ export async function procesarAsignacionSeccionIndividual(
       const nuevaAsignacion = await tx.asignacion.create({
         data: {
           seccionId,
-          estado: resultado.estado,
-          motivoEscalamiento: resultado.motivoEscalamiento || null,
-          huellaEntrada: resultado.huellaEntrada,
+          estado: resultadoFinal.estado,
+          motivoEscalamiento: resultadoFinal.motivoEscalamiento || null,
+          huellaEntrada: resultadoFinal.huellaEntrada,
           espacios: {
-            create: resultado.espacioIds.map((espId) => ({
+            create: resultadoFinal.espacioIds.map((espId) => ({
               espacioId: espId,
             })),
           },
@@ -242,23 +501,34 @@ export async function procesarAsignacionSeccionIndividual(
       await tx.registroAuditoria.create({
         data: {
           tipoEvento:
-            resultado.estado === EstadoAsignacion.VIGENTE
+            resultadoFinal.estado === EstadoAsignacion.VIGENTE
               ? TipoEventoAuditoria.ASIGNACION
               : TipoEventoAuditoria.ESCALAMIENTO,
           asignacionId: nuevaAsignacion.id,
           origen: 'SECCION',
-          espaciosIds: resultado.espacioIds,
-          puntaje: resultado.puntajeCercania ?? null,
+          espaciosIds: resultadoFinal.espacioIds,
+          puntaje: resultadoFinal.puntajeCercania ?? null,
           detalle:
-            resultado.estado === EstadoAsignacion.VIGENTE
-              ? `Asignación automática exitosa a espacios: [${resultado.espacioIds.join(', ')}] (Puntaje cercanía: ${resultado.puntajeCercania ?? 'N/A'})`
-              : `Sección escalada a revisión manual: ${resultado.motivoEscalamiento}`,
+            detallePiso1(
+              resultadoFinal,
+              asignacionPrevia?.estado === EstadoAsignacion.VIGENTE
+                ? asignacionPrevia.espacioIds
+                : undefined,
+              seccionInput,
+              todosLosEspacios,
+            ) ??
+            detalleMejora(resultadoFinal, todosLosEspacios) ??
+            (resultadoFinal.estado === EstadoAsignacion.VIGENTE
+              ? `Asignación automática exitosa a espacios: [${resultadoFinal.espacioIds.join(', ')}] (Puntaje cercanía: ${resultadoFinal.puntajeCercania ?? 'N/A'})`
+              : asignacionPrevia?.estado === EstadoAsignacion.ESCALADA
+                ? `Sigue en revisión, con el motivo actualizado: ${resultadoFinal.motivoEscalamiento}`
+                : `Sección escalada a revisión manual: ${resultadoFinal.motivoEscalamiento}`),
         },
       });
 
       // Issue 3.59 (riesgo R10): el plan B de accesibilidad no pasa en silencio.
       const fueraDePiso1 = asignacionFueraDePiso1(
-        resultado,
+        resultadoFinal,
         nuevaAsignacion.id,
         seccionInput,
         todosLosEspacios,
@@ -269,20 +539,20 @@ export async function procesarAsignacionSeccionIndividual(
     // Issue 2.16: el aviso sale una vez confirmada la transacción, nunca dentro de ella.
     const cambio = detectarCambioDeEspacios(
       asignacionPrevia,
-      resultado.estado,
-      resultado.espacioIds,
+      resultadoFinal.estado,
+      resultadoFinal.espacioIds,
     );
     if (cambio) {
       emitirCambiosDeAsignacion([construirEventoCambio(seccionInput, cambio, todosLosEspacios)]);
     }
   }
 
-  return resultado;
+  return salida;
 }
 
 /** Opciones de la corrida del periodo. */
 export interface OpcionesCorrida {
-  /** Issue 2.26: «Reorganizar con prioridad» (escaladas primero, sin conservar asignaciones). */
+  /** Issue 2.26: “Reorganizar con prioridad” (escaladas primero, sin conservar asignaciones). */
   priorizarEscaladas?: boolean;
 }
 
@@ -293,10 +563,44 @@ export interface OpcionesCorrida {
 export async function cargarEntradaCorridaPeriodo(periodo: string, prisma: PrismaClient) {
   const { todosLosEspacios, obtenerVecinos } = await cargarContextoEspacios(prisma);
 
+  // B-02: las asignaciones fijadas a mano no se mueven mientras todos sus espacios sigan
+  // habilitados; sus secciones quedan fuera de la corrida y sus espacios, ocupados.
+  const habilitados = new Set(todosLosEspacios.map((e) => e.id));
+  const manualesDb = await prisma.asignacion.findMany({
+    where: {
+      seccion: { periodo, activa: true },
+      estado: EstadoAsignacion.VIGENTE,
+      origen: OrigenAsignacion.MANUAL,
+    },
+    include: { espacios: true, seccion: { include: { horarios: true } } },
+  });
+  const manuales = manualesDb.filter(
+    (a) =>
+      a.origen === OrigenAsignacion.MANUAL &&
+      a.espacios.length > 0 &&
+      a.espacios.every((e) => habilitados.has(e.espacioId)),
+  );
+  const seccionesFijas = new Set(manuales.map((a) => a.seccionId));
+  const ocupacionesFijas = manuales.map((a) => ({
+    id: a.id,
+    estado: a.estado,
+    espacioIds: a.espacios.map((e) => e.espacioId),
+    horarios: a.seccion.horarios.map((h) => ({
+      diaSemana: h.diaSemana,
+      horaInicio: h.horaInicio,
+      horaFin: h.horaFin,
+    })),
+  }));
+
   // Obtener todas las secciones activas del periodo con sus datos (Issue 1.17: las inactivas ya
   // no figuran en el CSV de su curso y no se asignan).
   const seccionesDb = await prisma.seccion.findMany({
-    where: { periodo, activa: true },
+    where: {
+      periodo,
+      activa: true,
+      // B-02: las asignadas a mano no las toca el motor.
+      ...(seccionesFijas.size > 0 && { id: { notIn: [...seccionesFijas] } }),
+    },
     include: {
       curso: true,
       horarios: true,
@@ -328,6 +632,7 @@ export async function cargarEntradaCorridaPeriodo(periodo: string, prisma: Prism
   const asignacionesExistentesDb = await prisma.asignacion.findMany({
     where: {
       seccion: { periodo },
+      seccionId: { notIn: [...seccionesFijas] },
       estado: { in: [EstadoAsignacion.VIGENTE, EstadoAsignacion.ESCALADA] },
     },
     include: {
@@ -350,7 +655,13 @@ export async function cargarEntradaCorridaPeriodo(periodo: string, prisma: Prism
     motivoEscalamiento: a.motivoEscalamiento,
   }));
 
-  return { seccionesInput, asignacionesPrevias, todosLosEspacios, obtenerVecinos };
+  return {
+    seccionesInput,
+    asignacionesPrevias,
+    ocupacionesFijas,
+    todosLosEspacios,
+    obtenerVecinos,
+  };
 }
 
 /**
@@ -369,7 +680,7 @@ export function cambioPorReorganizacion(
   };
 }
 
-/** Lo que cambiaría «Reorganizar con prioridad» (Issue 2.26), sin guardar nada. */
+/** Lo que cambiaría “Reorganizar con prioridad” (Issue 2.26), sin guardar nada. */
 export interface SimulacionReorganizacion {
   /** Secciones que hoy están escaladas. */
   totalEscaladas: number;
@@ -417,17 +728,9 @@ export async function simularReorganizacion(
   periodo: string,
   prisma: PrismaClient,
 ): Promise<SimulacionReorganizacion> {
-  const { seccionesInput, asignacionesPrevias, todosLosEspacios, obtenerVecinos } =
-    await cargarEntradaCorridaPeriodo(periodo, prisma);
-  const resultado = ejecutarCorridaBatch({
-    periodo,
-    secciones: seccionesInput,
-    todosLosEspacios,
-    obtenerVecinosContiguos: obtenerVecinos,
-    asignacionesPrevias,
-    priorizarEscaladas: true,
-  });
-  return compararReorganizacion(asignacionesPrevias, resultado.resultados);
+  const entrada = await cargarEntradaCorridaPeriodo(periodo, prisma);
+  const resultado = await resolverCorrida(entradaDeCorrida(periodo, entrada, true));
+  return compararReorganizacion(entrada.asignacionesPrevias, resultado.resultados);
 }
 
 /**
@@ -440,18 +743,26 @@ export async function procesarCorridaBatchPeriodo(
   origen: OrigenCorrida = 'DEMANDA',
   opciones: OpcionesCorrida = {},
 ): Promise<ResultadoCorridaBatch> {
-  const { seccionesInput, asignacionesPrevias, todosLosEspacios, obtenerVecinos } =
-    await cargarEntradaCorridaPeriodo(periodo, prisma);
+  const entrada = await cargarEntradaCorridaPeriodo(periodo, prisma);
+  const resultadoBatch = await resolverCorrida(
+    entradaDeCorrida(periodo, entrada, opciones.priorizarEscaladas),
+  );
+  await persistirCorrida(resultadoBatch, entrada, origen, opciones, prisma);
+  return resultadoBatch;
+}
 
-  // Ejecutar motor de corrida batch puro
-  const resultadoBatch = ejecutarCorridaBatch({
-    periodo,
-    secciones: seccionesInput,
-    todosLosEspacios,
-    obtenerVecinosContiguos: obtenerVecinos,
-    asignacionesPrevias,
-    priorizarEscaladas: opciones.priorizarEscaladas,
-  });
+/**
+ * Guarda lo que cambió en una corrida (las asignaciones conservadas no se tocan), con su Historial,
+ * las alertas de accesibilidad y los avisos de cambio de aula.
+ */
+async function persistirCorrida(
+  resultadoBatch: ResultadoCorridaBatch,
+  entrada: EntradaCorrida,
+  origen: OrigenCorrida,
+  opciones: OpcionesCorrida,
+  prisma: PrismaClient,
+): Promise<void> {
+  const { seccionesInput, asignacionesPrevias, todosLosEspacios } = entrada;
 
   // Issue 2.16: qué secciones cambiaron de espacios respecto de su asignación VIGENTE previa.
   const previaPorSeccion = new Map(asignacionesPrevias.map((a) => [a.seccionId, a]));
@@ -512,9 +823,20 @@ export async function procesarCorridaBatchPeriodo(
           espaciosIds: res.espacioIds,
           puntaje: res.puntajeCercania ?? null,
           detalle: `[Origen: ${origen}] Corrida Batch [${resultadoBatch.corridaId}] - ${
-            res.estado === EstadoAsignacion.VIGENTE
+            detallePiso1(
+              res,
+              previaPorSeccion.get(res.seccionId)?.estado === EstadoAsignacion.VIGENTE
+                ? previaPorSeccion.get(res.seccionId)?.espacioIds
+                : undefined,
+              seccionPorId.get(res.seccionId),
+              todosLosEspacios,
+            ) ??
+            detalleMejora(res, todosLosEspacios) ??
+            detalleReubicacion(res, todosLosEspacios) ??
+            detalleReacomodo(res, todosLosEspacios) ??
+            (res.estado === EstadoAsignacion.VIGENTE
               ? `Asignada a: [${res.espacioIds.join(', ')}]`
-              : `Escalada: ${res.motivoEscalamiento}`
+              : detalleEscalada(res, previaPorSeccion.get(res.seccionId)?.estado))
           }`,
         })),
       }),
@@ -536,8 +858,73 @@ export async function procesarCorridaBatchPeriodo(
 
   // Los avisos salen una vez confirmada la transacción completa.
   emitirCambiosDeAsignacion(eventosCambio);
+}
 
-  return resultadoBatch;
+type EntradaCorrida = Awaited<ReturnType<typeof cargarEntradaCorridaPeriodo>>;
+
+function entradaDeCorrida(
+  periodo: string,
+  entrada: EntradaCorrida,
+  priorizarEscaladas?: boolean,
+): CorridaBatchInput {
+  return {
+    periodo,
+    secciones: entrada.seccionesInput,
+    todosLosEspacios: entrada.todosLosEspacios,
+    obtenerVecinosContiguos: entrada.obtenerVecinos,
+    asignacionesPrevias: entrada.asignacionesPrevias,
+    ocupacionesFijas: entrada.ocupacionesFijas,
+    priorizarEscaladas,
+  };
+}
+
+/**
+ * La corrida del periodo con el motor global (el mejor reparto posible). Si el solver fallara, se
+ * usa el motor voraz de siempre y queda registrado: la corrida nunca se queda sin resultado.
+ */
+export async function resolverCorrida(input: CorridaBatchInput): Promise<ResultadoCorridaBatch> {
+  try {
+    return await ejecutarCorridaGlobal(input);
+  } catch (error: unknown) {
+    logger.error(
+      { err: error, periodo: input.periodo },
+      'El motor global falló; se usa el motor voraz de respaldo',
+    );
+    return ejecutarCorridaBatch(input);
+  }
+}
+
+/**
+ * Motor global para una sola sección: el periodo con la sección como quedaría (`seccionInput`,
+ * p. ej. con las horas de teoría ya sumadas) y sin las secciones que se liberan. `null` si la
+ * sección no entra en la corrida (fijada a mano) o si el solver falla.
+ */
+async function reacomodarPeriodo(
+  seccionId: string,
+  seccionInput: SeccionInputMotor,
+  liberarSeccionIds: string[],
+  prisma: PrismaClient,
+): Promise<{ entrada: EntradaCorrida; resultadoBatch: ResultadoCorridaBatch } | null> {
+  try {
+    const original = await cargarEntradaCorridaPeriodo(seccionInput.periodo, prisma);
+    if (!original.seccionesInput.some((s) => s.id === seccionId)) return null;
+    const entrada: EntradaCorrida = {
+      ...original,
+      seccionesInput: original.seccionesInput
+        .filter((s) => !liberarSeccionIds.includes(s.id))
+        .map((s) => (s.id === seccionId ? seccionInput : s)),
+      asignacionesPrevias: original.asignacionesPrevias.filter(
+        (a) => !liberarSeccionIds.includes(a.seccionId),
+      ),
+    };
+    const resultadoBatch = await ejecutarCorridaGlobal(
+      entradaDeCorrida(seccionInput.periodo, entrada),
+    );
+    return { entrada, resultadoBatch };
+  } catch (error: unknown) {
+    logger.error({ err: error, seccionId }, 'El motor global no pudo reacomodar el periodo');
+    return null;
+  }
 }
 
 /**

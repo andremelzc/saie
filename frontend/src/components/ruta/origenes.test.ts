@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLANOS_SVG } from '../mapa2d/planos';
 import { leerOrigen, origenesDeRuta } from './origenes';
-import { ASIGNACIONES_EJEMPLO, rutaDeEjemplo } from './rutaEjemplo';
+import { ASIGNACIONES_EJEMPLO, rutaDeEjemplo } from '../../test/fixtures/ruta';
 import { calcularTrazado } from './trazado';
 
 // La primera ruta arma las mallas de los tres pisos (~1 s): con la suite completa y la cobertura

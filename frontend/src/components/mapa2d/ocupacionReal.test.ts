@@ -37,8 +37,8 @@ describe('cargarOcupacionEdificio', () => {
 
     const r = await cargarOcupacionEdificio(pedir, null);
 
-    expect(r.deshabilitados).toEqual(['ANT-207']);
-    expect(r.sinFigura).toEqual(['Antiguo Pabellón · Aula 999']);
+    expect(r.deshabilitados).toEqual(['Aula 207 · Antiguo']);
+    expect(r.sinFigura).toEqual(['Aula 999 · Antiguo']);
     expect(r.espacios).toEqual([]);
   });
 

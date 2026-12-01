@@ -68,10 +68,11 @@ describe('MapaAdminPage', () => {
     const plano = await screen.findByRole('group', { name: /Plano del piso 1/ });
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Mapa de ocupación por piso' }),
+      // El mapa es la pestaña «Mapa» de Espacios (para Jefatura, de Laboratorios).
+      screen.getByRole('heading', { level: 1, name: 'Espacios' }),
     ).toBeVisible();
     const leyenda = screen.getByRole('list', { name: 'Leyenda del mapa' });
-    for (const estado of ['Disponible', 'Ocupado', 'Con alerta']) {
+    for (const estado of ['Libre', 'Ocupado', 'Con alerta']) {
       expect(within(leyenda).getByText(estado)).toBeInTheDocument();
     }
     expect(screen.queryByText(/datos de ejemplo/i)).toBeNull();
@@ -86,24 +87,20 @@ describe('MapaAdminPage', () => {
 
     fireEvent.click(within(plano).getByRole('button', { name: /^Aula 104 - Laboratorio 08,/ }));
 
-    const detalle = screen.getByRole('complementary', { name: 'Detalle del espacio' });
+    // La ficha del espacio se abre en un modal con su nombre.
+    const detalle = await screen.findByRole('dialog', { name: 'Lab 08 (Aula 104)' });
     expect(within(detalle).getByText('Laboratorio')).toBeVisible();
-    expect(within(detalle).getByText('ANT-104')).toBeVisible();
-    expect(within(detalle).getByText('40 personas')).toBeVisible();
-    expect(within(detalle).getByText(/Redes \(sección 1-LAB\) · Ana Pérez/)).toBeVisible();
+    expect(within(detalle).getByText('40 lugares')).toBeVisible();
+    expect(within(detalle).getByText('Redes · Grupo 1 · Laboratorio · Ana Pérez')).toBeVisible();
   });
 
   it('avisa de lo que el plano no dibuja y de lo que está fuera de servicio', async () => {
     montar();
     await screen.findByRole('group', { name: /Plano del piso 1/ });
 
-    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent(
-      'Antiguo Pabellón · Aula 199',
-    );
-    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent(
-      'Nuevo Pabellón · Aula 399',
-    );
-    expect(screen.getByText(/Fuera de servicio/)).toHaveTextContent('ANT-207');
+    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent('Aula 199 · Antiguo');
+    expect(screen.getByText(/no aparecen en el mapa/)).toHaveTextContent('Aula 399 · Nuevo');
+    expect(screen.getByText(/Fuera de servicio/)).toHaveTextContent('Aula 207 · Antiguo');
   });
 
   it('si falla la carga muestra el error', async () => {

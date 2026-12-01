@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
+import {
+  CLAVE_RESUMEN_PENDIENTES,
+  CLAVE_RESUMEN_SOLICITUDES,
+  obtenerResumenPendientes,
+  obtenerResumenSolicitudes,
+} from '../../services/pendientes';
 import { Link } from 'react-router-dom';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { VeredictoVerificacion } from '../../components/admin/VeredictoVerificacion';
 import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { Aviso } from '../../components/ui/Aviso';
-import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
-import { Drawer } from '../../components/ui/Drawer';
-import { RUTAS, rutaEditarHorarioSeccion } from '../../config/rutas';
+import { Modal } from '../../components/ui/Modal';
+import { PARAMS_SECCIONES, RUTAS, PARAM_NUEVO, rutaDatosAcademicos } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
 import { useAccion } from '../../hooks/useAccion';
 import { useCarga } from '../../hooks/useCarga';
@@ -18,137 +23,39 @@ import {
   CLAVE_LABORATORIOS_ESTADO,
   obtenerAlertas,
   obtenerEscaladas,
-  obtenerIncidencias,
   obtenerLaboratoriosConEstado,
-  obtenerMapaOcupacionAdmin,
-  reintentarSeccion,
+  obtenerUltimaCorrida,
+  obtenerSecciones,
 } from '../../services/admin';
-import VistaMapa from '../../components/mapa2d/VistaMapa';
-import { ENLACE_PLANOS } from '../../components/mapa2d/ocupacionReal';
-import { EstadoError } from '../../components/ui/EstadoError';
-import { useOcupacionMapa } from '../../hooks/useOcupacionMapa';
-import type {
-  ResumenAsignacionDTO,
-  ResultadoVerificacionDTO,
-  SeccionEscaladaDTO,
-} from '../../types/admin';
-import {
-  describirMotivoEscalamiento,
-  accionSoftwareFaltante,
-  codigoSeccionCompleto,
-  rotuloSeccion,
-  separarDatosIncompletos,
-  softwareFaltanteDeMotivo,
-} from '../../utils/admin';
-import { formatearBloqueHorario } from '../../utils/etiquetas';
+import type { ResumenAsignacionDTO, ResultadoVerificacionDTO } from '../../types/admin';
+import { separarDatosIncompletos } from '../../utils/admin';
+import { formatearEspacio } from '../../utils/etiquetas';
 import { formatearFechaCorta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
-import { fraseDeMotivoAlerta } from '../../utils/textoMotor';
+import { fraseDeAlerta } from '../../utils/alertas';
+import { Icono } from '../../components/ui/Icono';
 import { ICONOS } from '../../components/ui/iconos';
 import { TEXTOS_ASIGNACION } from '../../config/textos';
 import { Metrica, TiraMetricas } from '../../components/admin/Metrica';
+import { FilaAlerta, FilaPendiente, FilaSinAula } from '../../components/admin/FilaProblema';
+import type { TonoBadge } from '../../components/ui/BadgeEstado';
+import { cargarSeccionesSinSoftware } from '../../services/seccionesSinSoftware';
 import ReorganizacionPrioridad from '../../components/admin/ReorganizacionPrioridad';
 
 /**
  * Issue 4.20 — inicio de Coordinación Académica.
  *
- * Es un tablero: todo lo que hay que ver de la asignación cabe en una pantalla sin
- * scrollear. Las listas largas (las secciones que esperan revisión) llevan su propio scroll
- * interno y el resto son tarjetas fijas.
+ * Es un resumen: cómo va la asignación del periodo y qué hay que resolver. Cada alerta
+ * ocupa una fila y se resuelve en su propia pantalla.
  */
 
-/** Incidencias de los docentes que Jefatura aún no cerró (Issue 4.60). */
-const obtenerIncidenciasPendientes = () => obtenerIncidencias({ estado: 'PENDIENTE' });
+/** M-01: cuántas secciones hay en cada estado (basta una fila: las cifras vienen aparte). */
+const cargarConteosSecciones = async () => (await obtenerSecciones({ limite: 1 })).conteos ?? null;
+/** A-01: `async` para que un fallo llegue como error de carga y no rompa el Inicio. */
+const cargarUltimaCorrida = async () => obtenerUltimaCorrida();
 
-/**
- * Cifra de incidencias pendientes en el inicio de Coordinación y de Jefatura (Issue 4.60): una
- * incidencia de prioridad alta no debe esperar a que alguien entre a buscarla.
- */
-const MetricaIncidencias: React.FC = () => {
-  const incidencias = useCarga(obtenerIncidenciasPendientes, { clave: 'incidencias:pendientes' });
-  const total = incidencias.datos?.length ?? null;
-  // Rojo si alguna pendiente es de prioridad alta; ámbar si solo hay de prioridad media o baja.
-  const altas = incidencias.datos?.filter((i) => i.prioridad === 'ALTA').length ?? 0;
-  return (
-    <Metrica
-      etiqueta="Incidencias pendientes"
-      valor={total}
-      cargando={incidencias.cargando && !incidencias.datos}
-      sinDato={incidencias.error ? 'no disponible' : undefined}
-      tono={altas > 0 ? 'peligro' : total ? 'advertencia' : 'neutro'}
-      icono={ICONOS.portapapeles}
-      to={RUTAS.incidenciasAdmin}
-      textoEnlace="Ver incidencias"
-    />
-  );
-};
-
-/**
- * Enlace de acceso a una pantalla del panel. El nombre accesible es el contenido visible
- * (título, descripción y «Abrir»): un `aria-label` propio se descarta en la cola y además
- * incumple la regla «label-content-name-mismatch» de axe (WCAG 2.5.3), que exige que el texto
- * visible forme parte del nombre accesible.
- */
-const Acceso: React.FC<{ to: string; titulo: string; descripcion: string; trazo: string }> = ({
-  to,
-  titulo,
-  descripcion,
-  trazo,
-}) => (
-  <Link
-    to={to}
-    className="group flex items-start gap-3 rounded-xl border border-saie-divider bg-white p-3 no-underline transition-colors hover:border-saie-primary"
-  >
-    <span
-      aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-saie-primary/10 text-saie-primary"
-    >
-      <svg
-        className="h-4 w-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        viewBox="0 0 24 24"
-      >
-        <path d={trazo} />
-      </svg>
-    </span>
-    <span className="min-w-0 flex-1">
-      <span className="block text-sm font-bold text-saie-text">{titulo}</span>
-      <span className="block text-sm text-saie-muted">{descripcion}</span>
-    </span>
-  </Link>
-);
-
-/** Acceso compacto del tablero: solo icono y título; la descripción vive en la pestaña. */
-const Atajo: React.FC<{ to: string; titulo: string; trazo: string }> = ({ to, titulo, trazo }) => (
-  <Link
-    to={to}
-    className="flex min-w-0 items-center gap-2.5 rounded-xl border border-saie-divider bg-white p-2 no-underline transition-colors hover:border-saie-primary"
-  >
-    <span
-      aria-hidden="true"
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-saie-primary/10 text-saie-primary"
-    >
-      <svg
-        className="h-4 w-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        viewBox="0 0 24 24"
-      >
-        <path d={trazo} />
-      </svg>
-    </span>
-    <span className="min-w-0 break-words text-sm font-semibold leading-tight text-saie-text">
-      {titulo}
-    </span>
-  </Link>
-);
+/** Cuántas alertas se listan en el Inicio; el resto se ve en “Alertas”. */
+const MAXIMO_EN_INICIO = 4;
 
 /** Texto del distintivo del verificador según el resultado de la corrida. */
 function textoVerificador(verificacion: ResultadoVerificacionDTO | null): string {
@@ -161,439 +68,292 @@ function textoVerificador(verificacion: ResultadoVerificacionDTO | null): string
 
 /** Colores del distintivo del verificador. */
 function claseVerificador(verificacion: ResultadoVerificacionDTO | null): string {
-  if (!verificacion) return 'bg-white/15 text-white';
+  if (!verificacion) return 'bg-saie-canvas text-saie-muted';
   if (verificacion.conforme) return 'bg-saie-success-soft text-saie-success-strong';
   return 'bg-saie-danger-soft text-saie-danger-strong';
 }
 
-/** Resultado de reintentar una sección: sigue en revisión, se le asignó aula o conserva la suya. */
-function textoResultadoSeccion(resumen: ResumenAsignacionDTO): string {
-  if (resumen.escaladas > 0) return 'Esta sección sigue en revisión.';
-  if (resumen.asignadas > 0) return 'Se le asignó un aula a esta sección.';
-  return 'Esta sección conserva el aula que ya tenía.';
-}
-
-/**
- * Una sección escalada, en formato compacto: el motivo en lenguaje llano, la acción sugerida
- * y el reintento. El código interno del motivo queda plegado, bajo «Código de soporte».
- */
-const FilaEscalada: React.FC<{
-  seccion: SeccionEscaladaDTO;
-  reintentando: boolean;
-  deshabilitado: boolean;
-  onReintentar: (seccion: SeccionEscaladaDTO) => void;
-}> = ({ seccion, reintentando, deshabilitado, onReintentar }) => {
-  const motivo = describirMotivoEscalamiento(seccion.motivoEscalamiento);
-  const alumnos = seccion.seccion.alumnosMatriculados;
-  const accionSoftware = accionSoftwareFaltante(seccion);
-
-  return (
-    <li className="flex flex-col gap-3 border-b border-saie-divider py-2.5 last:border-b-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {/* «Grupo 2 · Laboratorio» en vez de «2-LAB», que se leía como «Laboratorio 2». */}
-        <p className="m-0 text-sm font-semibold text-saie-text">{rotuloSeccion(seccion.seccion)}</p>
-        <p className="m-0 text-sm text-saie-muted">
-          {codigoSeccionCompleto(seccion.seccion)} · {alumnos}{' '}
-          {alumnos === 1 ? 'alumno' : 'alumnos'}
-        </p>
-        <div className="flex flex-wrap items-start gap-2 text-sm text-saie-muted">
-          <BadgeEstado tono="advertencia">{motivo.etiqueta}</BadgeEstado>
-          {/* El motivo completo, con saltos de línea: cortado no se entendía qué faltaba. */}
-          <p className="m-0 min-w-0 flex-1 basis-60 break-words">{motivo.descripcion}</p>
-        </div>
-        {accionSoftware && (
-          <p className="m-0 text-sm font-medium text-saie-text">{accionSoftware}</p>
-        )}
-        {/*
-          El código del motivo es interno (lo escribe el motor). Se muestra plegado y bajo una
-          etiqueta de "soporte" para que la persona que coordina lea primero la causa en
-          lenguaje llano y solo abra el código si necesita pasarlo a soporte técnico.
-        */}
-        {motivo.codigo && (
-          <details className="w-fit text-sm text-saie-muted">
-            <summary className="cursor-pointer py-3.5">Código de soporte</summary>
-            <span className="font-mono text-sm">{motivo.codigo}</span>
-          </details>
-        )}
-      </div>
-      <div className="grid shrink-0 grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
-        {motivo.accion && (
-          <BotonEnlace to={motivo.accion.to} variante="secundario" tamano="sm" anchoCompleto>
-            {motivo.accion.etiqueta}
-          </BotonEnlace>
-        )}
-        <Boton
-          variante="secundario"
-          tamano="sm"
-          onClick={() => onReintentar(seccion)}
-          cargando={reintentando}
-          textoCargando="Reintentando…"
-          disabled={deshabilitado}
-          anchoCompleto
-          title={
-            motivo.codigo === 'SIN_HORARIOS_DEFINIDOS'
-              ? 'Vuelve a intentar después de cargar el horario'
-              : 'Vuelve a ejecutar la asignación de esta sección'
-          }
-        >
-          Reintentar
-        </Boton>
-      </div>
-    </li>
-  );
-};
-
-/** «Esperan revisión» sin contar las secciones que solo tienen datos incompletos. */
-function restarDatosIncompletos(total: number | null, incompletos: number): number | null {
-  return total === null ? null : Math.max(0, total - incompletos);
-}
-
 /**
  * Issue 2.25 (riesgo R7): secciones que no entran al motor porque les faltan los horarios. No
- * esperan una decisión de Coordinación sino una carga de datos, así que no se mezclan con las
- * escaladas ni ofrecen «Reintentar».
+ * esperan una decisión de Coordinación sino una carga de datos: solo se avisa cuando las hay.
  */
-const DatosIncompletos: React.FC<{ secciones: SeccionEscaladaDTO[] }> = ({ secciones }) => {
-  if (secciones.length === 0) return null;
+const AvisoDatosIncompletos: React.FC<{ cantidad: number }> = ({ cantidad }) => {
+  if (cantidad === 0) return null;
   return (
-    <section
-      aria-labelledby="titulo-datos-incompletos"
-      className="flex flex-col gap-2 border-t border-saie-divider pt-3"
-    >
+    <Aviso tono="advertencia">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="titulo-datos-incompletos" className="m-0 text-sm font-bold text-saie-text">
-          Datos incompletos: falta cargar horarios ({secciones.length})
-        </h3>
-        {/* La carga masiva queda como opción secundaria: para completar una sección basta con
-            agregarle el horario desde Secciones, sin tocar el de las demás. */}
-        <BotonEnlace to={`${RUTAS.cargaAdmin}#carga-horarios`} variante="secundario" tamano="sm">
-          Cargar CSV de horarios
-        </BotonEnlace>
-      </div>
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-        {secciones.map((s) => (
-          <li
-            key={s.asignacionId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-saie-canvas px-2 py-1 text-sm text-saie-text"
-          >
-            <span className="flex flex-col">
-              <span>{rotuloSeccion(s.seccion)}</span>
-              <span className="text-saie-muted">{codigoSeccionCompleto(s.seccion)}</span>
-            </span>
-            <Link
-              to={rutaEditarHorarioSeccion(s.seccion.codigoCurso, s.seccion.id)}
-              aria-label={`Agregar horario a ${rotuloSeccion(s.seccion)} (${codigoSeccionCompleto(s.seccion)})`}
-              className="font-semibold text-saie-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saie-primary"
-            >
-              Agregar horario
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
-
-/** Lista de secciones que el motor dejó sin aula, con scroll interno. */
-const ListaEscaladas: React.FC<{
-  secciones: SeccionEscaladaDTO[];
-  cargando: boolean;
-  reintentando: string | null;
-  onReintentar: (seccion: SeccionEscaladaDTO) => void;
-  /** Secciones sin aula por datos incompletos: se listan aparte, debajo de esta lista. */
-  incompletas?: number;
-}> = ({ secciones, cargando, reintentando, onReintentar, incompletas = 0 }) => {
-  if (cargando) return <EsqueletoCarga texto="Cargando secciones pendientes…" />;
-
-  if (secciones.length === 0) {
-    // Si hay secciones con datos incompletos no se puede decir que todas tienen aula.
-    return (
-      <EstadoVacio
-        compacto
-        titulo="Nada por revisar"
-        icono={ICONOS.escudo}
-        descripcion={
-          incompletas > 0
-            ? 'Ninguna sección espera tu decisión. Las que aún no tienen aula figuran abajo porque les faltan datos.'
-            : 'No hay secciones pendientes de revisión. Todas tienen un espacio asignado.'
-        }
-      />
-    );
-  }
-
-  return (
-    <ul className="m-0 list-none p-0 lg:overflow-y-auto">
-      {secciones.map((s) => (
-        <FilaEscalada
-          key={s.asignacionId}
-          seccion={s}
-          reintentando={reintentando === s.seccion.id}
-          deshabilitado={reintentando !== null && reintentando !== s.seccion.id}
-          onReintentar={onReintentar}
-        />
-      ))}
-    </ul>
-  );
-};
-
-/**
- * Secciones que el motor escaló porque ningún laboratorio libre tiene el software que piden.
- * Quien instala el software es Jefatura, así que se le muestran aquí (sin alertas: una alerta
- * exige un espacio y estas secciones no tienen ninguno). Si no hay, el bloque no aparece.
- */
-const SeccionesEsperanSoftware: React.FC = () => {
-  const escaladas = useCarga(obtenerEscaladas, { clave: 'escaladas' });
-  const secciones = (escaladas.datos?.secciones ?? []).filter(
-    (s) => describirMotivoEscalamiento(s.motivoEscalamiento).codigo === 'SOFTWARE_FALTANTE',
-  );
-  if (secciones.length === 0) return null;
-
-  return (
-    <section
-      aria-labelledby="titulo-esperan-software"
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id="titulo-esperan-software" className="m-0 text-base font-bold">
-          Secciones que esperan software ({secciones.length})
-        </h2>
-        <p className="m-0 text-sm text-saie-muted">
-          Ningún laboratorio libre a su hora tiene el software que piden. Instálalo en un
-          laboratorio a tu cargo; después, Coordinación debe pulsar «Reintentar» para asignarles
-          aula.
+        <p className="m-0 text-sm font-semibold">
+          Datos incompletos: falta cargar el horario de {plural(cantidad, 'sección', 'secciones')}.
         </p>
+        <div className="flex flex-wrap gap-2">
+          <BotonEnlace
+            to={`${RUTAS.seccionesAdmin}?${PARAMS_SECCIONES.estado}=SIN_HORARIO`}
+            variante="secundario"
+            tamano="sm"
+          >
+            Completar horarios
+          </BotonEnlace>
+          <BotonEnlace to={`${RUTAS.cargaAdmin}#carga-horarios`} variante="fantasma" tamano="sm">
+            Cargar CSV de horarios
+          </BotonEnlace>
+        </div>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {secciones.map((s) => {
-          const falta = softwareFaltanteDeMotivo(s.motivoEscalamiento);
-          const horarios = s.seccion.horarios ?? [];
-          return (
-            <li
-              key={s.asignacionId}
-              className="flex flex-col gap-1 rounded-lg bg-saie-canvas px-3 py-2 text-sm"
-            >
-              <span className="font-semibold text-saie-text">{rotuloSeccion(s.seccion)}</span>
-              <span className="text-saie-muted">{codigoSeccionCompleto(s.seccion)}</span>
-              <span>
-                <span className="text-saie-muted">Falta: </span>
-                {falta.length > 0 ? falta.join(', ') : 'software requerido por la sección'}
-              </span>
-              <span className="text-saie-muted">
-                {horarios.length > 0 &&
-                  `${horarios.map((h) => formatearBloqueHorario(h, false)).join(' · ')} · `}
-                {plural(
-                  s.seccion.alumnosMatriculados,
-                  'alumno matriculado',
-                  'alumnos matriculados',
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <BotonEnlace
-        to={RUTAS.cambioLaboratorio}
-        variante="secundario"
-        tamano="sm"
-        className="self-start"
-      >
-        Instalar en un laboratorio
-      </BotonEnlace>
-    </section>
+    </Aviso>
   );
 };
 
+interface Acceso {
+  to: string;
+  etiqueta: string;
+  icono: string;
+}
+
+/** Lo que Jefatura puede tener por atender, dicho en una fila. */
+interface Pendiente {
+  id: string;
+  clase: string;
+  tono: TonoBadge;
+  titulo: string;
+  detalle: string;
+  to: string;
+}
+
+const RUTA_INCIDENCIAS = `${RUTAS.pendientesAdmin}?pestana=incidencias`;
+const RUTA_ALERTAS = `${RUTAS.pendientesAdmin}?pestana=alertas`;
+
 /**
- * Inicio de Jefatura de Laboratorios (Issue 4.16): laboratorios activos, PCs operativas e
- * inoperativas, la alerta más reciente, accesos y el mapa de ocupación con sus laboratorios
- * resaltados (componente del mapa de los Issues 4.13 y 4.14).
+ * Inicio de Jefatura de Laboratorios (Issue 4.16), en una sola pantalla: las cuatro cifras de lo
+ * pendiente (J-23), la lista de lo que espera su atención y las tareas frecuentes. El mapa está en
+ * “Laboratorios”, vista “Plano”.
  */
 const InicioJefatura: React.FC = () => {
   const alertas = useCarga(obtenerAlertas, { clave: 'alertas' });
+  const resumen = useCarga(obtenerResumenPendientes, { clave: CLAVE_RESUMEN_PENDIENTES });
   const labs = useCarga(obtenerLaboratoriosConEstado, { clave: CLAVE_LABORATORIOS_ESTADO });
-  const mapa = useOcupacionMapa(obtenerMapaOcupacionAdmin, 'admin', null);
-  const [seleccionado, setSeleccionado] = useState<string | null>(null);
-  const [pisoElegido, setPisoElegido] = useState<number | 'todos' | null>(null);
+  const software = useCarga(cargarSeccionesSinSoftware, { clave: 'pendientes:secciones' });
 
-  const pendientes = (alertas.datos ?? []).filter((a) => a.estado === 'PENDIENTE');
-  // `obtenerAlertas` ya las devuelve de la más reciente a la más antigua.
-  const destacada = pendientes[0] ?? null;
   const laboratorios = labs.datos ?? [];
   const activos = laboratorios.filter((l) => l.habilitado);
   const inoperativas = activos.reduce((t, l) => t + (l.pcsMalogradas ?? 0), 0);
-  const operativas = activos.reduce((t, l) => t + l.capacidadReal, 0);
-  const resaltados = laboratorios
-    .map((l) => ENLACE_PLANOS.idDeEspacio(l.pabellon, l.identificador))
-    .filter((id): id is string => id !== null);
-  const pisoInicial = laboratorios.length > 0 ? Math.min(...laboratorios.map((l) => l.piso)) : 1;
-  const error = alertas.error ?? labs.error;
+  const totalPcs = inoperativas + activos.reduce((t, l) => t + l.capacidadReal, 0);
+  const conPcsFueraDeServicio = activos.filter((l) => (l.pcsMalogradas ?? 0) > 0);
+  const error = alertas.error ?? labs.error ?? resumen.error ?? software.error;
   const reintentar = () => {
     alertas.recargar();
     labs.recargar();
+    resumen.recargar();
+    software.recargar();
   };
-  const cargandoTodo = (alertas.cargando && !alertas.datos) || (labs.cargando && !labs.datos);
+  const cargandoTodo =
+    (alertas.cargando && !alertas.datos) || (software.cargando && !software.datos);
+  const r = resumen.datos;
+  const cargandoResumen = resumen.cargando && !r;
+
+  const pendientes: Pendiente[] = [
+    ...(software.datos ?? []).map((s) => ({
+      id: s.id,
+      clase: 'Sin software',
+      tono: 'peligro' as const,
+      titulo: s.titulo,
+      detalle: s.resumen,
+      to: `${RUTAS.pendientesAdmin}?seccion=${encodeURIComponent(s.id)}`,
+    })),
+    ...(alertas.datos ?? [])
+      .filter((a) => a.estado === 'PENDIENTE')
+      .map((a) => ({
+        id: a.id,
+        clase: 'Alerta',
+        tono: 'advertencia' as const,
+        titulo: formatearEspacio(a.espacio),
+        detalle: fraseDeAlerta(a.tipo, a.espacio, a.asignacionesAfectadas),
+        to: RUTA_ALERTAS,
+      })),
+  ];
+  const incidencias = r?.incidencias ?? 0;
+  if (incidencias > 0) {
+    pendientes.push({
+      id: 'incidencias',
+      clase: 'Incidencias',
+      tono: 'advertencia',
+      titulo: plural(incidencias, 'incidencia por atender', 'incidencias por atender'),
+      detalle: 'Reportadas por los docentes.',
+      to: RUTA_INCIDENCIAS,
+    });
+  }
 
   return (
-    <LayoutAdmin titulo="Inicio" subtitulo="Jefatura de Laboratorios">
-      <TiraMetricas etiqueta="Resumen de laboratorios" className="grid-cols-2 lg:grid-cols-5">
-        <Metrica
-          etiqueta="Alertas pendientes"
-          valor={pendientes.length}
-          cargando={alertas.cargando && !alertas.datos}
-          tono={pendientes.length > 0 ? 'peligro' : 'neutro'}
-          icono={ICONOS.alerta}
-          to={RUTAS.alertasAdmin}
-          textoEnlace="Ver alertas"
-          principal={pendientes.length > 0}
-        />
-        <MetricaIncidencias />
-        <Metrica
-          etiqueta="Laboratorios activos"
-          valor={`${activos.length}/${laboratorios.length}`}
-          cargando={labs.cargando && !labs.datos}
-          icono={ICONOS.monitor}
-          to={RUTAS.laboratoriosAdmin}
-          textoEnlace="Ver laboratorios"
-        />
-        <Metrica
-          etiqueta="PCs operativas"
-          valor={operativas}
-          cargando={labs.cargando && !labs.datos}
-          tono="exito"
-          icono={ICONOS.checkCirculo}
-        />
-        <Metrica
-          etiqueta="PCs inoperativas"
-          valor={inoperativas}
-          cargando={labs.cargando && !labs.datos}
-          tono={inoperativas > 0 ? 'peligro' : 'neutro'}
-          icono={ICONOS.errorCirculo}
-        />
-      </TiraMetricas>
+    <LayoutAdmin
+      titulo="Inicio"
+      subtitulo="Lo que espera a Jefatura hoy y cómo están los laboratorios."
+      acciones={<AccesosDirectos accesos={ACCESOS_JEFATURA} />}
+      dashboard
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <TiraMetricas etiqueta="Lo que tienes pendiente" className="grid-cols-2 lg:grid-cols-4">
+          <Metrica
+            compacta
+            etiqueta="Secciones sin software"
+            valor={r?.seccionesSinSoftware ?? null}
+            cargando={cargandoResumen}
+            sinDato={resumen.error ? 'no disponible' : undefined}
+            tono={r?.seccionesSinSoftware ? 'peligro' : 'neutro'}
+            icono={ICONOS.libro}
+            to={RUTAS.pendientesAdmin}
+            textoEnlace="Ver secciones"
+            principal={Boolean(r?.seccionesSinSoftware)}
+          />
+          <Metrica
+            compacta
+            etiqueta="Incidencias pendientes"
+            valor={r?.incidencias ?? null}
+            detalle={
+              r?.incidenciasUrgentes
+                ? plural(r.incidenciasUrgentes, 'urgente', 'urgentes')
+                : undefined
+            }
+            cargando={cargandoResumen}
+            sinDato={resumen.error ? 'no disponible' : undefined}
+            tono={r?.incidenciasUrgentes ? 'peligro' : r?.incidencias ? 'advertencia' : 'neutro'}
+            icono={ICONOS.errorCirculo}
+            to={RUTA_INCIDENCIAS}
+            textoEnlace="Ver incidencias"
+          />
+          <Metrica
+            compacta
+            etiqueta="Alertas por cambios"
+            valor={r?.alertas ?? null}
+            cargando={cargandoResumen}
+            sinDato={resumen.error ? 'no disponible' : undefined}
+            tono={r?.alertas ? 'advertencia' : 'neutro'}
+            icono={ICONOS.alerta}
+            to={RUTA_ALERTAS}
+            textoEnlace="Ver alertas"
+          />
+          <Metrica
+            compacta
+            etiqueta="PCs fuera de servicio"
+            valor={inoperativas}
+            detalle={
+              conPcsFueraDeServicio.length > 0
+                ? conPcsFueraDeServicio
+                    .map((l) => `${formatearEspacio(l)}: ${l.pcsMalogradas}`)
+                    .join('; ')
+                : `de ${totalPcs} equipos`
+            }
+            cargando={labs.cargando && !labs.datos}
+            tono={inoperativas > 0 ? 'peligro' : 'neutro'}
+            icono={ICONOS.monitor}
+            to={RUTAS.laboratoriosAdmin}
+            textoEnlace="Ver laboratorios"
+          />
+        </TiraMetricas>
 
-      {error && <AvisoError mensaje={error} onReintentar={reintentar} />}
-      {cargandoTodo ? (
-        <EsqueletoCarga texto="Cargando resumen…" />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-            <section
-              aria-labelledby="titulo-alerta-destacada"
-              className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4"
-            >
-              <h2 id="titulo-alerta-destacada" className="m-0 text-base font-bold">
-                Alerta más reciente
-              </h2>
-              {destacada ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <BadgeEstado tono="advertencia">
-                      {destacada.tipo === 'SOFTWARE' ? 'Software' : 'Capacidad'}
-                    </BadgeEstado>
-                    <span className="text-sm font-semibold">{destacada.espacio.identificador}</span>
-                    <span className="text-sm text-saie-muted">
-                      {formatearFechaCorta(destacada.fechaDeteccion)}
-                    </span>
-                  </div>
-                  <p className="m-0 text-sm">{fraseDeMotivoAlerta(destacada.motivo)}</p>
-                  <BotonEnlace
-                    to={RUTAS.alertasAdmin}
-                    variante="fantasma"
-                    tamano="sm"
-                    className="self-start"
-                  >
-                    Ver todas las alertas →
-                  </BotonEnlace>
-                </>
-              ) : (
-                <p className="m-0 text-sm text-saie-muted">
-                  No hay alertas pendientes en tus laboratorios.
-                </p>
-              )}
-            </section>
+        {error && <AvisoError mensaje={error} onReintentar={reintentar} />}
 
-            <SeccionesEsperanSoftware />
-
-            <nav aria-label="Accesos de Jefatura" className="grid gap-3">
-              <Acceso
-                to={RUTAS.laboratoriosAdmin}
-                titulo="Ver todos mis laboratorios"
-                descripcion="Búsqueda y filtros por piso y estado, con aforo real."
-                trazo={ICONOS.monitor}
-              />
-              <Acceso
-                to={RUTAS.alertasAdmin}
-                titulo="Alertas de mis laboratorios"
-                descripcion="Revisa y marca como resueltas las alertas."
-                trazo={ICONOS.alerta}
-              />
-              <Acceso
-                to={RUTAS.cambioLaboratorio}
-                titulo="Reportar cambio de laboratorio"
-                descripcion="Software instalado y PCs malogradas o reparadas."
-                trazo={ICONOS.ajustes}
-              />
-              <Acceso
-                to={RUTAS.softwareAdmin}
-                titulo="Catálogo de software"
-                descripcion="Consulta qué software pueden tener los laboratorios."
-                trazo={ICONOS.libro}
-              />
-              <Acceso
-                to={RUTAS.clavesAdmin}
-                titulo="Cambiar mi clave"
-                descripcion="Actualiza la clave de acceso a tu cuenta."
-                trazo={ICONOS.escudo}
-              />
-            </nav>
-          </div>
-
+        <div className="flex min-h-0 flex-1 flex-col">
           <section
-            aria-labelledby="titulo-vista-mapa"
-            className="flex min-w-0 flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 lg:col-span-7"
+            aria-labelledby="titulo-atencion"
+            className="flex max-h-full min-h-0 flex-col gap-2 overflow-y-auto rounded-2xl border border-saie-divider bg-white p-4 [@media(max-height:760px)]:gap-0 [@media(max-height:760px)]:py-1"
           >
-            <h2 id="titulo-vista-mapa" className="m-0 text-base font-bold">
-              Tus laboratorios en el mapa de ocupación
-            </h2>
-            {mapa.error ? (
-              <EstadoError mensaje={mapa.error} onReintentar={mapa.recargar} />
-            ) : !mapa.datos ? (
-              <EsqueletoCarga texto="Cargando el mapa…" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="titulo-atencion" className="m-0 text-base font-bold text-saie-text">
+                Por atender{pendientes.length > 0 && ` (${pendientes.length})`}
+              </h2>
+              {pendientes.length > 0 && (
+                <BotonEnlace to={RUTAS.pendientesAdmin} variante="fantasma" tamano="sm">
+                  Ver pendientes <span aria-hidden="true">→</span>
+                </BotonEnlace>
+              )}
+            </div>
+            {cargandoTodo ? (
+              <EsqueletoCarga texto="Cargando pendientes…" forma="filas" filas={2} sinBorde />
+            ) : pendientes.length > 0 ? (
+              <ul className="m-0 list-none p-0">
+                {pendientes.slice(0, MAXIMO_EN_INICIO).map(({ id, ...p }) => (
+                  <FilaPendiente key={id} {...p} accion="Atender" />
+                ))}
+              </ul>
             ) : (
-              <VistaMapa
-                espacios={mapa.datos.espacios}
-                seleccionado={seleccionado}
-                onSeleccionar={setSeleccionado}
-                resaltados={resaltados}
-                piso={pisoElegido ?? pisoInicial}
-                onPisoCambiado={setPisoElegido}
-              />
+              !error && (
+                <EstadoVacio
+                  compacto
+                  titulo="Nada por atender"
+                  icono={ICONOS.escudo}
+                  descripcion="No hay secciones sin software, incidencias ni alertas."
+                />
+              )
             )}
           </section>
         </div>
-      )}
+      </div>
     </LayoutAdmin>
   );
 };
 
-/** Issue 4.20 — inicio de Coordinación Académica, en modo tablero. */
+/** Las tareas frecuentes de cada rol, a un clic. */
+const ACCESOS_JEFATURA: Acceso[] = [
+  {
+    to: `${RUTAS.softwareAdmin}?${PARAM_NUEVO}=1`,
+    etiqueta: 'Agregar software',
+    icono: ICONOS.libro,
+  },
+  { to: RUTAS.laboratoriosAdmin, etiqueta: 'Editar un laboratorio', icono: ICONOS.monitor },
+  { to: RUTAS.mapaAdmin, etiqueta: 'Ver el plano', icono: ICONOS.mapa },
+];
+
+const ACCESOS: Acceso[] = [
+  {
+    to: `${RUTAS.seccionesAdmin}?${PARAM_NUEVO}=1`,
+    etiqueta: 'Nueva sección',
+    icono: ICONOS.libro,
+  },
+  {
+    to: `${RUTAS.espaciosAdmin}?${PARAM_NUEVO}=1`,
+    etiqueta: 'Nuevo espacio',
+    icono: ICONOS.edificio,
+  },
+  {
+    to: rutaDatosAcademicos('docentes', { nuevo: true }),
+    etiqueta: 'Nuevo docente',
+    icono: ICONOS.graduacion,
+  },
+  {
+    to: `${RUTAS.cargaAdmin}#carga-matriculas`,
+    etiqueta: 'Importar matrículas',
+    icono: ICONOS.subir,
+  },
+];
+
+/**
+ * Los atajos, en la cabecera junto al título: botones pequeños con su ícono, en una fila. Antes
+ * ocupaban una columna entera del tablero para cuatro enlaces.
+ */
+const AccesosDirectos: React.FC<{ accesos: Acceso[] }> = ({ accesos }) => (
+  <nav aria-label="Accesos directos">
+    <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {accesos.map((a) => (
+        <li key={a.etiqueta}>
+          <BotonEnlace to={a.to} variante="secundario" tamano="sm">
+            <Icono trazo={a.icono} className="h-4 w-4 shrink-0" />
+            {a.etiqueta}
+          </BotonEnlace>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);
+
+/** Issue 4.20 — inicio de Coordinación Académica. */
 const InicioCoordinacion: React.FC = () => {
   const escaladas = useCarga(obtenerEscaladas, { clave: 'escaladas' });
   const alertas = useCarga(obtenerAlertas, { clave: 'alertas' });
+  // A-01 / F-10: la última corrida guardada, para no olvidarla al recargar (ni la automática).
+  const ultima = useCarga(cargarUltimaCorrida, { clave: 'asignaciones:ultima' });
   const accionCorrida = useAccion();
-  const accionSeccion = useAccion();
   const [corriendo, setCorrida] = useState(false);
   const [confirmandoCorrida, setConfirmandoCorrida] = useState(false);
   const [detalleAbierto, setDetalleAbierto] = useState(false);
-  const [reintentando, setReintentando] = useState<string | null>(null);
   const [resumenCorrida, setResumenCorrida] = useState<ResumenAsignacionDTO | null>(null);
-  /** Corrida anterior de esta sesión, para el delta de las métricas. */
-  const [resumenAnterior, setResumenAnterior] = useState<ResumenAsignacionDTO | null>(null);
-  const [resultadoSeccion, setResultadoSeccion] = useState<{
-    resumen: ResumenAsignacionDTO;
-    seccion: SeccionEscaladaDTO;
-  } | null>(null);
-  const [ultimaCorrida, setUltimaCorrida] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<{
     mensaje: string;
     reintentar: () => void;
@@ -602,14 +362,37 @@ const InicioCoordinacion: React.FC = () => {
   /** El servidor respondió 409: ya hay una corrida en curso (Issue 4.56). */
   const [otraCorrida, setOtraCorrida] = useState(false);
 
-  const pendientes = alertas.datos?.filter((a) => a.estado === 'PENDIENTE').length ?? 0;
-  const delta = (campo: 'asignadas' | 'mantenidas' | 'escaladas') =>
-    resumenCorrida && resumenAnterior ? resumenCorrida[campo] - resumenAnterior[campo] : null;
-  const periodo = escaladas.datos?.periodo ?? resumenCorrida?.periodo ?? '—';
-  // Issue 2.25: las secciones sin horarios van aparte, como «datos incompletos».
+  // M-01: las cifras por estado de las secciones del periodo y los pedidos de software pendientes.
+  const conteos = useCarga(cargarConteosSecciones, { clave: 'secciones:conteos' });
+  const solicitudes = useCarga(obtenerResumenSolicitudes, { clave: CLAVE_RESUMEN_SOLICITUDES });
+  const c = conteos.datos;
+  const sinHorario = c ? c.SIN_HORARIO : null;
+  const periodo =
+    escaladas.datos?.periodo ?? resumenCorrida?.periodo ?? ultima.datos?.periodo ?? '—';
+  const hayCorrida = Boolean(resumenCorrida || ultima.datos);
+  const verificacion = resumenCorrida
+    ? resumenCorrida.verificacion
+    : (ultima.datos?.verificacion ?? null);
+  /** Corridas anteriores a A-01: sin detalle guardado, solo se sabe si salió conforme. */
+  const soloVeredicto = !resumenCorrida && !verificacion && ultima.datos ? ultima.datos : null;
+  // Issue 2.25: las secciones sin horarios van aparte, como “datos incompletos”.
   const { enRevision: secciones, datosIncompletos } = separarDatosIncompletos(
     escaladas.datos?.secciones ?? [],
   );
+
+  const incompletas = datosIncompletos.length || (sinHorario ?? 0);
+  const alertasPendientes = alertas.datos?.filter((a) => a.estado === 'PENDIENTE') ?? [];
+  const totalProblemas = secciones.length + alertasPendientes.length;
+  const cargandoProblemas =
+    (escaladas.cargando && !escaladas.datos) || (alertas.cargando && !alertas.datos);
+  const sinAsignar = escaladas.datos?.sinAsignar ?? 0;
+  const detalleProblemas =
+    [
+      secciones.length > 0 && `${secciones.length} sin aula`,
+      alertasPendientes.length > 0 && `${alertasPendientes.length} con aula afectada`,
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined;
 
   /** Vuelve a pedir lo que la corrida pudo cambiar y libera el botón si ya no hay otra en curso. */
   function comprobarCorrida() {
@@ -617,25 +400,26 @@ const InicioCoordinacion: React.FC = () => {
     setErrorAccion(null);
     escaladas.recargar();
     alertas.recargar();
+    ultima.recargar();
+    conteos.recargar();
   }
 
   async function correr() {
     if (corriendo || otraCorrida) return;
     setConfirmandoCorrida(false);
-    setResultadoSeccion(null);
     setCorrida(true);
     setErrorAccion(null);
     const resultado = await accionCorrida.ejecutar(
       async () => {
         const resumen = await ejecutarCorrida();
-        setResumenAnterior(resumenCorrida);
         setResumenCorrida(resumen);
-        setUltimaCorrida(new Date().toISOString());
         // La corrida crea y resuelve alertas: hay que volver a pedirlas, no solo las escaladas.
         escaladas.recargar();
         alertas.recargar();
+        ultima.recargar();
+        conteos.recargar();
       },
-      // El error se muestra en línea, con su «Reintentar».
+      // El error se muestra en línea, con su “Reintentar”.
       { avisarError: false },
     );
     if (resultado && !resultado.ok) {
@@ -661,183 +445,127 @@ const InicioCoordinacion: React.FC = () => {
     setCorrida(false);
   }
 
-  async function reintentar(seccion: SeccionEscaladaDTO) {
-    if (reintentando) return;
-    setReintentando(seccion.seccion.id);
-    setErrorAccion(null);
-    const resultado = await accionSeccion.ejecutar(
-      async () => {
-        // El resultado de una sección no es la corrida del periodo: se muestra aparte.
-        const resumen = await reintentarSeccion(seccion.seccion.id);
-        setResultadoSeccion({ resumen, seccion });
-        escaladas.recargar();
-        alertas.recargar();
-      },
-      { avisarError: false },
-    );
-    if (resultado && !resultado.ok) {
-      setErrorAccion({ mensaje: resultado.error, reintentar: () => reintentar(seccion) });
-    }
-    setReintentando(null);
-  }
+  const conforme = soloVeredicto?.conforme;
 
   return (
-    <LayoutAdmin dashboard titulo="Inicio" subtitulo="Coordinación Académica">
-      {/*
-        El tablero ocupa lo que queda del `main` (que es una columna flex) una vez descontados
-        el título y los espacios. Antes iba con `lg:h-full`, que sumaba el 100 % de `main` al
-        título y desbordaba: `main` recorta con `lg:overflow-hidden` y la última fila quedaba
-        inalcanzable, sin scroll para recuperarla.
-      */}
-      <div
-        aria-busy={corriendo}
-        className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-rows-[auto_auto_1fr]"
-      >
-        {/*
-          FILA 1 — las cifras que mueven una decisión (Issue 4.52). «Esperan revisión» es la
-          principal y es la única vez que aparece esa cifra en el tablero; cada métrica lleva a
-          su lista y mientras carga muestra un esqueleto.
-        */}
-        <TiraMetricas etiqueta="Resumen de la asignación" className="grid-cols-2 lg:grid-cols-5">
-          <Metrica
-            etiqueta="Esperan revisión"
-            valor={restarDatosIncompletos(
-              resumenCorrida?.escaladas ?? escaladas.datos?.total ?? null,
-              datosIncompletos.length,
-            )}
-            cargando={escaladas.cargando && !escaladas.datos && !resumenCorrida}
-            delta={delta('escaladas')}
-            tono="advertencia"
-            icono={ICONOS.alerta}
-            to="#titulo-atencion"
-            textoEnlace="Ver secciones en revisión"
-            principal
-          />
-          <Metrica
-            etiqueta="Alertas pendientes"
-            valor={pendientes}
-            cargando={alertas.cargando && !alertas.datos}
-            tono={pendientes > 0 ? 'peligro' : 'neutro'}
-            icono={ICONOS.errorCirculo}
-            to={RUTAS.alertasAdmin}
-            textoEnlace="Ver alertas"
-          />
-          <MetricaIncidencias />
-          <Metrica
-            etiqueta="Con aula nueva"
-            valor={resumenCorrida?.asignadas ?? null}
-            delta={delta('asignadas')}
-            sinDato="tras asignar"
-            tono="exito"
-            icono={ICONOS.checkCirculo}
-            to={RUTAS.auditoriaAdmin}
-            textoEnlace="Ver historial"
-          />
-          <Metrica
-            etiqueta="Conservan la suya"
-            valor={resumenCorrida?.mantenidas ?? null}
-            delta={delta('mantenidas')}
-            sinDato="tras asignar"
-            icono={ICONOS.edificio}
-            to={RUTAS.auditoriaAdmin}
-            textoEnlace="Ver historial"
-          />
-        </TiraMetricas>
+    <LayoutAdmin
+      titulo="Inicio"
+      subtitulo="Cómo va la asignación de aulas del periodo y qué hay que resolver."
+      acciones={<AccesosDirectos accesos={ACCESOS} />}
+      dashboard
+    >
+      <div aria-busy={corriendo} className="flex min-h-0 flex-1 flex-col gap-3">
+        <AvisoDatosIncompletos cantidad={incompletas} />
 
-        {/* FILA 2 — estado de la corrida y veredicto del verificador */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/*
-            La tarjeta guinda se estira hasta la altura de la del verificador, que es la que
-            crece al abrir el detalle de las reglas. Por eso reparte su contenido con
-            `justify-between`: el estado arriba y la acción abajo. Antes llevaba
-            `justify-center` y el texto quedaba flotando en medio de un bloque vacío de color.
-          */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {/* Las cifras que mueven una decisión (Issue 4.52): cada una lleva a su lista. */}
+          <TiraMetricas
+            etiqueta="Pendientes de Coordinación"
+            className="grid-cols-1 sm:grid-cols-2"
+          >
+            <Metrica
+              etiqueta="Alertas pendientes"
+              valor={escaladas.datos && alertas.datos ? totalProblemas : null}
+              detalle={detalleProblemas}
+              cargando={cargandoProblemas}
+              tono={totalProblemas ? 'urgente' : 'neutro'}
+              icono={ICONOS.alerta}
+              to={RUTAS.alertasAdmin}
+              textoEnlace="Ver alertas"
+              principal
+              compacta
+            />
+            {/* D-06: toda solicitud pendiente cuenta aquí, no solo las de software. */}
+            <Metrica
+              etiqueta="Solicitudes por atender"
+              valor={solicitudes.datos?.total ?? null}
+              cargando={solicitudes.cargando && solicitudes.datos === null}
+              sinDato={solicitudes.error ? 'no disponible' : undefined}
+              tono={solicitudes.datos?.total ? 'advertencia' : 'neutro'}
+              icono={ICONOS.portapapeles}
+              to={RUTAS.solicitudesAdmin}
+              textoEnlace="Atender solicitudes"
+              compacta
+            />
+          </TiraMetricas>
+
+          {/* La asignación del periodo en una franja: cuándo fue, cómo salió y volver a correrla. */}
           <section
             aria-label="Estado de la asignación"
-            className="flex flex-col justify-between gap-3 rounded-2xl bg-gradient-to-br from-saie-primary to-saie-primary-dark p-4 text-white lg:col-span-8"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-saie-divider bg-white p-3 [@media(max-height:760px)]:gap-1 [@media(max-height:760px)]:py-2"
           >
-            <div className="min-w-0">
-              <p className="m-0 text-sm text-white/80">Asignación de aulas · Periodo {periodo}</p>
-              <p role="status" aria-live="polite" className="m-0 mt-0.5 text-sm">
-                {resumenCorrida
-                  ? `Asignación terminada: se revisaron ${plural(resumenCorrida.totalSecciones, 'sección', 'secciones')} del periodo.`
-                  : 'Asigna las aulas del periodo para ver cuántas secciones cambian o conservan su aula.'}
-              </p>
-              {ultimaCorrida && (
-                <p className="m-0 mt-1 text-sm text-white/75">
-                  Última actualización: {formatearFechaCorta(ultimaCorrida)}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-start gap-2">
-                <Boton
-                  variante="claro"
-                  onClick={() => setConfirmandoCorrida(true)}
-                  disabled={corriendo || otraCorrida}
-                  aria-describedby="motivo-corrida"
-                  cargando={corriendo}
-                  textoCargando="Asignando…"
-                >
-                  Asignar aulas del periodo
-                </Boton>
-              </div>
-              <p id="motivo-corrida" className="m-0 text-sm text-white/85">
+            <div className="min-w-0 flex-1 basis-56">
+              <h2 className="m-0 text-base font-bold text-saie-text">
+                Asignación de aulas · Periodo {periodo}
+              </h2>
+              <p role="status" aria-live="polite" className="m-0 mt-0.5 text-sm text-saie-muted">
                 {corriendo
                   ? 'Esto puede tardar hasta 1 min. No cierres esta pantalla.'
                   : otraCorrida
-                    ? 'Hay otra asignación en curso. Espera a que termine y pulsa «Comprobar de nuevo».'
-                    : ''}
+                    ? 'Hay otra asignación en curso. Espera a que termine y pulsa “Comprobar de nuevo”.'
+                    : resumenCorrida
+                      ? `Asignación terminada: se revisaron ${plural(resumenCorrida.totalSecciones, 'sección', 'secciones')} del periodo · ${resumenCorrida.asignadas} con aula nueva · ${resumenCorrida.mantenidas} conservan la suya.`
+                      : ultima.datos
+                        ? `Última asignación: ${formatearFechaCorta(ultima.datos.fecha)}`
+                        : 'Todavía no se asignaron las aulas del periodo.'}{' '}
+                {ultima.datos && !corriendo && (
+                  <Link
+                    to={RUTAS.auditoriaAdmin}
+                    className="font-semibold text-saie-primary underline-offset-2 hover:underline"
+                  >
+                    Ver en el Historial
+                  </Link>
+                )}
               </p>
             </div>
-          </section>
-
-          <section
-            aria-label={TEXTOS_ASIGNACION.tituloComprobacion}
-            className="flex flex-col gap-2 rounded-2xl border border-saie-divider bg-white p-4 lg:col-span-4"
-          >
-            <h2 className="m-0 text-base font-bold text-saie-text">
-              {TEXTOS_ASIGNACION.tituloComprobacion}
-            </h2>
-            {resumenCorrida ? (
-              <>
-                <p className="m-0 text-sm text-saie-muted">
-                  {resumenCorrida.verificacion
-                    ? `${resumenCorrida.verificacion.totalRevisadas} asignaciones revisadas contra las 7 reglas de asignación.`
-                    : 'Esta asignación no dejó resultados que comprobar.'}
-                </p>
-                <span
-                  className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${claseVerificador(resumenCorrida.verificacion)}`}
-                >
-                  {textoVerificador(resumenCorrida.verificacion)}
-                </span>
-                {/* El detalle de las siete reglas abre un drawer: el tablero no crece y no se
-                    esconde tras un scroll dentro de la tarjeta. Se muestra también sin
-                    verificación para explicar que no hubo nada que revisar. */}
-                <Boton
-                  variante="secundario"
-                  tamano="sm"
+            <div className="flex flex-wrap items-center gap-3">
+              {/* El resultado abre el detalle de cada regla en una ventana. */}
+              {hayCorrida && (
+                <button
+                  type="button"
                   onClick={() => setDetalleAbierto(true)}
-                  className="w-fit!"
+                  aria-label={`${TEXTOS_ASIGNACION.tituloComprobacion}: ver el detalle de las reglas`}
+                  className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full pointer-coarse:min-h-11 border-0 px-4 text-sm font-bold underline-offset-2 hover:underline ${
+                    soloVeredicto
+                      ? conforme
+                        ? 'bg-saie-success-soft text-saie-success-strong'
+                        : 'bg-saie-danger-soft text-saie-danger-strong'
+                      : claseVerificador(verificacion)
+                  }`}
                 >
-                  Ver el detalle de las reglas
-                </Boton>
-              </>
-            ) : (
-              <p className="m-0 text-sm text-saie-muted">
-                Corre la asignación para ver el veredicto: comprueba que no haya doble reservas, que
-                el aula tenga capacidad y el software necesario.
-              </p>
-            )}
+                  {soloVeredicto
+                    ? conforme
+                      ? 'Conforme'
+                      : 'No conforme'
+                    : textoVerificador(verificacion)}
+                </button>
+              )}
+              <Boton
+                tamano="sm"
+                onClick={() => setConfirmandoCorrida(true)}
+                disabled={corriendo || otraCorrida}
+                cargando={corriendo}
+                textoCargando="Asignando…"
+              >
+                Asignar aulas del periodo
+              </Boton>
+            </div>
           </section>
         </div>
 
-        {/* FILA 3 — lo que hay que resolver y los accesos a las demás pantallas */}
-        <div className="grid min-h-0 grid-cols-1 gap-4 lg:grid-cols-12">
+        {errorAccion && (
+          <AvisoError
+            mensaje={errorAccion.mensaje}
+            onReintentar={errorAccion.reintentar}
+            etiquetaAccion={errorAccion.etiqueta}
+          />
+        )}
+
+        <div className="flex min-h-0 flex-1 flex-col">
+          {/* Lo que hay que resolver: primero lo que no tiene aula. */}
           <section
             aria-labelledby="titulo-atencion"
-            className="flex min-h-0 flex-col gap-2 rounded-2xl border border-saie-divider bg-white p-4 lg:col-span-8"
+            className="flex max-h-full min-h-0 flex-col gap-2 overflow-y-auto rounded-2xl border border-saie-divider bg-white p-4 [@media(max-height:760px)]:gap-0 [@media(max-height:760px)]:py-1"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
@@ -845,87 +573,82 @@ const InicioCoordinacion: React.FC = () => {
                 tabIndex={-1}
                 className="m-0 scroll-mt-24 text-base font-bold text-saie-text"
               >
-                Secciones que requieren revisión
+                Alertas
+                {totalProblemas > 0 && ` (${totalProblemas})`}
               </h2>
-              {/* Issue 2.26: solo aparece en las primeras semanas del ciclo. */}
-              <ReorganizacionPrioridad
-                deshabilitado={corriendo || otraCorrida}
-                onTerminar={() => {
-                  escaladas.recargar();
-                  alertas.recargar();
-                }}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Issue 2.26: solo aparece en las primeras semanas del ciclo. */}
+                <ReorganizacionPrioridad
+                  deshabilitado={corriendo || otraCorrida}
+                  onTerminar={() => {
+                    escaladas.recargar();
+                    alertas.recargar();
+                    conteos.recargar();
+                  }}
+                />
+                {totalProblemas > 0 && (
+                  <BotonEnlace to={RUTAS.alertasAdmin} variante="fantasma" tamano="sm">
+                    Ver todas <span aria-hidden="true">→</span>
+                  </BotonEnlace>
+                )}
+              </div>
             </div>
             {escaladas.error && (
               <AvisoError mensaje={escaladas.error} onReintentar={escaladas.recargar} />
             )}
-            {errorAccion && (
-              <AvisoError
-                mensaje={errorAccion.mensaje}
-                onReintentar={errorAccion.reintentar}
-                etiquetaAccion={errorAccion.etiqueta}
-              />
+            {alertas.error && (
+              <AvisoError mensaje={alertas.error} onReintentar={alertas.recargar} />
             )}
-            {resultadoSeccion && (
-              <Aviso tono="info" role="status">
-                <p className="m-0 font-semibold">
-                  Nuevo intento para {resultadoSeccion.seccion.seccion.codigoCurso} ·{' '}
-                  {resultadoSeccion.seccion.seccion.codigoSeccion}
+            {sinAsignar > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-saie-canvas px-3 py-2">
+                <p className="m-0 text-sm text-saie-text">
+                  {sinAsignar === 1
+                    ? '1 sección todavía no tiene aula asignada.'
+                    : `${sinAsignar} secciones todavía no tienen aula asignada.`}
                 </p>
-                <p className="m-0 mt-0.5 text-sm">
-                  {textoResultadoSeccion(resultadoSeccion.resumen)}
-                </p>
-              </Aviso>
+                <Boton
+                  variante="secundario"
+                  tamano="sm"
+                  onClick={() => setConfirmandoCorrida(true)}
+                  disabled={corriendo || otraCorrida}
+                >
+                  Asignar aulas
+                </Boton>
+              </div>
             )}
-            <div className="min-h-0 flex-1 lg:overflow-y-auto">
-              <ListaEscaladas
-                secciones={secciones}
-                cargando={escaladas.cargando && !escaladas.datos}
-                reintentando={reintentando}
-                onReintentar={reintentar}
-                incompletas={datosIncompletos.length}
-              />
-            </div>
-            <DatosIncompletos secciones={datosIncompletos} />
-          </section>
-
-          {/*
-            La columna derecha solo tiene los accesos: «Requieren tu atención» repetía las dos
-            cifras que ya están en la fila de métricas y obligaba a ocultar la columna tras un
-            scroll propio para que el tablero cabiera en 1280×800. La grilla de dos columnas
-            deja los cinco accesos a la vista sin scroll alguno.
-          */}
-          <section
-            aria-labelledby="titulo-accesos"
-            className="flex min-h-0 flex-col gap-2 rounded-2xl border border-saie-divider bg-white p-4 lg:col-span-4"
-          >
-            <h2 id="titulo-accesos" className="m-0 text-base font-bold text-saie-text">
-              Accesos
-            </h2>
-            <div className="grid min-h-0 gap-2 sm:grid-cols-2 lg:grid-cols-2">
-              <Atajo to={RUTAS.laboratoriosAdmin} titulo="Laboratorios" trazo={ICONOS.monitor} />
-              <Atajo
-                to={RUTAS.altaAlumnoAdmin}
-                titulo="Alta de alumnos"
-                trazo={ICONOS.graduacion}
-              />
-              <Atajo to={RUTAS.altaDocenteAdmin} titulo="Alta de docentes" trazo={ICONOS.pizarra} />
-              <Atajo to={RUTAS.clavesAdmin} titulo="Claves" trazo={ICONOS.escudo} />
-              <Atajo
-                to={RUTAS.softwareAdmin}
-                titulo="Catálogo de software"
-                trazo={ICONOS.monitor}
-              />
-            </div>
+            {cargandoProblemas ? (
+              <EsqueletoCarga texto="Cargando alertas…" forma="filas" sinBorde />
+            ) : totalProblemas > 0 ? (
+              <ul className="m-0 list-none p-0">
+                {secciones.slice(0, MAXIMO_EN_INICIO).map((s) => (
+                  <FilaSinAula key={s.asignacionId} seccion={s} />
+                ))}
+                {alertasPendientes
+                  .slice(0, Math.max(MAXIMO_EN_INICIO - secciones.length, 0))
+                  .map((a) => (
+                    <FilaAlerta key={a.id} alerta={a} />
+                  ))}
+              </ul>
+            ) : (
+              sinAsignar === 0 &&
+              !escaladas.error &&
+              !alertas.error && (
+                <EstadoVacio
+                  compacto
+                  titulo="Nada por resolver"
+                  icono={ICONOS.escudo}
+                  descripcion={
+                    incompletas > 0
+                      ? 'Ninguna sección espera tu decisión. Las que aún no tienen aula es porque les faltan datos.'
+                      : 'Todas las secciones tienen aula y no hay alertas.'
+                  }
+                />
+              )
+            )}
           </section>
         </div>
       </div>
 
-      {/*
-        El detalle de las siete reglas vive en un drawer: es información de consulta que
-        aparece a petición, no algo que deba caber en el tablero. El drawer trae consigo el
-        cierre con Escape, el foco atrapado y el bloqueo del scroll del fondo.
-      */}
       <DialogoConfirmacion
         abierto={confirmandoCorrida}
         titulo="¿Asignar las aulas del periodo?"
@@ -937,13 +660,13 @@ const InicioCoordinacion: React.FC = () => {
         onCancelar={() => setConfirmandoCorrida(false)}
       />
 
-      <Drawer
+      <Modal
         abierto={detalleAbierto}
         onCerrar={() => setDetalleAbierto(false)}
         titulo={TEXTOS_ASIGNACION.tituloComprobacion}
       >
-        <VeredictoVerificacion verificacion={resumenCorrida?.verificacion ?? null} ocultarTitulo />
-      </Drawer>
+        <VeredictoVerificacion verificacion={verificacion} ocultarTitulo />
+      </Modal>
     </LayoutAdmin>
   );
 };

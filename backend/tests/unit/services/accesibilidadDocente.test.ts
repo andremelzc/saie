@@ -185,6 +185,8 @@ describe('Accesibilidad de docentes y condición temporal (Issue 3.61)', () => {
         seccion: {
           findMany: jest.fn().mockResolvedValue([{ id: 'sec-IS101' }, { id: 'sec-IS202' }]),
         },
+        // La decisión queda en el registro de actividad.
+        registroAuditoria: { create: jest.fn().mockResolvedValue({}) },
         $transaction: jest.fn().mockResolvedValue([]),
       } as any;
     }
@@ -236,11 +238,12 @@ describe('Accesibilidad de docentes y condición temporal (Issue 3.61)', () => {
       );
     });
 
-    it('quita la condición vencida de alumnos (ficha y matrículas) y de docentes', async () => {
+    it('quita la condición vencida de alumnos (y sus matrículas) y de docentes', async () => {
       const prisma = {
-        fichaMedica: {
-          findMany: jest.fn().mockResolvedValue([{ alumnoId: 'alu-1' }]),
-          updateMany: jest.fn().mockReturnValue('fichas'),
+        // La condición del alumno ahora vive en el alumno, no en la ficha médica.
+        alumno: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'alu-1' }]),
+          updateMany: jest.fn().mockReturnValue('alumnos'),
         },
         matricula: { updateMany: jest.fn().mockReturnValue('matriculas') },
         docente: { updateMany: jest.fn().mockReturnValue('docentes') },
@@ -254,12 +257,12 @@ describe('Accesibilidad de docentes y condición temporal (Issue 3.61)', () => {
         condicionAccesibleHasta: { lt: new Date('2026-11-24T00:00:00.000Z') },
       };
       const retirar = { condicionAccesible: false, condicionAccesibleHasta: null };
-      expect(prisma.fichaMedica.findMany).toHaveBeenCalledWith({
+      expect(prisma.alumno.findMany).toHaveBeenCalledWith({
         where: vencida,
-        select: { alumnoId: true },
+        select: { id: true },
       });
-      expect(prisma.fichaMedica.updateMany).toHaveBeenCalledWith({
-        where: { alumnoId: { in: ['alu-1'] } },
+      expect(prisma.alumno.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['alu-1'] } },
         data: retirar,
       });
       expect(prisma.matricula.updateMany).toHaveBeenCalledWith({

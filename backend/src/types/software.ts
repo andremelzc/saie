@@ -1,4 +1,4 @@
-import { CategoriaSoftware, ComparacionVersion, TipoLicencia } from '@prisma/client';
+import { CategoriaSoftware, ComparacionVersion, TipoEspacio, TipoLicencia } from '@prisma/client';
 
 /** Entrada pura de la regla de software: un programa instalado en un laboratorio. */
 export interface SoftwareInstaladoInput {
@@ -52,4 +52,36 @@ export interface ListadoSoftwareDTO {
   total: number;
   page: number;
   limit: number;
+}
+
+/** C-03: dónde está instalado un programa y qué secciones del periodo vigente lo exigen. */
+export interface UsoSoftwareDTO {
+  software: { id: string; nombre: string; version: string };
+  periodo: string | null;
+  laboratorios: {
+    id: string;
+    identificador: string;
+    pabellon: string;
+    piso: number;
+    habilitado: boolean;
+    fechaInstalacion: Date;
+  }[];
+  secciones: {
+    id: string;
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+    tipoEspacioRequerido: TipoEspacio;
+    docenteNombre: string | null;
+    comparacionVersion: ComparacionVersion;
+    /** `LE_FALTA`: su laboratorio no tiene el programa; `SIN_AULA`: no tiene aula asignada. */
+    estado: 'CUBIERTA' | 'LE_FALTA' | 'SIN_AULA';
+    espacios: {
+      id: string;
+      identificador: string;
+      pabellon: string;
+      piso: number;
+      tieneElPrograma: boolean;
+    }[];
+  }[];
 }

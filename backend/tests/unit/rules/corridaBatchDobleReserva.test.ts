@@ -119,13 +119,14 @@ describe('Corrida batch sin dobles reservas (Issue 2.20, riesgo R1)', () => {
       secciones: [s1, s2],
       todosLosEspacios: [aula('A', 25, 2), aula('B', 25, 1)],
       obtenerVecinosContiguos: () => [],
+      // S1 no tenía aula (si la tuviera, se quedaría en ella al estar libre): se asigna en la
+      // corrida y ya ve a su paralela conservada.
       asignacionesPrevias: [
-        previa('S1', ['B'], 'huella-anterior'),
         { ...previa('S2', ['A'], calcularHuellaEntradaSeccion(s2)), horarios: LUNES_10_12 },
       ],
     });
 
-    // S1 se reasigna y prefiere el piso de su paralela conservada (A, piso 2).
+    // S1 se asigna y prefiere el piso de su paralela conservada (A, piso 2).
     expect(resultado.resultados.find((r) => r.seccionId === 'S1')!.espacioIds).toEqual(['A']);
   });
 

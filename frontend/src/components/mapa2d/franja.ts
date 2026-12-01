@@ -9,7 +9,7 @@ export const DIAS: { valor: DiaSemana; etiqueta: string }[] = [
   { valor: 'SABADO', etiqueta: 'Sábado' },
 ];
 
-/** Franja a consultar; `null` es «ahora» (el backend usa la hora de Lima). Mismos nombres que 3.13. */
+/** Franja a consultar; `null` es “ahora” (el backend usa la hora de Lima). Mismos nombres que 3.13. */
 export interface Franja {
   dia: DiaSemana;
   horaInicio: string;

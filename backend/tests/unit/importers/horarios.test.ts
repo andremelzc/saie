@@ -1,4 +1,4 @@
-import { DiaSemana } from '@prisma/client';
+import { DiaSemana, ModoImportacion } from '@prisma/client';
 import { importarHorarios } from '../../../src/importers/horarios.importer';
 
 describe('Importador de Horarios (Issue 1.4)', () => {
@@ -149,6 +149,9 @@ describe('Importador de Horarios (Issue 1.4)', () => {
   });
 
   describe('cambios de horario (Issue 1.17, R35)', () => {
+    // DA-01: el horario de la sección queda como el archivo solo al sincronizar.
+    const SINCRONIZAR = { modo: ModoImportacion.SINCRONIZAR };
+
     const fila = (horaInicio: string, horaFin: string) => ({
       codigoCurso: '2020101',
       codigoSeccion: 'S1',
@@ -161,7 +164,12 @@ describe('Importador de Horarios (Issue 1.4)', () => {
     it('una hora de inicio nueva reemplaza la franja vieja en lugar de sumarse', async () => {
       mockPrisma.horario.deleteMany.mockResolvedValue({ count: 1 });
 
-      const r = await importarHorarios([fila('19:00', '21:00')], mockPrisma);
+      const r = await importarHorarios(
+        [fila('19:00', '21:00')],
+        mockPrisma,
+        undefined,
+        SINCRONIZAR,
+      );
 
       expect(mockPrisma.horario.deleteMany).toHaveBeenCalledWith({
         where: {
@@ -174,7 +182,12 @@ describe('Importador de Horarios (Issue 1.4)', () => {
     });
 
     it('conserva todas las franjas que el archivo indica para la sección', async () => {
-      await importarHorarios([fila('08:00', '10:00'), fila('10:00', '12:00')], mockPrisma);
+      await importarHorarios(
+        [fila('08:00', '10:00'), fila('10:00', '12:00')],
+        mockPrisma,
+        undefined,
+        SINCRONIZAR,
+      );
 
       expect(mockPrisma.horario.deleteMany.mock.calls[0][0].where.NOT.OR).toHaveLength(2);
     });
@@ -187,6 +200,8 @@ describe('Importador de Horarios (Issue 1.4)', () => {
       const r = await importarHorarios(
         [fila('08:00', '10:00'), fila('10:00', '12:00')],
         mockPrisma,
+        undefined,
+        SINCRONIZAR,
       );
 
       expect(r.errores).toHaveLength(1);

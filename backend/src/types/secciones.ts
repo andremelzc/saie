@@ -51,6 +51,8 @@ export interface SeccionAdminDTO {
   codigoSeccion: string;
   periodo: string;
   tipoEspacioRequerido: TipoEspacio;
+  /** DA-02: `false` si la sección se desactivó (por la importación o a mano). */
+  activa: boolean;
   docente: { id: string; codigoDocente: string; nombre: string } | null;
   alumnosMatriculados: number;
   horarios: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
@@ -60,11 +62,35 @@ export interface SeccionAdminDTO {
   camposEditables: CampoSeccion[];
 }
 
+/** B-04: estados de una sección para filtrar la lista. */
+export const ESTADOS_SECCION = [
+  'CON_AULA',
+  'EN_REVISION',
+  'SIN_HORARIO',
+  'SIN_ASIGNAR',
+  'INACTIVA',
+] as const;
+export type EstadoSeccion = (typeof ESTADOS_SECCION)[number];
+
+/**
+ * A-03 / A-05: lo que le falta a una sección activa, según los avisos del estado del periodo. No
+ * son estados excluyentes: se combinan con el estado y los demás filtros.
+ */
+export const PENDIENTES_SECCION = [
+  'SIN_DOCENTE',
+  'SIN_MATRICULAS',
+  'LABORATORIO_SIN_SOFTWARE',
+] as const;
+export type PendienteSeccion = (typeof PENDIENTES_SECCION)[number];
+
 export interface FiltrosSecciones {
   periodo?: string;
   /** Búsqueda libre por código de curso, nombre de curso o código de sección. */
   q?: string;
   tipo?: TipoEspacio;
+  estado?: EstadoSeccion;
+  /** A-03: lo que le falta (sin docente, sin alumnos o laboratorio sin software). */
+  pendiente?: PendienteSeccion;
   pagina: number;
   limite: number;
 }
@@ -72,6 +98,8 @@ export interface FiltrosSecciones {
 export interface ListadoSeccionesDTO {
   items: SeccionAdminDTO[];
   total: number;
+  /** B-04: cuántas hay en cada estado, con los demás filtros aplicados. */
+  conteos: Record<EstadoSeccion, number>;
   pagina: number;
   limite: number;
 }
@@ -95,6 +123,10 @@ export interface ReasignacionSeccionDTO {
   motivoEscalamiento: string | null;
   /** `true` si la asignación vigente se conservó (el aula sigue sirviendo con el horario nuevo). */
   conservada: boolean;
+  /** F-06: qué cambió y motivó la reasignación: “El horario”, “El tipo de espacio” o ambos. */
+  cambio: string;
+  /** F-06: los espacios en que quedó (“Lab 05 · Nuevo Pabellón”); vacío si quedó en revisión. */
+  espacios: string[];
 }
 
 export interface ResultadoEdicionSeccionDTO {

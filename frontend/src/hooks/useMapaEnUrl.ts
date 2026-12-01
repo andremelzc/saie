@@ -18,7 +18,7 @@ export interface MapaEnUrl {
 
 /**
  * Guarda el estado del mapa en la URL (`?vista=3d&piso=2&espacio=NUE-204&dia=LUNES&desde=08:00&hasta=10:00`):
- * se puede compartir el enlace, recargar sin perder el sitio y el botón «Atrás» no se llena de
+ * se puede compartir el enlace, recargar sin perder el sitio y el botón “Atrás” no se llena de
  * pasos intermedios (los cambios reemplazan la entrada del historial). Lo que vale por defecto
  * (plano 2D, ahora) no se escribe.
  */

@@ -1,11 +1,12 @@
 import type { SolicitudLaboratorioDTO } from '../../types/fusionLaboratorio';
 
-/** Solicitud pendiente de «dictar todo en laboratorio» (Issue 7.17): teoría `2` y `2-LAB`. */
+/** Solicitud pendiente de “dictar todo en laboratorio” (Issue 7.17): teoría `2` y `2-LAB`. */
 export const solicitudLaboratorio = (
   o: Partial<SolicitudLaboratorioDTO> = {},
 ): SolicitudLaboratorioDTO => ({
   id: 'sol-1',
   estado: 'PENDIENTE',
+  sentido: 'A_LABORATORIO',
   justificacion: 'Toda la práctica es con Git y Docker en las PCs',
   fechaSolicitud: '2026-11-24T15:00:00Z',
   fechaResolucion: null,

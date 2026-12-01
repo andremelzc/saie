@@ -8,12 +8,10 @@ export default function Mapa3DLazy(props: Mapa3DProps) {
   return (
     <Suspense
       fallback={
-        <p
-          role="status"
-          className="flex h-full min-h-80 items-center justify-center text-saie-muted"
-        >
-          Cargando el mapa 3D…
-        </p>
+        <div role="status" aria-busy="true" className="h-full min-h-80 p-3">
+          <span className="sr-only">Cargando el mapa 3D…</span>
+          <span aria-hidden="true" className="saie-esqueleto block h-full min-h-80 rounded-lg" />
+        </div>
       }
     >
       <Mapa3D {...props} />

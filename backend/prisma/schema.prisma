@@ -49,6 +49,8 @@ enum TipoAlerta {
   CAPACIDAD
   // Issue 3.59 (riesgo R10): una sección con movilidad reducida quedó fuera del piso 1.
   ACCESIBILIDAD
+  // F-16: el espacio se deshabilitó con secciones asignadas.
+  ESPACIO_DESHABILITADO
 }
 
 enum EstadoAlerta {
@@ -90,12 +92,24 @@ enum TipoEventoAuditoria {
   CAMBIO_LABORATORIO
   // Issue 4.64: registro, activación y cierre de periodos por Coordinación.
   CAMBIO_PERIODO
+  // L-05: importaciones (y su «Deshacer») y cada decisión de Coordinación sobre un pedido.
+  IMPORTACION
+  IMPORTACION_DESHECHA
+  DECISION_PISO_1
+  DECISION_SOFTWARE
+  DECISION_TIPO_AULA
+  DECISION_CLASE_EN_FECHA
+  DECISION_INSTALACION
+  ASIGNACION_MANUAL
 }
 
 // Issue 4.64: ciclo de vida de un periodo. Solo uno puede estar VIGENTE a la vez.
 enum EstadoPeriodo {
   EN_PREPARACION
   VIGENTE
+  // F-01: el periodo anterior al activar otro. Solo consulta, pero se puede volver a activar
+  // mientras no se cierre; sus asignaciones pasan a históricas recién al cerrarlo.
+  CONCLUIDO
   CERRADO
 }
 
@@ -110,6 +124,8 @@ enum TipoArchivoImportacion {
 enum ResultadoImportacion {
   EXITOSA
   CON_ERRORES
+  // IM-06: la validación rechazó el archivo y no se guardó ninguna fila.
+  RECHAZADA
 }
 
 // Catálogo de software (Spec 08): deja de ser texto libre en `Espacio` y `Seccion`.
@@ -122,6 +138,14 @@ enum CategoriaSoftware {
   REDES
   SIMULACION
   OFIMATICA
+  // C-04 (auditoría): «Otro» agrupaba un tercio del catálogo.
+  DISENO_MODELADO
+  DATOS_ANALITICA
+  HERRAMIENTAS_DESARROLLO
+  VIRTUALIZACION
+  NAVEGADOR
+  GESTION_PROYECTOS
+  AUTOMATIZACION
   OTRO
 }
 
@@ -166,6 +190,8 @@ model Espacio {
   responsables         EspacioResponsable[]
   // Software del catálogo instalado en este espacio (solo LABORATORIO).
   softwareInstaladoCatalogo EspacioSoftware[]
+  clasesEnFecha             ClaseEnFechaEspacio[]
+  pedidosInstalacion        PedidoInstalacion[]
 
   @@unique([pabellon, identificador])
   @@map("espacios")
@@ -190,6 +216,9 @@ model Curso {
   id        String    @id @default(uuid())
   codigo    String    @unique // Código oficial del curso (ej. "2020101")
   nombre    String
+  // §8.7 (auditoría): ciclo del plan de estudios y créditos; `null` si aún no se cargaron.
+  ciclo     Int?
+  creditos  Int?
   secciones Seccion[]
 
   @@map("cursos")
@@ -232,6 +261,9 @@ model Seccion {
   // Issue 7.17: solicitudes de «dictar todo en laboratorio» (la de teoría y su laboratorio).
   fusionesComoTeoria      SolicitudFusionLaboratorio[] @relation("FusionTeoria")
   fusionesComoLaboratorio SolicitudFusionLaboratorio[] @relation("FusionLaboratorio")
+  // DO-12: cambios de aula por fecha y recuperaciones.
+  clasesEnFecha           ClaseEnFecha[]
+  pedidosInstalacion      PedidoInstalacion[]
 
   @@unique([cursoId, codigoSeccion, periodo])
   @@map("secciones")
@@ -245,6 +277,7 @@ model Horario {
   horaFin    String    @map("hora_fin")    // Formato "HH:mm" (ej. "10:00")
 
   seccion    Seccion   @relation(fields: [seccionId], references: [id], onDelete: Cascade)
+  clasesEnFecha ClaseEnFecha[]
 
   @@unique([seccionId, diaSemana, horaInicio])
   @@map("horarios")
@@ -271,40 +304,26 @@ model Alumno {
   id              String       @id @default(uuid())
   codigo          String       @unique // Código de matrícula (ej. "22200101")
   nombre          String
-  correo          String
+  correo          String    @unique // IM-07: el correo identifica al alumno (en minúsculas)
   dni             String?
   fechaNacimiento DateTime?    @map("fecha_nacimiento")
   telefono        String?
   direccion       String?
   cuentaId        String?      @unique @map("cuenta_id")
-
-  // Relaciones
-  cuenta      Cuenta?      @relation(fields: [cuentaId], references: [id])
-  fichaMedica FichaMedica?
-  matriculas  Matricula[]
-  solicitudesAccesibilidad SolicitudAccesibilidad[]
-  vinculacionTelegram VinculacionTelegram?
-
-  @@map("alumnos")
-}
-
-model FichaMedica {
-  alumnoId           String  @id @map("alumno_id")
-  tipoSangre         String? @map("tipo_sangre")
-  alergias           String?
-  condicionEspecial  String? @map("condicion_especial")
-  contactoEmergencia String? @map("contacto_emergencia")
-  // El propio alumno declara si tiene una condición que le impide subir a pisos superiores.
-  // Al activarlo se propaga a `Matricula.movilidadReducida` para que el motor priorice las
-  // aulas del Piso 1 (Spec 03 §2.2). No es una etiqueta de discapacidad: describe un
-  // requisito de acceso al espacio, no un diagnóstico.
-  condicionAccesible Boolean @default(false) @map("condicion_accesible")
+  // Issue 3.59: el alumno no puede subir a pisos superiores. Solo se marca al aprobar Coordinación
+  // su pedido (SolicitudAccesibilidad); el motor lo lee de `Matricula.movilidadReducida`.
+  condicionAccesible      Boolean   @default(false) @map("condicion_accesible")
   // Issue 3.61 (R16): día en que vence una condición temporal; `null` = no vence.
   condicionAccesibleHasta DateTime? @map("condicion_accesible_hasta") @db.Date
 
-  alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  // Relaciones
+  cuenta      Cuenta?      @relation(fields: [cuentaId], references: [id])
+  matriculas  Matricula[]
+  solicitudesAccesibilidad SolicitudAccesibilidad[]
+  vinculacionTelegram VinculacionTelegram?
+  codigoTelegram           CodigoVinculacionTelegram?
 
-  @@map("fichas_medicas")
+  @@map("alumnos")
 }
 
 model Docente {
@@ -326,6 +345,7 @@ model Docente {
   solicitudesSoftware SolicitudSoftware[]
   solicitudesAccesibilidad SolicitudAccesibilidad[]
   solicitudesFusion   SolicitudFusionLaboratorio[]
+  clasesEnFecha       ClaseEnFecha[]
 
   @@map("docentes")
 }
@@ -337,17 +357,26 @@ model Cuenta {
   claveHash        String    @map("clave_hash")
   debeCambiarClave Boolean   @default(true) @map("debe_cambiar_clave")
   fechaCreacion    DateTime  @default(now()) @map("fecha_creacion")
+  // E-04: quitar el acceso sin borrar datos. Una cuenta inactiva no inicia sesión; la baja guarda
+  // cuándo, por qué y quién (id de cuenta sin clave foránea, como en la bitácora).
+  activa           Boolean   @default(true)
+  fechaBaja        DateTime? @map("fecha_baja")
+  motivoBaja       String?   @map("motivo_baja")
+  bajaPorId        String?   @map("baja_por_id")
 
   // Relaciones 1:1 opcionales con personas
   alumno               Alumno?
   docente              Docente?
   historialEspacio     HistorialEspacio[]
   espaciosResponsables EspacioResponsable[]
+  pedidosInstalacion   PedidoInstalacion[] @relation("PedidoInstalacionCreador")
   softwareCreado       Software[]
   softwareRegistrado   EspacioSoftware[]
   solicitudesResueltas SolicitudSoftware[]
   accesibilidadResuelta SolicitudAccesibilidad[]
   fusionesResueltas     SolicitudFusionLaboratorio[]
+  clasesEnFechaCreadas   ClaseEnFecha[] @relation("ClaseEnFechaCreada")
+  clasesEnFechaResueltas ClaseEnFecha[] @relation("ClaseEnFechaResuelta")
 
   @@map("cuentas")
 }
@@ -355,6 +384,11 @@ model Cuenta {
 // ==========================================
 // MOTOR DE ASIGNACIÓN, ALERTAS E INCIDENCIAS
 // ==========================================
+
+enum OrigenAsignacion {
+  MOTOR
+  MANUAL
+}
 
 model Asignacion {
   id                 String           @id @default(uuid())
@@ -364,6 +398,10 @@ model Asignacion {
   motivoEscalamiento String?          @map("motivo_escalamiento")
   corridaId          String?          @map("corrida_id")
   huellaEntrada      String?          @map("huella_entrada")
+  // B-02 (auditoría): Coordinación fija el aula a mano, con un motivo. Las corridas no la mueven
+  // mientras sus espacios sigan habilitados.
+  origen             OrigenAsignacion @default(MOTOR)
+  motivoManual       String?          @map("motivo_manual")
 
   // Relaciones
   seccion             Seccion                   @relation(fields: [seccionId], references: [id], onDelete: Cascade)
@@ -520,9 +558,68 @@ model Importacion {
   filasAceptadas   Int                    @map("filas_aceptadas")
   filasRechazadas  Int                    @map("filas_rechazadas")
   resultado        ResultadoImportacion
+  // F-04: cuentas creadas; sus credenciales iniciales se entregaron una sola vez al importar.
+  cuentasCreadas  Int                    @default(0) @map("cuentas_creadas")
+  // DA-05: detalle del lote (modo, origen, errores y cambios para deshacer).
+  lote            LoteImportacion?
 
   @@index([tipo, fecha])
   @@map("importaciones")
+}
+
+// DA-01 / DA-05 (auditoría): cómo se aplicó un archivo.
+enum ModoImportacion {
+  // Lo que viene se crea o actualiza; lo que no viene se deja como está.
+  AGREGAR
+  // Además, lo que no viene en el archivo se retira (como antes de DA-01).
+  SINCRONIZAR
+}
+
+enum OrigenImportacion {
+  CSV
+  XLSX
+  // Una lista pegada («Pegar lista») o una tabla copiada de otra aplicación.
+  TEXTO
+  JSON
+  // DA-04: el «Reporte de Programación de Asignaturas» del SUM, leído en el servidor.
+  PDF
+}
+
+// DA-05 (auditoría): detalle de cada importación, para el historial y «Deshacer». Extiende el
+// registro de `Importacion` (quién, cuándo, tipo y resultado) con el modo, el archivo, los errores
+// de cada intento y los cambios aplicados con su valor anterior.
+model LoteImportacion {
+  id            String            @id @default(uuid())
+  importacionId String            @unique @map("importacion_id")
+  modo          ModoImportacion   @default(AGREGAR)
+  origen        OrigenImportacion @default(CSV)
+  nombreArchivo String?           @map("nombre_archivo")
+  // Periodo de las filas (el primero si el archivo trae varios); `null` para docentes.
+  periodo       String?
+  // Cifras del resultado, como `{ "seccionesNuevas": 3, "matriculasRetiradas": 0 }`.
+  resumen       Json              @default("{}")
+  // Una entrada por fila rechazada, para «Ver errores» después de recargar (DA-05).
+  errores       Json              @default("[]")
+  // Cambios aplicados con su valor anterior; «Deshacer» los revierte en orden inverso.
+  cambios       Json              @default("[]")
+  deshechoEn    DateTime?         @map("deshecho_en")
+  deshechoPor   String?           @map("deshecho_por")
+  // Lo que no se pudo revertir porque cambió después de importar.
+  deshacerOmitidos Json?          @map("deshacer_omitidos")
+
+  importacion Importacion @relation(fields: [importacionId], references: [id], onDelete: Cascade)
+
+  @@map("lotes_importacion")
+}
+
+// §8.6 B (auditoría): qué columna del Excel corresponde a cada campo, recordada por tipo.
+model MapeoColumnasImportacion {
+  tipo           TipoArchivoImportacion @id
+  columnas       Json
+  actualizadoEn  DateTime               @updatedAt @map("actualizado_en")
+  actualizadoPor String?                @map("actualizado_por")
+
+  @@map("mapeos_columnas_importacion")
 }
 
 // ==========================================
@@ -545,6 +642,20 @@ model VinculacionTelegram {
   alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
 
   @@map("vinculaciones_telegram")
+}
+
+// ES-05 (auditoría): código de un solo uso para vincular Telegram sin enviar la clave por chat.
+// Se guarda solo su hash; vence a los 10 minutos y se borra al usarse. Uno por alumno a la vez.
+model CodigoVinculacionTelegram {
+  id         String   @id @default(uuid())
+  alumnoId   String   @unique @map("alumno_id")
+  codigoHash String   @unique @map("codigo_hash")
+  venceEn    DateTime @map("vence_en")
+  creadoEn   DateTime @default(now()) @map("creado_en")
+
+  alumno Alumno @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+
+  @@map("codigos_vinculacion_telegram")
 }
 
 // ==========================================
@@ -647,7 +758,7 @@ model SolicitudSoftware {
 
 // Issue 3.60 (riesgos R12 a R14): el alumno declara en su perfil que no puede subir a pisos
 // superiores y Coordinación Académica confirma o rechaza la declaración. Solo al aprobarla se
-// marca `FichaMedica.condicionAccesible` y la movilidad reducida de sus matrículas. No guarda
+// marca `Alumno.condicionAccesible` y la movilidad reducida de sus matrículas. No guarda
 // diagnósticos: es un requisito de acceso al espacio.
 model SolicitudAccesibilidad {
   id              String          @id @default(uuid())
@@ -663,6 +774,8 @@ model SolicitudAccesibilidad {
   motivoRechazo   String?         @map("motivo_rechazo") // Obligatorio si estado = RECHAZADA
   // Al aprobarla: cuántas secciones del alumno quedaron en el piso 1 tras reasignarlas.
   resultado       String?
+  // ES-07: comentario opcional de quien lo pide.
+  comentario      String?
 
   alumno      Alumno?  @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
   docente     Docente? @relation(fields: [docenteId], references: [id], onDelete: Cascade)
@@ -674,16 +787,77 @@ model SolicitudAccesibilidad {
   @@map("solicitudes_accesibilidad")
 }
 
+// DO-12: «esta fecha, otra aula». RETIRADA la quita quien la pidió antes de aprobarse; ANULADA
+// deshace una ya aprobada.
+enum EstadoClaseEnFecha {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  RETIRADA
+  ANULADA
+}
+
+// DO-12: una clase de un solo día. Con `horarioId` es un cambio de aula (la franja semanal pasa a
+// otro espacio esa fecha, con su misma hora); sin él es una recuperación y lleva su propia hora.
+// Una pendiente ya reserva sus espacios.
+model ClaseEnFecha {
+  id              String             @id @default(uuid())
+  seccionId       String             @map("seccion_id")
+  horarioId       String?            @map("horario_id")
+  fecha           DateTime           @db.Date
+  horaInicio      String?            @map("hora_inicio") // Obligatoria si horarioId es null
+  horaFin         String?            @map("hora_fin")
+  motivo          String
+  estado          EstadoClaseEnFecha @default(PENDIENTE)
+  docenteId       String?            @map("docente_id") // Si lo pidió un docente
+  creadaPorId     String?            @map("creada_por_id")
+  creadaEn        DateTime           @default(now()) @map("creada_en")
+  resueltaPorId   String?            @map("resuelta_por_id")
+  fechaResolucion DateTime?          @map("fecha_resolucion")
+  motivoRechazo   String?            @map("motivo_rechazo") // Motivo del rechazo o de la anulación
+  // Una corrida le quitó el aula y no se encontró otra: no reserva ningún espacio.
+  sinAula         Boolean            @default(false) @map("sin_aula")
+
+  seccion     Seccion               @relation(fields: [seccionId], references: [id], onDelete: Cascade)
+  horario     Horario?              @relation(fields: [horarioId], references: [id], onDelete: Cascade)
+  docente     Docente?              @relation(fields: [docenteId], references: [id], onDelete: SetNull)
+  creadaPor   Cuenta?               @relation("ClaseEnFechaCreada", fields: [creadaPorId], references: [id], onDelete: SetNull)
+  resueltaPor Cuenta?               @relation("ClaseEnFechaResuelta", fields: [resueltaPorId], references: [id], onDelete: SetNull)
+  espacios    ClaseEnFechaEspacio[]
+
+  @@index([fecha])
+  @@index([seccionId])
+  @@map("clases_en_fecha")
+}
+
+model ClaseEnFechaEspacio {
+  claseEnFechaId String @map("clase_en_fecha_id")
+  espacioId      String @map("espacio_id")
+
+  claseEnFecha ClaseEnFecha @relation(fields: [claseEnFechaId], references: [id], onDelete: Cascade)
+  espacio      Espacio      @relation(fields: [espacioId], references: [id], onDelete: Cascade)
+
+  @@id([claseEnFechaId, espacioId])
+  @@map("clases_en_fecha_espacios")
+}
+
+// DO-11: hacia dónde se junta el grupo. Dice cuál de las dos secciones sobrevive.
+enum SentidoFusion {
+  A_LABORATORIO
+  A_TEORIA
+}
+
 // Issue 7.17 (riesgo R22): el docente pide «dictar todo en laboratorio» para su sección de teoría
 // (p. ej. `2`) y Coordinación Académica la aprueba o rechaza con motivo. Al aprobarla, las franjas
 // de la teoría pasan a su laboratorio (`2-LAB`), la teoría se retira (`activa = false`, conserva
 // su historial) y el laboratorio se reasigna: una sola sección, un mismo laboratorio en todas sus
-// franjas.
+// franjas. DO-11: con `sentido = A_TEORIA` es al revés (se retira el laboratorio).
 model SolicitudFusionLaboratorio {
   id                   String          @id @default(uuid())
   docenteId            String          @map("docente_id")
   seccionTeoriaId      String          @map("seccion_teoria_id")
   seccionLaboratorioId String          @map("seccion_laboratorio_id")
+  sentido              SentidoFusion   @default(A_LABORATORIO)
   justificacion        String
   estado               EstadoSolicitud @default(PENDIENTE)
   fechaSolicitud       DateTime        @default(now()) @map("fecha_solicitud")
@@ -701,4 +875,35 @@ model SolicitudFusionLaboratorio {
   @@index([estado])
   @@index([docenteId])
   @@map("solicitudes_fusion_laboratorio")
+}
+
+// B-01 (auditoría): Coordinación pide a Jefatura instalar software en un laboratorio para una
+// sección en revisión. Jefatura lo ve en «Pendientes»; se da por atendido cuando el laboratorio
+// ya tiene todo lo pedido.
+enum EstadoPedidoInstalacion {
+  PENDIENTE
+  ATENDIDO
+  ANULADO
+}
+
+model PedidoInstalacion {
+  id            String                  @id @default(uuid())
+  seccionId     String                  @map("seccion_id")
+  espacioId     String                  @map("espacio_id")
+  // Ids del catálogo de software que se piden.
+  softwareIds   String[]                @map("software_ids")
+  fechaLimite   DateTime?               @map("fecha_limite") @db.Date
+  nota          String?
+  estado        EstadoPedidoInstalacion @default(PENDIENTE)
+  creadoPorId   String?                 @map("creado_por_id")
+  creadoEn      DateTime                @default(now()) @map("creado_en")
+  fechaAtencion DateTime?               @map("fecha_atencion")
+
+  seccion   Seccion @relation(fields: [seccionId], references: [id], onDelete: Cascade)
+  espacio   Espacio @relation(fields: [espacioId], references: [id], onDelete: Cascade)
+  creadoPor Cuenta? @relation("PedidoInstalacionCreador", fields: [creadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([estado])
+  @@index([espacioId])
+  @@map("pedidos_instalacion")
 }

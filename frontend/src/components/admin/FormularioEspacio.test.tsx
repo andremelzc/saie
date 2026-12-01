@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import FormularioEspacio from './FormularioEspacio';
 import { crearEspacio, editarEspacio, obtenerCatalogoActivo } from '../../services/admin';
 import type { EspacioAdminDTO, ResultadoEdicionEspacioDTO } from '../../types/admin';
+import { desplegable, elegirEnDesplegable } from '../../test/desplegable';
 
 vi.mock('../../services/admin', () => ({
   editarEspacio: vi.fn(),
@@ -79,11 +80,12 @@ describe('Formulario de espacios (Issue 4.15)', () => {
     });
 
     expect(screen.queryByLabelText(/Código del espacio/)).toBeNull();
-    expect(screen.queryByLabelText(/Pabellón/)).toBeNull();
-    expect(screen.queryByLabelText(/^Piso/)).toBeNull();
-    expect(screen.queryByLabelText(/Capacidad \(aforo nominal\)/)).toBeNull();
-    expect(screen.getByLabelText(/PCs malogradas/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Buscar software')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /^Pabellón/ })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /^Piso/ })).toBeNull();
+    expect(screen.queryByLabelText(/^Capacidad/)).toBeNull();
+    expect(screen.getByLabelText(/^PCs fuera de servicio/)).toBeInTheDocument();
+    // Con pocos programas no hace falta buscador: se marcan en la lista.
+    expect(await screen.findByLabelText(/VS Code/)).toBeInTheDocument();
   });
 
   it('avisa cuando el rol no puede editar el espacio', () => {
@@ -94,9 +96,9 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
   it('envía solo los campos modificados', async () => {
     const { onGuardado } = montar();
-    await screen.findByLabelText('Buscar software');
+    await screen.findByLabelText(/VS Code/);
 
-    fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+    fireEvent.change(screen.getByLabelText(/^Capacidad/), {
       target: { value: '35' },
     });
 
@@ -117,24 +119,25 @@ describe('Formulario de espacios (Issue 4.15)', () => {
     montar();
     const boton = screen.getByRole('button', { name: 'Guardar cambios' });
     expect(boton).toBeDisabled();
-    expect(screen.getByText('No hay cambios para guardar.')).toBeInTheDocument();
   });
 
   it('bloquea un aforo de 0 mientras el espacio siga habilitado', () => {
     montar();
-    fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+    fireEvent.change(screen.getByLabelText(/^Capacidad/), {
       target: { value: '0' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(editar).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     expect(
       screen.getByText('Un espacio habilitado necesita un aforo mayor a 0.'),
     ).toBeInTheDocument();
   });
 
-  it('permite guardar un aforo de 0 si el espacio queda deshabilitado', async () => {
+  it('permite guardar un aforo de 0 si el espacio queda fuera de servicio, tras confirmarlo', async () => {
     montar({ espacio: espacio({ pcsMalogradas: null }) });
-    fireEvent.click(screen.getByLabelText(/Espacio en servicio/));
-    fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+    fireEvent.click(screen.getByLabelText(/En servicio/));
+    fireEvent.change(screen.getByLabelText(/^Capacidad/), {
       target: { value: '0' },
     });
 
@@ -143,6 +146,9 @@ describe('Formulario de espacios (Issue 4.15)', () => {
       alertas: [],
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    // T-14: dejarlo fuera de servicio mueve clases, así que se confirma antes.
+    expect(editar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dejar fuera de servicio' }));
 
     await waitFor(() => expect(editar).toHaveBeenCalledTimes(1));
     expect(editar).toHaveBeenCalledWith('e1', { aforoNominal: 0, habilitado: false });
@@ -150,14 +156,15 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
   it('no permite dejar las PCs malogradas vacías si ya tenían valor', () => {
     montar();
-    fireEvent.change(screen.getByLabelText(/PCs malogradas/), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/^PCs fuera de servicio/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     expect(screen.getByText(/no se puede borrar/)).toBeInTheDocument();
   });
 
   it('envía `null` cuando se borra la descripción de uso', async () => {
     montar({ espacio: espacio({ descripcionUso: 'Sala de investigación' }) });
-    fireEvent.change(screen.getByLabelText('Descripción de uso'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/^Uso previsto/), { target: { value: '' } });
 
     editar.mockResolvedValue({ espacio: espacio({ descripcionUso: null }), alertas: [] });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -168,7 +175,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
   it('muestra el error del backend sin perder lo escrito', async () => {
     montar();
-    fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+    fireEvent.change(screen.getByLabelText(/^Capacidad/), {
       target: { value: '35' },
     });
 
@@ -182,7 +189,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
     expect(
       await screen.findByText('Ya existe un espacio con ese identificador'),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Capacidad \(aforo nominal\)/)).toHaveValue(35);
+    expect(screen.getByLabelText(/^Capacidad/)).toHaveValue(35);
   });
 
   it('reemplaza el conjunto de contiguos completo', async () => {
@@ -203,7 +210,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
   it('cambia el software instalado y lo envía como ids', async () => {
     montar();
-    await screen.findByLabelText('Buscar software');
+    await screen.findByLabelText(/VS Code/);
 
     fireEvent.click(screen.getByLabelText(/VS Code/));
 
@@ -224,7 +231,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
   it('devuelve las alertas que generó el cambio', async () => {
     const { onGuardado } = montar();
-    fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+    fireEvent.change(screen.getByLabelText(/^Capacidad/), {
       target: { value: '20' },
     });
 
@@ -251,11 +258,9 @@ describe('Formulario de espacios (Issue 4.15)', () => {
   it('marca los campos obligatorios para lectores de pantalla', () => {
     montar();
     expect(screen.getByLabelText(/Código del espacio/)).toHaveAttribute('aria-required', 'true');
-    expect(screen.getByLabelText(/Capacidad \(aforo nominal\)/)).toHaveAttribute(
-      'aria-required',
-      'true',
-    );
-    expect(screen.getAllByText('(obligatorio)').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText(/^Capacidad/)).toHaveAttribute('aria-required', 'true');
+    // E-05: los obligatorios no llevan marca; los opcionales dicen «(opcional)».
+    expect(screen.getAllByText('(opcional)').length).toBeGreaterThan(0);
   });
 
   describe('alta de un espacio', () => {
@@ -264,7 +269,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
       render(
         <FormularioEspacio
           modo="crear"
-          espacios={[espacio(), espacio({ id: 'e2', identificador: 'LAB-302' })]}
+          espacios={[espacio(), espacio({ id: 'e2', identificador: 'LAB-302', pabellon: 'B' })]}
           onGuardado={onGuardado}
           onCancelar={vi.fn()}
           {...props}
@@ -275,24 +280,25 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
     it('ofrece el tipo de espacio y no muestra software ni PCs en un aula', () => {
       montarAlta();
-      expect(screen.getByLabelText('Tipo de espacio')).toBeInTheDocument();
-      expect(screen.queryByLabelText(/PCs malogradas/)).toBeNull();
-      expect(screen.queryByLabelText('Buscar software')).toBeNull();
+      expect(desplegable('Tipo de espacio')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^PCs fuera de servicio/)).toBeNull();
+      expect(screen.queryByText('Software instalado')).toBeNull();
       expect(screen.getByRole('button', { name: 'Crear espacio' })).toBeInTheDocument();
     });
 
     it('muestra software y PCs cuando el tipo es laboratorio', () => {
       montarAlta();
-      fireEvent.change(screen.getByLabelText('Tipo de espacio'), {
-        target: { value: 'LABORATORIO' },
-      });
-      expect(screen.getByLabelText(/PCs malogradas/)).toBeInTheDocument();
-      expect(screen.getByLabelText('Buscar software')).toBeInTheDocument();
+      elegirEnDesplegable('Tipo de espacio', 'Laboratorio');
+      expect(screen.getByLabelText(/^PCs fuera de servicio/)).toBeInTheDocument();
+      expect(screen.getByText('Software instalado')).toBeInTheDocument();
     });
 
     it('exige los campos obligatorios antes de crear', () => {
       montarAlta();
+      expect(screen.queryByRole('alert')).toBeNull();
       const boton = screen.getByRole('button', { name: 'Crear espacio' });
+      fireEvent.click(boton);
+      expect(crear).not.toHaveBeenCalled();
       expect(boton).toBeDisabled();
       expect(screen.getByText('El código del espacio es obligatorio.')).toBeInTheDocument();
       expect(screen.getByText('El pabellón es obligatorio.')).toBeInTheDocument();
@@ -300,19 +306,17 @@ describe('Formulario de espacios (Issue 4.15)', () => {
 
     it('crea el espacio con todos sus campos', async () => {
       const { onGuardado } = montarAlta();
-      fireEvent.change(screen.getByLabelText('Tipo de espacio'), {
-        target: { value: 'LABORATORIO' },
-      });
+      elegirEnDesplegable('Tipo de espacio', 'Laboratorio');
       fireEvent.change(screen.getByLabelText(/Código del espacio/), {
         target: { value: 'LAB-401' },
       });
-      fireEvent.change(screen.getByLabelText(/Pabellón/), { target: { value: 'B' } });
-      fireEvent.change(screen.getByLabelText(/^Piso/), { target: { value: '4' } });
-      fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+      elegirEnDesplegable('Pabellón', 'B');
+      elegirEnDesplegable('Piso', '3');
+      fireEvent.change(screen.getByLabelText(/^Capacidad/), {
         target: { value: '25' },
       });
 
-      const creado = espacio({ id: 'e3', identificador: 'LAB-401', pabellon: 'B', piso: 4 });
+      const creado = espacio({ id: 'e3', identificador: 'LAB-401', pabellon: 'B', piso: 3 });
       crear.mockResolvedValue(creado);
 
       fireEvent.click(screen.getByRole('button', { name: 'Crear espacio' }));
@@ -322,7 +326,7 @@ describe('Formulario de espacios (Issue 4.15)', () => {
         identificador: 'LAB-401',
         tipo: 'LABORATORIO',
         pabellon: 'B',
-        piso: 4,
+        piso: 3,
         aforoNominal: 25,
         habilitado: true,
         contiguos: [],
@@ -337,9 +341,9 @@ describe('Formulario de espacios (Issue 4.15)', () => {
       fireEvent.change(screen.getByLabelText(/Código del espacio/), {
         target: { value: 'AULA-9' },
       });
-      fireEvent.change(screen.getByLabelText(/Pabellón/), { target: { value: 'A' } });
-      fireEvent.change(screen.getByLabelText(/^Piso/), { target: { value: '1' } });
-      fireEvent.change(screen.getByLabelText(/Capacidad \(aforo nominal\)/), {
+      elegirEnDesplegable('Pabellón', 'A');
+      elegirEnDesplegable('Piso', '1');
+      fireEvent.change(screen.getByLabelText(/^Capacidad/), {
         target: { value: '20' },
       });
 

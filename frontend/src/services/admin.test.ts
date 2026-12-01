@@ -130,17 +130,34 @@ describe('Servicios de administración', () => {
   it('obtenerEspacios envía el filtro solo si se indica', async () => {
     get.mockResolvedValue({ data: { data: [] } });
     await obtenerEspacios();
-    expect(get).toHaveBeenLastCalledWith('/v1/admin/espacios', { params: undefined });
+    expect(get).toHaveBeenLastCalledWith('/v1/admin/espacios', {
+      params: { pagina: 1, limite: 200 },
+    });
     await obtenerEspacios('AULA_TEORICA');
     expect(get).toHaveBeenLastCalledWith('/v1/admin/espacios', {
-      params: { tipo: 'AULA_TEORICA' },
+      params: { tipo: 'AULA_TEORICA', pagina: 1, limite: 200 },
+    });
+  });
+
+  it('obtenerEspacios recorre todas las páginas', async () => {
+    const pagina = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `e${i}` }));
+    get.mockReset();
+    get
+      .mockResolvedValueOnce({ data: { data: pagina(200) } })
+      .mockResolvedValueOnce({ data: { data: pagina(3) } });
+    expect(await obtenerEspacios()).toHaveLength(203);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenLastCalledWith('/v1/admin/espacios', {
+      params: { pagina: 2, limite: 200 },
     });
   });
 
   it('obtenerLaboratorios filtra por LABORATORIO', async () => {
     get.mockResolvedValue({ data: { data: [] } });
     await obtenerLaboratorios();
-    expect(get).toHaveBeenCalledWith('/v1/admin/espacios', { params: { tipo: 'LABORATORIO' } });
+    expect(get).toHaveBeenCalledWith('/v1/admin/espacios', {
+      params: { tipo: 'LABORATORIO', pagina: 1, limite: 200 },
+    });
   });
 
   it('obtenerCatalogoActivo pide solo el software activo', async () => {

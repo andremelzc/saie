@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import VistaMapaRuta from './VistaMapaRuta';
-import { ASIGNACIONES_EJEMPLO, rutaDeEjemplo, TIEMPOS } from './rutaEjemplo';
+import { ASIGNACIONES_EJEMPLO, rutaDeEjemplo, TIEMPOS } from '../../test/fixtures/ruta';
 import { calcularTrazado, formatearDuracion, precalentarRutas } from './trazado';
 import { centroDe, leerPlano2D } from '../mapa2d/plano';
 import { PLANOS_SVG } from '../mapa2d/planos';
@@ -17,11 +17,12 @@ describe('rutaDeEjemplo', () => {
     const ruta = rutaDeEjemplo(AULA_PISO_2, false);
     expect(ruta.tramos.map((t) => t.tipo)).toEqual([
       'ENTRADA_PABELLON',
+      'PUERTA',
       'CAMBIO_PISO',
       'ESPACIO_ASIGNADO',
     ]);
     expect(ruta.tiempoEstimadoTotalSegundos).toBe(
-      TIEMPOS.entrada + TIEMPOS.porPisoEscalera + TIEMPOS.transito,
+      TIEMPOS.entrada + TIEMPOS.pasadizo + TIEMPOS.porPisoEscalera + TIEMPOS.transito,
     );
   });
 
@@ -70,8 +71,18 @@ describe('calcularTrazado', () => {
   it('con movilidad reducida elige un ascensor del mismo pabellón', () => {
     const t = calcularTrazado(rutaDeEjemplo(BLOQUE_PISO_3, true), PLANOS_SVG);
     expect(t.conector).toMatch(/^ANT-ascensor-/);
-    expect(t.destinos).toEqual(['ANT-301', 'ANT-302']);
-    expect(t.capa[3].marcas.filter((m) => m.tipo === 'destino')).toHaveLength(2);
+    // ES-02: el bloque tiene un solo destino.
+    expect(t.destinos).toHaveLength(1);
+    expect(['ANT-301', 'ANT-302']).toContain(t.destinos[0]);
+    expect(t.capa[3].marcas.filter((m) => m.tipo === 'destino')).toHaveLength(1);
+  });
+
+  it('en un bloque llega al espacio más cercano y, estando en uno de ellos, no hay recorrido', () => {
+    const ruta = rutaDeEjemplo(BLOQUE_PISO_3, false);
+    const desde302 = calcularTrazado(ruta, PLANOS_SVG, { tipo: 'espacio', id: 'ANT-302' });
+    expect(desde302.pasos).toEqual([]);
+    const t = calcularTrazado(ruta, PLANOS_SVG);
+    expect(t.pasos.filter((p) => p.tramo.tipo === 'ESPACIO_ASIGNADO')).toHaveLength(1);
   });
 
   it('el recorrido sigue los pasillos: ningún tramo atraviesa un aula, laboratorio ni baño', () => {
@@ -89,10 +100,13 @@ describe('calcularTrazado', () => {
       [BLOQUE_PISO_3, 'ANT-301'],
     ] as const) {
       const t = calcularTrazado(rutaDeEjemplo(a, false), PLANOS_SVG);
-      expect(t.destinos[0]).toBe(esperado);
+      expect(t.destinos[0]).toMatch(esperado === 'ANT-301' ? /^ANT-30[12]$/ : esperado);
       for (const [piso, trazo] of Object.entries(t.capa)) {
+        // El trazo entra a su destino y al conector en ángulo recto (un codo dentro de la sala,
+        // alineado con la puerta): esas dos figuras sí se pisan; ninguna otra.
+        const propias = new Set([...t.destinos, t.conector ?? '']);
         const figuras = leerPlano2D(PLANOS_SVG[Number(piso)]).figuras.filter(
-          (f) => ocupado.has(f.clase) && f.rect,
+          (f) => ocupado.has(f.clase) && f.rect && !propias.has(f.id),
         );
         // Los centros (entrada, conector, aulas) están dentro de una figura: esos tramos se saltan.
         const centros = [
@@ -120,7 +134,6 @@ describe('calcularTrazado', () => {
                 y > f.rect!.y + 0.5 &&
                 y < f.rect!.y + f.rect!.alto - 0.5,
             );
-            // Salvo el conector elegido y el destino, que se tocan en su borde.
             expect(dentro?.id, `piso ${piso}, tramo ${k}: pasa por ${dentro?.id}`).toBeUndefined();
           }
         }
@@ -131,7 +144,7 @@ describe('calcularTrazado', () => {
   it('una ruta no disponible o con un espacio que no está en el plano no dibuja nada', () => {
     expect(calcularTrazado(rutaDeEjemplo(SIN_AULA, false), PLANOS_SVG).pasos).toEqual([]);
     const rara = rutaDeEjemplo(AULA_PISO_2, false);
-    rara.tramos[2].espacioId = 'NUE-999';
+    rara.tramos.find((tr) => tr.tipo === 'ESPACIO_ASIGNADO')!.espacioId = 'NUE-999';
     expect(calcularTrazado(rara, PLANOS_SVG).pasos).toEqual([]);
   });
 });

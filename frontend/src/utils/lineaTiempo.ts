@@ -1,12 +1,12 @@
 import type { EstadoAsignacion, HistorialAsignacionDTO } from '../types/admin';
-import { describirMotivoEscalamiento } from './admin';
-import { ubicacionDeEspacios } from './historial';
+import { motivoBreve } from './admin';
+import { formatearEspacios } from './etiquetas';
 
 /** Un paso de la línea de tiempo de una sección (Issue 4.46). */
 export interface PasoLineaTiempo {
   id: string;
   fecha: string;
-  /** «Asignada a Aula 102», «Pasó a revisión», «Reasignada a Lab 04». */
+  /** “Asignada a Aula 102”, “Pasó a revisión”, “Reasignada a Lab 04”. */
   titulo: string;
   /** Ubicación del aula o motivo de la revisión, en lenguaje llano. */
   detalle: string | null;
@@ -23,25 +23,29 @@ export function lineaTiempoDeSeccion(items: readonly HistorialAsignacionDTO[]): 
   const ordenados = [...items].sort((a, b) => a.fechaAsignacion.localeCompare(b.fechaAsignacion));
   let yaTuvoAula = false;
   const pasos = ordenados.map((a): PasoLineaTiempo => {
-    const aulas = a.espacios.map((e) => e.identificador).join(', ');
+    const aulas = formatearEspacios(a.espacios);
     if (a.estado === 'ESCALADA' || a.espacios.length === 0) {
-      const motivo = describirMotivoEscalamiento(a.motivoEscalamiento);
       return {
         id: a.id,
         fecha: a.fechaAsignacion,
         titulo: 'Pasó a revisión',
-        detalle: a.motivoEscalamiento ? `${motivo.etiqueta}: ${motivo.descripcion}` : null,
+        // El motivo en una frase corta, nunca el texto técnico del motor.
+        detalle: a.motivoEscalamiento ? motivoBreve(a.motivoEscalamiento) : null,
         estado: a.estado,
         actual: false,
       };
     }
-    const titulo = `${yaTuvoAula ? 'Reasignada a' : 'Asignada a'} ${aulas}`;
+    // B-02: la asignación a mano se nombra como tal y lleva su motivo.
+    const titulo = a.manual
+      ? `Asignada a mano a ${aulas}`
+      : `${yaTuvoAula ? 'Reasignada a' : 'Asignada a'} ${aulas}`;
     yaTuvoAula = true;
     return {
       id: a.id,
       fecha: a.fechaAsignacion,
       titulo,
-      detalle: ubicacionDeEspacios(a.espacios) || null,
+      // El pabellón ya está en el título: la ubicación no se repite.
+      detalle: a.manual ? `Motivo: ${a.motivoManual ?? 'sin motivo registrado'}` : null,
       estado: a.estado,
       actual: false,
     };

@@ -37,7 +37,7 @@ export function minutosHastaSesion(proxima: Proxima, ahora: Date): number {
   return minutos >= 0 ? minutos : minutos + 7 * MINUTOS_POR_DIA;
 }
 
-/** «En curso», «Hoy 14:00», «Mañana 08:00» o «Mié 10:00». */
+/** “En curso”, “Hoy 14:00”, “Mañana 08:00” o “Mié 10:00”. */
 export function etiquetaDeProxima(proxima: Proxima, ahora: Date): string {
   const hora = formatearHora(proxima.horaInicio);
   if (minutosHastaSesion(proxima, ahora) === 0) return 'En curso ahora';

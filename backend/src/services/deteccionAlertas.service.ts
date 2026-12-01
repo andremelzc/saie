@@ -1,5 +1,5 @@
 import { obtenerPeriodoVigente } from './periodo.service';
-import { EstadoAsignacion, Prisma, TipoEspacio } from '@prisma/client';
+import { EstadoAsignacion, Prisma, TipoAlerta, TipoEspacio } from '@prisma/client';
 import { calcularCapacidadReal } from '../rules/calcularCapacidadReal';
 import { BloqueCandidato } from '../rules/buscarBloqueContiguo';
 import { validarSoftwareBloque } from '../rules/validarSoftware';
@@ -214,4 +214,48 @@ export async function evaluarCapacidadInsuficiente(
 ): Promise<AsignacionAfectadaDTO[]> {
   const asignaciones = await cargarAsignacionesVigentesDeEspacio(espacioId, db);
   return detectarCapacidadInsuficiente(espacioId, cambio, asignaciones);
+}
+
+/** F-16: las secciones que siguen asignadas a un espacio que continúa deshabilitado. */
+async function seccionesSinAula(espacioId: string, db: Db): Promise<AsignacionAfectadaDTO[]> {
+  const espacio = await db.espacio.findUnique({ where: { id: espacioId } });
+  if (!espacio || espacio.habilitado !== false) return [];
+  const asignaciones = await cargarAsignacionesVigentesDeEspacio(espacioId, db);
+  return asignaciones.map((a) => ({
+    asignacionId: a.id,
+    seccionId: a.seccionId,
+    codigoCurso: a.codigoCurso,
+    nombreCurso: a.nombreCurso,
+    codigoSeccion: a.codigoSeccion,
+    detalle: 'el espacio sigue deshabilitado',
+  }));
+}
+
+/**
+ * AC-03: las asignaciones que hoy siguen afectadas por la causa de una alerta, con el estado
+ * actual del espacio (su software y su capacidad tal como están guardados). Sirve para no cerrar
+ * una alerta cuya causa persiste y para que la comprobación vuelva a abrirla.
+ */
+export async function afectadasPorCausaActual(
+  espacioId: string,
+  tipo: TipoAlerta,
+  db: Db,
+): Promise<AsignacionAfectadaDTO[]> {
+  if (tipo === TipoAlerta.CAPACIDAD) {
+    return evaluarCapacidadInsuficiente(espacioId, {}, db);
+  }
+  if (tipo === TipoAlerta.ESPACIO_DESHABILITADO) {
+    return seccionesSinAula(espacioId, db);
+  }
+  if (tipo !== TipoAlerta.SOFTWARE) return [];
+  const espacio = await db.espacio.findUnique({
+    where: { id: espacioId },
+    include: { softwareInstaladoCatalogo: { include: { software: true } } },
+  });
+  if (!espacio) return [];
+  return evaluarIncompatibilidadSoftware(
+    espacioId,
+    mapearSoftwareInstalado(espacio.softwareInstaladoCatalogo),
+    db,
+  );
 }

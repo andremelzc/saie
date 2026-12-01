@@ -1,8 +1,9 @@
 import React from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import FormularioCambioClave from '../components/auth/FormularioCambioClave';
 import isotipoPlaca from '../assets/isotipo-placa.svg';
-import { RUTAS, rutaInicioDeRol } from '../config/rutas';
+import LayoutAdmin from '../components/admin/LayoutAdmin';
+import { ROLES_ADMIN, RUTAS, rutaInicioDeRol } from '../config/rutas';
 import { useAuth } from '../context/useAuth';
 import { useTituloPagina } from '../hooks/useTituloPagina';
 
@@ -10,7 +11,9 @@ import { useTituloPagina } from '../hooks/useTituloPagina';
  * Cambio de la clave inicial (Issues 4.21 y 4.45), común a los cuatro roles. A esta pantalla
  * llevan el login y `RutaProtegida` mientras la cuenta deba cambiar la clave que le entregó
  * Coordinación; mientras tanto el servidor rechaza el resto de las peticiones. Al guardar, la
- * persona pasa a su área sin volver a iniciar sesión.
+ * persona pasa a su área sin volver a iniciar sesión. F-19: también se llega por iniciativa propia
+ * desde “Cambiar mi clave” del menú de la cuenta (portales) o de la cabecera del panel; en el
+ * panel se abre dentro de él, con su menú, para no parecer que la sesión se cerró.
  */
 export const CambiarClavePage: React.FC = () => {
   useTituloPagina('Cambia tu clave');
@@ -18,6 +21,21 @@ export const CambiarClavePage: React.FC = () => {
   const navigate = useNavigate();
 
   if (!sesion) return <Navigate to={RUTAS.loginAlumno} replace />;
+  const alTerminar = () => void navigate(rutaInicioDeRol(sesion.rol));
+
+  if (!sesion.debeCambiarClave && ROLES_ADMIN.includes(sesion.rol)) {
+    return (
+      <LayoutAdmin
+        titulo="Cambia tu clave"
+        subtitulo="Escribe tu clave actual y elige la nueva."
+        ancho="formulario"
+      >
+        <div className="w-full max-w-md rounded-xl border border-saie-divider bg-white p-6">
+          <FormularioCambioClave onCambiada={alTerminar} />
+        </div>
+      </LayoutAdmin>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-saie-canvas px-4 py-8 text-saie-text">
@@ -36,15 +54,25 @@ export const CambiarClavePage: React.FC = () => {
           </p>
         </header>
 
-        <FormularioCambioClave onCambiada={() => void navigate(rutaInicioDeRol(sesion.rol))} />
+        <FormularioCambioClave onCambiada={alTerminar} />
 
-        <button
-          type="button"
-          onClick={() => cerrarSesion()}
-          className="mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-transparent px-4 text-sm font-medium text-saie-primary hover:bg-saie-primary/5"
-        >
-          Cerrar sesión
-        </button>
+        {sesion.debeCambiarClave ? (
+          <button
+            type="button"
+            onClick={() => cerrarSesion()}
+            className="mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-transparent px-4 text-sm font-medium text-saie-primary hover:bg-saie-primary/5"
+          >
+            Cerrar sesión
+          </button>
+        ) : (
+          // F-19: llegó por su cuenta desde el menú; puede volver sin cambiar nada.
+          <Link
+            to={rutaInicioDeRol(sesion.rol)}
+            className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-medium text-saie-primary no-underline hover:bg-saie-primary/5"
+          >
+            Volver sin cambiar la clave
+          </Link>
+        )}
       </main>
     </div>
   );

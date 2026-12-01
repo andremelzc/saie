@@ -1,0 +1,1324 @@
+<meta charset="utf-8">
+<title>SAIE Coordinación</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Estética de SAIE (frontend/src/index.css y componentes ui/): guinda + crema, tarjetas blancas rounded-xl,
+   botones rounded-xl de 44–48 px, insignias redondas, selector segmentado. Tipografía: solo Inter (auditoría §10). */
+:root{
+  --primary:#7b1113; --primary-dark:#5c0d0e; --primary-light:#a8383a;
+  --primary-5:rgba(123,17,19,.05); --primary-10:rgba(123,17,19,.10); --primary-20:rgba(123,17,19,.20);
+  --canvas:#faf6ed; --canvas-dark:#f1ede3; --surface:#ffffff;
+  --text:#222222; --muted:#666666; --divider:#e6dfd0; --border:#8a8578;
+  --success:#2e7d32; --success-soft:#e8f5e9; --success-strong:#1b5e20;
+  --danger:#d32f2f; --danger-soft:#fdecea; --danger-strong:#b71c1c;
+  --warning-soft:#fdf0e1; --warning-strong:#92400e;
+  --info:#1f5fa8; --info-soft:#e7eff9;
+  --on-primary:#ffffff; --side:#7b1113; --side-active:rgba(255,255,255,.15); --side-muted:rgba(255,255,255,.72);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--canvas);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+p{margin:0}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%}
+
+/* Barra lateral guinda (la cabecera actual de SAIE, llevada al costado) */
+.side{background:var(--side);color:#fff;display:flex;flex-direction:column;gap:20px;padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:700;font-size:20px;letter-spacing:.02em}
+.brand svg{flex:none}
+.role{display:inline-flex;align-self:flex-start;margin:0 10px;font-size:13px;font-weight:500;background:rgba(255,255,255,.15);border-radius:999px;padding:3px 12px}
+.grp{display:flex;flex-direction:column;gap:2px}
+.grp h4{margin:0 10px 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--side-muted)}
+.nav{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 12px;border-radius:12px;color:#fff;text-decoration:none;font-size:14px;font-weight:500}
+.nav:hover{background:rgba(255,255,255,.08)}
+.nav.on{background:var(--side-active);font-weight:600}
+.cnt{font-size:12px;font-weight:700;background:#fff;color:#7b1113;border-radius:999px;padding:1px 8px}
+.side .foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.18);padding-top:12px}
+
+/* Área principal */
+.main{min-width:0;display:flex;flex-direction:column}
+.head{background:var(--canvas);padding-block:22px 0;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sp{flex:1}
+h1{margin:0;font-size:28px;line-height:36px;font-weight:700;letter-spacing:-.015em}
+.sub{margin-top:4px;color:var(--muted);font-size:14px}
+.ex{font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:999px;padding:2px 10px}
+
+/* Botones (clasesBoton.ts) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:background-color .15s}
+.btn:hover{background:var(--canvas)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.pri:hover{background:var(--primary-dark)}
+.btn.sec{border-color:var(--primary);color:var(--primary)}
+.btn.sec:hover{background:var(--primary-5)}
+.btn.fan{border-color:transparent;background:transparent;color:var(--primary)}
+.btn.fan:hover{background:var(--primary-5)}
+.btn.pel{border-color:transparent;background:transparent;color:var(--danger-strong)}
+.btn.pel:hover{background:var(--danger-soft)}
+.btn.ico{width:44px;padding:0;font-size:18px}
+.btn.xs{min-height:36px;padding:0 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+
+/* Menú Importar */
+.menu{position:relative}
+.drop{position:absolute;right:0;top:52px;width:360px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--divider);border-radius:12px;box-shadow:0 12px 32px rgba(34,34,34,.14);padding:6px;z-index:20}
+.drop button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer}
+.drop button:hover:not(:disabled){background:var(--canvas)}
+.drop button:disabled{cursor:not-allowed;opacity:.6}
+.drop b{display:block;font-size:14px;font-weight:600}
+.drop small{display:block;color:var(--muted);font-size:13px;line-height:18px}
+.drop hr{border:0;border-top:1px solid var(--divider);margin:4px 0}
+.drop .tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--divider);border-radius:999px;padding:0 6px;vertical-align:1px}
+
+/* Estado del periodo */
+.estado{margin-top:18px;background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.estado .t{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;border:0}
+.badge.ok{background:var(--success-soft);color:var(--success-strong)}
+.badge.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.badge.warn{background:var(--warning-soft);color:var(--warning-strong)}
+.badge.neu{background:var(--canvas);color:var(--muted);border:1px solid var(--divider)}
+.badge.info{background:var(--primary-10);color:var(--primary)}
+.badge.md{font-size:13px;padding:5px 12px}
+button.badge{cursor:pointer}
+button.badge:hover{filter:brightness(.97);text-decoration:underline}
+.next{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);border-top:1px solid var(--divider);padding-top:10px}
+.next b{color:var(--text);font-weight:600}
+
+/* Selector segmentado (SelectorSegmentado.tsx) */
+.seg{display:inline-flex;gap:2px;background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:4px;margin-top:16px;max-width:100%;overflow-x:auto}
+.seg button{min-height:40px;padding:0 16px;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button:hover{background:var(--primary-5)}
+.seg button.on{background:var(--primary);color:var(--on-primary);font-weight:600;box-shadow:0 2px 6px rgba(123,17,19,.25)}
+.seg button span{font-size:12px;opacity:.75;margin-left:6px;font-variant-numeric:tabular-nums}
+
+/* Lista */
+.work{display:grid;grid-template-columns:minmax(0,1fr) 420px;flex:1;min-height:0}
+.work.nodet{grid-template-columns:minmax(0,1fr)}
+.list{min-width:0;padding-block:16px 28px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:28px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.inp,.filters input,.filters select{min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:0 14px;font-size:14px}
+.inp:focus,.filters input:focus,.filters select:focus,textarea:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-20)}
+.filters input{min-width:220px;flex:1;max-width:360px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--divider);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:var(--canvas);text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--divider);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--divider);vertical-align:middle;white-space:nowrap}
+td .t2{white-space:normal;min-width:180px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr[data-sel]{cursor:pointer}
+tbody tr[data-sel]:hover{background:var(--primary-5)}
+tbody tr.on{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.t1{font-weight:600}
+.t2{color:var(--muted);font-size:13px}
+input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;height:18px}
+.bulk{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--primary);color:var(--on-primary);border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(123,17,19,.25)}
+.bulk .btn{background:transparent;border-color:rgba(255,255,255,.4);color:inherit}
+.bulk .btn:hover{background:rgba(255,255,255,.12)}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* Panel de detalle (Drawer.tsx: cabecera blanca, cuerpo crema) */
+.det{border-left:1px solid var(--divider);background:var(--canvas-dark);min-width:0;position:sticky;top:0;align-self:start;height:100vh;overflow:auto;display:flex;flex-direction:column}
+.det > header{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--divider);padding:16px 20px}
+.det h2{margin:0;font-size:18px;line-height:26px;font-weight:700}
+.det .body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:14px 16px}
+.card h3{margin:0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 8px;min-height:36px}
+dl{margin:0;display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px 12px;font-size:14px}
+dt{color:var(--muted)} dd{margin:0}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:14px;font-weight:600}
+.field .inp{width:100%}
+.help{font-size:13px;color:var(--muted)}
+.actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--divider);font-size:14px}
+.li:first-child{border-top:0}
+.li .n{flex:1;min-width:0}
+.code{font-variant-numeric:tabular-nums;font-weight:500}
+.alert{border-radius:12px;padding:10px 12px;font-size:14px}
+.alert.warn{background:var(--warning-soft);color:var(--warning-strong)}
+.alert.info{background:var(--info-soft);color:var(--info)}
+.decide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.decide .btn{padding:0 8px;white-space:normal;line-height:18px}
+textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 14px;font-size:14px;resize:vertical}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.res div{border:1px solid var(--divider);border-radius:12px;padding:8px 10px;background:var(--canvas)}
+.res strong{display:block;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
+.res span{font-size:12px;color:var(--muted)}
+.toggle{display:flex;align-items:center;gap:10px;font-size:14px}
+
+/* Aviso flotante */
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--canvas);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;font-size:14px;z-index:60;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+
+/* Diálogos */
+.scrim{position:fixed;inset:0;background:rgba(34,34,34,.4);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:var(--canvas);border-radius:16px;width:min(880px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 48px rgba(0,0,0,.25)}
+.dlg > header{background:var(--surface);padding:16px 20px;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dlg h2{margin:0;font-size:18px;line-height:26px;font-weight:700}
+.steps{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-left:auto}
+.steps b{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;background:var(--canvas-dark);font-size:12px;margin-right:4px}
+.steps .on{color:var(--text);font-weight:600}
+.steps .on b,.steps .done b{background:var(--primary);color:var(--on-primary)}
+.dlg .body{padding:20px;overflow:auto}
+.dlg footer{background:var(--surface);padding:12px 20px;border-top:1px solid var(--divider);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.zone{border:2px dashed var(--border);border-radius:12px;padding:18px;display:flex;gap:14px;align-items:center;background:var(--surface);flex-wrap:wrap}
+.zone .ic{width:44px;height:54px;border-radius:8px;background:var(--canvas);border:1px solid var(--divider);display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;color:var(--primary);padding-bottom:6px;flex:none}
+.h3{font-size:16px;font-weight:600;margin:20px 0 6px}
+.opt{display:flex;gap:12px;padding:12px 14px;border:1px solid var(--divider);border-radius:12px;margin-top:8px;cursor:pointer;background:var(--surface)}
+.opt.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:var(--surface)}
+.opt input{margin-top:2px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:13px}
+.map{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px;background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:14px}
+.map select{min-height:40px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 10px}
+.diff td{white-space:normal}
+.diff td:first-child,.diff td:last-child{white-space:nowrap}
+.diff .old{color:var(--muted);text-decoration:line-through}
+.diff .new{font-weight:600}
+.fix{min-height:36px;border:1px solid var(--danger);border-radius:10px;padding:0 10px;background:var(--surface);width:170px;font-size:13px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sum div{background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:14px}
+.sum strong{display:block;font-size:28px;line-height:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.sum span{color:var(--muted);font-size:13px}
+
+@media (max-width:1180px){.work{grid-template-columns:minmax(0,1fr)}.det{position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);height:auto;z-index:40;box-shadow:-12px 0 32px rgba(0,0,0,.18)}}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;padding:12px max(16px,env(safe-area-inset-left,0px))}
+  .grp,.side .foot{display:none}.role{margin:0}
+  .head,.list{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .filters input{min-width:0;max-width:none;flex-basis:100%}
+  h1{font-size:24px;line-height:32px}
+  .decide,.res{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){.det,.drop,.dlg{animation:in .18s ease-out}@keyframes in{from{opacity:.6;transform:translateX(12px)}to{opacity:1;transform:none}}}
+</style>
+<style>
+/* Piezas compartidas por las vistas de Coordinación y Jefatura (sobre los estilos base de SAIE). */
+.view{padding-block:22px 40px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px));min-width:0}
+.phead{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.phead .tt{flex:1 1 300px;min-width:0}
+.phead h1{font-size:26px;line-height:34px}
+.upd{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.upd .btn{width:36px;min-height:36px;padding:0;font-size:16px;border-color:transparent;background:transparent}
+.upd .btn:hover{background:var(--primary-5)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 14px}
+.toolbar input,.toolbar select{min-height:40px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 12px;font-size:14px}
+.toolbar input{min-width:220px;flex:0 1 300px}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-20)}
+.toolbar .seg{margin:0}
+.toolbar .seg button{min-height:32px;padding:0 12px;font-size:13px}
+.count{font-size:13px;color:var(--muted);margin-left:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.kpi{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:14px 16px;cursor:pointer;position:relative}
+.kpi:hover{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.kpi .l{font-size:13px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:30px;line-height:38px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px;color:var(--muted)}
+.kpi.hot .v{color:var(--danger-strong)}
+.kpi.warn .v{color:var(--warning-strong)}
+.kpi::after{content:'';position:absolute;right:18px;top:20px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}
+.cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:20px;margin-top:22px;align-items:start}
+.sh{display:flex;align-items:center;gap:10px;margin:0 0 10px;min-height:36px}
+.sh h2{margin:0;font-size:18px;line-height:26px;font-weight:600}
+.sh .n{font-size:13px;color:var(--muted);font-weight:500}
+.stack{display:flex;flex-direction:column;gap:12px}
+.task{background:var(--surface);border:1px solid var(--divider);border-radius:12px;overflow:hidden}
+.task > .in{padding:16px}
+.task .top{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.task h3{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.task .meta{font-size:14px;color:var(--muted);margin-top:2px}
+.task .foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--divider);background:var(--canvas)}
+.task .foot .help{margin-right:auto}
+.facts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;font-size:14px;margin-top:12px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0}
+.chips2{display:flex;gap:6px;flex-wrap:wrap}
+.lnk{background:none;border:0;padding:0;color:var(--primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.mini{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--divider);font-size:14px;cursor:pointer}
+.mini:first-of-type{border-top:0}
+.mini:hover .n{color:var(--primary)}
+.mini .n{flex:1;min-width:0;font-weight:500}
+.mini .s{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.grp-h{display:flex;align-items:baseline;gap:8px;margin:24px 0 10px}
+.grp-h h2{margin:0;font-size:15px;font-weight:600}
+.opt2{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--divider);border-radius:12px;background:var(--surface);padding:12px 14px;cursor:pointer}
+.opt2:hover:not(:disabled){border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.opt2:disabled{cursor:not-allowed;background:var(--canvas)}
+.opt2:disabled b{color:var(--muted)}
+.opt2 b{display:block;font-size:14px;font-weight:600}
+.opt2 small{display:block;font-size:13px;color:var(--muted);line-height:18px;margin-top:2px}
+.opt2 .go{margin-left:auto;color:var(--primary);font-weight:600;font-size:13px;white-space:nowrap;align-self:center}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.stat3 div{background:var(--canvas);border-radius:10px;padding:8px 10px}
+.stat3 strong{display:block;font-size:22px;line-height:28px;font-variant-numeric:tabular-nums}
+.stat3 span{font-size:12px;color:var(--muted)}
+.check{list-style:none;margin:0;padding:0}
+.check li{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--divider);font-size:14px}
+.check li:first-child{border-top:0}
+.check .ic{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.check .ic.ok{background:var(--success-soft);color:var(--success-strong)}
+.check .ic.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.check .ic.warn{background:var(--warning-soft);color:var(--warning-strong)}
+.check .n{flex:1}
+/* Lista con panel (bandejas) */
+.lrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:0;border-top:1px solid var(--divider);padding:12px 16px;cursor:pointer;font-size:14px}
+.lrow:first-child{border-top:0}
+.lrow:hover{background:var(--primary-5)}
+.lrow.on{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.lrow .n{flex:1;min-width:0}
+.lrow .t{font-weight:600;display:block}
+.lrow .s{display:block;font-size:13px;color:var(--muted)}
+.lrow .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.lrow .chev{color:var(--muted);font-size:18px}
+.box{background:var(--surface);border:1px solid var(--divider);border-radius:12px;overflow:hidden}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px}
+/* Panel lateral de las vistas */
+.det .sub2{font-size:13px;color:var(--muted);margin-top:2px}
+.det .pfoot{position:sticky;bottom:0;margin-top:auto;background:var(--surface);border-top:1px solid var(--divider);padding:12px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;z-index:2}
+.impact{border-radius:12px;padding:10px 12px;font-size:14px}
+.impact.ok{background:var(--success-soft);color:var(--success-strong)}
+.impact.bad{background:var(--danger-soft);color:var(--danger-strong)}
+.impact.info{background:var(--info-soft);color:var(--info)}
+.impact.warn{background:var(--warning-soft);color:var(--warning-strong)}
+.impact b{font-weight:600}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.ba > div{background:var(--canvas);border-radius:8px;padding:6px 8px}
+.ba .ar{color:var(--muted);text-align:center}
+.ba .new{background:var(--success-soft);color:var(--success-strong)}
+/* Historial */
+.tl-day{font-size:14px;font-weight:600;color:var(--text);margin:20px 0 8px}
+.tl{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--divider);border-radius:12px}
+.tl > li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:12px 16px;border-top:1px solid var(--divider);font-size:14px}
+.tl > li:first-child{border-top:0}
+.tl .when{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl .tit{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl .tit b,.tl .tit h4{font-weight:600}
+.tl details{margin-top:6px}
+.tl summary{cursor:pointer;color:var(--primary);font-size:13px;font-weight:600}
+.tl ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
+/* Semana */
+.week{display:grid;grid-template-columns:64px repeat(6,minmax(0,1fr));gap:3px;font-size:11px;font-variant-numeric:tabular-nums}
+.week .hd{color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
+.week .hr{color:var(--muted);display:flex;align-items:center}
+.week .c{height:26px;border-radius:5px;background:var(--canvas);border:1px solid var(--divider)}
+.week .c.o{background:var(--primary-20);border-color:transparent}
+.week .c.x{background:var(--warning-soft);outline:2px dashed var(--warning-strong);outline-offset:-2px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--divider)}
+/* Tarjetas de laboratorio */
+.grid-labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.lab{text-align:left;background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:142px;font:inherit;color:inherit}
+.lab:hover{border-color:var(--primary)}
+.lab.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:var(--primary-5)}
+.lab .h{display:flex;align-items:flex-start;gap:8px}
+.lab .t{font-weight:600;font-size:15px;flex:1}
+.lab .s{font-size:13px;color:var(--muted)}
+.lab .now{font-size:13px;margin-top:auto;padding-top:8px;border-top:1px solid var(--divider);color:var(--muted)}
+.lab .now b{color:var(--text);font-weight:500}
+.lab.na{opacity:.7;background:var(--canvas)}
+.bar{height:6px;border-radius:3px;background:var(--canvas-dark);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--warning-strong)}
+/* Software */
+.cat{margin-top:12px}
+.cat h4{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--text)}
+.sw{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;font-size:14px}
+.sw:hover{background:var(--canvas)}
+.sw.hl{background:var(--warning-soft)}
+.sw .n{flex:1}
+.sw .req{font-size:12px;color:var(--muted)}
+.sw .req.w{color:var(--danger-strong);font-weight:600}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.stepper button{width:44px;height:44px;border:0;background:var(--surface);font-size:18px;cursor:pointer}
+.stepper button:hover{background:var(--canvas)}
+.stepper span{min-width:48px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+/* Plano */
+.planowrap{background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:12px}
+.plano{width:100%;height:auto;display:block;font-family:inherit}
+.plano .rm{cursor:pointer}
+.plano .rm rect{stroke:#fff;stroke-width:3}
+.plano .rm:hover rect,.plano .rm.on rect{stroke:var(--primary);stroke-width:3}
+.plano text{font-family:inherit;pointer-events:none}
+/* Periodos, clave y menús */
+.per{background:var(--surface);border:1px solid var(--divider);border-radius:12px;padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.per.vig{background:var(--surface)}
+.per h3{margin:0;font-size:18px;line-height:24px;font-weight:700}
+.dots{position:relative}
+.dots summary{list-style:none}
+.dots summary::-webkit-details-marker{display:none}
+.dots .drop{top:50px;width:300px}
+.reqs{list-style:none;margin:4px 0 0;padding:0;font-size:13px;color:var(--muted)}
+.reqs li::before{content:'○  '}
+.reqs li.ok{color:var(--success-strong)}
+.reqs li.ok::before{content:'✓  '}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--divider);border-radius:12px;background:var(--surface);margin-top:8px;font-size:14px;cursor:pointer}
+.chk input{margin-top:2px;flex:none}
+.inl{background:var(--canvas);border-radius:10px;padding:12px;margin-top:12px}
+.inl .field{margin-bottom:10px}
+.prog{height:6px;border-radius:3px;background:var(--canvas-dark);overflow:hidden;margin:12px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--primary);animation:prog 1.1s ease-out forwards}
+@keyframes prog{to{width:100%}}
+@media (max-width:1180px){.cols{grid-template-columns:1fr}}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  .view{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .side{flex-wrap:nowrap;overflow-x:auto}
+  .side .grp,.side .foot{display:flex!important;flex-direction:row;margin:0;border:0;padding:0;flex:none}
+  .grp h4{display:none}
+  .nav{white-space:nowrap;gap:6px}
+  .brand,.role{flex:none}
+  .kpis{grid-template-columns:1fr 1fr}
+  .tl > li{grid-template-columns:1fr;gap:2px}
+  .toolbar input{flex-basis:100%}
+  .facts{grid-template-columns:1fr}
+  .stat3{grid-template-columns:1fr 1fr 1fr}
+}
+/* Superficies del navegador y estado deshabilitado legible */
+::selection{background:var(--primary-20);color:var(--text)}
+html{accent-color:var(--primary);caret-color:var(--primary);scrollbar-color:var(--divider) transparent}
+/* Un solo sistema: el marco siempre es neutro; el estado lo dice la etiqueta.
+   En una barra de acciones hay como mucho un botón lleno; si lo hay, los demás son neutros. */
+.btn{transition:background-color .15s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.foot:has(.btn.pri) .btn.sec,.actions:has(.btn.pri) .btn.sec{border-color:var(--border);color:var(--text)}
+.foot:has(.btn.pri) .btn.sec:hover{background:var(--canvas)}
+.btn:disabled,.btn[disabled]{opacity:1;color:var(--muted);background:transparent;border-color:var(--divider);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.btn:active:not(:disabled){transform:none}}
+/* Un solo sistema de títulos: frase normal, sin versalitas. Las mayúsculas quedan solo en los grupos del menú lateral. */
+.card h3{font-size:15px;line-height:22px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text)}
+.estado .t,.cand .lbl{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text)}
+</style>
+<style>
+/* Solo de Coordinación */
+tbody tr[data-esp]{cursor:pointer}
+tbody tr[data-esp]:hover{background:var(--primary-5)}
+td.chev{color:var(--muted);text-align:right;font-size:18px}
+#work2 .det{height:100vh}
+.main{overflow-x:clip}
+.ae{padding:18px 20px}
+.ae-top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ae-top h2{margin:0;font-size:18px;line-height:26px;font-weight:600}
+.ic2{flex:none;vertical-align:-2px}
+.badge .ic2{margin-right:4px}
+.ae-sum{margin:8px 0 0;font-size:15px;line-height:24px;max-width:72ch}
+.ae-sum b{font-weight:600}
+.ae-sum .lnk{font-size:inherit}
+.ciclo{margin:16px 0 4px}
+.ciclo-t{position:relative;height:6px;border-radius:3px;background:var(--canvas-dark)}
+.ciclo-t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--primary-20)}
+.ciclo-t b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px var(--surface)}
+.ciclo-t::before,.ciclo-t::after{content:"";position:absolute;top:-3px;width:2px;height:12px;background:var(--muted);border-radius:1px}
+.ciclo-t::before{left:0}.ciclo-t::after{right:0}
+.ciclo-l{position:relative;display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:18px}
+.ciclo-l .ahora{position:absolute;transform:translateX(-50%);color:var(--primary);font-weight:600;white-space:nowrap}
+.ae-desde{margin-top:16px;border-top:1px solid var(--divider);padding-top:12px}
+.ae-desde h3{margin:0 0 6px;font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text)}
+.ae-desde ul{list-style:none;margin:0;padding:0}
+.ae-desde li{display:flex;gap:12px;align-items:flex-start;padding:6px 0;font-size:14px}
+.ae-desde .when{color:var(--muted);font-variant-numeric:tabular-nums;min-width:40px}
+.ae-desde .n{flex:1;min-width:0}
+.ae-desde .help{display:block}
+.box.mej{padding:0}
+.mej-r{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--divider)}
+.mej-r:first-child{border-top:0}
+.mej-r .n{min-width:0;flex:1 1 260px}
+.mej-r .n b{font-weight:600;display:block}
+.ba2{display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
+.ba2 > span:first-child{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--divider)}
+.ba2 .ar{color:var(--muted)}
+.ba2 .new{font-weight:600}
+.lock{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:14px 0 0}
+.lock .ic2{margin-top:2px}
+.lock b{font-weight:600;color:var(--text)}
+.tl .tit h4{margin:0;font-size:14px;font-weight:600}
+.tl .tipo{font-size:12px;color:var(--muted);margin-left:auto}
+.tl-secs{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.ult{margin:6px 0 0;font-size:14px;line-height:22px}
+.ult b{font-weight:600;color:var(--warning-strong)}
+@media (max-width:640px){.tl .tipo{margin-left:0;width:100%}.ciclo-l .ahora{display:none}.ae-desde li{flex-wrap:wrap}.ae-desde li .btn{margin-left:52px}.ba2{white-space:normal;flex-wrap:wrap}.mej-r .n{flex-basis:100%}}
+</style>
+
+<div class="app">
+  <aside class="side" aria-label="Navegación del panel">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#fff"/><path d="M8 10h14M8 15h9M8 20h14" stroke="#7b1113" stroke-width="2.4" stroke-linecap="round"/></svg>SAIE</div>
+    <span class="role">Coordinación Académica</span>
+    <nav class="grp" aria-label="Hoy"><h4>Hoy</h4>
+      <a class="nav" href="#" data-v="inicio">Inicio</a>
+      <a class="nav" href="#" data-v="alertas">Alertas <span class="cnt" id="cnt-al">3</span></a>
+      <a class="nav" href="#" data-v="solicitudes">Solicitudes <span class="cnt" id="cnt-sol">4</span></a>
+    </nav>
+    <nav class="grp" aria-label="Periodo"><h4>Periodo 2026-2</h4>
+      <a class="nav" href="#" data-v="datos">Datos académicos <span class="cnt">4</span></a>
+      <a class="nav" href="#" data-v="asignacion">Asignación e historial</a>
+      <a class="nav" href="#" data-v="informe">Informe de salones</a>
+    </nav>
+    <nav class="grp" aria-label="Infraestructura"><h4>Infraestructura</h4>
+      <a class="nav" href="#" data-v="espacios">Espacios</a>
+      <a class="nav" href="#" data-v="laboratorios">Laboratorios</a>
+      <a class="nav" href="#" data-v="software">Software</a>
+      <a class="nav" href="#" data-v="mapa">Mapa</a>
+    </nav>
+    <nav class="grp" aria-label="Administración"><h4>Administración</h4>
+      <a class="nav" href="#" data-v="periodos">Periodos</a>
+    </nav>
+    <div class="grp foot">
+      <a class="nav" href="#" data-v="clave">Cambiar mi clave</a>
+      <a class="nav" href="#" data-v="salir">Cerrar sesión</a>
+    </div>
+  </aside>
+
+  <div class="main">
+   <div id="v-datos" hidden>
+    <div class="head">
+      <div class="row" style="align-items:flex-start">
+        <div style="min-width:0;flex:1 1 280px">
+          <h1>Datos académicos</h1>
+          <p class="sub">Secciones, docentes y alumnos del periodo 2026-2. Crea, edita o importa desde aquí.</p>
+        </div>
+        <div class="row">
+          <span class="ex">Prototipo · datos de ejemplo</span>
+          <div class="menu">
+            <button class="btn sec" id="btn-importar" aria-haspopup="true" aria-expanded="false">Importar ▾</button>
+            <div class="drop" id="menu-importar" hidden>
+              <button data-imp="sum"><b>Reporte de programación del SUM (PDF)</b><small>Cursos, secciones, horarios y docentes en un paso. Inicio de periodo.</small></button>
+              <button data-imp="mat"><b>Matrículas (Excel o CSV)</b><small>Sube el archivo tal como llega; indicas las columnas una sola vez.</small></button>
+              <button disabled title="Falta un ejemplo del documento (auditoría §9.6, opción A)"><b>Matriculados del SUM (PDF)<span class="tag">Por definir</span></b><small>Se activa cuando se confirme qué documento entrega Matrícula.</small></button>
+              <hr>
+              <button data-imp="csv"><b>Otros CSV</b><small>Cursos y secciones · horarios · docentes</small></button>
+              <button data-imp="plantillas"><b>Plantillas y guía</b><small>Columnas y ejemplos de cada archivo</small></button>
+            </div>
+          </div>
+          <button class="btn pri" id="btn-nuevo">+ Nueva sección</button>
+        </div>
+      </div>
+
+      <section class="estado" aria-label="Estado del periodo">
+        <div class="row"><span class="t">Estado del periodo</span><span class="sp"></span><span class="help">Actualizado hace 2 min</span></div>
+        <div class="chips">
+          <span class="badge ok md">✓ 50 cursos</span>
+          <span class="badge ok md">✓ 116 secciones</span>
+          <button class="badge bad md" data-filtro="sinhorario">3 sin horario</button>
+          <button class="badge warn md" data-filtro="sindocente">1 sin docente</button>
+          <button class="badge warn md" data-filtro="revision">1 en revisión</button>
+          <span class="badge ok md">✓ 48 docentes</span>
+          <span class="badge ok md">✓ 1 340 alumnos · 3 412 matrículas</span>
+        </div>
+        <div class="next"><span>Siguiente paso: <b>completa 3 horarios</b> para poder asignar aulas.</span><span class="sp"></span><span>Última importación: Matrículas · 25 nov., 19:27</span></div>
+      </section>
+
+      <div class="seg" role="tablist" aria-label="Qué datos ver">
+        <button role="tab" data-tab="secciones">Secciones<span>116</span></button>
+        <button role="tab" data-tab="docentes">Docentes<span>48</span></button>
+        <button role="tab" data-tab="alumnos">Alumnos<span>1 340</span></button>
+        <button role="tab" data-tab="importaciones">Importaciones<span>3</span></button>
+      </div>
+    </div>
+
+    <div class="work" id="work">
+      <section class="list" id="lista" aria-live="polite"></section>
+      <aside class="det" id="detalle" aria-label="Detalle" hidden></aside>
+    </div>
+   </div>
+   <div class="work nodet" id="work2"><section class="view" id="v-otra" aria-live="polite"></section><aside class="det" id="det2" aria-label="Detalle" hidden></aside></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlg" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const DOCENTES=[
+ {id:'0A2021',nom:'Docente A',dep:'Ciencias de la Computación',correo:'docente.a@unmsm.edu.pe',cuenta:'activa'},
+ {id:'0A0259',nom:'Docente B',dep:'Ingeniería de Software',correo:'docente.b@unmsm.edu.pe',cuenta:'activa'},
+ {id:'0A3310',nom:'Docente C',dep:'Ciencias de la Computación',correo:'docente.c@unmsm.edu.pe',cuenta:'inicial'},
+ {id:'0A0412',nom:'Docente D',dep:'Sistemas de Información',correo:'docente.d@unmsm.edu.pe',cuenta:'activa'},
+ {id:'0A0775',nom:'Docente E',dep:'Ingeniería de Software',correo:'docente.e@unmsm.edu.pe',cuenta:'activa'},
+ {id:'0A1981',nom:'Docente F',dep:'Ingeniería de Software',correo:'docente.f@unmsm.edu.pe',cuenta:'inicial'},
+ {id:'0A0690',nom:'Docente G',dep:'Sistemas de Información',correo:'',cuenta:'sin'},
+];
+const SECCIONES=[
+ {id:1,cod:'202SW0104',sec:'1',curso:'Cálculo I',ciclo:1,tipo:'Teoría',horario:'Mié 08:00–10:00',doc:'0A2021',al:['2320XX01','2320XX03'],extra:12,estado:'ok',aula:'Aula 203 · Antiguo'},
+ {id:2,cod:'202SW0104',sec:'1-LAB',curso:'Cálculo I',ciclo:1,tipo:'Laboratorio',horario:'Mié 10:00–14:00',doc:'0A2021',al:['2320XX01','2320XX03'],extra:12,estado:'ok',aula:'Lab 09 · Antiguo'},
+ {id:3,cod:'202SW0106',sec:'1',curso:'Álgebra y Geometría Analítica I',ciclo:1,tipo:'Teoría',horario:'Lun 08:00–10:00',doc:'0A0259',al:['2320XX02'],extra:5,estado:'ok',aula:'Aula 204 · Nuevo'},
+ {id:4,cod:'202SW0E02',sec:'6',curso:'Emprendimiento e Innovación',ciclo:1,tipo:'Teoría',horario:'',doc:'0A3310',al:['2320XX04'],extra:10,estado:'sinhorario',aula:''},
+ {id:5,cod:'202SW0201',sec:'3',curso:'Redacción y Técnicas de Comunicación Efectiva II',ciclo:2,tipo:'Teoría',horario:'Mié 08:00–10:00',doc:'',al:['2320XX02'],extra:9,estado:'sindocente',aula:'Aula 106 · Nuevo'},
+ {id:6,cod:'202SW0502',sec:'1-LAB',curso:'Arquitectura de Computadoras',ciclo:5,tipo:'Laboratorio',horario:'Jue 14:00–16:00',doc:'0A0412',al:['2320XX03'],extra:17,estado:'ok',aula:'Lab 01 · Antiguo'},
+ {id:7,cod:'202SW0607',sec:'1-LAB',curso:'Sistemas Operativos',ciclo:6,tipo:'Laboratorio',horario:'Vie 10:00–12:00',doc:'0A0775',al:['2320XX04'],extra:20,estado:'ok',aula:'Lab 08 · Antiguo'},
+ {id:8,cod:'202SW0707',sec:'2-LAB',curso:'Redes y Transmisión de Datos',ciclo:7,tipo:'Laboratorio',horario:'Sáb 10:00–12:00',doc:'0A1981',al:['2320XX01','2320XX02'],extra:4,estado:'revision',aula:'',antes:'Lab 07 · Nuevo (Aula 306)',soft:['Cisco Packet Tracer','GNS3','Wireshark']},
+ {id:9,cod:'202SW0801',sec:'2',curso:'Automatización y Control de Software',ciclo:8,tipo:'Teoría',horario:'Mar 16:00–18:00',doc:'0A0690',al:['2320XX04'],extra:11,estado:'ok',aula:'Aula 202 · Nuevo'},
+ {id:10,cod:'202SW0E05',sec:'1',curso:'Gestión de Proyectos',ciclo:9,tipo:'Teoría',horario:'',doc:'0A0259',al:[],extra:15,estado:'sinhorario',aula:''},
+ {id:11,cod:'202SW0E05',sec:'2',curso:'Gestión de Proyectos',ciclo:9,tipo:'Teoría',horario:'',doc:'0A0775',al:[],extra:13,estado:'sinhorario',aula:''},
+];
+const ALUMNOS=[
+ {id:'2320XX01',nom:'Alumno de ejemplo 1',correo:'alumno.1@unmsm.edu.pe',mov:false,cuenta:'activa'},
+ {id:'2320XX02',nom:'Alumno de ejemplo 2',correo:'alumno.2@unmsm.edu.pe',mov:true,cuenta:'inicial'},
+ {id:'2320XX03',nom:'Alumno de ejemplo 3',correo:'alumno.3@unmsm.edu.pe',mov:false,cuenta:'activa'},
+ {id:'2320XX04',nom:'Alumno de ejemplo 4',correo:'alumno.4@unmsm.edu.pe',mov:false,cuenta:'sin'},
+];
+const IMPORTS=[
+ {f:'25 nov., 19:27',tipo:'Matrículas',origen:'Excel',res:'+42 matrículas · 7 retiros · 0 errores',quien:'coordinacion'},
+ {f:'25 nov., 16:09',tipo:'Horarios',origen:'CSV',res:'3 actualizadas · 0 errores',quien:'coordinacion'},
+ {f:'20 nov., 10:15',tipo:'Reporte de programación',origen:'PDF del SUM',res:'+116 secciones · +230 franjas · +48 docentes',quien:'coordinacion'},
+];
+const ESTADO={ok:['ok','Con aula'],revision:['warn','En revisión'],sinhorario:['bad','Sin horario'],sindocente:['warn','Sin docente']};
+const CUENTA={activa:['ok','Activa'],inicial:['warn','Clave inicial'],sin:['neu','Sin cuenta']};
+const docNom=id=>(DOCENTES.find(d=>d.id===id)||{}).nom||'';
+const alu=id=>ALUMNOS.find(a=>a.id===id);
+const seccionesDe=id=>SECCIONES.filter(s=>s.doc===id);
+const matriculasDe=id=>SECCIONES.filter(s=>s.al.includes(id));
+const total=s=>s.al.length+s.extra;
+const grupo=s=>String(s.sec).replace(/-LAB$/,'');
+const secNom=s=>`${s.curso} · Grupo ${grupo(s)} · ${s.tipo==='Laboratorio'?'Laboratorio':'Teoría'}`;
+
+let tab='secciones', filtro='', sel=null, marcadas=new Set(), q='', editando=null, pegar=null;
+
+/* ---------- Lista ---------- */
+function render(){
+  document.querySelectorAll('.head .seg button').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  $('#btn-nuevo').textContent={secciones:'+ Nueva sección',docentes:'+ Nuevo docente',alumnos:'+ Nuevo alumno',importaciones:'+ Importar archivo'}[tab];
+  const L=$('#lista');
+  if(tab==='secciones'){
+    const rows=SECCIONES.filter(s=>(!filtro||s.estado===filtro)&&(!q||(s.cod+' '+s.sec+' '+s.curso+' '+docNom(s.doc)).toLowerCase().includes(q)));
+    L.innerHTML=`<div class="filters">
+      <input id="buscar" placeholder="Buscar por código, curso o docente" value="${esc(q)}" aria-label="Buscar sección">
+      <select aria-label="Ciclo"><option>Todos los ciclos</option><option>Ciclo 1</option><option>Ciclo 7</option><option>Ciclo 9</option></select>
+      <select aria-label="Tipo de aula"><option>Teoría y laboratorio</option><option>Teoría</option><option>Laboratorio</option></select>
+      <select id="f-estado" aria-label="Estado"><option value="">Todos los estados</option><option value="revision">En revisión</option><option value="sinhorario">Sin horario</option><option value="sindocente">Sin docente</option><option value="ok">Con aula</option></select>
+      ${filtro?`<button class="btn fan xs" id="quitar-filtro">Quitar filtro ✕</button>`:''}
+    </div>
+    <div class="tablewrap"><table><thead><tr><th style="width:44px"><input type="checkbox" id="todas" aria-label="Seleccionar todas"></th><th>Sección</th><th>Ciclo</th><th>Tipo</th><th>Horario</th><th>Docente</th><th>Alumnos</th><th>Aula</th></tr></thead><tbody>
+    ${rows.map(s=>`<tr data-sel="sec:${s.id}" class="${sel==='sec:'+s.id?'on':''}">
+      <td><input type="checkbox" data-chk="${s.id}" ${marcadas.has(s.id)?'checked':''} aria-label="Seleccionar ${esc(secNom(s))}"></td>
+      <td><div class="t1">${esc(s.curso)}</div><div class="t2">Grupo ${grupo(s)} · <span class="code">${s.cod}</span></div></td>
+      <td>${s.ciclo}</td><td>${s.tipo}</td>
+      <td>${s.horario||'<span class="badge bad">Sin horario</span>'}</td>
+      <td>${docNom(s.doc)||'<span class="badge warn">Sin docente</span>'}</td>
+      <td>${total(s)}</td>
+      <td>${s.estado==='revision'||s.estado==='sinhorario'?`<span class="badge ${ESTADO[s.estado][0]}">${ESTADO[s.estado][1]}</span>`:esc(s.aula)}</td></tr>`).join('')||`<tr><td colspan="8" style="text-align:center;padding:28px" class="t2">Ninguna sección coincide con el filtro.</td></tr>`}
+    </tbody></table></div>
+    ${marcadas.size?`<div class="bulk" role="region" aria-label="Acciones en lote"><b>${marcadas.size} seleccionada${marcadas.size>1?'s':''}</b><span class="sp"></span><button class="btn xs" data-lote="Cambiar docente">Cambiar docente</button><button class="btn xs" data-lote="Cambiar tipo de aula">Cambiar tipo de aula</button><button class="btn xs" data-lote="Agregar software">Agregar software</button><button class="btn xs" data-lote="Exportar">Exportar</button><button class="btn xs" id="limpiar" aria-label="Quitar selección">✕</button></div>`:''}
+    <p class="note">${rows.length} de 116 secciones (ejemplo) · Pulsa una fila para ver y editar su detalle. Marca varias para editarlas juntas.</p>`;
+    $('#f-estado').value=filtro;
+  } else if(tab==='docentes'){
+    const rows=DOCENTES.filter(d=>!q||(d.id+' '+d.nom+' '+d.dep).toLowerCase().includes(q));
+    L.innerHTML=`<div class="filters"><input id="buscar" placeholder="Buscar por código, nombre o departamento" value="${esc(q)}" aria-label="Buscar docente"><select aria-label="Cuenta"><option>Todas las cuentas</option><option>Clave inicial</option><option>Sin cuenta</option></select><select aria-label="Carga"><option>Toda carga</option><option>Sin secciones</option></select></div>
+    <div class="tablewrap"><table><thead><tr><th>Código</th><th>Docente</th><th>Departamento</th><th>Secciones</th><th>Cuenta</th></tr></thead><tbody>
+    ${rows.map(d=>`<tr data-sel="doc:${d.id}" class="${sel==='doc:'+d.id?'on':''}"><td class="code">${esc(d.id)}</td><td><div class="t1">${esc(d.nom)}</div><div class="t2">${esc(d.correo)||'Sin correo'}</div></td><td>${esc(d.dep)}</td><td>${seccionesDe(d.id).length}</td><td><span class="badge ${CUENTA[d.cuenta][0]}">${CUENTA[d.cuenta][1]}</span></td></tr>`).join('')}
+    </tbody></table></div><p class="note">48 docentes en el periodo (ejemplo). El alta va arriba («+ Nuevo docente»); la carga masiva, en Importar ▾ → Otros CSV.</p>`;
+  } else if(tab==='alumnos'){
+    const rows=ALUMNOS.filter(a=>!q||(a.id+' '+a.nom).toLowerCase().includes(q));
+    L.innerHTML=`<div class="filters"><input id="buscar" placeholder="Buscar por código o nombre" value="${esc(q)}" aria-label="Buscar alumno"><select aria-label="Accesibilidad"><option>Todos</option><option>Movilidad reducida</option></select><select aria-label="Cuenta"><option>Todas las cuentas</option><option>Clave inicial</option><option>Sin cuenta</option></select></div>
+    <div class="tablewrap"><table><thead><tr><th>Código</th><th>Alumno</th><th>Secciones</th><th>Accesibilidad</th><th>Cuenta</th></tr></thead><tbody>
+    ${rows.map(a=>`<tr data-sel="al:${a.id}" class="${sel==='al:'+a.id?'on':''}"><td class="code">${esc(a.id)}</td><td><div class="t1">${esc(a.nom)}</div><div class="t2">${esc(a.correo)}</div></td><td>${matriculasDe(a.id).length}</td><td>${a.mov?'<span class="badge info">♿ Movilidad reducida</span>':'—'}</td><td><span class="badge ${CUENTA[a.cuenta][0]}">${CUENTA[a.cuenta][1]}</span></td></tr>`).join('')}
+    </tbody></table></div><p class="note">1 340 alumnos en el periodo (ejemplo).</p>`;
+  } else {
+    L.innerHTML=`<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Qué se importó</th><th>Origen</th><th>Resultado</th><th>Por</th><th></th></tr></thead><tbody>
+    ${IMPORTS.map((i,k)=>`<tr><td>${i.f}</td><td class="t1">${i.tipo}</td><td><span class="badge neu">${i.origen}</span></td><td>${i.res}</td><td>${i.quien}</td><td style="text-align:right"><button class="btn xs" data-deshacer="${k}">Deshacer</button></td></tr>`).join('')}
+    </tbody></table></div><p class="note">Cada importación es un lote: se puede revisar y deshacer mientras el periodo esté abierto.</p>`;
+  }
+  renderDet();
+}
+
+/* ---------- Detalle ---------- */
+function renderDet(){
+  const D=$('#detalle'), W=$('#work');
+  if(!sel){D.hidden=true;W.classList.add('nodet');return}
+  const [tipo,id]=sel.split(':');
+  D.hidden=false;W.classList.remove('nodet');
+  if(tipo==='sec')D.innerHTML=detSeccion(SECCIONES.find(s=>s.id===+id));
+  if(tipo==='doc')D.innerHTML=detDocente(DOCENTES.find(d=>d.id===id));
+  if(tipo==='al')D.innerHTML=detAlumno(alu(id));
+}
+const cab=(t,s)=>`<header><div class="row" style="flex-wrap:nowrap"><div style="min-width:0;flex:1"><h2>${t}</h2><p class="sub" style="margin-top:2px">${s}</p></div><button class="btn ico" id="cerrar" aria-label="Cerrar detalle">✕</button></div></header>`;
+
+function detSeccion(s){
+  const est=ESTADO[s.estado];
+  const datos=editando==='datos'?`<div class="ch"><h3>Datos</h3></div>
+     <div class="field"><label for="e-tipo">Tipo de aula</label><select class="inp" id="e-tipo"><option ${s.tipo==='Teoría'?'selected':''}>Teoría</option><option ${s.tipo==='Laboratorio'?'selected':''}>Laboratorio</option></select></div>
+     <div class="field"><label for="e-doc">Docente</label><select class="inp" id="e-doc"><option value="">Sin docente</option>${DOCENTES.map(d=>`<option value="${d.id}" ${d.id===s.doc?'selected':''}>${esc(d.nom)} · ${d.id} · dicta ${seccionesDe(d.id).length}</option>`).join('')}</select></div>
+     <div class="alert warn">Si cambias el tipo de aula, puede hacer falta otra aula. Al guardar te ofreceremos reasignar.</div>
+     <div class="actions" style="margin-top:12px"><button class="btn" data-act="cancelar">Cancelar</button><button class="btn pri" data-act="guardar-datos">Guardar</button></div>`
+   :`<div class="ch"><h3>Datos</h3><button class="btn fan xs" data-act="editar-datos">Editar</button></div>
+     <dl><dt>Tipo de aula</dt><dd>${s.tipo}</dd><dt>Docente</dt><dd>${s.doc?`<button class="btn fan xs" style="margin:-8px 0 -8px -12px" data-ir="doc:${s.doc}">${esc(docNom(s.doc))} ›</button>`:'<span class="badge warn">Sin docente</span>'}</dd><dt>Software</dt><dd>${(s.soft||[]).join(' · ')||'—'}</dd></dl>`;
+  const horario=editando==='horario'?`<div class="ch"><h3>Horario</h3></div>
+     <div class="row" style="align-items:flex-end"><div class="field" style="flex:1 1 110px"><label for="h-dia">Día</label><select class="inp" id="h-dia"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option selected>Sábado</option></select></div><div class="field" style="flex:1 1 80px"><label for="h-ini">Inicio</label><input class="inp" id="h-ini" value="08:00"></div><div class="field" style="flex:1 1 80px"><label for="h-fin">Fin</label><input class="inp" id="h-fin" value="10:00"></div></div>
+     <div class="alert info">${esc(docNom(s.doc))||'El docente'} no tiene otra sección a esa hora.</div>
+     <div class="actions" style="margin-top:12px"><button class="btn" data-act="cancelar">Cancelar</button><button class="btn pri" data-act="guardar-horario">Guardar</button></div>`
+   :`<div class="ch"><h3>Horario</h3><button class="btn fan xs" data-act="editar-horario">${s.horario?'Editar':'Agregar'}</button></div>
+     <p>${s.horario||'<span class="badge bad">Sin horario</span> <span class="help">No entra a la asignación hasta que tenga uno.</span>'}</p>`;
+  const aula=s.estado==='revision'?`<dl><dt>Motivo</dt><dd>Ningún laboratorio libre a esa hora tiene los 3 programas.</dd><dt>Tenía</dt><dd>${s.antes} (hasta el 25 nov.)</dd><dt>Lo tienen</dt><dd>Lab 01, Lab 02 y Lab 03 · Nuevo — ocupados a esa hora</dd><dt>Libres</dt><dd>Lab 05 · Nuevo · Lab 11 · Antiguo</dd></dl>
+      <div class="decide"><button class="btn pri" data-toast="Solicitud enviada a Jefatura: instalar los 3 programas en Lab 05.">Pedir instalación</button><button class="btn sec" data-toast="Se abre la lista de aulas libres a esa hora, con su aforo y software.">Asignar a mano</button><button class="btn" disabled title="Sin cambios desde el último intento">Reintentar</button></div>`
+    : s.estado==='sinhorario'?'<p class="help">Se asignará cuando tenga horario.</p>':`<p>${esc(s.aula)}</p><div class="row" style="margin-top:10px"><button class="btn sec xs" data-toast="Se busca un aula mejor para esta sección: mismo pabellón que su otra clase, aforo más justo. Si no hay una mejor, conserva la actual.">Buscar una mejor aula</button><button class="btn fan xs" data-toast="Lista de aulas libres a esa hora, con su aforo y software.">Cambiar a mano</button></div>`;
+  const lista=s.al.map(a=>{const x=alu(a);return `<div class="li"><span class="code">${a}</span><button class="btn fan xs n" style="justify-content:flex-start" data-ir="al:${a}">${esc(x.nom)}${x.mov?' ♿':''}</button><button class="btn pel xs" data-retirar="${a}">Retirar</button></div>`}).join('');
+  return cab(esc(secNom(s)),`<span class="code">${s.cod}</span> · Ciclo ${s.ciclo}`)+`<div class="body">
+    <section class="card">${datos}</section>
+    <section class="card">${horario}</section>
+    <section class="card"><div class="ch"><h3>Aula</h3><span class="badge ${est[0]}">${est[1]}</span></div>${aula}</section>
+    <section class="card"><div class="ch"><h3>Alumnos (${total(s)})</h3><span class="row" style="gap:4px"><button class="btn fan xs" data-act="matricular">+ Matricular</button><button class="btn fan xs" data-act="pegar">Pegar lista</button></span></div>
+      ${pegarUI(s)}
+      ${lista||'<p class="help">Aún no hay alumnos matriculados.</p>'}
+      ${s.extra?`<p class="note" style="margin-top:6px">+ ${s.extra} más · <a href="#" style="color:var(--primary)">Ver todos</a></p>`:''}</section>
+    <section class="card"><div class="ch"><h3>Historial</h3><button class="btn fan xs" data-hist-sec="${s.id}">Ver todo ›</button></div>
+      <p class="help">${s.estado==='revision'?'25 nov. · Pasó a revisión (falta software)<br>13 oct. · Asignada a Lab 07 · Nuevo (Aula 306)':'20 nov. · Importada desde el reporte del SUM'}</p></section>
+    <div class="row"><button class="btn" data-act="duplicar">Duplicar sección</button><button class="btn">Exportar</button><span class="sp"></span><button class="btn pel">Desactivar</button></div>
+  </div>`;
+}
+
+function pegarUI(s){
+  if(pegar==='buscar')return `<div class="field"><label for="m-al">Matricular un alumno</label><input class="inp" id="m-al" list="l-al" placeholder="Código o nombre"><datalist id="l-al">${ALUMNOS.filter(a=>!s.al.includes(a.id)).map(a=>`<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</datalist><span class="help">Si no existe, lo creas aquí con código, nombre y correo.</span></div><div class="actions" style="margin-bottom:8px"><button class="btn xs" data-act="cerrar-pegar">Cancelar</button><button class="btn pri xs" data-act="matricular-uno">Matricular</button></div>`;
+  if(pegar==='texto')return `<div class="field"><label for="p-txt">Pega los códigos de alumno</label><textarea id="p-txt" placeholder="Uno por línea, o separados por comas o espacios. Puedes copiarlos de un Excel, un correo o el SUM.">2320XX03\n2320XX04\n2320XX01\n2320XX99</textarea></div><div class="actions" style="margin-bottom:8px"><button class="btn xs" data-act="cerrar-pegar">Cancelar</button><button class="btn pri xs" data-act="revisar-pegar">Revisar</button></div>`;
+  if(pegar&&pegar.r){const r=pegar.r;return `<div class="alert info" style="margin-bottom:4px">Revisa antes de confirmar:</div>
+    <div class="res"><div><strong>${r.nuevos.length}</strong><span>se matriculan</span></div><div><strong>${r.ya.length}</strong><span>ya estaban</span></div><div><strong>${r.no.length}</strong><span>no existen</span></div></div>
+    ${r.no.map(c=>`<div class="li"><span class="code">${esc(c)}</span><span class="n help">No está registrado</span><button class="btn sec xs" data-toast="Formulario corto para crear al alumno ${esc(c)}: nombre y correo.">Crear y matricular</button></div>`).join('')}
+    <div class="actions" style="margin:10px 0"><button class="btn xs" data-act="cerrar-pegar">Cancelar</button><button class="btn pri xs" data-act="confirmar-pegar" ${r.nuevos.length?'':'disabled'}>Matricular ${r.nuevos.length}</button></div>`}
+  return '';
+}
+
+function detDocente(d){
+  const secs=seccionesDe(d.id), c=CUENTA[d.cuenta];
+  return cab(esc(d.nom),`${esc(d.id)} · ${esc(d.dep)}`)+`<div class="body">
+    <section class="card"><div class="ch"><h3>Datos</h3><button class="btn fan xs" data-toast="Edición en el lugar: nombre, correo y departamento.">Editar</button></div>
+      <dl><dt>Código</dt><dd class="code">${esc(d.id)}</dd><dt>Correo</dt><dd>${esc(d.correo)||'<span class="badge warn">Falta correo</span>'}</dd><dt>Departamento</dt><dd>${esc(d.dep)}</dd></dl></section>
+    <section class="card"><div class="ch"><h3>Cuenta</h3><span class="badge ${c[0]}">${c[1]}</span></div>
+      <p class="help" style="margin-bottom:10px">${d.cuenta==='sin'?'Se crea cuando tenga correo.':d.cuenta==='inicial'?'Aún no cambió la clave inicial.':'Ingresó por última vez el 24 nov.'}</p>
+      <div class="row">${d.cuenta==='sin'?'<button class="btn sec xs" disabled>Crear cuenta</button>':'<button class="btn sec xs" data-toast="Clave restablecida. El docente deberá cambiarla al ingresar.">Restablecer clave</button><button class="btn pel xs">Desactivar acceso</button>'}</div></section>
+    <section class="card"><div class="ch"><h3>Secciones que dicta (${secs.length})</h3><button class="btn fan xs" data-toast="Buscador de secciones sin docente o para reasignar.">+ Asignar sección</button></div>
+      ${secs.map(s=>`<div class="li"><button class="btn fan xs n" style="justify-content:flex-start" data-ir="sec:${s.id}">${esc(secNom(s))}</button><span class="help">${s.horario||'Sin horario'}</span></div>`).join('')||'<p class="help">No tiene secciones en este periodo.</p>'}</section>
+    <section class="card"><div class="ch"><h3>Accesibilidad</h3></div><label class="toggle"><input type="checkbox"> Necesita aulas accesibles (planta baja o ascensor)</label></section>
+  </div>`;
+}
+
+function detAlumno(a){
+  const ms=matriculasDe(a.id), c=CUENTA[a.cuenta];
+  return cab(esc(a.nom),`${esc(a.id)} · ${esc(a.correo)}`)+`<div class="body">
+    <section class="card"><div class="ch"><h3>Datos</h3><button class="btn fan xs" data-toast="Edición en el lugar: nombre y correo.">Editar</button></div>
+      <dl><dt>Código</dt><dd class="code">${esc(a.id)}</dd><dt>Correo</dt><dd>${esc(a.correo)||'—'}</dd></dl></section>
+    <section class="card"><div class="ch"><h3>Cuenta</h3><span class="badge ${c[0]}">${c[1]}</span></div>
+      <div class="row">${a.cuenta==='sin'?'<button class="btn sec xs" data-toast="Cuenta creada con clave inicial.">Crear cuenta</button>':'<button class="btn sec xs" data-toast="Clave restablecida.">Restablecer clave</button><button class="btn pel xs">Desactivar acceso</button>'}</div></section>
+    <section class="card"><div class="ch"><h3>Matrículas (${ms.length})</h3><button class="btn fan xs" data-toast="Buscador de secciones del periodo, con su horario para evitar choques.">+ Agregar sección</button></div>
+      ${ms.map(s=>`<div class="li"><button class="btn fan xs n" style="justify-content:flex-start" data-ir="sec:${s.id}">${esc(secNom(s))}</button><span class="help">${s.horario||'Sin horario'}</span><button class="btn pel xs" data-retirar-al="${s.id}">Retirar</button></div>`).join('')||'<p class="help">No está matriculado en ninguna sección.</p>'}</section>
+    <section class="card"><div class="ch"><h3>Accesibilidad</h3></div>
+      <label class="toggle"><input type="checkbox" id="mov" ${a.mov?'checked':''}> Movilidad reducida</label>
+      <p class="help" style="margin-top:6px">Sus secciones se asignan solo a aulas accesibles.</p></section>
+  </div>`;
+}
+
+/* ---------- Avisos ---------- */
+function toast(msg,accion,fn){
+  const T=$('#toast');T.innerHTML=`<span>${esc(msg)}</span>${accion?`<button>${esc(accion)}</button>`:''}`;T.hidden=false;
+  clearTimeout(toast.t);toast.t=setTimeout(()=>T.hidden=true,6000);
+  const b=T.querySelector('button');if(b)b.onclick=()=>{T.hidden=true;fn&&fn()};
+}
+
+/* ---------- Asistente de importación ---------- */
+let paso=1, modo='agregar', tipoImp='sum';
+function wizard(t){tipoImp=t;paso=1;modo='agregar';cerrarMenu();$('#dlg').hidden=false;renderWiz()}
+function renderWiz(){
+  const W=$('#dlg'), mat=tipoImp==='mat';
+  const titulo=mat?'Importar matrículas':tipoImp==='sum'?'Importar reporte de programación del SUM':'Importar CSV';
+  const st=['Archivo','Revisar cambios','Confirmar'].map((x,i)=>`<span class="${paso===i+1?'on':paso>i+1?'done':''}"><b>${paso>i+1?'✓':i+1}</b>${x}</span>`).join('<span aria-hidden="true">—</span>');
+  let body='';
+  if(paso===1){
+    body=`<div class="zone"><div class="ic">${mat?'XLSX':tipoImp==='sum'?'PDF':'CSV'}</div><div style="flex:1;min-width:200px"><b>${mat?'matriculados_2026-2.xlsx':tipoImp==='sum'?'Programacion_Asignaturas_2026-2.pdf':'horarios_2026-2.csv'}</b><div class="help">${mat?'Hoja «Matriculados» · 3 451 filas · columnas reconocidas':tipoImp==='sum'?'Reporte de Programación de Asignaturas · 6 páginas · 8 ciclos':'Plantilla de horarios · 230 filas'}</div></div><button class="btn xs">Cambiar archivo</button></div>
+    <p class="note">Arrastra el archivo aquí. Se aceptan el PDF del SUM, Excel y CSV; el tipo se reconoce solo.</p>
+    ${mat?`<div class="h3">¿Qué columna es cada dato?</div>
+    <div class="map"><b>Código de alumno</b><span aria-hidden="true">←</span><select aria-label="Columna del código"><option>COD_ALUMNO</option></select>
+      <b>Curso</b><span aria-hidden="true">←</span><select aria-label="Columna del curso"><option>COD_ASIGNATURA</option></select>
+      <b>Sección</b><span aria-hidden="true">←</span><select aria-label="Columna de la sección"><option>SECCION</option></select>
+      <b>Nombre <span class="help">(opcional)</span></b><span aria-hidden="true">←</span><select aria-label="Columna del nombre"><option>APELLIDOS_NOMBRES</option></select></div>
+    <label class="toggle" style="margin-top:10px"><input type="checkbox" checked> Recordar estas columnas para el próximo archivo</label>`:''}
+    <div class="h3">¿Qué hacer con lo que ya está cargado?</div>
+    <label class="opt ${modo==='agregar'?'on':''}"><input type="radio" name="modo" value="agregar" ${modo==='agregar'?'checked':''}><span><b>Agregar y actualizar</b> <span class="badge ok">Recomendado</span><small>${mat?'Matricula a quien venga en el archivo. No retira a nadie.':'Crea lo nuevo y actualiza lo que cambió. No quita nada.'}</small></span></label>
+    <label class="opt ${modo==='sync'?'on':''}"><input type="radio" name="modo" value="sync" ${modo==='sync'?'checked':''}><span><b>Sincronizar con el archivo</b><small>${mat?'Además, retira de cada sección incluida a quien no venga en el archivo.':'Además, retira lo que no venga en el archivo.'} Úsalo solo con una carga completa; verás la lista antes de confirmar.</small></span></label>`;
+  }
+  if(paso===2){
+    const tabs=mat?['Nuevas matrículas <span>48</span>','Ya estaban <span>3 396</span>','Con errores <span>2</span>'].concat(modo==='sync'?['Se retiran <span>5</span>']:[])
+      :['Nuevas <span>12</span>','Con cambios <span>3</span>','Sin cambios <span>101</span>','Con errores <span>2</span>'].concat(modo==='sync'?['Se retiran <span>4</span>']:[]).concat(tipoImp==='sum'?['A confirmar <span>2</span>']:[]);
+    const filas=mat?`
+      <tr><td class="code">2320XX05</td><td>Nueva matrícula en <b>Cálculo I · Grupo 1 · Teoría</b></td><td><span class="badge ok">Nueva</span></td></tr>
+      <tr><td class="code">2320XX06</td><td>Alumno nuevo: <b>Alumno de ejemplo 6</b> → se crea y se matricula en Redacción y Técnicas de Comunicación Efectiva II · Grupo 3</td><td><span class="badge ok">Nuevo alumno</span></td></tr>
+      <tr><td class="code">Fila 214</td><td>Redes y Transmisión de Datos (202SW0707) no tiene «Grupo 3 · Laboratorio». Corrige: <select class="fix" aria-label="Sección corregida"><option>Grupo 2 · Laboratorio</option><option>Grupo 1 · Laboratorio</option></select> o <button class="btn xs">Excluir fila</button></td><td><span class="badge bad">Error</span></td></tr>
+      <tr><td class="code">Fila 980</td><td>Código de alumno vacío. <input class="fix" placeholder="Código" aria-label="Código del alumno"> o <button class="btn xs">Excluir fila</button></td><td><span class="badge bad">Error</span></td></tr>`
+     :`
+      <tr><td class="code">202SW0303 · Grupo 1</td><td>Docente: <span class="old">Docente A</span> → <span class="new">Docente B</span></td><td><span class="badge info">Cambia</span></td></tr>
+      <tr><td class="code">202SW0501 · Grupo 2 · Laboratorio</td><td>Horario: <span class="old">Lun 08:00–10:00</span> → <span class="new">Mar 08:00–10:00</span><div class="t2">Tiene aula: necesitará reasignación.</div></td><td><span class="badge warn">Reasignar</span></td></tr>
+      <tr><td class="code">202SW0E02 · Grupo 7</td><td>Sección nueva · Emprendimiento e Innovación · Sáb 08:00–10:00</td><td><span class="badge ok">Nueva</span></td></tr>
+      <tr><td class="code">Fila 87</td><td>Día no reconocido: «MIERCOLE». Corrige: <select class="fix" aria-label="Día corregido"><option>Miércoles</option><option>Martes</option></select></td><td><span class="badge bad">Error</span></td></tr>
+      <tr><td class="code">Fila 112</td><td>Docente nuevo sin correo: <input class="fix" placeholder="correo@unmsm.edu.pe" aria-label="Correo del docente"> o <button class="btn xs">Excluir fila</button></td><td><span class="badge bad">Error</span></td></tr>
+      ${tipoImp==='sum'?'<tr><td class="code">202SW0E10 · Grupo 1</td><td>Una sola franja: ¿teoría o laboratorio? <select class="fix" aria-label="Tipo"><option>Teoría</option><option>Laboratorio</option></select></td><td><span class="badge neu">A confirmar</span></td></tr>':''}`;
+    body=`<div class="seg" style="margin-top:0">${tabs.map((t,i)=>`<button class="${i===0?'on':''}">${t}</button>`).join('')}</div>
+    <div class="tablewrap diff" style="margin-top:12px"><table><thead><tr><th>Fila</th><th>Cambio</th><th>Tipo</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <p class="note">Los errores se corrigen aquí mismo; no hace falta editar el archivo y volver a subirlo.</p>`;
+  }
+  if(paso===3){
+    body=mat?`<div class="sum"><div><strong>48</strong><span>matrículas nuevas</span></div><div><strong>1</strong><span>alumno nuevo</span></div><div><strong>${modo==='sync'?5:0}</strong><span>se retiran</span></div><div><strong>0</strong><span>errores pendientes</span></div></div>
+      <p class="note">2 secciones superan el aforo de su aula después de importar: te ofreceremos reasignarlas. Puedes deshacer esta importación desde Importaciones.</p>`
+     :`<div class="sum"><div><strong>12</strong><span>se crean</span></div><div><strong>3</strong><span>se actualizan</span></div><div><strong>${modo==='sync'?4:0}</strong><span>se retiran</span></div><div><strong>0</strong><span>errores pendientes</span></div></div>
+      <p class="note">1 sección con aula cambia de horario: después de importar te ofreceremos reasignarla. Puedes deshacer esta importación desde Importaciones.</p>`;
+  }
+  W.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${titulo}"><header><h2>${titulo}</h2><div class="steps">${st}</div><button class="btn ico" data-w="cerrar" aria-label="Cerrar">✕</button></header>
+    <div class="body">${body}</div>
+    <footer>${paso>1?'<button class="btn" data-w="atras">Atrás</button>':''}<span class="sp"></span><button class="btn" data-w="cerrar">Cancelar</button><button class="btn pri" data-w="sig">${paso===3?'Importar':'Siguiente'}</button></footer></div>`;
+}
+function terminarImport(){
+  const mat=tipoImp==='mat';
+  IMPORTS.unshift({f:'27 nov., 10:02',tipo:mat?'Matrículas':tipoImp==='sum'?'Reporte de programación':'Horarios',origen:mat?'Excel':tipoImp==='sum'?'PDF del SUM':'CSV',res:mat?'+48 matrículas · 1 alumno nuevo · 0 errores':'+12 nuevas · 3 actualizadas · 0 errores',quien:'coordinacion'});
+  $('#dlg').hidden=true;tab='importaciones';sel=null;render();
+  toast(mat?'Importación terminada: 48 matrículas nuevas.':'Importación terminada: 12 nuevas, 3 actualizadas.','Deshacer',()=>{IMPORTS.shift();render();toast('Importación deshecha.')});
+}
+
+/* ---------- Altas ---------- */
+function nuevaSeccion(base){
+  const W=$('#dlg');W.hidden=false;
+  W.innerHTML=`<form class="dlg" id="f-nueva" role="dialog" aria-modal="true" aria-label="Nueva sección" style="width:min(580px,100%)"><header><h2>${base?'Duplicar sección':'Nueva sección'}</h2><span class="sp"></span><button type="button" class="btn ico" data-w="cerrar" aria-label="Cerrar">✕</button></header>
+   <div class="body">
+    <div class="field"><label for="n-curso">Curso</label><input class="inp" id="n-curso" list="l-curso" value="${base?base.cod+' · '+esc(base.curso):''}" placeholder="Busca por código o nombre" required><datalist id="l-curso">${[...new Set(SECCIONES.map(s=>s.cod+' · '+s.curso))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist><span class="help">¿No existe? Escribe el código y te pediremos nombre, ciclo y créditos.</span></div>
+    <div class="row" style="align-items:flex-start"><div class="field" style="flex:1 1 140px"><label for="n-sec">Grupo</label><input class="inp" id="n-sec" value="${base?'7':''}" placeholder="Ej. 2" required></div><div class="field" style="flex:1 1 140px"><label for="n-tipo">Tipo de aula</label><select class="inp" id="n-tipo"><option ${base&&base.tipo==='Teoría'?'selected':''}>Teoría</option><option ${base&&base.tipo==='Laboratorio'?'selected':''}>Laboratorio</option></select></div></div>
+    <div class="field"><label for="n-doc">Docente <span class="help">(opcional)</span></label><select class="inp" id="n-doc"><option value="">Sin docente por ahora</option>${DOCENTES.map(d=>`<option value="${d.id}">${esc(d.nom)} · ${d.id}</option>`).join('')}</select></div>
+    <div class="row" style="align-items:flex-start"><div class="field" style="flex:1 1 120px"><label for="n-dia">Día</label><select class="inp" id="n-dia"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option selected>Sábado</option></select></div><div class="field" style="flex:1 1 90px"><label for="n-ini">Inicio</label><input class="inp" id="n-ini" value="08:00"></div><div class="field" style="flex:1 1 90px"><label for="n-fin">Fin</label><input class="inp" id="n-fin" value="10:00"></div></div>
+    ${base?'':'<p class="help">Para crear otra sección de un curso que ya existe, usa «Duplicar sección» en su detalle: solo cambias código, docente y horario.</p>'}
+   </div>
+   <footer><span class="sp"></span><button type="button" class="btn" data-w="cerrar">Cancelar</button><button class="btn pri" type="submit">Crear sección</button></footer></form>`;
+  (base?$('#n-sec'):$('#n-curso')).focus();
+  $('#f-nueva').onsubmit=e=>{e.preventDefault();const id=Math.max(...SECCIONES.map(s=>s.id))+1;const c=$('#n-curso').value.split(' · ');const doc=$('#n-doc').value;
+    SECCIONES.unshift({id,cod:c[0],sec:$('#n-sec').value.replace(/-LAB$/i,'')+($('#n-tipo').value==='Laboratorio'?'-LAB':''),curso:c[1]||'Curso nuevo',ciclo:base?base.ciclo:1,tipo:$('#n-tipo').value,horario:$('#n-dia').value.slice(0,3)+' '+$('#n-ini').value+'–'+$('#n-fin').value,doc,al:[],extra:0,estado:doc?'ok':'sindocente',aula:'Por asignar'});
+    W.hidden=true;tab='secciones';sel='sec:'+id;filtro='';q='';editando=null;pegar=null;render();toast('Sección creada. Matricula a sus alumnos o pega la lista de códigos.')};
+}
+function nuevaPersona(tipo){
+  const W=$('#dlg');W.hidden=false;const doc=tipo==='docentes';
+  W.innerHTML=`<form class="dlg" id="f-per" role="dialog" aria-modal="true" aria-label="${doc?'Nuevo docente':'Nuevo alumno'}" style="width:min(520px,100%)"><header><h2>${doc?'Nuevo docente':'Nuevo alumno'}</h2><span class="sp"></span><button type="button" class="btn ico" data-w="cerrar" aria-label="Cerrar">✕</button></header>
+   <div class="body">
+    <div class="field"><label for="p-cod">Código</label><input class="inp" id="p-cod" required></div>
+    <div class="field"><label for="p-nom">Apellidos y nombres</label><input class="inp" id="p-nom" required></div>
+    <div class="field"><label for="p-cor">Correo institucional</label><input class="inp" id="p-cor" type="email" placeholder="usuario@unmsm.edu.pe"></div>
+    ${doc?'<div class="field"><label for="p-dep">Departamento</label><select class="inp" id="p-dep"><option>Ciencias de la Computación</option><option>Ingeniería de Software</option><option>Sistemas de Información</option></select></div>':'<label class="toggle"><input type="checkbox" id="p-mov"> Movilidad reducida</label>'}
+    <label class="toggle" style="margin-top:10px"><input type="checkbox" checked> Crear su cuenta con clave inicial</label>
+   </div>
+   <footer><span class="sp"></span><button type="button" class="btn" data-w="cerrar">Cancelar</button><button class="btn pri" type="submit">${doc?'Crear docente':'Crear alumno'}</button></footer></form>`;
+  $('#p-cod').focus();
+  $('#f-per').onsubmit=e=>{e.preventDefault();const id=$('#p-cod').value.trim(),nom=$('#p-nom').value.trim(),correo=$('#p-cor').value.trim();
+    if(doc){DOCENTES.unshift({id,nom,correo,dep:$('#p-dep').value,cuenta:'inicial'});sel='doc:'+id}else{ALUMNOS.unshift({id,nom,correo,mov:$('#p-mov').checked,cuenta:'inicial'});sel='al:'+id}
+    W.hidden=true;q='';render();toast(doc?'Docente creado. Asígnale sus secciones.':'Alumno creado. Agrégale sus secciones.')};
+}
+
+/* ---------- Eventos ---------- */
+function cerrarMenu(){$('#menu-importar').hidden=true;$('#btn-importar').setAttribute('aria-expanded','false')}
+function secActual(){return sel&&sel.startsWith('sec:')?SECCIONES.find(s=>s.id===+sel.slice(4)):null}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#btn-importar')){const m=$('#menu-importar');m.hidden=!m.hidden;$('#btn-importar').setAttribute('aria-expanded',String(!m.hidden));return}
+  if(!t.closest('.menu'))cerrarMenu();
+  const imp=t.closest('[data-imp]');if(imp){if(imp.dataset.imp==='plantillas'){cerrarMenu();toast('Abre la guía con las columnas y un ejemplo de cada archivo.');return}wizard(imp.dataset.imp);return}
+  const w=t.closest('[data-w]');if(w){const a=w.dataset.w;if(a==='cerrar')$('#dlg').hidden=true;if(a==='atras'){paso--;renderWiz()}if(a==='sig'){if(paso<3){paso++;renderWiz()}else terminarImport()}return}
+  if(t.matches('input[name=modo]')){modo=t.value;renderWiz();return}
+  const tb=t.closest('.head .seg button');if(tb){tab=tb.dataset.tab;sel=null;q='';marcadas.clear();editando=null;pegar=null;render();return}
+  const ch=t.closest('[data-filtro]');if(ch){tab='secciones';filtro=ch.dataset.filtro;q='';sel=null;render();return}
+  if(t.id==='quitar-filtro'){filtro='';render();return}
+  if(t.matches('[data-chk]')){const id=+t.dataset.chk;t.checked?marcadas.add(id):marcadas.delete(id);render();return}
+  if(t.id==='todas'){SECCIONES.forEach(s=>t.checked?marcadas.add(s.id):marcadas.delete(s.id));render();return}
+  if(t.closest('#limpiar')){marcadas.clear();render();return}
+  const ir=t.closest('[data-ir]');if(ir){const v=ir.dataset.ir;tab={sec:'secciones',doc:'docentes',al:'alumnos'}[v.split(':')[0]];sel=v;q='';filtro='';editando=null;pegar=null;render();return}
+  const tr=t.closest('tbody tr[data-sel]');if(tr&&!t.matches('input')){sel=tr.dataset.sel;editando=null;pegar=null;render();return}
+  if(t.closest('#cerrar')){sel=null;editando=null;pegar=null;render();return}
+  const act=t.closest('[data-act]');if(act){const s=secActual();const a=act.dataset.act;
+    if(a==='editar-datos'){editando='datos';renderDet()}
+    if(a==='editar-horario'){editando='horario';renderDet()}
+    if(a==='cancelar'){editando=null;renderDet()}
+    if(a==='guardar-datos'){const antes={tipo:s.tipo,doc:s.doc,estado:s.estado};s.tipo=$('#e-tipo').value;s.doc=$('#e-doc').value;if(s.doc&&s.estado==='sindocente')s.estado='ok';if(!s.doc&&s.estado==='ok')s.estado='sindocente';editando=null;render();
+      if(antes.tipo!==s.tipo)toast('Sección actualizada. Cambió el tipo de aula.','Reasignar ahora',()=>toast('Se busca un aula del nuevo tipo para esta sección.'));else toast('Sección actualizada.','Deshacer',()=>{Object.assign(s,antes);render()})}
+    if(a==='guardar-horario'){s.horario=$('#h-dia').value.slice(0,3)+' '+$('#h-ini').value+'–'+$('#h-fin').value;if(s.estado==='sinhorario'){s.estado='ok';s.aula='Por asignar'}editando=null;render();toast('Horario guardado. La sección ya puede entrar a la asignación.')}
+    if(a==='matricular'){pegar='buscar';renderDet();$('#m-al').focus()}
+    if(a==='pegar'){pegar='texto';renderDet();$('#p-txt').focus()}
+    if(a==='cerrar-pegar'){pegar=null;renderDet()}
+    if(a==='matricular-uno'){const v=$('#m-al').value.trim().toUpperCase();const x=alu(v);if(!x){toast(v?`${v} no está registrado: se abre el alta rápida.`:'Escribe un código o nombre.');return}if(!s.al.includes(v))s.al.push(v);pegar=null;render();toast(`${x.nom} matriculado.`,'Deshacer',()=>{s.al=s.al.filter(c=>c!==v);render()})}
+    if(a==='revisar-pegar'){const cods=[...new Set($('#p-txt').value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))];pegar={r:{nuevos:cods.filter(c=>alu(c)&&!s.al.includes(c)),ya:cods.filter(c=>s.al.includes(c)),no:cods.filter(c=>!alu(c))}};renderDet()}
+    if(a==='confirmar-pegar'){const n=pegar.r.nuevos;s.al.push(...n);pegar=null;render();toast(`${n.length} alumno${n.length>1?'s':''} matriculado${n.length>1?'s':''}.`,'Deshacer',()=>{s.al=s.al.filter(c=>!n.includes(c));render()})}
+    if(a==='duplicar')nuevaSeccion(s);
+    return}
+  const r=t.closest('[data-retirar]');if(r){const s=secActual(),c=r.dataset.retirar;s.al=s.al.filter(x=>x!==c);render();toast(`${alu(c).nom} retirado de ${secNom(s)}.`,'Deshacer',()=>{s.al.push(c);render()});return}
+  const ra=t.closest('[data-retirar-al]');if(ra){const s=SECCIONES.find(x=>x.id===+ra.dataset.retirarAl),c=sel.slice(3);s.al=s.al.filter(x=>x!==c);render();toast(`Retirado de ${secNom(s)}.`,'Deshacer',()=>{s.al.push(c);render()});return}
+  if(t.id==='mov'){const a=alu(sel.slice(3));a.mov=t.checked;render();toast(a.mov?'Movilidad reducida activada: sus secciones se revisarán.':'Movilidad reducida desactivada.');return}
+  const tt=t.closest('[data-toast]');if(tt){toast(tt.dataset.toast);return}
+  const lt=t.closest('[data-lote]');if(lt){toast(`${lt.dataset.lote} en ${marcadas.size} secciones: se abre un panel con la vista previa.`);return}
+  const dh=t.closest('[data-deshacer]');if(dh){toast('Se muestra qué cambiará antes de deshacer el lote.');return}
+  if(t.id==='btn-nuevo'){if(tab==='secciones')nuevaSeccion();else if(tab==='importaciones')wizard('sum');else nuevaPersona(tab);return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='buscar'){q=e.target.value.toLowerCase();const pos=e.target.selectionStart;render();const b=$('#buscar');b.focus();b.setSelectionRange(pos,pos)}});
+document.addEventListener('change',e=>{if(e.target.id==='f-estado'){filtro=e.target.value;sel=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#dlg').hidden)$('#dlg').hidden=true;else if(!$('#menu-importar').hidden)cerrarMenu();else if(sel){sel=null;editando=null;pegar=null;render()}}});
+render();
+</script>
+<script>
+/* ===== Datos de ejemplo compartidos por Coordinación y Jefatura ===== */
+const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb'], DIAS_L=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const HORAS=['08–10','10–12','12–14','14–16','16–18','18–20'], HORAS_L=['08:00–10:00','10:00–12:00','12:00–14:00','14:00–16:00','16:00–18:00','18:00–20:00'];
+const AHORA=[4,1]; // viernes 27 nov., 10:24
+const CATS={
+ 'Redes':['Cisco Packet Tracer','GNS3','Wireshark'],
+ 'Entornos de desarrollo':['Visual Studio Code','Eclipse IDE','IntelliJ IDEA Community','Apache NetBeans','Arduino IDE','Code::Blocks'],
+ 'Lenguajes':['Python','Java JDK','Node.js','GCC / G++','Anaconda','R + RStudio'],
+ 'Bases de datos':['MySQL','PostgreSQL + pgAdmin','MongoDB Community','SQL Server Express + SSMS'],
+ 'Diseño y modelado':['Bizagi Modeler','StarUML','draw.io'],
+ 'Ofimática':['Microsoft Office','Microsoft Project'],
+};
+const VERS={'Python':'3.12','Java JDK':'21','Node.js':'20 LTS','Visual Studio Code':'1.95','Cisco Packet Tracer':'8.2','GNS3':'2.2','Wireshark':'4.4','MySQL':'8.0','Microsoft Office':'2021'};
+const TODOS=Object.values(CATS).flat();
+const sinRedes=TODOS.filter(x=>!CATS.Redes.includes(x));
+const L1='Sistemas Operativos · Grupo 1 · Laboratorio · Docente E', L2='Programación · Grupo 5 · Laboratorio · Docente C', L3='Redes y Transmisión de Datos · Grupo 1 · Laboratorio · Docente F', L4='Base de Datos II · Grupo 2 · Laboratorio · Docente D', L5='Ingeniería de Requisitos · Grupo 1 · Laboratorio · Docente B', L6='Arquitectura de Computadoras · Grupo 1 · Laboratorio · Docente D';
+const LABS=[
+ {id:'a104',n:'Lab 08',pab:'Antiguo',piso:1,aula:104,pcs:40,mal:0,sw:sinRedes,occ:[[0,0,L4],[2,0,L2],[4,1,L1],[1,1,L4],[3,3,L5]]},
+ {id:'a110',n:'Lab 11',pab:'Antiguo',piso:1,aula:110,pcs:21,mal:0,sw:sinRedes.filter(x=>x!=='draw.io'),occ:[[0,2,L2],[2,3,L4]]},
+ {id:'a206',n:'Lab 09',pab:'Antiguo',piso:2,aula:206,pcs:21,mal:2,sw:sinRedes,occ:[[4,1,L2],[1,0,L5],[3,0,L4],[4,3,L2]]},
+ {id:'a302',n:'Lab 06',pab:'Antiguo',piso:3,aula:302,pcs:21,mal:0,sw:sinRedes.filter(x=>x!=='draw.io'),occ:[[0,1,L5],[2,2,L5]]},
+ {id:'a303',n:'Lab 05',pab:'Antiguo',piso:3,aula:303,pcs:21,mal:0,sw:sinRedes,occ:[[1,2,L4],[3,1,L2]]},
+ {id:'a304',n:'Lab 01',pab:'Antiguo',piso:3,aula:304,pcs:21,mal:4,sw:sinRedes,occ:[[4,1,L5],[5,1,L4],[0,0,L2],[3,3,L6]]},
+ {id:'a305',n:'Lab 02',pab:'Antiguo',piso:3,aula:305,pcs:21,mal:1,sw:sinRedes,occ:[[4,1,L4],[5,1,L2]]},
+ {id:'n207',n:'Lab 01',pab:'Nuevo',piso:2,aula:207,pcs:21,mal:0,sw:TODOS,occ:[[5,1,L3],[1,1,L3],[3,2,L4]]},
+ {id:'n208',n:'Lab 02',pab:'Nuevo',piso:2,aula:208,pcs:21,mal:0,sw:TODOS,occ:[[5,1,'Redes y Transmisión de Datos · Grupo 3 · Laboratorio · Docente F'],[0,3,L3]]},
+ {id:'n209',n:'Lab 03',pab:'Nuevo',piso:2,aula:209,pcs:21,mal:0,sw:TODOS,occ:[[5,1,'Redes y Transmisión de Datos · Grupo 4 · Laboratorio · Docente A'],[4,1,L3],[2,0,L3]]},
+ {id:'n304',n:'Lab 05',pab:'Nuevo',piso:3,aula:304,pcs:21,mal:0,sw:sinRedes,occ:[[0,1,L2],[2,1,L5],[4,3,L4]]},
+ {id:'n306',n:'Lab 07',pab:'Nuevo',piso:3,aula:306,pcs:21,mal:0,sw:sinRedes,occ:[[1,0,L2],[3,0,L5],[0,0,L3]]},
+ {id:'n307',n:'Lab 08',pab:'Nuevo',piso:3,aula:307,pcs:21,mal:0,sw:sinRedes,occ:[[5,1,L4],[2,4,L2]]},
+];
+LABS.forEach(l=>{l.tipo='Laboratorio';l.op=true;l.acc=l.pab==='Nuevo'||l.piso===1});
+const T1='Cálculo I · Grupo 1 · Teoría · Docente A', T2='Álgebra y Geometría Analítica I · Grupo 1 · Teoría · Docente B', T3='Redacción y Técnicas de Comunicación Efectiva II · Grupo 3 · Teoría', T4='Automatización y Control de Software · Grupo 2 · Teoría · Docente G';
+const AULAS=[
+ {id:'n106',n:'Aula 106',pab:'Nuevo',piso:1,aula:106,aforo:45,occ:[[2,0,T3],[0,2,T1]]},
+ {id:'n105',n:'Aula 105',pab:'Nuevo',piso:1,aula:105,aforo:40,op:false,nota:'Proyector en reparación hasta el 2 dic.',occ:[]},
+ {id:'n202',n:'Aula 202',pab:'Nuevo',piso:2,aula:202,aforo:45,occ:[[1,4,T4],[4,1,T1]]},
+ {id:'n203',n:'Aula 203',pab:'Nuevo',piso:2,aula:203,aforo:45,occ:[[4,1,T2],[0,1,T3]]},
+ {id:'n204',n:'Aula 204',pab:'Nuevo',piso:2,aula:204,aforo:50,occ:[[3,2,T1]]},
+ {id:'a102',n:'Aula 102',pab:'Antiguo',piso:1,aula:102,aforo:45,occ:[[1,1,T1]]},
+ {id:'a203',n:'Aula 203',pab:'Antiguo',piso:2,aula:203,aforo:40,occ:[[0,0,T2],[2,0,T1]]},
+ {id:'a204',n:'Aula 204',pab:'Antiguo',piso:2,aula:204,aforo:40,occ:[[0,0,T2],[4,1,T3]]},
+ {id:'a301',n:'Aula 301',pab:'Antiguo',piso:3,aula:301,aforo:40,occ:[[2,0,T3]]},
+];
+AULAS.forEach(a=>{a.tipo='Teoría';if(a.op===undefined)a.op=true;a.acc=a.pab==='Nuevo'||a.piso===1});
+const DATACENTER={id:'n206',n:'Data center',pab:'Nuevo',piso:2,aula:206,tipo:'No asignable',op:true,acc:true,occ:[],na:true};
+const ESPACIOS=[...AULAS,...LABS,DATACENTER].sort((a,b)=>a.pab.localeCompare(b.pab)||a.piso-b.piso||a.aula-b.aula);
+const espId=id=>ESPACIOS.find(e=>e.id===id);
+const espNom=e=>`${e.n} · ${e.pab}`;
+const espCorto=e=>e.tipo==='Laboratorio'?`${e.n} · ${e.pab} (Aula ${e.aula})`:espNom(e);
+const espLargo=e=>`${e.tipo==='Laboratorio'?e.n+' · Aula '+e.aula:e.n} · Pabellón ${e.pab}, piso ${e.piso}`;
+const real=e=>e.tipo==='Laboratorio'?e.pcs-e.mal:e.aforo;
+const ocupa=(e,d,h)=>e.occ.find(([a,b])=>a===d&&b===h);
+const ocupado=(e,d,h)=>!!ocupa(e,d,h);
+const libreAhora=e=>!ocupado(e,...AHORA);
+const ahoraTxt=e=>{const o=ocupa(e,...AHORA);return o?(o[2]||'En clase'):''};
+function semana(e,marca){
+  return `<div class="week" role="grid" aria-label="Ocupación semanal"><span></span>${DIAS.map(d=>`<span class="hd">${d}</span>`).join('')}${HORAS.map((h,hi)=>`<span class="hr">${h}</span>${DIAS.map((d,di)=>{const o=ocupa(e,di,hi),x=marca&&marca[0]===di&&marca[1]===hi;return `<span class="c ${o?'o':x?'x':''}" title="${DIAS_L[di]} ${HORAS_L[hi]}: ${o?esc(o[2]||'En clase'):'libre'}"></span>`}).join('')}`).join('')}</div>
+  <div class="legend"><span><i style="background:var(--primary-20);border-color:transparent"></i>En clase (pasa el cursor para ver cuál)</span><span><i style="background:var(--canvas)"></i>Libre</span>${marca?'<span><i style="background:var(--warning-soft);outline:2px dashed var(--warning-strong);outline-offset:-2px"></i>Franja de la sección que espera</span>':''}</div>`;
+}
+
+/* ===== Resto del panel de Coordinación ===== */
+let abrirCorrida=false, histTipo='';
+let vista='inicio', panelSel=null, solTab='pend', solTipo='', alTab='pend', histSec=null, histQ='', infCiclo='', espTipo='', espQ='', labFiltro='', mapaPab='Nuevo', mapaPiso=3, mapaFranja=AHORA.join(','), mapaTipo='', mapaVista='plano', swFalta='', swQ='';
+let editEsp=null, fueraEsp=null, rechazando=null, pedidoForm=null, manualSel=null, mejorasSel=null;
+const DIA={Lun:'Lunes',Mar:'Martes','Mié':'Miércoles',Jue:'Jueves',Vie:'Viernes','Sáb':'Sábado'};
+const horarioLargo=h=>h?h.replace(/^(\S+)/,d=>DIA[d]||d):'';
+const secId=id=>SECCIONES.find(s=>s.id===id);
+const nSinAula=()=>SECCIONES.filter(s=>s.estado==='revision'||s.estado==='sinhorario').length;
+const ahoraEtiqueta='vie 27 nov., 10:24';
+// Situación de ejemplo para «Buscar mejoras» (F-21): secciones repartidas en dos espacios
+Object.assign(secId(3),{extra:40,aula:'Aula 203 y Aula 204 · Antiguo',horario:'Lun 08:00–10:00'});
+Object.assign(secId(7),{aula:'Lab 08 y Lab 09 · Antiguo'});
+Object.assign(secId(5),{aula:'Aula 301 · Antiguo'});
+Object.assign(secId(6),{aula:'Lab 01 · Antiguo'});
+const franjaDe=s=>{const m=(s.horario||'').match(/^(\S+) (\d\d)/);return m?[DIAS.indexOf(m[1]),(+m[2]-8)/2]:[0,0]};
+const PIDE={'Cisco Packet Tracer':[8],'GNS3':[8],'Wireshark':[8],'Python':[6,7],'Visual Studio Code':[7],'Arduino IDE':[6]};
+const pedidos={};
+let ULTIMA={hora:'02:00',rev:113,total:116,nuevas:4,conservan:108};
+
+const SOL=[
+ {id:1,tipo:'dia',urg:true,quien:'Docente B',sec:3,que:'Cambiar el aula el lunes 30 nov.',cuando:'hoy, 09:12',motivo:'Hay un evento de la facultad en el piso 2 del Antiguo.',pide:'Lunes 30 nov., 08:00–10:00 · Aula 106 · Nuevo',efecto:['ok','Ese día la clase será en <b>Aula 106 · Nuevo</b> (45 lugares para 41 alumnos). El aula quedó reservada al pedirla. Las demás semanas sigue en Aula 203 y Aula 204 · Antiguo. El docente y sus alumnos lo verán en su horario de esa fecha.'],estado:'pend'},
+ {id:2,tipo:'teo',quien:'Docente E',sec:7,que:'Dictar todo en aula teórica',cuando:'ayer, 18:40',motivo:'Las sesiones de este ciclo son exposiciones; no usan las PCs.',pide:'Pasar el laboratorio del viernes 10:00–12:00 a un aula teórica',efecto:['ok','Lab 08 y Lab 09 · Antiguo quedan libres los viernes de 10:00 a 12:00. La sección se dictará en <b>Aula 204 · Nuevo</b> (50 lugares para 21 alumnos).'],estado:'pend',aplica:()=>{secId(7).aula='Aula 204 · Nuevo';secId(7).tipo='Teoría'}},
+ {id:3,tipo:'lab',quien:'Docente G',sec:9,que:'Dictar todo en laboratorio',cuando:'26 nov., 17:05',motivo:'Quiero hacer las prácticas de automatización en las PCs.',pide:'Pasar la teoría del martes 16:00–18:00 a un laboratorio',efecto:['bad','<b>No hay lugar.</b> Ningún laboratorio está libre los martes de 16:00 a 18:00 con 12 PCs. Si se aprobara, la sección perdería su aula de teoría y quedaría en revisión.'],bloquea:true,estado:'pend'},
+ {id:4,tipo:'soft',quien:'Docente F',sec:8,que:'Agregar Wireshark al software de la sección',cuando:'25 nov., 16:02',motivo:'La práctica 4 es de captura de paquetes.',pide:'Wireshark 4.4',efecto:['info','Pasa a los Pendientes de Jefatura como <b>«Por instalar»</b>, con los laboratorios libres a esa hora como candidatos.'],estado:'pend'},
+ {id:5,tipo:'acc',quien:'Alumno de ejemplo 2',sec:5,que:'Aulas en planta baja o con ascensor',cuando:'24 nov., 11:30',motivo:'Uso silla de ruedas.',pide:'Movilidad reducida en todas sus secciones',efecto:['warn','Se revisan sus 3 secciones. <b>1 no cumple y se moverá:</b> Redacción y Técnicas de Comunicación Efectiva II · Grupo 3 · Teoría, de Aula 301 · Antiguo (piso 3, sin ascensor) a Aula 106 · Nuevo (piso 1).'],estado:'pend',aplica:()=>{secId(5).aula='Aula 106 · Nuevo';ALUMNOS.find(a=>a.id==='2320XX02').mov=true}},
+ {id:6,tipo:'dia',quien:'Docente A',sec:1,que:'Recuperar la clase del lunes 23 nov.',cuando:'22 nov.',motivo:'Feriado.',pide:'Sábado 5 dic., 10:00–12:00 · Aula 203 · Antiguo',efecto:['ok','2 alumnos tienen otra clase a esa hora.'],estado:'aprob',res:'Aprobada por Coordinación · 22 nov.'},
+];
+const TIPOS={dia:['Clase de un solo día','info'],teo:['Cambio de tipo de aula','neu'],lab:['Cambio de tipo de aula','neu'],soft:['Software','neu'],acc:['Accesibilidad','neu']};
+const FILTRO_TIPO={dia:'Clases de un solo día',tipo:'Cambios de tipo de aula',soft:'Software',acc:'Accesibilidad'};
+const MSG_APROB={dia:'Aprobada. Ese día la clase será en el aula nueva.',teo:'Aprobada. El laboratorio quedó libre en esa franja.',soft:'Aprobada. Jefatura la ve como «Por instalar».',acc:'Aprobada. Su sección se movió a un aula accesible.'};
+
+const ALERTAS=[
+ {id:1,tono:'bad',tag:'Aforo',tit:'Arquitectura de Computadoras · Grupo 1 · Laboratorio no cabe en su aula',txt:'Lab 01 · Antiguo tiene 17 PCs en servicio y la sección tiene 18 alumnos desde la importación de matrículas del 25 nov.',acc:'<button class="btn xs" data-ir="sec:6">Ver sección</button><button class="btn sec xs" data-manual="6">Asignar a mano</button>'},
+ {id:2,tono:'warn',tag:'Software',tit:'Jefatura quitó Wireshark de Lab 07 · Nuevo',txt:'Redes y Transmisión de Datos · Grupo 1 · Laboratorio, asignada ahí el lunes de 08:00 a 10:00, ya no tiene el software que pide.',acc:'<button class="btn xs" data-v="asignacion">Ver en el Historial</button><button class="btn sec xs" data-toast="Jefatura recibió el pedido de reinstalar Wireshark en Lab 07 · Nuevo.">Pedir que lo reinstale</button>'},
+ {id:3,tono:'warn',tag:'Datos',tit:'Docente G no tiene correo',txt:'No puede ingresar a SAIE ni recibir avisos. Dicta Automatización y Control de Software · Grupo 2 · Teoría.',acc:'<button class="btn sec xs" data-ir="doc:0A0690">Completar correo</button>'},
+];
+
+const HIST=[
+ {d:'Hoy',h:'09:40',tab:'act',txt:'Jefatura quitó Wireshark de Lab 07 · Nuevo',badge:['warn','1 sección afectada'],det:['Redes y Transmisión de Datos · Grupo 1 · Laboratorio ya no tiene el software que pide (lunes 08:00–10:00).']},
+ {d:'Hoy',h:'02:00',tab:'asig',run:true,txt:'Asignación automática',badge:['ok','Sin choques'],res:'113 de 116 secciones revisadas (3 sin horario no entran) · 4 cambiaron de aula · 108 se quedaron igual · 1 sigue sin aula desde el 25 nov.',detLbl:'Ver las 4 que cambiaron de aula',det:['Cálculo I · Grupo 1 · Laboratorio: Lab 06 · Antiguo → Lab 09 · Antiguo (Lab 06 quedó con menos PCs)','Base de Datos II · Grupo 2 · Laboratorio: Lab 11 · Antiguo → Lab 05 · Nuevo','Programación · Grupo 5 · Laboratorio: sin aula → Lab 09 · Antiguo','Ingeniería de Requisitos · Grupo 1 · Laboratorio: sin aula → Lab 06 · Antiguo']},
+ {d:'25 nov.',h:'19:28',tab:'asig',secs:[8],txt:'Redes y Transmisión de Datos · Grupo 2 · Laboratorio pasó a revisión',badge:['warn','Falta software'],res:'Perdió Lab 07 · Nuevo (Aula 306): ya no tiene Cisco Packet Tracer, GNS3 ni Wireshark.'},
+ {d:'25 nov.',h:'19:27',tab:'act',txt:'Importación de matrículas (Excel)',res:'+42 matrículas · 7 retiros · 0 errores · por Coordinación'},
+ {d:'25 nov.',h:'19:20',tab:'act',secs:[8],txt:'Jefatura quitó Cisco Packet Tracer y GNS3 de Lab 07 · Nuevo',badge:['warn','1 sección afectada']},
+ {d:'24 nov.',h:'11:02',tab:'act',txt:'Pedido de piso 1 aprobado · Alumno de ejemplo 3',badge:['ok','Resuelto'],res:'Se revisaron sus 4 secciones: todas cumplían.'},
+ {d:'20 nov.',h:'10:15',tab:'act',txt:'Importación del reporte de programación (PDF del SUM)',res:'+116 secciones · +230 franjas · +48 docentes'},
+ {d:'14 nov.',h:'16:30',tab:'act',txt:'Se editó Aula 203 · Antiguo',res:'Aforo: 35 → 40 · por Coordinación'},
+ {d:'13 oct.',h:'10:05',tab:'asig',secs:[8,3,7],run:true,txt:'Asignación del periodo (inicio del ciclo)',badge:['ok','Sin choques'],res:'116 secciones revisadas · 116 con aula',detLbl:'Ver 3 casos especiales',det:['Redes y Transmisión de Datos · Grupo 2 · Laboratorio: asignada a Lab 07 · Nuevo (Aula 306)','Álgebra y Geometría Analítica I · Grupo 1 · Teoría: repartida en Aula 203 y Aula 204 · Antiguo (ninguna sola alcanzaba su aforo)','Sistemas Operativos · Grupo 1 · Laboratorio: repartida en Lab 08 y Lab 09 · Antiguo (Lab 08 tenía 22 PCs fuera de servicio)']},
+];
+
+const PERIODOS=[
+ {c:'2027-1',est:'borrador',ini:'29 mar. 2027',fin:'17 jul. 2027',n:[0,0,0]},
+ {c:'2026-2',est:'vigente',ini:'31 ago. 2026',fin:'19 dic. 2026',n:[116,230,3412]},
+ {c:'2026-1',est:'cerrado',ini:'30 mar. 2026',fin:'18 jul. 2026',n:[112,224,3290]},
+ {c:'2025-2',est:'cerrado',ini:'1 set. 2025',fin:'20 dic. 2025',n:[108,216,3175]},
+];
+
+/* ---------- Piezas comunes ---------- */
+const cabV=(t,s,acc='')=>`<div class="phead"><div class="tt"><h1>${t}</h1><p class="sub">${s}</p></div><div class="row"><span class="ex">Prototipo · datos de ejemplo</span><span class="upd"><button class="btn" aria-label="Actualizar datos" data-toast="Datos actualizados.">⟳</button>Actualizado hace 2 min</span>${acc}</div></div>`;
+const cabP=(t,s,badges='')=>`<header><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0;flex:1"><h2>${t}</h2><p class="sub2">${s}</p>${badges?`<div class="chips2" style="margin-top:8px">${badges}</div>`:''}</div><button class="btn ico" data-cerrar2 aria-label="Cerrar detalle">${ic2('x',16)}</button></div></header>`;
+function dialogo(titulo,cuerpo,pie,ancho=560){const W=$('#dlg');W.hidden=false;W.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(titulo)}" style="width:min(${ancho}px,100%)"><header><h2>${esc(titulo)}</h2><span class="sp"></span><button class="btn ico" data-w="cerrar" aria-label="Cerrar">${ic2('x',16)}</button></header><div class="body">${cuerpo}</div><footer><span class="sp"></span>${pie}</footer></div>`}
+const cerrarDlg=()=>{$('#dlg').hidden=true};
+function abrirPanel(sel){panelSel=sel;editEsp=null;fueraEsp=null;rechazando=null;pintarPanel();$('#det2').scrollTop=0;pintar(false)}
+function cerrarPanel(){panelSel=null;$('#det2').hidden=true;$('#work2').classList.add('nodet')}
+function pintarPanel(){const D=$('#det2');if(!panelSel){cerrarPanel();return}
+  const [k,...r]=panelSel.split(':'),id=r.join(':');
+  const html=k==='sol'?pSolicitud(SOL.find(x=>x.id===+id)):k==='esp'?pEspacio(espId(id)):k==='sw'?pSoftware(id):k==='manual'?pManual(secId(+id)):k==='mejoras'?pMejoras():'';
+  if(!html){cerrarPanel();return}
+  const top=D.scrollTop;D.innerHTML=html;D.hidden=false;$('#work2').classList.remove('nodet');D.scrollTop=top}
+const estadoBadges=e=>e.na?'<span class="badge neu">No asignable</span>':`<span class="badge ${e.op?'ok':'warn'}">${e.op?'En servicio':'Fuera de servicio'}</span>${e.op?`<span class="badge ${libreAhora(e)?'ok':'info'}">${libreAhora(e)?'Libre ahora':'Ocupado hasta 12:00'}</span>`:''}`;
+
+/* ---------- Inicio ---------- */
+function candidatos(s){const [d,h]=franjaDe(s);return LABS.filter(l=>l.op&&!ocupado(l,d,h)&&real(l)>=total(s)).map(l=>({l,faltan:(s.soft||[]).filter(p=>!l.sw.includes(p))})).sort((a,b)=>a.faltan.length-b.faltan.length||real(a.l)-real(b.l))}
+function loTienen(s){const [d,h]=franjaDe(s);return LABS.filter(l=>(s.soft||[]).every(p=>l.sw.includes(p))&&ocupado(l,d,h))}
+function tarjetaDecision(s){
+  const c=candidatos(s), ya=loTienen(s), p=pedidos[s.id];
+  const ped=p?`<div class="impact info" style="margin-top:12px">Pedido a Jefatura el 27 nov.: instalar en <b>${espCorto(espId(p.lab))}</b> · fecha límite ${p.lim} · <b>pendiente</b>. Cuando lo instale, la sección se asigna sola.</div>`:'';
+  const form=pedidoForm===s.id?`<div class="inl"><div class="row" style="align-items:flex-end"><div class="field" style="flex:2 1 220px;margin:0"><label for="pd-lab">Laboratorio</label><select class="inp" id="pd-lab">${c.map(({l,faltan})=>`<option value="${l.id}">${espCorto(l)} · ${real(l)} lugares · faltan ${faltan.length}</option>`).join('')}</select></div><div class="field" style="flex:1 1 130px;margin:0"><label for="pd-lim">Fecha límite</label><input class="inp" id="pd-lim" type="date" value="2026-12-02"></div></div><p class="help" style="margin-top:8px">Jefatura lo verá en sus Pendientes con los programas marcados.</p><div class="actions" style="margin-top:8px"><button class="btn xs" data-pedido="cancelar">Cancelar</button><button class="btn pri xs" data-pedido="enviar:${s.id}">Enviar pedido</button></div></div>`:'';
+  return `<article class="task warn"><div class="in"><div class="top"><div style="flex:1;min-width:220px"><h3>${esc(secNom(s))}</h3><p class="meta">${horarioLargo(s.horario)} · ${total(s)} alumnos · ${esc(docNom(s.doc))}</p></div><span class="badge warn">Falta software</span></div>
+    <p class="help" style="margin-top:6px">Antes estaba en ${esc(s.antes)} · lo perdió el 25 nov. · <button class="lnk" data-hist-sec="${s.id}">Ver historial</button></p>
+    <dl class="facts"><dt>Necesita</dt><dd><span class="chips2">${(s.soft||[]).map(x=>`<span class="badge neu">${x}</span>`).join('')}</span></dd>
+      <dt>Lo tienen</dt><dd>${ya.map(espNom).join(' · ')} — ocupados a esa hora <details style="display:inline"><summary class="lnk" style="display:inline">ver quién</summary><ul class="help" style="margin:6px 0 0;padding-left:18px">${ya.map(l=>`<li>${espNom(l)}: ${esc(ocupa(l,...franjaDe(s))[2])}</li>`).join('')}</ul></details></dd>
+      <dt>Libres</dt><dd>${c.slice(0,3).map(({l,faltan})=>`${espNom(l)} <span class="help">(${real(l)} lugares, faltan ${faltan.length})</span>`).join(' · ')}</dd><dt>Último intento</dt><dd>Hace 2 h · <span class="help">nada cambió desde entonces, por eso «Reintentar» está desactivado</span></dd></dl>${ped}${form}</div>
+    <div class="foot"><button class="btn xs" disabled title="Sin cambios desde el último intento (hace 2 h)">Reintentar</button><button class="btn sec xs" data-manual="${s.id}">Asignar a mano</button>${p?`<button class="btn xs" data-pedido="anular:${s.id}">Anular pedido</button>`:`<button class="btn pri xs" data-pedido="abrir:${s.id}">Pedir instalación…</button>`}</div></article>`;
+}
+function estadoPeriodo(){const sh=SECCIONES.filter(s=>s.estado==='sinhorario').length,sd=SECCIONES.filter(s=>s.estado==='sindocente').length;
+  return `<section class="card"><div class="ch"><h3>Estado del periodo</h3><button class="btn fan xs" data-v="datos">Datos académicos</button></div><ul class="check">
+   <li><span class="ic ok">${ic2('check',13)}</span><span class="n">116 secciones y 230 franjas importadas</span></li>
+   <li><span class="ic ok">${ic2('check',13)}</span><span class="n">3 412 matrículas cargadas</span></li>
+   ${sh?`<li><span class="ic bad">!</span><span class="n">${sh} secciones sin horario <span class="help">· no entran a la asignación</span></span><button class="btn fan xs" data-filtro="sinhorario">Completar</button></li>`:''}
+   ${sd?`<li><span class="ic warn">!</span><span class="n">${sd} sección sin docente</span><button class="btn fan xs" data-filtro="sindocente">Asignar</button></li>`:''}</ul></section>`}
+function vInicio(){
+  const rev=SECCIONES.filter(s=>s.estado==='revision'), sh=SECCIONES.filter(s=>s.estado==='sinhorario');
+  const solP=SOL.filter(x=>x.estado==='pend'), alP=ALERTAS.filter(a=>!a.vista);
+  return cabV('Inicio','Periodo 2026-2 · viernes 27 nov. Lo que necesita tu atención hoy.')+`
+  <div class="kpis">
+    <button class="kpi ${rev.length+sh.length?'hot':''}" data-filtro="${rev.length?'revision':'sinhorario'}"><span class="l">Secciones sin aula</span><span class="v">${rev.length+sh.length}</span><span class="d">${rev.length} en revisión · ${sh.length} sin horario</span></button>
+    <button class="kpi ${solP.some(x=>x.urg)?'warn':''}" data-v="solicitudes"><span class="l">Solicitudes por atender</span><span class="v">${solP.length}</span><span class="d">${solP.filter(x=>x.urg).length?solP.filter(x=>x.urg).length+' urgente · ':''}la más antigua del 24 nov.</span></button>
+    <button class="kpi ${alP.some(a=>a.tono==='bad')?'hot':''}" data-v="alertas"><span class="l">Alertas pendientes</span><span class="v">${alP.length}</span><span class="d">${alP.filter(a=>a.tono==='bad').length} de aforo</span></button>
+    <button class="kpi" data-v="datos"><span class="l">Datos del periodo</span><span class="v" style="font-size:22px">${sh.length?sh.length+' sin horario':'Listos'}</span><span class="d">${sh.length?'Complétalos para asignarles aula':'Listos para asignar'}</span></button>
+  </div>
+  <div class="cols">
+    <section><div class="sh"><h2>Secciones sin aula</h2><span class="n">${rev.length+sh.length}</span><span class="sp"></span><button class="btn fan xs" data-filtro="revision">Ver en Datos académicos</button></div>
+      <div class="stack">${rev.map(tarjetaDecision).join('')}
+      ${sh.length?`<article class="task bad"><div class="in"><div class="top"><div style="flex:1;min-width:200px"><h3>${sh.length} secciones sin horario</h3><p class="meta">No entran a la asignación hasta que tengan uno.</p></div><span class="badge bad">Sin horario</span></div><div style="margin-top:6px">${sh.map(s=>`<div class="mini" data-ir="sec:${s.id}"><span class="n">${esc(secNom(s))}<span class="s">${esc(docNom(s.doc))}</span></span><span class="btn fan xs">Agregar horario</span></div>`).join('')}</div></div></article>`:''}
+      ${!rev.length&&!sh.length?'<div class="task"><div class="empty">Todas las secciones tienen aula.</div></div>':''}</div></section>
+    <section class="stack">${tarjetaUltima()}${estadoPeriodo()}</section>
+  </div>`;
+}
+
+/* ---------- Asignar a mano (B-02) ---------- */
+function pManual(s){if(!s)return '';const fr=franjaDe(s);const lab=s.tipo==='Laboratorio';
+  const L=(lab?LABS:AULAS).filter(e=>e.op&&!ocupado(e,...fr)).map(e=>({e,faltan:(s.soft||[]).filter(p=>!(e.sw||[]).includes(p))})).sort((a,b)=>a.faltan.length-b.faltan.length||(real(a.e)>=total(s)?0:1)-(real(b.e)>=total(s)?0:1));
+  const m=manualSel&&L.find(x=>x.e.id===manualSel);
+  return cabP('Asignar a mano',`${esc(secNom(s))} · ${horarioLargo(s.horario)} · ${total(s)} alumnos`)+`<div class="body">
+   <p class="help">Espacios libres en todas las franjas de la sección. Primero los que tienen todo lo que pide.</p>
+   <div class="box">${L.map(({e,faltan})=>{const cabe=real(e)>=total(s);return `<button class="lrow ${manualSel===e.id?'on':''}" data-msel="${e.id}"><span class="n"><span class="t">${espCorto(e)}</span><span class="s">${real(e)} lugares${cabe?'':' · <b style="color:var(--danger-strong)">no alcanza</b>'}${lab?` · ${faltan.length?`le faltan ${faltan.length} de ${(s.soft||[]).length} programas`:'tiene todo el software'}`:''}</span></span><span class="badge ${faltan.length||!cabe?'warn':'ok'}">${faltan.length||!cabe?'Con reparos':'Sirve'}</span></button>`}).join('')||'<div class="empty">No hay espacios libres a esa hora.</div>'}</div>
+   ${m?`<div class="impact ${m.faltan.length||real(m.e)<total(s)?'warn':'ok'}" style="margin-top:12px">${m.faltan.length?`En ${espCorto(m.e)} faltan <b>${m.faltan.join(', ')}</b>. La sección quedará asignada sin ese software; puedes pedir la instalación después.`:real(m.e)<total(s)?`${espCorto(m.e)} tiene ${real(m.e)} lugares para ${total(s)} alumnos.`:`${espCorto(m.e)} sirve: ${real(m.e)} lugares y todo el software.`}</div>`:''}
+  </div><div class="pfoot"><button class="btn" data-cerrar2>Cancelar</button><button class="btn pri" data-masig="${s.id}" ${m?'':'disabled'}>Asignar ${m?'a '+espNom(m.e):''}</button></div>`}
+
+/* ---------- Alertas ---------- */
+function vAlertas(){
+  const L=ALERTAS.filter(a=>alTab==='pend'?!a.vista:a.vista);
+  return cabV('Alertas','Problemas que detecta el sistema: aforos superados, cambios de software de Jefatura y datos incompletos.')+`
+  <div class="toolbar"><div class="seg" role="tablist">${[['pend','Pendientes',ALERTAS.filter(a=>!a.vista).length],['vistas','Revisadas',ALERTAS.filter(a=>a.vista).length]].map(([k,t,n])=>`<button role="tab" data-alt="${k}" class="${alTab===k?'on':''}" aria-selected="${alTab===k}">${t}<span>${n}</span></button>`).join('')}</div><select aria-label="Tipo de alerta"><option>Todos los tipos</option><option>Aforo</option><option>Software</option><option>Datos</option></select></div>
+  <div class="stack" style="max-width:960px">${L.map(a=>`<article class="task ${a.tono}"><div class="in"><div class="top"><div style="flex:1;min-width:220px"><h3>${a.tit}</h3><p class="meta">${a.txt}</p></div><span class="badge ${a.tono}">${a.tag}</span></div></div>
+    <div class="foot">${a.vista?'<span class="help">Revisada hoy</span>':`<button class="btn fan xs" data-alv="${a.id}" style="margin-right:auto">Marcar como revisada</button>`}${a.acc}</div></article>`).join('')||'<div class="box"><div class="empty">No hay alertas pendientes.</div></div>'}</div>
+  <p class="note">Los pedidos de personas (accesibilidad, software, cambios de aula) están en Solicitudes. Las incidencias de equipos y aulas las atiende Jefatura.</p>`;
+}
+
+/* ---------- Solicitudes (bandeja única, D-02) ---------- */
+const tipoDe=x=>x.tipo==='teo'||x.tipo==='lab'?'tipo':x.tipo;
+const enTab=(x,k)=>k==='todas'||(k==='pend'?x.estado==='pend':x.estado!=='pend');
+function vSolicitudes(){
+  const L=SOL.filter(x=>enTab(x,solTab)&&(!solTipo||tipoDe(x)===solTipo)).sort((a,b)=>(b.urg?1:0)-(a.urg?1:0));
+  return cabV('Solicitudes','Pedidos de docentes y alumnos en una sola bandeja. Abre uno para ver qué pasará al aprobarlo.')+`
+  <div class="toolbar"><div class="seg" role="tablist">${[['pend','Pendientes'],['res','Resueltas'],['todas','Todas']].map(([k,t])=>`<button role="tab" data-solt="${k}" class="${solTab===k?'on':''}" aria-selected="${solTab===k}">${t}<span>${SOL.filter(x=>enTab(x,k)).length}</span></button>`).join('')}</div>
+    <select id="sol-tipo" aria-label="Tipo de solicitud"><option value="">Todos los tipos</option>${Object.entries(FILTRO_TIPO).map(([k,t])=>`<option value="${k}" ${solTipo===k?'selected':''}>${t}</option>`).join('')}</select><span class="count">Más urgentes primero</span></div>
+  <div class="box" style="max-width:960px">${L.map(x=>{const s=secId(x.sec);return `<button class="lrow ${panelSel==='sol:'+x.id?'on':''}" data-sol-ver="${x.id}"><span class="n"><span class="tags"><span class="badge ${TIPOS[x.tipo][1]}">${TIPOS[x.tipo][0]}</span>${x.urg&&x.estado==='pend'?'<span class="badge bad">Urgente · es el lunes</span>':''}${x.estado!=='pend'?`<span class="badge ${x.estado==='aprob'?'ok':'bad'}">${x.estado==='aprob'?'Aprobada':'Rechazada'}</span>`:''}</span><span class="t">${esc(x.que)}</span><span class="s">${esc(x.quien)} · ${esc(secNom(s))} · ${x.cuando}</span></span><span class="chev">${ic2('chev',16)}</span></button>`}).join('')||'<div class="empty">No hay solicitudes aquí.</div>'}</div>`;
+}
+function pSolicitud(x){if(!x)return '';const s=secId(x.sec);
+  const etq=x.tipo==='acc'?'Motivo del alumno':'Motivo del docente';
+  return cabP(esc(x.que),`${esc(x.quien)} · ${x.cuando}`,`<span class="badge ${TIPOS[x.tipo][1]}">${TIPOS[x.tipo][0]}</span>${x.urg&&x.estado==='pend'?'<span class="badge bad">Urgente</span>':''}`)+`<div class="body">
+   <section class="card"><div class="ch"><h3>Pedido</h3></div><dl><dt>Sección</dt><dd><button class="lnk" data-ir="sec:${s.id}">${esc(secNom(s))}</button></dd><dt>Pide</dt><dd>${esc(x.pide)}</dd><dt>${etq}</dt><dd>«${esc(x.motivo)}»</dd><dt>Hoy</dt><dd>${horarioLargo(s.horario)} · ${esc(s.aula||'sin aula')}</dd></dl></section>
+   <section class="card"><div class="ch"><h3>${x.estado==='pend'?'Si la apruebas':'Efecto'}</h3></div><div class="impact ${x.efecto[0]}">${x.efecto[1]}</div></section>
+   ${x.estado!=='pend'?`<section class="card"><div class="ch"><h3>Resolución</h3><span class="badge ${x.estado==='aprob'?'ok':'bad'}">${x.estado==='aprob'?'Aprobada':'Rechazada'}</span></div><p style="font-size:14px">${esc(x.res)}</p></section>`:''}
+   ${rechazando===x.id?`<section class="card"><div class="field" style="margin:0"><label for="r-mot">Motivo del rechazo <span class="help">(lo verá ${esc(x.quien)})</span></label><textarea id="r-mot" placeholder="${x.bloquea?'Ej.: no hay un laboratorio libre los martes de 16:00 a 18:00.':'Escribe el motivo.'}"></textarea></div></section>`:''}
+  </div>${x.estado==='pend'?`<div class="pfoot">${rechazando===x.id?`<button class="btn" data-sol="norech:${x.id}">Volver</button><button class="btn pri" data-sol="okrech:${x.id}">Rechazar</button>`:`<button class="btn" data-sol="rech:${x.id}">Rechazar…</button><button class="btn pri" data-sol="aprob:${x.id}" ${x.bloquea?'disabled title="No hay lugar: aprobarla dejaría a la sección sin aula"':''}>Aprobar</button>`}</div>`:''}`}
+
+/* ---------- Asignación e historial ---------- */
+function mejoras(){const M=[];
+  const s7=secId(7);if(s7.aula.includes(' y '))M.push({s:7,antes:'Lab 08 y Lab 09 · Antiguo (2 espacios)',despues:'Lab 08 · Antiguo (40 PCs en servicio para 21 alumnos)',nueva:'Lab 08 · Antiguo',motivo:'Menos espacios'});
+  const s3=secId(3),a=espId('a203');if(s3.aula.includes(' y ')&&a.aforo>=total(s3))M.push({s:3,antes:'Aula 203 y Aula 204 · Antiguo (2 espacios)',despues:`Aula 203 · Antiguo (${a.aforo} lugares para ${total(s3)} alumnos)`,nueva:'Aula 203 · Antiguo',motivo:'Menos espacios · se queda en un aula que ya usaba'});
+  const s5=secId(5);if(s5.aula==='Aula 301 · Antiguo'&&s5.al.some(c=>(alu(c)||{}).mov))M.push({s:5,antes:'Aula 301 · Antiguo (piso 3, sin ascensor)',despues:'Aula 106 · Nuevo (piso 1)',nueva:'Aula 106 · Nuevo',motivo:'Planta baja para un alumno con movilidad reducida'});
+  return M}
+function pMejoras(){const M=mejoras();if(!mejorasSel)mejorasSel=new Set(M.map(m=>m.s));
+  return cabP('Buscar mejoras','Solo mejoras claras: menos espacios o planta baja para alumnos con movilidad reducida.')+`<div class="body">
+   ${M.length?M.map(m=>`<label class="chk"><input type="checkbox" data-mej="${m.s}" ${mejorasSel.has(m.s)?'checked':''}><span style="flex:1;min-width:0"><b style="font-weight:600">${esc(secNom(secId(m.s)))}</b><span class="help" style="display:block">${m.motivo}</span><span class="ba"><div>${m.antes}</div><span class="ar">→</span><div class="new">${m.despues}</div></span></span></label>`).join(''):'<div class="box"><div class="empty">No hay mejoras claras ahora. Las demás secciones conservan su aula.</div></div>'}
+   <p class="note">Las demás secciones no se mueven. Los docentes y alumnos afectados reciben un aviso con el aula nueva.</p></div>
+   <div class="pfoot"><button class="btn" data-cerrar2>Cancelar</button><button class="btn pri" data-mej-ok ${M.length&&mejorasSel.size?'':'disabled'}>Aplicar ${mejorasSel.size} cambio${mejorasSel.size===1?'':'s'}</button></div>`}
+const ICO2={x:'M6 6l12 12M18 6L6 18',chev:'M9 6l6 6-6 6',check:'M5 12.5l4.5 4.5L19 7.5',lock:'M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z'};
+const ic2=(k,s=14)=>`<svg class="ic2" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO2[k]}"/></svg>`;
+const TIPOH={asig:'Asignaciones',soft:'Software',imp:'Importaciones',edic:'Ediciones y solicitudes'};
+const tipoH=h=>h.run||h.tab==='asig'?'asig':/^Jefatura/.test(h.txt)?'soft':/^Importación/.test(h.txt)?'imp':'edic';
+// Lo que pasó después de la última corrida y la corrida de esta noche revisará
+const desdeUltima=()=>HIST.filter(h=>h.d==='Hoy'&&h.h>ULTIMA.hora&&!h.run);
+const AHORA_MIN=10*60+24;
+function cicloNoche(){const ini=2*60,pct=Math.round((AHORA_MIN-ini)/(24*60)*100),faltan=24*60-(AHORA_MIN-ini);
+  return `<div class="ciclo" role="img" aria-label="Última asignación hoy a las 02:00; ahora son las 10:24; la próxima es esta noche a las 02:00, en ${Math.floor(faltan/60)} h ${faltan%60} min">
+   <div class="ciclo-t"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div>
+   <div class="ciclo-l"><span>02:00 · última</span><span class="ahora" style="left:${pct}%">Ahora, 10:24</span><span>02:00 · próxima, en ${Math.floor(faltan/60)} h ${faltan%60} min</span></div></div>`}
+function vAsignacion(){
+  const ev=HIST.filter(h=>(!histTipo||tipoH(h)===histTipo)&&(!histSec||(h.secs||[]).includes(histSec))&&(!histQ||(h.txt+' '+(h.res||'')+' '+(h.det||[]).join(' ')).toLowerCase().includes(histQ)));
+  const dias=[...new Set(ev.map(h=>h.d))];
+  const rv=SECCIONES.filter(s=>s.estado==='revision'), sh=SECCIONES.filter(s=>s.estado==='sinhorario').length, M=mejoras(), D=desdeUltima();
+  const estado=`<section class="card ae" aria-labelledby="ae-t">
+    <div class="ae-top"><h2 id="ae-t">Última asignación: hoy, ${ULTIMA.hora}</h2><span class="badge ok">${ic2('check')}Sin choques a las ${ULTIMA.hora}</span></div>
+    <p class="ae-sum">Revisó <b>${ULTIMA.rev} de ${ULTIMA.total} secciones</b>: <button class="lnk" data-ver-corrida>${ULTIMA.nuevas} cambiaron de aula</button>, ${ULTIMA.conservan} se quedaron igual y ${rv.length?`<a class="lnk" href="#sin-aula">${rv.length} sigue${rv.length===1?'':'n'} sin aula</a>`:'ninguna quedó sin aula'}. Las ${sh} sin horario no entran.</p>
+    ${cicloNoche()}
+    <div class="ae-desde"><h3>Desde las ${ULTIMA.hora}</h3>${D.length?`<ul>${D.map(h=>`<li><span class="when">${h.h}</span><span class="n">${h.txt}${h.det?`<span class="help">${h.det[0]} La asignación de esta noche lo revisa.</span>`:''}</span>${tipoH(h)==='soft'?'<button class="btn fan xs" data-v="alertas">Ver alerta</button>':''}</li>`).join('')}</ul>`:'<p class="help">Nada cambió desde la última asignación.</p>'}</div>
+  </section>`;
+  const sinAula=`<div class="sh" id="sin-aula" style="margin-top:28px;scroll-margin-top:16px"><h2>Sin aula</h2><span class="n">${rv.length}</span></div>
+    ${rv.length?`<p class="help" style="margin:-4px 0 10px">Lo que no puede esperar a las 02:00 se resuelve aquí. «Reintentar» se activa cuando cambia algo que afecte a la sección.</p><div class="stack">${rv.map(tarjetaDecision).join('')}</div>`:'<div class="box"><div class="empty">Todas las secciones con horario tienen aula.</div></div>'}
+    ${sh?`<p class="help" style="margin-top:10px">Además, ${sh} secciones sin horario no entran a la asignación. <button class="lnk" data-filtro="sinhorario">Completar su horario</button></p>`:''}`;
+  const mej=`<div class="sh" style="margin-top:28px"><h2>Mejoras posibles</h2><span class="n">${M.length}</span><span class="sp"></span>${M.length?'<button class="btn sec xs" data-asig="mejoras">Revisar y aplicar</button>':''}</div>
+    ${M.length?`<div class="box mej">${M.map(m=>`<div class="mej-r"><div class="n"><b>${esc(secNom(secId(m.s)))}</b><span class="help">${m.motivo}</span></div><div class="ba2"><span>${m.antes}</span><span class="ar" aria-label="pasa a">→</span><span class="new">${m.nueva}</span></div></div>`).join('')}</div>
+      <p class="help" style="margin-top:8px">Solo cambios claros: menos espacios o planta baja para quien la necesita. Nada se mueve hasta que lo apliques.</p>`:'<div class="box"><div class="empty">No hay mejoras claras ahora; las secciones conservan su aula.</div></div>'}
+    <p class="lock">${ic2('lock',15)}<span><b>Reorganizar con prioridad</b> mueve todas las secciones y solo se puede antes de la primera clase del ciclo. Vuelve con el periodo 2027-1.</span></p>`;
+  const nEv=`${ev.length} evento${ev.length===1?'':'s'}`;
+  return cabV('Asignación e historial','Las aulas se asignan solas cada noche a las 02:00. Aquí ves qué hizo la última, qué cambió después y lo que no puede esperar.')+`
+  ${estado}${sinAula}${mej}
+  <div class="sh" style="margin-top:32px"><h2>Historial</h2></div>
+  <div class="toolbar" style="margin-top:0"><div class="seg" role="group" aria-label="Tipo de evento"><button data-htipo="" aria-pressed="${!histTipo}" class="${!histTipo?'on':''}">Todo</button>${Object.entries(TIPOH).map(([k,t])=>`<button data-htipo="${k}" aria-pressed="${histTipo===k}" class="${histTipo===k?'on':''}">${t}</button>`).join('')}</div>
+    <input id="hist-q" placeholder="Buscar sección, aula o docente" value="${esc(histQ)}" aria-label="Buscar en el historial">
+    ${histSec?`<span class="badge info md">Sección: ${esc(secNom(secId(histSec)))} <button class="lnk" data-hist-sec="0" aria-label="Quitar el filtro de sección">Quitar</button></span>`:''}<span class="count" role="status">${nEv}</span></div>
+  ${dias.map(d=>`<h3 class="tl-day">${d}</h3><ol class="tl">${ev.filter(h=>h.d===d).map(h=>{const ult=h.run&&h.d==='Hoy'&&h.h===ULTIMA.hora;return `<li><div class="when">${h.h}</div><div><div class="tit"><h4>${h.txt}</h4>${h.badge?`<span class="badge ${h.badge[0]}">${h.badge[1]}</span>`:''}<span class="tipo">${TIPOH[tipoH(h)]}</span></div>${h.res?`<p class="help">${h.res}</p>`:''}${h.det?`<details ${ult?'id="corrida-ult"':''} ${ult&&abrirCorrida?'open':''}><summary>${h.detLbl||(h.det.length===1?'Ver el detalle':'Ver '+h.det.length+' cambios')}</summary><ul>${h.det.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:''}${(h.secs||[]).length&&!histSec?`<div class="tl-secs">${h.secs.map(id=>`<button class="lnk" data-ir="sec:${id}">${esc(secNom(secId(id)))}</button>`).join('')}</div>`:''}</div></li>`}).join('')}</ol>`).join('')||'<div class="box"><div class="empty">No hay eventos con este filtro. <button class="lnk" data-htipo="" data-hq-reset>Ver todo</button></div></div>'}`;
+}
+function tarjetaUltima(){const rv=SECCIONES.filter(s=>s.estado==='revision').length,D=desdeUltima().length;
+  return `<section class="card"><div class="ch"><h3>Última asignación</h3><button class="btn fan xs" data-v="asignacion">Ver detalle</button></div>
+  <p class="ult">Hoy a las ${ULTIMA.hora}: ${ULTIMA.nuevas} cambiaron de aula${rv?`, <b>${rv} sigue${rv===1?'':'n'} sin aula</b>`:''}${D?` · ${D} cambio${D===1?'':'s'} después`:''}. La próxima es esta noche a las 02:00.</p></section>`}
+
+/* ---------- Informe de salones ---------- */
+function vInforme(){
+  const ss=SECCIONES.filter(s=>s.horario&&(!infCiclo||s.ciclo===+infCiclo));
+  const ciclos=[...new Set(ss.map(s=>s.ciclo))].sort((a,b)=>a-b);
+  return cabV('Informe de salones','Dónde se dicta cada sección del periodo 2026-2, agrupado por ciclo como el reporte del SUM.','<button class="btn sec" data-toast="Se descarga Informe_salones_2026-2.pdf con los filtros aplicados.">Descargar PDF</button>')+`
+  <div class="toolbar"><input placeholder="Buscar curso o docente" aria-label="Buscar curso o docente"><select id="inf-ciclo" aria-label="Ciclo"><option value="">Todos los ciclos</option>${[...new Set(SECCIONES.map(s=>s.ciclo))].sort((a,b)=>a-b).map(c=>`<option value="${c}" ${+infCiclo===c?'selected':''}>Ciclo ${c}</option>`).join('')}</select><select aria-label="Tipo"><option>Teoría y laboratorio</option><option>Teoría</option><option>Laboratorio</option></select><select aria-label="Día"><option>Todos los días</option>${DIAS_L.map(d=>`<option>${d}</option>`).join('')}</select><div class="seg"><button class="on">Por ciclo</button><button data-toast="Misma información ordenada por aula: qué secciones pasan por cada una.">Por aula</button></div></div>
+  ${ciclos.map(c=>`<div class="grp-h"><h2>Ciclo ${c}</h2><span class="help">${ss.filter(s=>s.ciclo===c).length} secciones</span></div><div class="tablewrap"><table><thead><tr><th>Sección</th><th>Horario</th><th>Docente</th><th>Aula</th></tr></thead><tbody>${ss.filter(s=>s.ciclo===c).map(s=>`<tr><td><div class="t1">${esc(s.curso)}</div><div class="t2">Grupo ${grupo(s)} · ${s.tipo} · <span class="code">${s.cod}</span>${s.soft?` · <span title="${esc(s.soft.join(', '))}">💻 ${s.soft.length} programas</span>`:''}</div></td><td>${horarioLargo(s.horario)}</td><td>${esc(docNom(s.doc))||'<span class="badge warn">Sin docente</span>'}</td><td>${s.estado==='revision'?`<button class="badge warn" data-ir="sec:${s.id}">En revisión</button>`:esc(s.aula)}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+  <p class="note">No aparecen las ${SECCIONES.filter(s=>!s.horario).length} secciones sin horario. El PDF usa los mismos nombres y el mismo orden.</p>`;
+}
+
+/* ---------- Infraestructura ---------- */
+function pEspacio(e){if(!e)return '';const lab=e.tipo==='Laboratorio';
+  const datos=editEsp===e.id?`<div class="ch"><h3>Datos</h3></div>
+     <div class="row" style="align-items:flex-start"><div class="field" style="flex:1 1 120px"><label for="ee-af">Aforo</label><input class="inp" id="ee-af" type="number" min="1" value="${e.aforo}"></div><div class="field" style="flex:1 1 160px"><label>Accesible</label><label class="toggle" style="min-height:44px"><input type="checkbox" id="ee-acc" ${e.acc?'checked':''}> Planta baja o ascensor</label></div></div>
+     <div class="actions"><button class="btn xs" data-esp-act="cancelar">Cancelar</button><button class="btn pri xs" data-esp-act="guardar:${e.id}">Guardar</button></div>`
+   :`<div class="ch"><h3>Datos</h3>${lab||e.na?'':`<button class="btn fan xs" data-esp-act="editar:${e.id}">Editar</button>`}</div>
+     <dl><dt>Tipo</dt><dd>${e.tipo}</dd><dt>Aforo</dt><dd>${lab?`${real(e)} <span class="help">de ${e.pcs} PCs</span>${e.mal?` <span class="badge warn">${e.mal} fuera de servicio</span>`:''}`:e.na?'—':e.aforo}</dd><dt>Accesible</dt><dd>${e.acc?'Sí · planta baja o ascensor':'No'}</dd>${lab?`<dt>Software</dt><dd>${e.sw.length} programas</dd>`:''}</dl>
+     ${e.aviso?`<div class="impact info" style="margin-top:10px">${e.aviso} <button class="lnk" data-asig="mejoras">Revisar secciones que podrían mejorar</button></div>`:''}`;
+  const estado=e.na?'<p class="help">El Data center no recibe secciones ni cuenta en las métricas.</p>':fueraEsp===e.id?`<div class="field"><label for="fe-mot">Motivo</label><input class="inp" id="fe-mot" placeholder="Ej.: proyector en reparación"></div><div class="field"><label for="fe-hasta">Hasta</label><input class="inp" id="fe-hasta" type="date"></div>
+     <div class="impact warn">${e.occ.length} clases a la semana usan este espacio. Al confirmar, pasan a reasignación y sus docentes reciben un aviso.</div>
+     <div class="actions" style="margin-top:10px"><button class="btn xs" data-esp-act="nofuera">Cancelar</button><button class="btn pri xs" style="background:var(--danger-strong);border-color:var(--danger-strong)" data-esp-act="okfuera:${e.id}">Marcar fuera de servicio</button></div>`
+   :e.op?`<p style="font-size:14px">En servicio. ${libreAhora(e)?'Libre ahora.':'Ocupado hasta las 12:00: '+esc(ahoraTxt(e))+'.'}</p>${lab?'<p class="help" style="margin-top:6px">Las PCs y el software los mantiene Jefatura de Laboratorios.</p>':`<div class="actions" style="margin-top:10px"><button class="btn pel xs" data-esp-act="fuera:${e.id}">Marcar fuera de servicio…</button></div>`}`
+   :`<p style="font-size:14px">${esc(e.nota||'Fuera de servicio')}</p><div class="actions" style="margin-top:10px"><button class="btn sec xs" data-esp-act="enservicio:${e.id}">Volver a poner en servicio</button></div>`;
+  return cabP(espCorto(e),espLargo(e),estadoBadges(e))+`<div class="body">
+   <section class="card">${datos}</section>
+   ${e.na?'':`<section class="card"><div class="ch"><h3>Esta semana</h3><span class="help">Ahora: vie 10:00–12:00</span></div>${semana(e)}</section>`}
+   ${lab?`<section class="card"><div class="ch"><h3>Software (${e.sw.length})</h3></div>${Object.entries(CATS).map(([c,ps])=>{const t=ps.filter(p=>e.sw.includes(p));return `<p style="font-size:14px;margin-bottom:4px"><b style="font-weight:600">${c}:</b> ${t.length?t.join(' · '):'<span class="help">ninguno</span>'}</p>`}).join('')}</section>`:''}
+   <section class="card"><div class="ch"><h3>Estado</h3></div>${estado}</section></div>`}
+function vEspacios(){
+  const L=ESPACIOS.filter(e=>(!espTipo||e.tipo===espTipo)&&(!espQ||(espNom(e)+' '+e.aula).toLowerCase().includes(espQ)));const teo=espTipo==='Teoría';
+  const grupos=[...new Set(L.map(e=>e.pab))];
+  return cabV('Espacios','Aulas teóricas y laboratorios de los dos pabellones. Pulsa uno para ver su semana y editarlo.','<button class="btn pri" data-toast="Panel lateral con nombre, pabellón, piso, tipo, aforo y accesibilidad.">+ Nuevo espacio</button>')+`
+  <div class="toolbar"><input id="esp-q" placeholder="Buscar: «Aula 203», «306», «Lab 07»" value="${esc(espQ)}" aria-label="Buscar espacio"><select id="esp-tipo" aria-label="Tipo"><option value="">Aulas y laboratorios</option><option ${teo?'selected':''}>Teoría</option><option ${espTipo==='Laboratorio'?'selected':''}>Laboratorio</option></select><select aria-label="Pabellón"><option>Ambos pabellones</option><option>Antiguo</option><option>Nuevo</option></select><select aria-label="Estado"><option>Todo estado</option><option>En servicio</option><option>Fuera de servicio</option></select><span class="count">${L.length} de ${ESPACIOS.length} (ejemplo)</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Espacio</th><th>Tipo</th><th>Aforo</th>${teo?'':'<th>PCs</th>'}<th>Accesible</th><th>Estado</th><th>Ahora</th><th aria-label="Abrir"></th></tr></thead><tbody>
+  ${grupos.map(g=>`<tr><td colspan="${teo?7:8}" style="background:var(--canvas);font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Pabellón ${g}</td></tr>`+L.filter(e=>e.pab===g).map(e=>`<tr data-esp="${e.id}" class="${panelSel==='esp:'+e.id?'on':''}" style="${e.na?'color:var(--muted)':''}"><td><div class="t1">${espCorto(e)}</div><div class="t2">Piso ${e.piso}</div></td><td>${e.tipo}</td><td>${e.na?'—':real(e)}</td>${teo?'':`<td>${e.pcs?`${e.pcs}${e.mal?` <span class="badge warn">${e.mal} fuera</span>`:''}`:'—'}</td>`}<td>${e.acc?'Sí':'No'}</td><td>${e.na?'<span class="badge neu">No asignable</span>':`<span class="badge ${e.op?'ok':'warn'}">${e.op?'En servicio':'Fuera de servicio'}</span>`}</td><td>${e.op&&!e.na?`<span class="badge ${libreAhora(e)?'ok':'info'}">${libreAhora(e)?'Libre':'Ocupado'}</span>`:'—'}</td><td class="chev">${ic2('chev',16)}</td></tr>`).join('')).join('')}
+  </tbody></table></div><p class="note">Mismo orden en todo SAIE: pabellón, piso y número. Los nombres repetidos se distinguen por pabellón.</p>`;
+}
+function vLabs(){
+  const F={'':'Todos',libres:'Libres ahora',ocupados:'Ocupados ahora',alerta:'Con PCs fuera de servicio',na:'No asignables'};
+  const L=[...LABS,DATACENTER].filter(l=>labFiltro==='na'?l.na:!l.na&&(!labFiltro||(labFiltro==='libres'?libreAhora(l):labFiltro==='ocupados'?!libreAhora(l):l.mal)));
+  const grupos=[...new Set(L.map(l=>l.pab+'|'+l.piso))];
+  return cabV('Laboratorios',`${LABS.length} laboratorios · ${LABS.filter(libreAhora).length} libres ahora. Los mantiene Jefatura; aquí los consultas para decidir.`)+`
+  <div class="toolbar"><div class="seg">${Object.entries(F).map(([k,t])=>`<button data-labf="${k}" class="${labFiltro===k?'on':''}">${t}</button>`).join('')}</div><span class="count">Ahora: ${ahoraEtiqueta}</span></div>
+  ${grupos.map(g=>{const [p,pi]=g.split('|');const ls=L.filter(l=>l.pab===p&&l.piso===+pi);return `<div class="grp-h"><h2>Pabellón ${p} · piso ${pi}</h2><span class="help">${ls.length}</span></div><div class="grid-labs">${ls.map(l=>l.na?`<button class="lab na" data-esp="${l.id}"><span class="h"><span class="t">${l.n}</span><span class="badge neu">No asignable</span></span><span class="s">Aula ${l.aula} · no recibe secciones</span></button>`:`<button class="lab ${panelSel==='esp:'+l.id?'on':''}" data-esp="${l.id}"><span class="h"><span class="t">${l.n} <span class="help" style="font-weight:400">· Aula ${l.aula}</span></span><span class="badge ${libreAhora(l)?'ok':'info'}">${libreAhora(l)?'Libre':'Ocupado'}</span></span><span class="s">${l.pcs} PCs · ${l.sw.length} programas${l.sw.includes('Cisco Packet Tracer')?' · con Redes':''}</span>${l.mal?`<span class="s" style="color:var(--warning-strong);font-weight:600">${l.mal} fuera de servicio · aforo real ${real(l)}</span><span class="bar"><i style="width:${Math.round(l.mal/l.pcs*100)}%"></i></span>`:''}<span class="now">${libreAhora(l)?'Libre hasta las 12:00':`Ahora: <b>${esc(ahoraTxt(l))}</b> · hasta las 12:00`}</span></button>`).join('')}</div>`}).join('')||'<div class="box"><div class="empty">Ningún laboratorio coincide.</div></div>'}`;
+}
+function usoDe(p){return {labs:LABS.filter(l=>l.sw.includes(p)),secs:(PIDE[p]||[]).map(secId)}}
+function vSoftware(){
+  const ps=Object.entries(CATS).map(([c,l])=>[c,l.filter(p=>(!swFalta||!espId(swFalta).sw.includes(p))&&(!swQ||p.toLowerCase().includes(swQ)))]).filter(([,l])=>l.length);
+  return cabV('Software','Catálogo de programas, qué laboratorios los tienen y qué secciones los piden. El catálogo lo mantiene Jefatura.','<button class="btn sec" data-v="solicitudes" data-soltipo="soft">Solicitudes de software</button>')+`
+  <div class="toolbar"><input id="sw-q" placeholder="Buscar programa" value="${esc(swQ)}" aria-label="Buscar programa"><select id="sw-falta" aria-label="Le falta a"><option value="">Le falta a… (cualquier laboratorio)</option>${LABS.map(l=>`<option value="${l.id}" ${swFalta===l.id?'selected':''}>${espCorto(l)}</option>`).join('')}</select><span class="count">${TODOS.length} programas</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Programa</th><th>Versión</th><th>En uso</th></tr></thead><tbody>
+  ${ps.map(([c,l])=>`<tr><td colspan="3" style="background:var(--canvas);font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${c} · ${l.length}</td></tr>`+l.map(p=>{const u=usoDe(p);return `<tr class="${panelSel==='sw:'+p?'on':''}"><td class="t1">${p}</td><td>${VERS[p]||'—'}</td><td><button class="btn fan xs" style="margin:-8px 0 -8px -12px" data-sw="${esc(p)}">${u.labs.length} laboratorios · ${u.secs.length} secciones</button></td></tr>`}).join('')).join('')||'<tr><td colspan="3" class="empty">Ningún programa coincide.</td></tr>'}
+  </tbody></table></div>${swFalta?`<p class="note">Programas que no tiene ${espCorto(espId(swFalta))}.</p>`:''}`;
+}
+function pSoftware(p){if(!TODOS.includes(p))return '';const u=usoDe(p),falta=LABS.filter(l=>!l.sw.includes(p));
+  return cabP(esc(p),`${Object.keys(CATS).find(c=>CATS[c].includes(p))}${VERS[p]?' · versión '+VERS[p]:''}`)+`<div class="body">
+   <section class="card"><div class="ch"><h3>Lo piden (${u.secs.length})</h3></div>${u.secs.map(s=>`<div class="li"><button class="lnk n" style="text-align:left" data-ir="sec:${s.id}">${esc(secNom(s))}</button><span class="help">${s.estado==='revision'?'<span class="badge warn">En revisión</span>':esc(s.aula)}</span></div>`).join('')||'<p class="help">Ninguna sección lo exige.</p>'}</section>
+   <section class="card"><div class="ch"><h3>Lo tienen (${u.labs.length})</h3></div>${u.labs.map(l=>`<div class="li"><button class="lnk n" style="text-align:left" data-esp="${l.id}">${espCorto(l)}</button><span class="badge ${libreAhora(l)?'ok':'info'}">${libreAhora(l)?'Libre':'Ocupado'}</span></div>`).join('')}</section>
+   <section class="card"><div class="ch"><h3>Le falta a (${falta.length})</h3></div>${falta.length?`<p style="font-size:14px">${falta.map(espCorto).join(' · ')}</p>`:'<p class="help">Todos los laboratorios lo tienen.</p>'}</section></div>`}
+function vMapa(){
+  const [fd,fh]=mapaFranja.split(',').map(Number);
+  const pisoEsp=ESPACIOS.filter(e=>e.pab===mapaPab&&e.piso===mapaPiso);
+  const nums=[1,2,3,4,5,6,7,8].map(k=>mapaPiso*100+k);
+  const rooms=nums.map(n=>pisoEsp.find(e=>e.aula===n)||{id:null,n:'Aula '+n,aula:n,pab:mapaPab,piso:mapaPiso,tipo:n%100===8?'Servicios':'Teoría',occ:(n*7)%3===0?[[fd,fh]]:[],op:true,fill:true});
+  const st=e=>e.tipo==='Servicios'||e.na?'na':!e.op?'fuera':ocupado(e,fd,fh)?'ocup':'libre';
+  const COL={libre:['var(--success-soft)','var(--success-strong)'],ocup:['var(--primary-10)','var(--primary)'],fuera:['var(--warning-soft)','var(--warning-strong)'],na:['var(--canvas-dark)','var(--muted)']};
+  const ST={libre:'Libre',ocup:'Ocupado',fuera:'Fuera de servicio',na:'No asignable'};
+  const dim=e=>mapaTipo&&e.tipo!==mapaTipo;
+  const rect=(e,x,y)=>{const s=st(e),[bg,fg]=COL[s];const lab=e.tipo==='Laboratorio';return `<g class="rm ${panelSel==='esp:'+e.id?'on':''}" ${e.id?`data-esp="${e.id}"`:`data-toast="${e.tipo==='Servicios'?'Servicios higiénicos':'Aula de ejemplo sin detalle en el prototipo'}"`} opacity="${dim(e)?.35:1}" role="button" aria-label="${e.n}: ${ST[s]}"><rect x="${x}" y="${y}" width="200" height="118" rx="10" fill="${bg}"/><text x="${x+14}" y="${y+32}" font-size="18" font-weight="700" fill="var(--text)">${e.tipo==='Servicios'?'SS. HH.':lab?e.n:'Aula '+e.aula}</text>${lab?`<text x="${x+14}" y="${y+54}" font-size="13" fill="var(--muted)">Aula ${e.aula}</text>`:''}<text x="${x+14}" y="${y+100}" font-size="13" font-weight="600" fill="${fg}">${ST[s]}</text></g>`};
+  const plano=`<svg class="plano" viewBox="0 0 900 340" role="img" aria-label="Plano del piso ${mapaPiso}, pabellón ${mapaPab}"><rect x="2" y="2" width="896" height="336" rx="14" fill="var(--surface)" stroke="var(--divider)" stroke-width="2"/>${rooms.slice(0,4).map((e,i)=>rect(e,16+i*218,14)).join('')}<rect x="16" y="142" width="868" height="56" rx="8" fill="var(--canvas)"/><text x="450" y="176" font-size="12" text-anchor="middle" fill="var(--muted)" letter-spacing="2">PASILLO</text><text x="36" y="176" font-size="12" fill="var(--muted)">▤ Escalera</text><text x="864" y="176" font-size="12" text-anchor="end" fill="var(--muted)">${mapaPab==='Nuevo'||mapaPiso===1?'⇅ Ascensor':''}</text>${rooms.slice(4).map((e,i)=>rect(e,16+i*218,208)).join('')}</svg>`;
+  const lista=`<div class="tablewrap"><table><thead><tr><th>Espacio</th><th>Tipo</th><th>Aforo</th><th>Estado</th><th></th></tr></thead><tbody>${rooms.filter(e=>!dim(e)).map(e=>`<tr ${e.id?`data-esp="${e.id}"`:''}><td class="t1">${e.tipo==='Servicios'?'Servicios higiénicos':espCorto(e)}</td><td>${e.tipo}</td><td>${e.id&&!e.na?real(e):'—'}</td><td><span class="badge ${{libre:'ok',ocup:'info',fuera:'warn',na:'neu'}[st(e)]}">${ST[st(e)]}</span></td><td class="chev">${e.id?ic2('chev',16):''}</td></tr>`).join('')}</tbody></table></div>`;
+  return cabV('Mapa','Qué aulas y laboratorios están libres, por piso y pabellón. Pulsa un espacio para ver su semana.')+`
+  <div class="toolbar"><div class="seg">${['Antiguo','Nuevo'].map(p=>`<button data-mp="${p}" class="${mapaPab===p?'on':''}">Pabellón ${p}</button>`).join('')}</div><div class="seg">${[1,2,3].map(n=>`<button data-mpi="${n}" class="${mapaPiso===n?'on':''}">Piso ${n}</button>`).join('')}</div>
+   <select id="mapa-franja" aria-label="Día y hora"><option value="${AHORA.join(',')}" ${mapaFranja===AHORA.join(',')?'selected':''}>Ahora · ${ahoraEtiqueta}</option>${DIAS_L.flatMap((d,di)=>HORAS_L.map((h,hi)=>`<option value="${di},${hi}" ${mapaFranja===di+','+hi&&mapaFranja!==AHORA.join(',')?'selected':''}>${d} ${h}</option>`)).join('')}</select>
+   <select id="mapa-tipo" aria-label="Tipo"><option value="">Aulas y laboratorios</option><option ${mapaTipo==='Teoría'?'selected':''}>Teoría</option><option ${mapaTipo==='Laboratorio'?'selected':''}>Laboratorio</option></select>
+   <div class="seg" style="margin-left:auto"><button data-mv="plano" class="${mapaVista==='plano'?'on':''}">Plano</button><button data-mv="lista" class="${mapaVista==='lista'?'on':''}">Lista</button></div></div>
+  ${mapaVista==='plano'?`<div class="planowrap">${plano}</div><div class="legend">${Object.entries(ST).map(([k,t])=>`<span><i style="background:${COL[k][0]}"></i>${t}</span>`).join('')}<span style="margin-left:auto">${mapaFranja===AHORA.join(',')?'Ocupación ahora, '+ahoraEtiqueta:'Ocupación del '+DIAS_L[fd].toLowerCase()+' '+HORAS_L[fh]}</span></div>`:lista}
+  <p class="note">Plano esquemático del piso. La vista 3D del campus sigue en desarrollo.</p>`;
+}
+
+/* ---------- Periodos ---------- */
+function vPeriodos(){
+  const fila=p=>`<div class="per ${p.est==='vigente'?'vig':''}"><div style="flex:1 1 220px;min-width:0"><div class="row" style="gap:8px"><h3>${p.c}</h3><span class="badge ${p.est==='vigente'?'ok':p.est==='borrador'?'warn':'neu'}">${p.est==='vigente'?'Vigente':p.est==='borrador'?'En preparación':'Cerrado'}</span></div><p class="help">${p.ini} – ${p.fin} · ${p.n[0]} secciones · ${p.n[1]} horarios · ${p.n[2].toLocaleString('es-PE')} matrículas</p></div>
+    ${p.est==='vigente'?`<button class="btn sec xs" data-v="datos">Ver datos</button><details class="dots menu"><summary class="btn ico" aria-label="Más acciones del periodo">⋯</summary><div class="drop"><button data-per="cerrar:${p.c}"><b style="color:var(--danger-strong)">Cerrar periodo…</b><small>Termina el periodo. No se puede deshacer.</small></button></div></details>`
+     :p.est==='borrador'?`<button class="btn sec xs" data-per="activar:${p.c}">Activar…</button>`:`<button class="btn fan xs" data-toast="Se abre el informe de salones de ${p.c}, solo lectura.">Ver informe</button>`}</div>`;
+  return cabV('Periodos','El periodo vigente, los que están en preparación y los cerrados.','<button class="btn sec" id="btn-reg">Registrar periodo</button>')+`
+  <div class="stack" style="max-width:880px;margin-top:18px">${PERIODOS.filter(p=>p.est!=='cerrado').map(fila).join('')}</div>
+  <div class="grp-h"><h2>Cerrados</h2></div><div class="stack" style="max-width:880px">${PERIODOS.filter(p=>p.est==='cerrado').map(fila).join('')}</div>`;
+}
+function periodo(a){const [k,c]=a.split(':');const p=PERIODOS.find(x=>x.c===c);
+  if(k==='activar'){const listo=p.n.every(n=>n>0);
+    dialogo(`Activar ${c}`,`<p style="font-size:14px">Antes de activar, revisa que el periodo tenga sus datos:</p><div class="sum" style="margin-top:12px"><div><strong>${p.n[0]}</strong><span>secciones</span></div><div><strong>${p.n[1]}</strong><span>horarios</span></div><div><strong>${p.n[2]}</strong><span>matrículas</span></div></div>
+     ${listo?`<div class="alert warn" style="margin-top:12px">Al activarlo, 2026-2 pasa a cerrado y deja de recibir cambios.</div>`:`<div class="alert warn" style="margin-top:12px"><b>No se puede activar todavía.</b> ${c} no tiene secciones, horarios ni matrículas. Si se activara así, 2026-2 se cerraría y nadie tendría horario.</div>`}`,
+     `<button class="btn" data-w="cerrar">Cancelar</button>${listo?'<button class="btn pri" data-toast="Periodo activado.">Activar</button>':'<button class="btn pri" disabled>Activar</button>'}`);return}
+  dialogo(`Cerrar ${c}`,`<p style="font-size:14px">Al cerrar el periodo:</p><ul style="font-size:14px;margin:8px 0 12px;padding-left:20px"><li>no se podrán cambiar secciones, horarios, matrículas ni aulas;</li><li>docentes y alumnos dejan de ver su horario de ${c};</li><li>el historial y el informe quedan de solo lectura.</li></ul>
+   <div class="field"><label for="cierre">Para confirmar, escribe <b>${c}</b></label><input class="inp" id="cierre" autocomplete="off"></div>`,
+   `<button class="btn" data-w="cerrar">Cancelar</button><button class="btn pri" id="cierre-ok" style="background:var(--danger-strong);border-color:var(--danger-strong)" disabled>Cerrar periodo</button>`);
+  $('#cierre').focus();
+  $('#cierre').oninput=e=>{$('#cierre-ok').disabled=e.target.value.trim()!==c};
+  $('#cierre-ok').onclick=()=>{cerrarDlg();toast(`Prototipo: aquí ${c} quedaría cerrado.`)};
+}
+function registrarPeriodo(){
+  dialogo('Registrar periodo',`<div class="field"><label for="rp-c">Código</label><input class="inp" id="rp-c" placeholder="Ej.: 2027-2" required></div><div class="row" style="align-items:flex-start"><div class="field" style="flex:1 1 160px"><label for="rp-i">Inicio de clases</label><input class="inp" id="rp-i" type="date"></div><div class="field" style="flex:1 1 160px"><label for="rp-f">Fin de clases</label><input class="inp" id="rp-f" type="date"></div></div><p class="help">Queda «En preparación». Lo activas cuando tenga secciones, horarios y matrículas.</p>`,
+   `<button class="btn" data-w="cerrar">Cancelar</button><button class="btn pri" id="rp-ok">Registrar</button>`,520);
+  $('#rp-c').focus();
+  $('#rp-ok').onclick=()=>{const c=$('#rp-c').value.trim();if(!/^\d{4}-[12]$/.test(c)){$('#rp-c').focus();toast('Usa el formato año-semestre, por ejemplo 2027-2.');return}
+    PERIODOS.unshift({c,est:'borrador',ini:'por definir',fin:'por definir',n:[0,0,0]});cerrarDlg();pintar();toast(`Periodo ${c} registrado. Impórtale el reporte del SUM cuando esté listo.`)};
+}
+
+/* ---------- Cambiar mi clave ---------- */
+function vClave(){return cabV('Cambiar mi clave','Usa una clave que no uses en otro sitio.')+`
+  <form class="card" id="f-clave" style="max-width:520px;margin-top:18px;padding:20px">
+    <div class="field"><label for="c-act">Clave actual</label><input class="inp" id="c-act" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="c-new">Clave nueva</label><input class="inp" id="c-new" type="password" autocomplete="new-password" required>
+      <ul class="reqs"><li id="rq-len">Al menos 8 caracteres</li><li id="rq-mix">Letras y números</li><li id="rq-dif">Distinta de la actual</li></ul></div>
+    <div class="field"><label for="c-rep">Repite la clave nueva</label><input class="inp" id="c-rep" type="password" autocomplete="new-password" required><span class="help" id="c-match"></span></div>
+    <div class="actions"><button type="button" class="btn" data-v="inicio">Cancelar</button><button class="btn pri" type="submit" id="c-ok" disabled>Cambiar clave</button></div>
+  </form>`}
+function revisarClave(){const a=$('#c-act').value,n=$('#c-new').value,r=$('#c-rep').value;
+  const ok={len:n.length>=8,mix:/[a-zA-Z]/.test(n)&&/\d/.test(n),dif:!!n&&n!==a};
+  Object.entries(ok).forEach(([k,v])=>$('#rq-'+k).classList.toggle('ok',v));
+  $('#c-match').textContent=r?(r===n?'Coinciden.':'No coinciden.'):'';
+  $('#c-ok').disabled=!(ok.len&&ok.mix&&ok.dif&&r===n&&a)}
+
+/* ---------- Navegación ---------- */
+function contadores(){const n=SOL.filter(x=>x.estado==='pend').length,a=ALERTAS.filter(x=>!x.vista).length;
+  $('#cnt-sol').textContent=n;$('#cnt-sol').hidden=!n;$('#cnt-al').textContent=a;$('#cnt-al').hidden=!a}
+function pintar(conPanel=true){const f={inicio:vInicio,alertas:vAlertas,solicitudes:vSolicitudes,asignacion:vAsignacion,informe:vInforme,espacios:vEspacios,laboratorios:vLabs,software:vSoftware,mapa:vMapa,periodos:vPeriodos,clave:vClave}[vista];
+  if(f)$('#v-otra').innerHTML=f();contadores();if(conPanel)pintarPanel()}
+function irA(v){vista=v;cerrarPanel();
+  document.querySelectorAll('.side [data-v]').forEach(a=>{const on=a.dataset.v===v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  $('#v-datos').hidden=v!=='datos';$('#work2').hidden=v==='datos';
+  if(v==='datos')render();else pintar();window.scrollTo(0,0)}
+function refocus(id){const b=$('#'+id);if(!b)return;const p=b.value.length;b.focus();b.setSelectionRange(p,p)}
+
+document.addEventListener('click',e=>{const t=e.target;
+  const v=t.closest('[data-v]');if(v){e.preventDefault();e.stopPropagation();cerrarDlg();if(v.dataset.v==='salir'){toast('Prototipo: aquí se cierra la sesión.');return}if(v.dataset.soltipo){solTipo=v.dataset.soltipo;solTab='pend'}irA(v.dataset.v);return}
+  if(t.closest('a[href="#"]'))e.preventDefault();
+  if(vista!=='datos'&&t.closest('[data-ir],[data-filtro]')){cerrarDlg();irA('datos')}
+},true);
+document.addEventListener('click',e=>{const t=e.target,k=a=>t.closest(`[${a}]`);let x;
+  if(x=k('data-hist-sec')){histSec=+x.dataset.histSec||null;histTipo='';histQ='';irA('asignacion');return}
+  if(vista==='datos')return;
+  if(k('data-cerrar2')){cerrarPanel();pintar(false);return}
+  if(x=k('data-solt')){solTab=x.dataset.solt;pintar();return}
+  if(x=k('data-sol-ver')){abrirPanel('sol:'+x.dataset.solVer);return}
+  if(x=k('data-sol')){const [acc,id]=x.dataset.sol.split(':');const s=SOL.find(y=>y.id===+id);
+    if(acc==='aprob'){const snap=JSON.stringify(SECCIONES);s.estado='aprob';s.res='Aprobada por Coordinación · 27 nov.';s.aplica&&s.aplica();pintar();toast(MSG_APROB[s.tipo],'Deshacer',()=>{s.estado='pend';JSON.parse(snap).forEach((o,i)=>Object.assign(SECCIONES[i],o));pintar()});return}
+    if(acc==='rech'){rechazando=s.id;pintarPanel();$('#r-mot').focus();return}
+    if(acc==='norech'){rechazando=null;pintarPanel();return}
+    if(acc==='okrech'){const m=$('#r-mot').value.trim();if(!m){$('#r-mot').focus();toast('Escribe el motivo: quien la pidió lo verá.');return}
+      s.estado='rech';s.res=`Rechazada por Coordinación · 27 nov. · «${m}»`;rechazando=null;pintar();toast('Solicitud rechazada. Se avisó a quien la pidió.','Deshacer',()=>{s.estado='pend';pintar()})}return}
+  if(x=k('data-alt')){alTab=x.dataset.alt;pintar();return}
+  if(x=k('data-alv')){const a=ALERTAS.find(y=>y.id===+x.dataset.alv);a.vista=true;pintar();toast('Alerta marcada como revisada.','Deshacer',()=>{a.vista=false;pintar()});return}
+  if(x=k('data-pedido')){const [a,id]=x.dataset.pedido.split(':');
+    if(a==='abrir')pedidoForm=+id;if(a==='cancelar')pedidoForm=null;
+    if(a==='enviar'){const lab=$('#pd-lab').value,f=$('#pd-lim').value.split('-');pedidos[+id]={lab,lim:`${+f[2]} ${['ene.','feb.','mar.','abr.','may.','jun.','jul.','ago.','set.','oct.','nov.','dic.'][+f[1]-1]}`};pedidoForm=null;pintar();toast(`Pedido enviado. Jefatura lo ve en sus Pendientes.`,'Deshacer',()=>{delete pedidos[+id];pintar()});return}
+    if(a==='anular'){const p=pedidos[+id];delete pedidos[+id];pintar();toast('Pedido anulado.','Deshacer',()=>{pedidos[+id]=p;pintar()});return}
+    pintar();return}
+  if(x=k('data-manual')){manualSel=null;abrirPanel('manual:'+x.dataset.manual);return}
+  if(x=k('data-msel')){manualSel=x.dataset.msel;pintarPanel();return}
+  if(x=k('data-masig')){const s=secId(+x.dataset.masig),e=espId(manualSel),antes={estado:s.estado,aula:s.aula};s.estado='ok';s.aula=espNom(e);
+    HIST.unshift({d:'Hoy',h:'10:40',tab:'asig',secs:[s.id],txt:`${secNom(s)} asignada a mano`,badge:['ok','Con aula'],res:`${espCorto(e)} · por Coordinación`});
+    cerrarPanel();pintar();toast(`${secNom(s)} quedó en ${espNom(e)}.`,'Deshacer',()=>{Object.assign(s,antes);HIST.shift();pintar()});return}
+  if(x=k('data-asig')){mejorasSel=null;abrirPanel('mejoras');return}
+  if(x=k('data-mej')){const id=+x.dataset.mej;x.checked?mejorasSel.add(id):mejorasSel.delete(id);pintarPanel();return}
+  if(k('data-mej-ok')){const M=mejoras().filter(m=>mejorasSel.has(m.s));const antes=M.map(m=>[m.s,secId(m.s).aula]);M.forEach(m=>secId(m.s).aula=m.nueva);
+    HIST.unshift({d:'Hoy',h:'10:42',tab:'asig',secs:M.map(m=>m.s),txt:'Mejoras aplicadas',badge:['ok','Sin choques'],res:`${M.length} cambio${M.length>1?'s':''} · por Coordinación`,det:M.map(m=>`${secNom(secId(m.s))}: ${m.antes} → ${m.nueva} (${m.motivo.toLowerCase()})`)});
+    cerrarPanel();mejorasSel=null;histTipo='';if(vista!=='asignacion')irA('asignacion');else pintar();toast(`Se aplicaron ${M.length} cambio${M.length>1?'s':''}. Los afectados ya fueron avisados.`,'Deshacer',()=>{antes.forEach(([s,a])=>secId(s).aula=a);HIST.shift();pintar()});return}
+  if(k('data-ver-corrida')){histTipo='';histQ='';histSec=null;abrirCorrida=true;pintar();abrirCorrida=false;const d=document.getElementById('corrida-ult');if(d){d.scrollIntoView({block:'center'});d.querySelector('summary').focus()}return}
+  if(x=k('data-htipo')){histTipo=x.dataset.htipo;if(x.hasAttribute('data-hq-reset')){histQ='';histSec=null}pintar();return}
+  if(x=k('data-esp')){abrirPanel('esp:'+x.dataset.esp);return}
+  if(x=k('data-esp-act')){const [a,id]=x.dataset.espAct.split(':');const e=espId(id);
+    if(a==='editar')editEsp=id;if(a==='cancelar')editEsp=null;if(a==='fuera')fueraEsp=id;if(a==='nofuera')fueraEsp=null;
+    if(a==='guardar'){const af=+$('#ee-af').value,acc=$('#ee-acc').checked,antes={aforo:e.aforo,acc:e.acc,aviso:e.aviso};Object.assign(e,{aforo:af,acc});editEsp=null;
+      e.aviso=mejoras().some(m=>m.s===3)&&id==='a203'?'Con este cambio, 1 sección podría quedar en un solo salón.':'';
+      HIST.unshift({d:'Hoy',h:'10:45',tab:'act',txt:`Se editó ${espNom(e)}`,res:`Aforo: ${antes.aforo} → ${af} · por Coordinación`});pintar();toast(`${espNom(e)} actualizado.`,'Deshacer',()=>{Object.assign(e,antes);HIST.shift();pintar()});return}
+    if(a==='okfuera'){const nota=$('#fe-mot').value.trim()||'Fuera de servicio';e.op=false;e.nota=nota;fueraEsp=null;pintar();toast(`${espNom(e)} quedó fuera de servicio. Sus clases pasan a reasignación.`,'Deshacer',()=>{e.op=true;pintar()});return}
+    if(a==='enservicio'){e.op=true;pintar();toast(`${espNom(e)} vuelve a recibir secciones.`);return}
+    pintarPanel();return}
+  if(x=k('data-labf')){labFiltro=x.dataset.labf;pintar();return}
+  if(x=k('data-sw')){abrirPanel('sw:'+x.dataset.sw);return}
+  if(x=k('data-mp')){mapaPab=x.dataset.mp;pintar();return}
+  if(x=k('data-mpi')){mapaPiso=+x.dataset.mpi;pintar();return}
+  if(x=k('data-mv')){mapaVista=x.dataset.mv;pintar();return}
+  if(x=k('data-per')){t.closest('details')&&t.closest('details').removeAttribute('open');periodo(x.dataset.per);return}
+  if(t.closest('#btn-reg')){registrarPeriodo();return}
+});
+document.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
+  if(id==='sol-tipo')solTipo=v;else if(id==='inf-ciclo')infCiclo=v;else if(id==='esp-tipo')espTipo=v;else if(id==='sw-falta')swFalta=v;else if(id==='mapa-franja')mapaFranja=v;else if(id==='mapa-tipo')mapaTipo=v;else return;pintar()});
+document.addEventListener('input',e=>{const id=e.target.id;
+  if(['c-act','c-new','c-rep'].includes(id))revisarClave();
+  if(id==='hist-q'){histQ=e.target.value.toLowerCase();pintar(false);refocus(id)}
+  if(id==='esp-q'){espQ=e.target.value.toLowerCase();pintar(false);refocus(id)}
+  if(id==='sw-q'){swQ=e.target.value.toLowerCase();pintar(false);refocus(id)}});
+document.addEventListener('submit',e=>{if(e.target.id==='f-clave'){e.preventDefault();e.target.reset();revisarClave();toast('Clave cambiada. La próxima vez ingresa con la nueva.')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vista!=='datos'&&$('#dlg').hidden&&panelSel){cerrarPanel();pintar(false)}});
+irA('inicio');
+</script>
+

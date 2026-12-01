@@ -6,10 +6,9 @@ import { AuthProvider } from '../context/AuthProvider';
 import { guardarSesion } from '../services/sesion';
 import { ahoraEnSegundos, crearToken } from '../test/helpers';
 import api from '../services/api';
-import type { CursoMatriculadoDTO, HorarioSemanalDTO } from '../types/horario';
+import type { HorarioSemanalDTO } from '../types/horario';
 
 const HORARIO: HorarioSemanalDTO = { periodo: '2026-2', vista: 'semana', dias: {} };
-const CURSOS: CursoMatriculadoDTO[] = [];
 
 function iniciarSesionAlumno() {
   guardarSesion({
@@ -23,15 +22,12 @@ function iniciarSesionAlumno() {
 describe('HorarioMisCursosPage (datos reales de la API)', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('pide horario y cursos al backend y muestra el periodo recibido', async () => {
-    const get = vi.spyOn(api, 'get').mockImplementation((url: string) =>
-      Promise.resolve({
-        data: {
-          success: true,
-          data: url.endsWith('/horario') ? HORARIO : { periodo: '2026-2', cursos: CURSOS },
-        },
-      }),
-    );
+  it('pide el horario al backend y muestra el periodo recibido', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockImplementation((url: string) =>
+        Promise.resolve({ data: { success: true, data: url.endsWith('/horario') ? HORARIO : {} } }),
+      );
     iniciarSesionAlumno();
     render(
       <MemoryRouter>
@@ -43,7 +39,8 @@ describe('HorarioMisCursosPage (datos reales de la API)', () => {
 
     expect(await screen.findByText('Periodo 2026-2')).toBeVisible();
     expect(get).toHaveBeenCalledWith('/v1/estudiante/horario');
-    expect(get).toHaveBeenCalledWith('/v1/estudiante/cursos');
+    // La lista aparte de “Mis cursos” se quitó: ya no se piden los cursos.
+    expect(get).not.toHaveBeenCalledWith('/v1/estudiante/cursos');
     expect(screen.getByText('Aún no tienes clases programadas')).toBeVisible();
   });
 

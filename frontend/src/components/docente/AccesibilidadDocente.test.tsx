@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AccesibilidadDocente from './AccesibilidadDocente';
 import { ProveedorAvisos } from '../ui/Avisos';
@@ -75,6 +75,10 @@ describe('Aulas en el piso 1 para el docente (Issue 3.61)', () => {
 
     expect(await screen.findByText(/hasta el 20 de diciembre de 2026/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ya no lo necesito' }));
+    // Dejarla pide confirmación antes de enviar.
+    expect(declarar).not.toHaveBeenCalled();
+    const dialogo = await screen.findByRole('alertdialog', { name: '¿Dejar de pedir el piso 1?' });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Ya no lo necesito' }));
     await waitFor(() => expect(declarar).toHaveBeenCalledWith({ declarado: false }));
   });
 

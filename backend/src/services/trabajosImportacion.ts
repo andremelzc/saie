@@ -2,13 +2,17 @@ import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { logger } from '../lib/logger';
-import { ResultadoImportacionDTO, TipoImportacion } from '../types/importacion';
-import { ejecutarImportacion } from './importacion.service';
+import {
+  ContextoImportacion,
+  ResultadoImportacionDTO,
+  TipoImportacion,
+} from '../types/importacion';
+import { CONTEXTO_POR_DEFECTO, ejecutarImportacion } from './importacion.service';
 
 /**
  * Issue 1.19 (riesgo R39 de la auditoría): una importación grande (miles de matrículas) tarda más
  * que el tiempo de espera de la pantalla. Se procesa en segundo plano: la pantalla recibe un
- * identificador y consulta el avance («procesando 2300 de 4470»). Mientras haya una importación
+ * identificador y consulta el avance (“procesando 2300 de 4470”). Mientras haya una importación
  * del mismo tipo en curso no se acepta otra: antes, reintentar tras un error de tiempo agotado
  * dejaba dos cargas simultáneas sobre los mismos datos.
  *
@@ -69,6 +73,10 @@ export function iniciarTrabajoImportacion(
   filas: unknown[],
   prisma: PrismaClient,
   cuentaId: string | null,
+  /** IM-04: asignar el periodo al terminar (por defecto, sí). */
+  asignar = true,
+  /** DA-01 / DA-05: modo, origen y nombre del archivo. */
+  contexto: ContextoImportacion = CONTEXTO_POR_DEFECTO,
 ): { trabajo: TrabajoImportacionDTO; terminado: Promise<TrabajoImportacionDTO> } {
   const ahora = Date.now();
   limpiarAntiguos(ahora);
@@ -90,10 +98,18 @@ export function iniciarTrabajoImportacion(
   };
   trabajos.set(trabajo.id, trabajo);
 
-  const terminado = ejecutarImportacion(tipo, filas, prisma, cuentaId, (procesadas, total) => {
-    trabajo.procesadas = procesadas;
-    trabajo.total = total;
-  })
+  const terminado = ejecutarImportacion(
+    tipo,
+    filas,
+    prisma,
+    cuentaId,
+    (procesadas, total) => {
+      trabajo.procesadas = procesadas;
+      trabajo.total = total;
+    },
+    asignar,
+    contexto,
+  )
     .then((resultado) => {
       trabajo.estado = 'TERMINADO';
       trabajo.procesadas = trabajo.total;
@@ -115,7 +131,12 @@ export function iniciarTrabajoImportacion(
   return { trabajo: aDTO(trabajo), terminado };
 }
 
-/** Estado de un trabajo; 404 si no existe o lo inició otra cuenta. */
+/**
+ * Estado de un trabajo; 404 si no existe o lo inició otra cuenta.
+ *
+ * F-04: las credenciales iniciales se entregan una sola vez. La primera consulta que ve el trabajo
+ * terminado las recibe y se borran de la memoria; las siguientes ya no las traen.
+ */
 export function obtenerTrabajoImportacion(
   id: string,
   cuentaId: string | null,
@@ -124,5 +145,10 @@ export function obtenerTrabajoImportacion(
   if (!trabajo || trabajo.cuentaId !== cuentaId) {
     throw new HttpError(404, 'La importación no existe o ya expiró');
   }
-  return aDTO(trabajo);
+  const dto = aDTO(trabajo);
+  if (trabajo.resultado?.clavesIniciales) {
+    const { clavesIniciales: _entregadas, ...sinClaves } = trabajo.resultado;
+    trabajo.resultado = sinClaves;
+  }
+  return dto;
 }

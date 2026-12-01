@@ -1,15 +1,36 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useContext, useState } from 'react';
+import { ContextoIncrustado } from '../../components/admin/contextoIncrustado';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
-import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
-import { SelectorSegmentado } from '../../components/ui/SelectorSegmentado';
+import {
+  BloqueProblema,
+  DatosClave,
+  PieDetalle,
+  SeccionDetalle,
+} from '../../components/admin/detalle/PiezasDetalle';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
+import { BotonEnlace } from '../../components/ui/BotonEnlace';
+import { BotonQuitarFiltros } from '../../components/ui/BotonQuitarFiltros';
 import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
-import { CLASE_PIE_DRAWER, Drawer } from '../../components/ui/Drawer';
+import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
+import { CLASE_CAMPO_FILTRO } from '../../components/ui/campos';
+import { Desplegable } from '../../components/ui/Desplegable';
+import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
+import { EsqueletoCarga } from '../../components/ui/EstadosCarga';
+import { Icono } from '../../components/ui/Icono';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
+import { GrupoAcciones } from '../../components/ui/GrupoAcciones';
 import { ICONOS } from '../../components/ui/iconos';
+import ImagenProtegida from '../../components/ui/ImagenProtegida';
+import { CLASE_PIE_MODAL, Modal } from '../../components/ui/Modal';
+import {
+  CELDA_FILA,
+  FilaDesplegable,
+  TablaDesplegable,
+} from '../../components/ui/TablaDesplegable';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
+import { RUTAS } from '../../config/rutas';
 import { useAccion } from '../../hooks/useAccion';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
 import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
@@ -24,19 +45,28 @@ import type {
   IncidenciaAdminDTO,
   PrioridadIncidencia,
 } from '../../types/docente';
+import { fechaIsoEnLima, textoDeFecha } from '../../utils/clasesEnFecha';
 import {
   describirEstadoIncidencia,
   describirPrioridadIncidencia,
   etiquetaTipoIncidencia,
 } from '../../utils/diccionarios';
-import { ubicacionEspacio } from '../../utils/docente';
-import ImagenProtegida from '../../components/ui/ImagenProtegida';
+import { esEnlaceWeb } from '../../utils/enlace';
+import { formatearEspacio, formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 import { formatearFechaAlerta } from '../../utils/fechas';
 import { plural } from '../../utils/texto';
 
 const MIN_COMENTARIO = 3;
 const MAX_COMENTARIO = 1000;
+const COMENTARIO_PC = 'Se marcó 1 PC fuera de servicio hasta repararla.';
 const CLAVE_INCIDENCIAS = 'incidencias';
+
+/** Minúsculas y sin tildes, para que “proyector” encuentre “Proyéctor”. */
+const normalizar = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 
 const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
   { valor: 'PENDIENTE', etiqueta: 'Pendientes' },
@@ -44,122 +74,200 @@ const ESTADOS: { valor: EstadoIncidencia; etiqueta: string }[] = [
   { valor: 'DESCARTADA', etiqueta: 'Descartadas' },
 ];
 
-const TITULO_DT = 'text-sm font-semibold text-saie-muted';
+const COLUMNAS = 'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_9rem_6rem]';
+const TITULOS = ['Incidencia', 'Lugar', 'Próxima clase', 'Prioridad'];
 
-/** Solo se enlaza la evidencia si es una URL web; si no, se muestra como texto. */
-function esEnlace(texto: string): boolean {
-  return /^https?:\/\/\S+$/i.test(texto.trim());
+/** J-20: la próxima clase en ese espacio dice la urgencia real: “…, hoy 14:00”. */
+function textoProximaClase(inc: IncidenciaAdminDTO): string {
+  const p = inc.proximaClase;
+  if (!p) return '—';
+  const cuando =
+    p.fecha === fechaIsoEnLima(new Date())
+      ? `hoy ${p.horaInicio}`
+      : `${textoDeFecha(p.fecha)} ${p.horaInicio}`;
+  return `${formatearSeccion(p)}, ${cuando}`;
 }
 
-/** Tarjeta de una incidencia en la bandeja. */
-const TarjetaIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onRevisar: () => void }> = ({
-  inc,
-  onRevisar,
-}) => {
+const Celdas: React.FC<{ inc: IncidenciaAdminDTO }> = ({ inc }) => {
   const prioridad = describirPrioridadIncidencia(inc.prioridad);
-  const estado = describirEstadoIncidencia(inc.estado);
   return (
-    <article
-      aria-label={`Incidencia ${inc.identificadorSeguimiento}`}
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 text-base font-bold">
-            {etiquetaTipoIncidencia(inc.tipo)} · {inc.espacio.identificador}
-          </h3>
-          <p className="m-0 text-sm text-saie-muted">
-            <span className="font-mono">{inc.identificadorSeguimiento}</span> · reportada el{' '}
-            {formatearFechaAlerta(inc.fechaReporte)}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <>
+      <span className={CELDA_FILA}>
+        <span className="block text-sm font-semibold text-saie-text">
+          {etiquetaTipoIncidencia(inc.tipo)}
+        </span>
+        <span className="block truncate text-sm text-saie-muted" title={inc.descripcion}>
+          {inc.descripcion}
+        </span>
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+        {formatearEspacio(inc.espacio)}
+      </span>
+      <span
+        className={`${CELDA_FILA} text-sm ${
+          inc.proximaClase?.urgente ? 'font-semibold text-saie-danger-strong' : 'text-saie-muted'
+        }`}
+      >
+        {inc.proximaClase?.urgente && <span className="sr-only">Urgente: </span>}
+        {textoProximaClase(inc)}
+      </span>
+      <span className={CELDA_FILA}>
+        {inc.prioridad === 'ALTA' ? (
           <BadgeEstado tono={prioridad.tono}>{prioridad.etiqueta}</BadgeEstado>
-          {inc.estado !== 'PENDIENTE' && (
-            <BadgeEstado tono={estado.tono}>{estado.etiqueta}</BadgeEstado>
-          )}
-        </div>
-      </header>
-      <p className="m-0 line-clamp-2 text-sm">{inc.descripcion}</p>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 text-sm text-saie-muted">
-          {inc.docente.nombre} · {inc.asignacion.codigoCurso} Sección {inc.asignacion.codigoSeccion}
-        </p>
-        <Boton
-          variante="secundario"
-          tamano="sm"
-          onClick={onRevisar}
-          aria-label={`Revisar incidencia ${inc.identificadorSeguimiento}`}
-        >
-          {inc.estado === 'PENDIENTE' ? 'Revisar' : 'Ver detalle'}
-        </Boton>
-      </div>
-    </article>
+        ) : (
+          <span className="text-sm text-saie-muted">{prioridad.etiqueta}</span>
+        )}
+      </span>
+    </>
   );
 };
 
-/** Detalle técnico del laboratorio de la incidencia: aforo real, PCs inoperativas y software. */
-const DetalleTecnicoEspacio: React.FC<{ espacioId: string }> = ({ espacioId }) => {
+/** Cómo está hoy el lugar de la incidencia: para decidir sin abrir otra pantalla. */
+const EstadoDelLugar: React.FC<{ espacioId: string }> = ({ espacioId }) => {
   const cargar = useCallback(() => obtenerEspacio(espacioId), [espacioId]);
   const { datos, cargando, error, recargar } = useCarga(cargar, {
     clave: `incidencias:espacio:${espacioId}`,
   });
 
-  if (cargando && !datos) return <EsqueletoCarga texto="Cargando el laboratorio…" forma="texto" />;
+  if (cargando && !datos) return <EsqueletoCarga texto="Cargando el lugar…" forma="texto" />;
   if (error) return <AvisoError mensaje={error} onReintentar={recargar} />;
   if (!datos) return null;
 
   const esLab = datos.tipo === 'LABORATORIO';
-  const inoperativas = datos.pcsMalogradas ?? 0;
-  const aforoReal = esLab ? Math.max(0, datos.aforoNominal - inoperativas) : datos.aforoNominal;
+  const fuera = datos.pcsMalogradas ?? 0;
   const software = datos.softwareInstalado ?? [];
 
   return (
-    <section
-      aria-labelledby="titulo-detalle-tecnico"
-      className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-    >
-      <h3 id="titulo-detalle-tecnico" className="m-0 text-base font-bold">
-        Detalle técnico del espacio
-      </h3>
-      <dl className="m-0 grid grid-cols-3 gap-3 text-sm">
-        <div>
-          <dt className={TITULO_DT}>Aforo real</dt>
-          <dd className="m-0 text-xl font-bold tabular-nums">{aforoReal}</dd>
-        </div>
-        <div>
-          <dt className={TITULO_DT}>Aforo nominal</dt>
-          <dd className="m-0 text-xl font-bold tabular-nums">{datos.aforoNominal}</dd>
-        </div>
-        <div>
-          <dt className={TITULO_DT}>PCs inoperativas</dt>
-          <dd
-            className={`m-0 text-xl font-bold tabular-nums ${inoperativas > 0 ? 'text-saie-danger-strong' : ''}`}
-          >
-            {esLab ? inoperativas : 'No aplica'}
-          </dd>
-        </div>
-      </dl>
-      {esLab && (
-        <div className="flex flex-col gap-1">
-          <p className={`m-0 ${TITULO_DT}`}>Software instalado</p>
-          {software.length === 0 ? (
-            <p className="m-0 text-sm text-saie-muted">No hay software registrado.</p>
-          ) : (
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {software.map((s) => (
-                <li
-                  key={s.id}
-                  className="rounded-full border border-saie-divider bg-saie-canvas px-3 py-1 text-sm"
-                >
-                  {s.nombre} {s.version}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+    <SeccionDetalle titulo={esLab ? 'El laboratorio hoy' : 'El aula hoy'}>
+      <DatosClave
+        datos={[
+          esLab
+            ? {
+                etiqueta: 'PCs operativas',
+                valor: (
+                  <span className={fuera > 0 ? 'font-semibold text-saie-warning-strong' : ''}>
+                    {Math.max(0, datos.aforoNominal - fuera)} de {datos.aforoNominal}
+                    {fuera > 0 && ` · ${plural(fuera, 'malograda', 'malogradas')}`}
+                  </span>
+                ),
+              }
+            : { etiqueta: 'Aforo', valor: plural(datos.aforoNominal, 'lugar', 'lugares') },
+          esLab && {
+            etiqueta: 'Software',
+            valor:
+              software.length === 0 ? (
+                <span className="text-saie-muted">Ningún programa registrado</span>
+              ) : (
+                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                  {software.map((sw) => (
+                    <li
+                      key={`${sw.nombre}-${sw.version ?? ''}`}
+                      className="rounded-md border border-saie-divider bg-white px-2 py-0.5"
+                    >
+                      {sw.nombre}
+                      {sw.version && <span className="text-saie-muted"> {sw.version}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ),
+          },
+        ]}
+      />
+    </SeccionDetalle>
+  );
+};
+
+/**
+ * El detalle de la fila, en el orden en que se decide: 1) cómo terminó o, si sigue abierta y hay
+ * clase pronto, cuándo; 2) qué reporta el docente, con su foto; 3) quién, en qué clase y cuándo;
+ * 4) cómo está el lugar hoy; 5) la acción.
+ */
+const DetalleIncidencia: React.FC<{ inc: IncidenciaAdminDTO; onCerrar: () => void }> = ({
+  inc,
+  onCerrar,
+}) => {
+  // Issue 7.19: la foto se pide solo al abrir el detalle (con el token, como Blob).
+  const cargarFoto = useCallback(() => obtenerImagenIncidencia(inc.id), [inc.id]);
+  const pendiente = inc.estado === 'PENDIENTE';
+  const prioridad = describirPrioridadIncidencia(inc.prioridad);
+  return (
+    <div className="flex flex-col gap-5 text-sm text-saie-text">
+      {/* 1. Cómo terminó (cerrada) o la urgencia real (abierta, con clase pronto). */}
+      {!pendiente && inc.comentarioCierre && (
+        <BloqueProblema
+          tono="neutro"
+          icono={inc.estado === 'RESUELTA' ? ICONOS.checkCirculo : ICONOS.cerrar}
+          titulo={`${describirEstadoIncidencia(inc.estado).etiqueta}${
+            inc.fechaCierre ? ` el ${formatearFechaAlerta(inc.fechaCierre)}` : ''
+          }`}
+        >
+          <p className="m-0">{inc.comentarioCierre}</p>
+        </BloqueProblema>
       )}
-    </section>
+      {pendiente && inc.proximaClase?.urgente && (
+        <BloqueProblema tono="advertencia" titulo="Hay clase pronto en este lugar">
+          <p className="m-0">{textoProximaClase(inc)}.</p>
+        </BloqueProblema>
+      )}
+
+      {/* 2. Lo que reporta el docente, con sus palabras. */}
+      <SeccionDetalle titulo={`Lo que reporta ${formatearNombre(inc.docente.nombre)}`}>
+        <blockquote className="m-0 whitespace-pre-line rounded-lg bg-saie-canvas px-3 py-2">
+          {inc.descripcion}
+        </blockquote>
+        {inc.tieneImagen && (
+          <ImagenProtegida
+            key={inc.id}
+            cargar={cargarFoto}
+            alt={`Foto de la incidencia ${inc.identificadorSeguimiento}`}
+          />
+        )}
+        {inc.evidencia &&
+          (esEnlaceWeb(inc.evidencia) ? (
+            <a
+              href={inc.evidencia}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="self-start font-semibold text-saie-primary"
+            >
+              Abrir evidencia
+            </a>
+          ) : (
+            <p className="m-0 break-words text-saie-muted">Evidencia: {inc.evidencia}</p>
+          ))}
+      </SeccionDetalle>
+
+      {/* 3. Los datos de la incidencia. */}
+      <DatosClave
+        datos={[
+          { etiqueta: 'Clase', valor: formatearSeccion(inc.asignacion) },
+          { etiqueta: 'Reportada', valor: formatearFechaAlerta(inc.fechaReporte) },
+          { etiqueta: 'Prioridad', valor: prioridad.etiqueta },
+          pendiente &&
+            inc.proximaClase &&
+            !inc.proximaClase.urgente && {
+              etiqueta: 'Próxima clase',
+              valor: textoProximaClase(inc),
+            },
+          {
+            etiqueta: 'Código',
+            valor: <span className="saie-codigo">{inc.identificadorSeguimiento}</span>,
+          },
+        ]}
+      />
+
+      {/* 4. Cómo está el lugar hoy. */}
+      <EstadoDelLugar espacioId={inc.espacio.id} />
+
+      {/* 5. La acción. */}
+      {pendiente && (
+        <PieDetalle>
+          <Boton tamano="sm" onClick={onCerrar}>
+            Cerrar incidencia
+          </Boton>
+        </PieDetalle>
+      )}
+    </div>
   );
 };
 
@@ -170,24 +278,41 @@ const CierreIncidencia: React.FC<{
 }> = ({ inc, onCerrada }) => {
   const accion = useAccion();
   const [comentario, setComentario] = useState('');
-  const [enviando, setEnviando] = useState<'RESUELTA' | 'DESCARTADA' | null>(null);
+  const [enviando, setEnviando] = useState<'RESUELTA' | 'DESCARTADA' | 'PC' | null>(null);
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
   const texto = comentario.trim();
-  const motivo =
-    texto.length < MIN_COMENTARIO
-      ? `Escribe un comentario de cierre (al menos ${MIN_COMENTARIO} caracteres).`
+  const falta = texto.length < MIN_COMENTARIO;
+
+  // J-08: en un laboratorio, la incidencia se cierra junto con el cambio que la resuelve.
+  const esLab = inc.espacio.tipo === 'LABORATORIO';
+  const pcsActuales = inc.espacio.pcsMalogradas ?? 0;
+  const puedeMarcarPc =
+    esLab && inc.tipo === 'EQUIPO_NO_OPERATIVO' && pcsActuales < (inc.espacio.aforoNominal ?? 0);
+  const enlaceInstalacion =
+    esLab && inc.tipo === 'SOFTWARE_FALTANTE'
+      ? `${RUTAS.cambioLaboratorio}?lab=${encodeURIComponent(inc.espacio.id)}&incidencia=${encodeURIComponent(inc.id)}`
       : null;
 
-  async function cerrar(estado: 'RESUELTA' | 'DESCARTADA') {
-    if (motivo) return;
-    setEnviando(estado);
+  async function cerrar(estado: 'RESUELTA' | 'DESCARTADA', marcarPc = false) {
+    // “Marcar 1 PC…” propone su comentario si no se escribió uno.
+    const comentarioFinal = texto || (marcarPc ? COMENTARIO_PC : '');
+    if (comentarioFinal.length < MIN_COMENTARIO) return;
+    setEnviando(marcarPc ? 'PC' : estado);
     setErrorCierre(null);
     const resultado = await accion.ejecutar(
-      () => cerrarIncidencia(inc.id, { estado, comentario: texto }),
+      () =>
+        cerrarIncidencia(inc.id, {
+          estado,
+          comentario: comentarioFinal,
+          ...(marcarPc && { pcsMalogradas: pcsActuales + 1 }),
+        }),
       {
-        exito: `Incidencia ${inc.identificadorSeguimiento} ${
-          estado === 'RESUELTA' ? 'resuelta' : 'descartada'
-        }.`,
+        exito: marcarPc
+          ? `Incidencia ${inc.identificadorSeguimiento} resuelta: ${formatearEspacio(inc.espacio)} queda con ${pcsActuales + 1} ${pcsActuales + 1 === 1 ? 'PC' : 'PCs'} fuera de servicio.`
+          : `Incidencia ${inc.identificadorSeguimiento} ${
+              estado === 'RESUELTA' ? 'resuelta' : 'descartada'
+            }.`,
         avisarError: false,
       },
     );
@@ -197,10 +322,10 @@ const CierreIncidencia: React.FC<{
   }
 
   return (
-    <div className={`${CLASE_PIE_DRAWER} flex flex-col gap-3`}>
+    <div className="flex grow flex-col gap-3">
       <Campo
         etiqueta="Comentario de cierre"
-        ayuda="Qué se hizo o por qué se descarta. Lo verá el historial de la incidencia."
+        ayuda={`Qué se hizo o por qué se descarta (al menos ${MIN_COMENTARIO} caracteres). Queda en el historial de la incidencia.`}
       >
         <textarea
           value={comentario}
@@ -210,45 +335,82 @@ const CierreIncidencia: React.FC<{
             setComentario(e.target.value);
             setErrorCierre(null);
           }}
-          className={`${CLASE_CAMPO} py-2`}
+          className={`${CLASE_CAMPO_FILTRO} h-auto py-2`}
         />
       </Campo>
       {errorCierre && <Aviso tono="error">{errorCierre}</Aviso>}
-      <div className="flex flex-wrap gap-3">
+      {/*
+        T-09 / T-13: las acciones al pie, a la derecha y con la principal al final. T-14: descartar
+        no se puede deshacer: va en “fantasma” y pide escribir el código de la incidencia.
+      */}
+      <GrupoAcciones className={`${CLASE_PIE_MODAL} mt-auto!`}>
         <Boton
+          variante="fantasma"
+          tamano="sm"
+          onClick={() => setConfirmandoDescarte(true)}
+          disabled={falta || enviando !== null}
+        >
+          Descartar
+        </Boton>
+        <Boton
+          variante={puedeMarcarPc || enlaceInstalacion ? 'secundario' : 'primario'}
+          tamano="sm"
           onClick={() => cerrar('RESUELTA')}
-          disabled={motivo !== null || enviando !== null}
-          motivoDeshabilitado={motivo ?? undefined}
+          disabled={falta || enviando !== null}
           cargando={enviando === 'RESUELTA'}
           textoCargando="Guardando…"
         >
           Marcar como resuelta
         </Boton>
-        <Boton
-          variante="cancelar"
-          onClick={() => cerrar('DESCARTADA')}
-          disabled={motivo !== null || enviando !== null}
-          cargando={enviando === 'DESCARTADA'}
-          textoCargando="Guardando…"
-        >
-          Descartar
-        </Boton>
-      </div>
+        {puedeMarcarPc && (
+          <Boton
+            tamano="sm"
+            onClick={() => cerrar('RESUELTA', true)}
+            disabled={enviando !== null}
+            cargando={enviando === 'PC'}
+            textoCargando="Guardando…"
+          >
+            Marcar 1 PC fuera de servicio y cerrar
+          </Boton>
+        )}
+        {enlaceInstalacion && (
+          <BotonEnlace to={enlaceInstalacion} tamano="sm">
+            Registrar instalación y cerrar
+          </BotonEnlace>
+        )}
+      </GrupoAcciones>
+      <DialogoConfirmacion
+        abierto={confirmandoDescarte}
+        titulo={`¿Descartar la incidencia ${inc.identificadorSeguimiento}?`}
+        descripcion="Quedará cerrada como descartada, con tu comentario, y el docente verá ese estado."
+        textoConfirmar="Descartar la incidencia"
+        variante="peligro"
+        nombreAEscribir={inc.identificadorSeguimiento}
+        cargando={enviando === 'DESCARTADA'}
+        textoCargando="Guardando…"
+        onConfirmar={() => {
+          void cerrar('DESCARTADA').finally(() => setConfirmandoDescarte(false));
+        }}
+        onCancelar={() => setConfirmandoDescarte(false)}
+      />
     </div>
   );
 };
 
 /**
  * Revisión de incidencias por Jefatura de Laboratorios (Issue 7.11), con datos reales de
- * GET/PATCH /admin/incidencias (Issue 7.12). Al cerrar una incidencia la bandeja se actualiza
- * en el momento, sin recargar la página.
+ * GET/PATCH /admin/incidencias (Issue 7.12): una fila por incidencia con su detalle desplegable y
+ * el cierre en un modal. Al cerrarla, la lista se actualiza en el momento.
  */
 export const IncidenciasAdminPage: React.FC = () => {
+  const incrustada = useContext(ContextoIncrustado);
   const [estado, setEstado] = useState<EstadoIncidencia>('PENDIENTE');
   const [prioridad, setPrioridad] = useState<'TODAS' | PrioridadIncidencia>('TODAS');
+  const [busqueda, setBusqueda] = useState('');
   // Incidencias cerradas en esta visita: se reflejan sin volver a pedir la lista.
   const [cerradas, setCerradas] = useState<Record<string, IncidenciaAdminDTO>>({});
   const detalle = useDetalleEnUrl('incidencia');
+  const [cerrando, setCerrando] = useState<IncidenciaAdminDTO | null>(null);
 
   const cargar = useCallback(
     () =>
@@ -262,214 +424,163 @@ export const IncidenciasAdminPage: React.FC = () => {
     clave: `${CLAVE_INCIDENCIAS}:${estado}|${prioridad}`,
   });
 
-  const incidencias = (datos ?? [])
+  const delEstado = (datos ?? [])
     .map((i) => cerradas[i.id] ?? i)
     .filter((i) => i.estado === estado);
-  const seleccionada =
-    detalle.valor === null
-      ? null
-      : (cerradas[detalle.valor] ?? (datos ?? []).find((i) => i.id === detalle.valor) ?? null);
-  // Issue 7.19: la foto se pide solo al abrir la ficha (con el token, como Blob).
-  const idSeleccionada = seleccionada?.id;
-  const cargarFoto = useCallback(
-    () => obtenerImagenIncidencia(idSeleccionada ?? ''),
-    [idSeleccionada],
+  const texto = normalizar(busqueda.trim());
+  const incidencias = delEstado.filter(
+    (i) =>
+      !texto ||
+      [formatearEspacio(i.espacio), i.descripcion, i.docente.nombre, i.identificadorSeguimiento]
+        .map(normalizar)
+        .some((campo) => campo.includes(texto)),
   );
+  const filtrando = estado !== 'PENDIENTE' || prioridad !== 'TODAS' || busqueda !== '';
+  const vacio = ESTADOS.find((e) => e.valor === estado)?.etiqueta.toLowerCase() ?? '';
+
+  const alternar = (id: string) => {
+    if (id === detalle.valor) detalle.cerrar();
+    else if (detalle.valor !== null) detalle.reemplazar(id);
+    else detalle.abrir(id);
+  };
 
   const alCerrar = (cerrada: IncidenciaAdminDTO) => {
     // Las otras vistas (resueltas/descartadas) quedaron viejas: se vuelven a pedir al entrar.
     invalidarCacheCarga(CLAVE_INCIDENCIAS);
     setCerradas((previo) => ({ ...previo, [cerrada.id]: cerrada }));
+    setCerrando(null);
     detalle.cerrar();
   };
 
-  const vacio = ESTADOS.find((e) => e.valor === estado)?.etiqueta.toLowerCase() ?? 'incidencias';
-
   return (
     <LayoutAdmin
-      titulo="Revisión de incidencias"
-      subtitulo="Jefatura de Laboratorios"
-      acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
+      titulo="Incidencias"
+      subtitulo="Problemas que reportan los docentes en aulas y laboratorios."
+      actualizar={incrustada ? undefined : { onActualizar: recargar, cargando }}
     >
-      <section aria-label="Filtros de incidencias" className="flex flex-col gap-3">
-        <SelectorSegmentado
-          opciones={ESTADOS.map((e) => ({ valor: e.valor, etiqueta: e.etiqueta }))}
-          valor={estado}
-          onCambiar={setEstado}
-          etiquetaGrupo="Estado de las incidencias"
-          className="self-start"
+      <FilaFiltros etiqueta="Filtrar incidencias" className="items-center!">
+        <CampoBusqueda
+          className="min-w-0 flex-1 sm:min-w-56"
+          etiqueta="Buscar incidencias"
+          placeholder="Buscar laboratorio, docente o descripción"
+          valor={busqueda}
+          onCambiar={setBusqueda}
         />
-        <div className="max-w-xs">
-          <Campo etiqueta="Prioridad">
-            <select
-              value={prioridad}
-              onChange={(e) => setPrioridad(e.target.value as 'TODAS' | PrioridadIncidencia)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODAS">Todas</option>
-              <option value="ALTA">Alta</option>
-              <option value="MEDIA">Media</option>
-              <option value="BAJA">Baja</option>
-            </select>
-          </Campo>
-        </div>
+        <Desplegable
+          etiqueta="Estado"
+          etiquetaVisible={false}
+          valorNeutro="PENDIENTE"
+          valor={estado}
+          onCambiar={(v) => setEstado(v as EstadoIncidencia)}
+          className="[&_button]:min-w-40"
+          opciones={ESTADOS}
+        />
+        <Desplegable
+          etiqueta="Prioridad"
+          etiquetaVisible={false}
+          valorNeutro="TODAS"
+          valor={prioridad}
+          onCambiar={(v) => setPrioridad(v as 'TODAS' | PrioridadIncidencia)}
+          className="[&_button]:min-w-48"
+          opciones={[
+            { valor: 'TODAS', etiqueta: 'Todas las prioridades' },
+            { valor: 'ALTA', etiqueta: 'Prioridad alta' },
+            { valor: 'MEDIA', etiqueta: 'Prioridad media' },
+            { valor: 'BAJA', etiqueta: 'Prioridad baja' },
+          ]}
+        />
+        <BotonQuitarFiltros
+          visible={filtrando}
+          onQuitar={() => {
+            setEstado('PENDIENTE');
+            setPrioridad('TODAS');
+            setBusqueda('');
+          }}
+        />
         {datos && (
-          <p className="m-0 text-sm text-saie-muted" aria-live="polite">
+          <p
+            className="m-0 text-sm text-saie-muted sm:ml-auto sm:min-w-28 sm:text-right"
+            aria-live="polite"
+          >
             {plural(incidencias.length, 'incidencia', 'incidencias')}
-            {estado === 'PENDIENTE' ? ' por atender' : ''}
           </p>
         )}
-      </section>
+      </FilaFiltros>
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
       <ZonaActualizable actualizando={cargando && datos !== null && !deOtraConsulta}>
         {cargando && (!datos || deOtraConsulta) ? (
-          <EsqueletoCarga texto="Cargando incidencias…" />
-        ) : incidencias.length === 0 ? (
-          <EstadoVacio
-            titulo={`Sin incidencias ${vacio}`}
-            icono={ICONOS.checkCirculo}
-            descripcion={
-              estado === 'PENDIENTE'
-                ? 'Cuando un docente reporte un problema en tus laboratorios, aparecerá aquí.'
-                : 'Aún no hay incidencias en este estado.'
-            }
+          <EsqueletoCarga
+            texto="Cargando incidencias…"
+            forma="tabla"
+            columnas={COLUMNAS}
+            celdas={TITULOS.length}
           />
         ) : (
-          <ul
-            className="saie-stagger m-0 flex list-none flex-col gap-3 p-0"
-            aria-label="Incidencias"
+          <TablaDesplegable
+            etiqueta="Incidencias"
+            columnas={COLUMNAS}
+            titulos={TITULOS}
+            vacio={
+              incidencias.length === 0 ? (
+                // Como en Alertas: el vacío va dentro de la tabla; sin filtros es buena noticia.
+                <div
+                  role="status"
+                  className="flex flex-col items-center gap-1 px-4 py-10 text-center"
+                >
+                  {delEstado.length === 0 && prioridad === 'TODAS' ? (
+                    <>
+                      <p className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-saie-success-strong">
+                        <Icono trazo={ICONOS.checkCirculo} className="h-5 w-5" />
+                        Sin incidencias {vacio}
+                      </p>
+                      <p className="m-0 text-sm text-saie-muted">
+                        {estado === 'PENDIENTE'
+                          ? 'Cuando un docente reporte un problema en un aula o laboratorio, aparecerá aquí.'
+                          : 'Aún no hay incidencias en este estado.'}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="m-0 text-sm text-saie-muted">
+                      Ninguna incidencia coincide con los filtros.
+                    </p>
+                  )}
+                </div>
+              ) : undefined
+            }
           >
             {incidencias.map((inc) => (
-              <li key={inc.id}>
-                <TarjetaIncidencia inc={inc} onRevisar={() => detalle.abrir(inc.id)} />
-              </li>
+              <FilaDesplegable
+                key={inc.id}
+                columnas={COLUMNAS}
+                celdas={<Celdas inc={inc} />}
+                nombre={`la incidencia ${inc.identificadorSeguimiento}`}
+                tituloDetalle={etiquetaTipoIncidencia(inc.tipo)}
+                subtituloDetalle={`${formatearEspacio(inc.espacio)} · ${describirEstadoIncidencia(inc.estado).etiqueta}`}
+                abierta={inc.id === detalle.valor}
+                onAlternar={() => alternar(inc.id)}
+              >
+                {inc.id === detalle.valor && (
+                  <DetalleIncidencia inc={inc} onCerrar={() => setCerrando(inc)} />
+                )}
+              </FilaDesplegable>
             ))}
-          </ul>
+          </TablaDesplegable>
         )}
       </ZonaActualizable>
 
-      <Drawer
-        abierto={seleccionada !== null}
-        onCerrar={detalle.cerrar}
-        titulo={seleccionada ? etiquetaTipoIncidencia(seleccionada.tipo) : 'Incidencia'}
+      <Modal
+        abierto={cerrando !== null}
+        onCerrar={() => setCerrando(null)}
+        titulo="Cerrar incidencia"
         subtitulo={
-          seleccionada
-            ? `${seleccionada.identificadorSeguimiento} · ${seleccionada.espacio.identificador}, ${ubicacionEspacio(seleccionada.espacio)}`
+          cerrando
+            ? `${cerrando.identificadorSeguimiento} · ${formatearEspacio(cerrando.espacio, 'largo')}`
             : undefined
         }
-        insignia={
-          seleccionada && (
-            <BadgeEstado tono={describirPrioridadIncidencia(seleccionada.prioridad).tono}>
-              {describirPrioridadIncidencia(seleccionada.prioridad).etiqueta}
-            </BadgeEstado>
-          )
-        }
-        tamano="md"
       >
-        {seleccionada && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4 text-sm">
-              <dl className="m-0 flex flex-col gap-3">
-                <div>
-                  <dt className={TITULO_DT}>Descripción</dt>
-                  <dd className="m-0 whitespace-pre-line">{seleccionada.descripcion}</dd>
-                </div>
-                {seleccionada.tieneImagen && (
-                  <div>
-                    <dt className={TITULO_DT}>Foto</dt>
-                    <dd className="m-0 mt-1">
-                      <ImagenProtegida
-                        key={seleccionada.id}
-                        cargar={cargarFoto}
-                        alt={`Foto de la incidencia ${seleccionada.identificadorSeguimiento}`}
-                      />
-                    </dd>
-                  </div>
-                )}
-                {seleccionada.evidencia && (
-                  <div>
-                    <dt className={TITULO_DT}>Evidencia</dt>
-                    <dd className="m-0 break-words">
-                      {esEnlace(seleccionada.evidencia) ? (
-                        <a
-                          href={seleccionada.evidencia}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-saie-primary"
-                        >
-                          Abrir evidencia
-                        </a>
-                      ) : (
-                        seleccionada.evidencia
-                      )}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-              <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <dt className={TITULO_DT}>Reportada por</dt>
-                  <dd className="m-0">
-                    {seleccionada.docente.nombre}
-                    <span className="text-saie-muted"> ({seleccionada.docente.codigo})</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className={TITULO_DT}>Clase</dt>
-                  <dd className="m-0">
-                    {seleccionada.asignacion.codigoCurso} · Sección{' '}
-                    {seleccionada.asignacion.codigoSeccion}
-                    <span className="block text-saie-muted">
-                      {seleccionada.asignacion.nombreCurso}
-                    </span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className={TITULO_DT}>Fecha del reporte</dt>
-                  <dd className="m-0">{formatearFechaAlerta(seleccionada.fechaReporte)}</dd>
-                </div>
-                <div>
-                  <dt className={TITULO_DT}>Estado</dt>
-                  <dd className="m-0 mt-1">
-                    <BadgeEstado tono={describirEstadoIncidencia(seleccionada.estado).tono}>
-                      {describirEstadoIncidencia(seleccionada.estado).etiqueta}
-                    </BadgeEstado>
-                  </dd>
-                </div>
-              </dl>
-              {seleccionada.comentarioCierre && (
-                <dl className="m-0">
-                  <dt className={TITULO_DT}>Comentario de cierre</dt>
-                  <dd className="m-0">
-                    {seleccionada.comentarioCierre}
-                    {seleccionada.fechaCierre && (
-                      <span className="block text-saie-muted">
-                        {formatearFechaAlerta(seleccionada.fechaCierre)}
-                      </span>
-                    )}
-                  </dd>
-                </dl>
-              )}
-            </div>
-
-            <DetalleTecnicoEspacio espacioId={seleccionada.espacio.id} />
-
-            {seleccionada.estado === 'PENDIENTE' && (
-              <CierreIncidencia key={seleccionada.id} inc={seleccionada} onCerrada={alCerrar} />
-            )}
-          </div>
-        )}
-      </Drawer>
+        {cerrando && <CierreIncidencia key={cerrando.id} inc={cerrando} onCerrada={alCerrar} />}
+      </Modal>
     </LayoutAdmin>
   );
 };

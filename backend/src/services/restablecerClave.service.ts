@@ -8,7 +8,11 @@ const RONDAS_BCRYPT = 10;
 
 export const RestablecerClaveSchema = z
   .object({
-    usuario: z.string().trim().min(1, 'Indica el código o el correo del usuario').max(200),
+    usuario: z
+      .string({ error: 'Indica el código o el correo del usuario' })
+      .trim()
+      .min(1, 'Indica el código o el correo del usuario')
+      .max(200),
   })
   .strict();
 
@@ -121,6 +125,14 @@ export async function restablecerClave(
     throw new HttpError(
       403,
       'Las cuentas de Coordinación y Jefatura son de sistema: su clave no se restablece por aquí',
+    );
+  }
+
+  // E-04: una clave nueva no sirve de nada en una cuenta sin acceso; primero se reactiva.
+  if (cuenta.activa === false) {
+    throw new HttpError(
+      409,
+      `El acceso de ${usuario.nombre} está desactivado: reactívalo antes de restablecer su clave`,
     );
   }
 

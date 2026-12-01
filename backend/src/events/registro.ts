@@ -2,6 +2,7 @@ import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
 import { avisarAccesibilidadAlAlumno } from '../telegram/avisoAccesibilidad';
 import { avisarFusionALosAlumnos } from '../telegram/avisoFusion';
+import { avisarClaseEnFecha } from '../telegram/avisoClaseEnFecha';
 import { crearClienteTelegram } from '../telegram/cliente';
 import {
   avisarAlertaAJefatura,
@@ -40,6 +41,11 @@ export function registrarManejadores(): void {
   // Issue 7.17: los alumnos se enteran de que su curso se dicta todo en laboratorio.
   bus.suscribir('seccion.fusionada', async (evento) => {
     await avisarFusionALosAlumnos(evento, { prisma, cliente });
+  });
+
+  // DO-12: clases de un solo día (alumnos y, si es urgente, Coordinación).
+  bus.suscribir('clase.enFecha', async (evento) => {
+    await avisarClaseEnFecha(evento, { prisma, cliente });
   });
 
   // Issue 4.60: avisos inmediatos a Jefatura, solo si hay un chat de destino configurado.

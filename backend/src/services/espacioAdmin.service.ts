@@ -19,7 +19,7 @@ import {
   ResultadoEdicionEspacioDTO,
 } from '../types/espacios';
 import { verificarAccesoEspacio } from './acceso.service';
-import { registrarAlertaDesdeDeteccion } from './alerta.service';
+import { reevaluarAlertasDeEspacio, registrarAlertaDesdeDeteccion } from './alerta.service';
 import {
   CamposAuditados,
   calcularCambios,
@@ -63,9 +63,23 @@ export function camposEditables(rol: RolCuenta, tipo: TipoEspacio): CampoEspacio
   return [];
 }
 
-const identificador = z.string().trim().min(1, 'El identificador es requerido').max(60);
-const pabellon = z.string().trim().min(1, 'El pabellón es requerido').max(40);
-const piso = z.number({ error: 'El piso debe ser un entero' }).int('El piso debe ser un entero');
+const identificador = z
+  .string({ error: 'El identificador es requerido' })
+  .trim()
+  .min(1, 'El identificador es requerido')
+  .max(60);
+const pabellon = z
+  .string({ error: 'El pabellón es requerido' })
+  .trim()
+  .min(1, 'El pabellón es requerido')
+  .max(40);
+// Los dos pabellones tienen tres pisos.
+const MENSAJE_PISO = 'El piso debe ser 1, 2 o 3';
+const piso = z
+  .number({ error: 'El piso debe ser un entero' })
+  .int('El piso debe ser un entero')
+  .min(1, MENSAJE_PISO)
+  .max(3, MENSAJE_PISO);
 // 0 = "sin definir": solo se admite en espacios deshabilitados (ver `exigirAforoSiHabilitado`).
 const aforoNominal = z
   .number({ error: 'El aforo nominal debe ser un entero' })
@@ -77,7 +91,9 @@ const pcsMalogradas = z
   .int('pcsMalogradas debe ser un número entero')
   .min(0, 'pcsMalogradas no puede ser negativo');
 const softwareIds = z
-  .array(z.string().uuid('Cada software debe ser un id válido'))
+  .array(z.string().uuid('Cada software debe ser un id válido'), {
+    error: 'La lista de software es requerida',
+  })
   .max(100, 'Demasiados programas en la lista');
 const descripcionUso = z.string().trim().min(1).max(120, 'La descripción de uso es muy larga');
 const contiguos = z.array(z.string().min(1)).max(50, 'Demasiados espacios contiguos');
@@ -171,16 +187,27 @@ async function aEspacioDTO(
       : null,
     pcsMalogradas: esLab ? espacio.pcsMalogradas : null,
     habilitado: espacio.habilitado,
+    asignable: espacio.aforoNominal > 0,
     descripcionUso: espacio.descripcionUso,
     contiguos: await contiguosDe(espacio.id, db),
     camposEditables: camposEditables(rol, espacio.tipo),
   };
 }
 
-/** La contigüidad solo relaciona espacios distintos y del mismo tipo (Issue 2.3). */
+/** Lo que dos espacios deben compartir para poder ser contiguos. */
+interface UbicacionContigua {
+  tipo: TipoEspacio;
+  pabellon: string;
+  piso: number;
+}
+
+/**
+ * La contigüidad solo relaciona espacios distintos, del mismo tipo (Issue 2.3) y del mismo pabellón
+ * y piso.
+ */
 async function validarContiguos(
   espacioId: string | null,
-  tipo: TipoEspacio,
+  espacio: UbicacionContigua,
   ids: string[],
   db: Pick<Db, 'espacio'>,
 ): Promise<string[]> {
@@ -194,10 +221,33 @@ async function validarContiguos(
   if (vecinos.length !== unicos.length) {
     throw new HttpError(404, 'Alguno de los espacios contiguos indicados no existe');
   }
-  if (vecinos.some((v) => v.tipo !== tipo)) {
+  if (vecinos.some((v) => v.tipo !== espacio.tipo)) {
     throw new HttpError(422, 'La contigüidad solo se permite entre espacios del mismo tipo');
   }
+  if (vecinos.some((v) => v.pabellon !== espacio.pabellon || v.piso !== espacio.piso)) {
+    throw new HttpError(
+      422,
+      'La contigüidad solo se permite entre espacios del mismo pabellón y piso',
+    );
+  }
   return unicos;
+}
+
+/**
+ * Los contiguos que se conservan al mover un espacio sin indicar una lista nueva: solo los que
+ * también están en el pabellón y piso de destino.
+ */
+async function contiguosTrasMover(
+  espacioId: string,
+  destino: UbicacionContigua,
+  db: Pick<Db, 'espacio' | 'espacioContiguo'>,
+): Promise<string[]> {
+  const ids = await contiguosDe(espacioId, db);
+  if (ids.length === 0) return [];
+  const vecinos = await db.espacio.findMany({ where: { id: { in: ids } } });
+  return vecinos
+    .filter((v) => v.pabellon === destino.pabellon && v.piso === destino.piso)
+    .map((v) => v.id);
 }
 
 /** Identificadores legibles de los espacios contiguos actuales (para la auditoría, Issue 4.58). */
@@ -283,8 +333,16 @@ export async function obtenerEspacioAdmin(
   prisma: Pick<PrismaClient, 'espacio' | 'espacioContiguo' | 'espacioResponsable'>,
 ): Promise<EspacioAdminDTO> {
   const espacio = await obtenerEspacio(espacioId, prisma);
-  await verificarAccesoEspacio(auth, espacio.id, prisma);
-  return aEspacioDTO(espacio, auth.rol, prisma);
+  const dto = await aEspacioDTO(espacio, auth.rol, prisma);
+  // F-02: Jefatura atiende las incidencias de todos los espacios y necesita ver su detalle técnico;
+  // de los que no tiene a su cargo solo lo consulta, sin campos editables.
+  try {
+    await verificarAccesoEspacio(auth, espacio.id, prisma);
+    return dto;
+  } catch (error) {
+    if (auth.rol !== RolCuenta.JEFATURA_LABORATORIOS) throw error;
+    return { ...dto, camposEditables: [] };
+  }
 }
 
 /** Issue 4.15: alta de un espacio (solo Coordinación). Sin asignaciones no hay alertas que evaluar. */
@@ -295,7 +353,7 @@ export async function crearEspacio(
 ): Promise<EspacioAdminDTO> {
   try {
     return await prisma.$transaction(async (tx) => {
-      const vecinos = await validarContiguos(null, entrada.tipo, entrada.contiguos ?? [], tx);
+      const vecinos = await validarContiguos(null, entrada, entrada.contiguos ?? [], tx);
       const esLab = entrada.tipo === TipoEspacio.LABORATORIO;
 
       // Issue 4.28: el software se resuelve contra el catálogo; un id inexistente o dado de
@@ -356,7 +414,7 @@ async function alertarEspacioDeshabilitado(
 ): Promise<AlertaRegistradaDTO | null> {
   const vigentes = await cargarAsignacionesVigentesDeEspacio(espacioId, tx);
   return registrarAlertaDesdeDeteccion(
-    TipoAlerta.CAPACIDAD,
+    TipoAlerta.ESPACIO_DESHABILITADO,
     espacioId,
     identificador,
     vigentes.map((a) => ({
@@ -431,10 +489,18 @@ export async function actualizarEspacio(
   if (hayCamposPropios) {
     try {
       await prisma.$transaction(async (tx) => {
-        const vecinos =
-          entrada.contiguos !== undefined
-            ? await validarContiguos(actual.id, actual.tipo, entrada.contiguos, tx)
-            : null;
+        const destino = {
+          tipo: actual.tipo,
+          pabellon: entrada.pabellon ?? actual.pabellon,
+          piso: entrada.piso ?? actual.piso,
+        };
+        const seMueve = destino.pabellon !== actual.pabellon || destino.piso !== actual.piso;
+        let vecinos: string[] | null = null;
+        if (entrada.contiguos !== undefined) {
+          vecinos = await validarContiguos(actual.id, destino, entrada.contiguos, tx);
+        } else if (seMueve) {
+          vecinos = await contiguosTrasMover(actual.id, destino, tx);
+        }
 
         const actualizado = await tx.espacio.update({
           where: { id: actual.id },
@@ -474,6 +540,20 @@ export async function actualizarEspacio(
           descripcion: `Espacio ${actualizado.identificador} editado`,
           cambios: calcularCambios(campos),
         });
+
+        // F-05: con el aforo o la habilitación ya guardados, las alertas del espacio se cierran o
+        // se rehacen antes de registrar la del cambio.
+        const cambiosQueAfectan = [
+          actualizado.aforoNominal !== actual.aforoNominal
+            ? `aforo de ${actualizado.identificador}: ${actual.aforoNominal} → ${actualizado.aforoNominal}`
+            : '',
+          actualizado.habilitado !== actual.habilitado
+            ? `${actualizado.identificador} se ${actualizado.habilitado ? 'volvió a habilitar' : 'deshabilitó'}`
+            : '',
+        ].filter(Boolean);
+        if (cambiosQueAfectan.length > 0) {
+          await reevaluarAlertasDeEspacio(actual.id, cambiosQueAfectan.join('; '), auth.sub, tx);
+        }
 
         if (entrada.aforoNominal !== undefined && entrada.aforoNominal !== actual.aforoNominal) {
           const afectadas = await evaluarCapacidadInsuficiente(

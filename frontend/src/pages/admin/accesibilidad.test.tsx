@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AlertasAdmin from './AlertasAdmin';
 import CambioLaboratorio from './CambioLaboratorio';
@@ -16,11 +16,10 @@ import {
   obtenerEscaladas,
   obtenerEspacios,
   obtenerLaboratorios,
-  registrarPcsMalogradas,
-  registrarSoftware,
   resolverAlerta,
-  reintentarSeccion,
 } from '../../services/admin';
+import { vaciarCacheCarga } from '../../hooks/useCarga';
+import { desplegable } from '../../test/desplegable';
 import {
   esperarSinViolacionesGraves,
   REGLAS_INCOMPLETAS_EN_JSDOM,
@@ -47,32 +46,47 @@ vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ sesion: { rol }, cerrarSesion: vi.fn() }),
 }));
 
-vi.mock('../../services/admin', () => ({
+vi.mock('../../services/admin', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/admin')>()),
   obtenerAlertas: vi.fn(),
   resolverAlerta: vi.fn(),
+  simularReubicacionAlerta: vi.fn().mockRejectedValue(new Error('sin simulación')),
   obtenerEscaladas: vi.fn(),
+  obtenerUltimaCorrida: vi.fn().mockResolvedValue(null),
+  obtenerSecciones: vi.fn().mockResolvedValue({ items: [], total: 0, pagina: 1, limite: 1 }),
+  obtenerPeriodos: vi.fn().mockResolvedValue({
+    vigente: '2026-II',
+    periodos: ['2026-II'],
+    registrados: [],
+  }),
   obtenerIncidencias: vi.fn().mockResolvedValue([]),
   obtenerReorganizacion: vi.fn().mockResolvedValue({ disponible: false, simulacion: null }),
   ejecutarReorganizacion: vi.fn(),
   ejecutarCorrida: vi.fn(),
-  reintentarSeccion: vi.fn(),
   obtenerEspacios: vi.fn(),
-  obtenerEspacio: vi.fn(),
   crearEspacio: vi.fn(),
   editarEspacio: vi.fn(),
   obtenerLaboratorios: vi.fn(),
   obtenerCatalogoActivo: vi.fn(),
-  registrarSoftware: vi.fn(),
-  registrarPcsMalogradas: vi.fn(),
-  importarCsv: vi.fn(),
-  // Issue 4.55: Carga de datos pide la última carga al servidor; aquí nunca se cargó nada.
-  obtenerUltimasImportaciones: vi.fn().mockResolvedValue({
-    'cursos-secciones': null,
-    horarios: null,
-    matriculas: null,
-    docentes: null,
+  simularCambioLaboratorio: vi.fn().mockRejectedValue(new Error('sin simulación')),
+  guardarCambioLaboratorio: vi.fn(),
+}));
+vi.mock('../../services/pendientes', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/pendientes')>()),
+  obtenerResumenSolicitudes: vi.fn().mockResolvedValue({
+    accesibilidad: 0,
+    tipoAula: 0,
+    software: 0,
+    clasesDia: 0,
+    total: 0,
   }),
-  ordenarAlertasPorFecha: (a: AlertaDTO[]) => a,
+}));
+vi.mock('../../services/importaciones', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/importaciones')>()),
+  obtenerHistorialImportaciones: vi
+    .fn()
+    .mockResolvedValue({ lotes: [], total: 0, pagina: 1, porPagina: 100 }),
+  obtenerEstadoPeriodo: vi.fn().mockRejectedValue(new Error('sin estado')),
 }));
 
 const alertas = vi.mocked(obtenerAlertas);
@@ -136,7 +150,8 @@ const seccionesEscaladas: SeccionesEscaladasDTO = {
     {
       asignacionId: 'x1',
       fechaEscalamiento: '2026-10-10T10:00:00Z',
-      motivoEscalamiento: '[SIN_HORARIOS_DEFINIDOS] La sección 01 no tiene horario en 2026-II',
+      motivoEscalamiento:
+        '[HORARIO_BLOQUEADO] Todos los espacios están ocupados el lunes a las 08:00',
       seccion: {
         id: 'sec1',
         codigoCurso: 'IS101',
@@ -162,6 +177,7 @@ function montar(elemento: React.ReactElement) {
 describe('Accesibilidad del panel con axe (Issue 3.23)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vaciarCacheCarga();
     rol = 'COORDINACION_ACADEMICA';
     alertas.mockResolvedValue([alerta]);
     escaladas.mockResolvedValue(seccionesEscaladas);
@@ -195,12 +211,9 @@ describe('Accesibilidad del panel con axe (Issue 3.23)', () => {
       limit: 100,
     });
     vi.mocked(ejecutarCorrida).mockResolvedValue(resumen);
-    vi.mocked(reintentarSeccion).mockResolvedValue({ ...resumen, modo: 'seccion' });
     vi.mocked(resolverAlerta).mockResolvedValue(undefined);
     vi.mocked(crearEspacio).mockResolvedValue(espacio({}));
     vi.mocked(editarEspacio).mockResolvedValue({ espacio: espacio({}), alertas: [] });
-    vi.mocked(registrarSoftware).mockResolvedValue({});
-    vi.mocked(registrarPcsMalogradas).mockResolvedValue({});
   });
 
   it('EspaciosAdmin no tiene violaciones de accesibilidad grave', async () => {
@@ -209,43 +222,41 @@ describe('Accesibilidad del panel con axe (Issue 3.23)', () => {
     await esperarSinViolacionesGraves(container, { nombre: 'EspaciosAdmin' });
   });
 
-  it('el formulario de espacio dentro del drawer no tiene violaciones de accesibilidad grave', async () => {
+  it('la ficha y el formulario de espacio no tienen violaciones de accesibilidad grave', async () => {
     montar(<EspaciosAdmin />);
-    await screen.findAllByText('AULA-101');
+    fireEvent.click(await screen.findByRole('button', { name: /Ver la ficha de AULA-101/ }));
+    const ficha = await screen.findByRole('dialog', { name: /AULA-101/ });
+    await esperarSinViolacionesGraves(ficha, { nombre: 'EspaciosAdmin (ficha)' });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Ver detalle de AULA-101' })[0]);
-    const drawer = await screen.findByRole('dialog');
-    await esperarSinViolacionesGraves(drawer, { nombre: 'FormularioEspacio (detalle)' });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Editar espacio' }));
-    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
-    await esperarSinViolacionesGraves(screen.getByRole('dialog'), {
-      nombre: 'FormularioEspacio (edición)',
-    });
+    // Desde la ficha se pasa a la edición.
+    fireEvent.click(within(ficha).getByRole('button', { name: 'Editar espacio' }));
+    const modal = await screen.findByRole('dialog', { name: /Editar AULA-101/ });
+    await esperarSinViolacionesGraves(modal, { nombre: 'FormularioEspacio (edición)' });
   });
 
   it('AlertasAdmin no tiene violaciones de accesibilidad grave', async () => {
     const { container } = montar(<AlertasAdmin />);
+    fireEvent.click(await screen.findByRole('button', { name: /^LAB-301 .*Ver detalle$/ }));
     await screen.findByRole('article');
     await esperarSinViolacionesGraves(container, { nombre: 'AlertasAdmin' });
   });
 
   it('InicioAdmin no tiene violaciones de accesibilidad grave', async () => {
     const { container } = montar(<InicioAdmin />);
-    await screen.findByText(/IS101/);
+    await screen.findByRole('link', { name: /^Resolver Algoritmos/ });
     await esperarSinViolacionesGraves(container, { nombre: 'InicioAdmin' });
   });
 
   it('CargaDatos no tiene violaciones de accesibilidad grave', async () => {
     const { container } = montar(<CargaDatos />);
-    await screen.findByRole('region', { name: '2. Horarios' });
+    await screen.findByText('Todavía no hay importaciones');
     await esperarSinViolacionesGraves(container, { nombre: 'CargaDatos' });
   });
 
   it('CambioLaboratorio no tiene violaciones de accesibilidad grave', async () => {
     rol = 'JEFATURA_LABORATORIOS';
     const { container } = montar(<CambioLaboratorio />);
-    await screen.findByRole('option', { name: /LAB-301/ });
+    await waitFor(() => expect(desplegable('Laboratorio')).toBeEnabled());
     await esperarSinViolacionesGraves(container, { nombre: 'CambioLaboratorio' });
   });
 

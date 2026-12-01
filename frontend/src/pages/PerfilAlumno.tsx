@@ -1,39 +1,31 @@
 import React, { useState } from 'react';
 import LayoutEstudiante from '../components/estudiante/LayoutEstudiante';
-import { Aviso } from '../components/ui/Aviso';
 import { EstadoError } from '../components/ui/EstadoError';
-import type { EstadoAccesibilidadDTO } from '../types/accesibilidad';
-import { formatearFechaCorta } from '../utils/fechas';
 import { Icono } from '../components/estudiante/ElementosHorario';
 import SeccionEditable from '../components/estudiante/SeccionEditable';
 import type { CampoPerfil } from '../components/estudiante/SeccionEditable';
-import { TIPOS_SANGRE } from '../types/perfil';
 import type { CambiosPerfil, PerfilAlumnoDTO } from '../types/perfil';
 import {
   cambiosDatosPersonales,
-  cambiosFichaMedica,
   formatearFecha,
   iniciales,
   validarDatosPersonales,
-  validarFichaMedica,
   valoresDatosPersonales,
-  valoresFichaMedica,
 } from '../utils/perfil';
 import type { ValoresFormulario } from '../utils/perfil';
 import { ICONOS } from '../components/ui/iconos';
+import { formatearNombre } from '../utils/etiquetas';
 
 const TRAZO_USUARIO = ICONOS.usuarioRelleno;
-const TRAZO_CORAZON =
-  'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z';
-const TRAZO_CANDADO =
-  'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z';
 
 const CAMPOS_DATOS_PERSONALES: CampoPerfil[] = [
   {
     clave: 'dni',
     etiqueta: 'DNI',
     tipo: 'numero',
-    ayuda: '8 dígitos.',
+    // F-20: la consulta pública por alumno pide el código y el DNI.
+    ayuda: 'Obligatorio. Con tu código y tu DNI puedes consultar tus aulas sin iniciar sesión.',
+    textoVacio: 'Falta registrarlo',
     placeholder: '12345678',
     autoComplete: 'off',
   },
@@ -61,95 +53,18 @@ const CAMPOS_DATOS_PERSONALES: CampoPerfil[] = [
   },
 ];
 
-const CAMPOS_FICHA_MEDICA: CampoPerfil[] = [
-  {
-    clave: 'condicionAccesible',
-    etiqueta: '¿Tienes alguna condición física que te impide subir a pisos superiores?',
-    tipo: 'checkbox',
-    ayuda:
-      'Si la marcas, Coordinación Académica revisa tu solicitud y, al aprobarla, el sistema te prioriza las aulas del primer piso. Describe un requisito de acceso al espacio, no un diagnóstico: no hace falta que expliques tu condición.',
-  },
-  {
-    clave: 'condicionAccesibleHasta',
-    etiqueta: '¿Hasta cuándo? (solo si es temporal)',
-    tipo: 'fecha',
-    ayuda:
-      'Por ejemplo, una pierna enyesada por un mes. Ese día deja de aplicarse y tus aulas se reasignan. Déjala vacía si no tiene fin.',
-    formatoLectura: (valor) => formatearFecha(valor) ?? valor,
-    textoVacio: 'No vence',
-  },
-  { clave: 'tipoSangre', etiqueta: 'Tipo de sangre', tipo: 'select', opciones: TIPOS_SANGRE },
-  {
-    clave: 'alergias',
-    etiqueta: 'Alergias',
-    tipo: 'area',
-    ayuda: 'Medicamentos, alimentos u otras. Máximo 500 caracteres.',
-  },
-  {
-    clave: 'condicionEspecial',
-    etiqueta: 'Condición especial',
-    tipo: 'area',
-    ayuda: 'Algo que el personal deba saber en una emergencia. Máximo 500 caracteres.',
-  },
-  {
-    clave: 'contactoEmergencia',
-    etiqueta: 'Contacto de emergencia',
-    tipo: 'texto',
-    ayuda: 'Nombre, parentesco y teléfono. Máximo 200 caracteres.',
-    placeholder: 'Nombre (parentesco) · teléfono',
-  },
-];
-
 export interface PerfilAlumnoProps {
   /** Perfil del alumno (GET /v1/estudiante/perfil). Mientras sea null se muestra la carga. */
   perfil?: PerfilAlumnoDTO | null;
   cargando?: boolean;
-  /** Mensaje de error de carga; muestra el botón «Reintentar» si hay `onReintentar`. */
+  /** Mensaje de error de carga; muestra el botón “Reintentar” si hay `onReintentar`. */
   error?: string | null;
   onReintentar?: () => void;
   /** Guarda los cambios (PATCH /v1/estudiante/perfil) y devuelve el perfil actualizado. */
   onGuardar: (cambios: CambiosPerfil) => Promise<PerfilAlumnoDTO>;
+  /** ES-07: el bloque “Accesibilidad”, que carga y guarda por su cuenta. */
+  accesibilidad?: React.ReactNode;
 }
-
-/**
- * Estado de la declaración de accesibilidad (Issue 3.60): Coordinación la confirma antes de que el
- * sistema priorice el piso 1. Un rechazo solo se muestra si sigue siendo la última respuesta.
- */
-export const EstadoDeclaracionAccesibilidad: React.FC<{
-  accesibilidad: EstadoAccesibilidadDTO | null | undefined;
-}> = ({ accesibilidad }) => {
-  if (!accesibilidad) return null;
-  const { estado, motivoRechazo, fechaSolicitud, fechaResolucion, fechaFin } = accesibilidad;
-  // Issue 3.61 (R16): una condición temporal dice hasta cuándo rige.
-  const hasta = fechaFin ? ` hasta el ${formatearFecha(fechaFin) ?? fechaFin}` : '';
-  // Es un estado que se lee al entrar, no un aviso nuevo: `status` aunque sea un rechazo.
-  if (estado === 'PENDIENTE') {
-    return (
-      <Aviso tono="advertencia" role="status">
-        <strong className="font-semibold">Solicitud de aulas en el piso 1: pendiente.</strong>{' '}
-        Coordinación Académica la está revisando (la enviaste el{' '}
-        {formatearFechaCorta(fechaSolicitud)}
-        {hasta && `, la pediste${hasta}`}). Mientras tanto tus aulas no cambian.
-      </Aviso>
-    );
-  }
-  if (estado === 'APROBADA') {
-    return (
-      <Aviso tono="exito" role="status">
-        <strong className="font-semibold">Solicitud de aulas en el piso 1: aprobada.</strong> Desde
-        el {formatearFechaCorta(fechaResolucion ?? fechaSolicitud)} el sistema prioriza el piso 1
-        para tus clases{hasta}.
-      </Aviso>
-    );
-  }
-  return (
-    <Aviso tono="error" role="status">
-      <strong className="font-semibold">Solicitud de aulas en el piso 1: no aprobada.</strong>{' '}
-      {motivoRechazo ?? 'Coordinación Académica no la aprobó.'} Si tu situación cambió, puedes
-      volver a marcar la casilla.
-    </Aviso>
-  );
-};
 
 const EsqueletoPerfil: React.FC = () => (
   <div role="status" aria-live="polite" className="flex flex-col gap-6">
@@ -165,9 +80,8 @@ const EsqueletoPerfil: React.FC = () => (
 );
 
 /**
- * Pantalla «Mi perfil» del alumno (Issue 3.17): datos institucionales (solo lectura), datos
- * personales y ficha médica editables. La ficha médica es sensible (RNF-09, Ley 29733): la ruta
- * solo es accesible con la sesión del propio alumno.
+ * Pantalla “Mi perfil” del alumno (Issue 3.17): datos institucionales (solo lectura), datos
+ * personales editables y “Accesibilidad” (ES-07). SAIE no pide datos de salud (ES-06).
  */
 export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
   perfil = null,
@@ -175,6 +89,7 @@ export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
   error = null,
   onReintentar,
   onGuardar,
+  accesibilidad = null,
 }) => {
   const [guardado, setGuardado] = useState<PerfilAlumnoDTO | null>(null);
   const actual = guardado ?? perfil;
@@ -196,7 +111,7 @@ export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
     }
 
     if (!actual) return <EsqueletoPerfil />;
-    const { alumno, fichaMedica, accesibilidad = null } = actual;
+    const { alumno } = actual;
 
     return (
       <>
@@ -215,7 +130,9 @@ export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
               <Icono trazo={TRAZO_USUARIO} />
               Estudiante
             </p>
-            <h2 className="m-0 mt-2 font-serif text-2xl font-bold leading-8">{alumno.nombre}</h2>
+            <h2 className="m-0 mt-2 font-serif text-2xl font-bold leading-8">
+              {formatearNombre(alumno.nombre)}
+            </h2>
             <dl className="m-0 mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-saie-muted">
               <div className="flex gap-1.5">
                 <dt>Código:</dt>
@@ -246,38 +163,13 @@ export const PerfilAlumno: React.FC<PerfilAlumnoProps> = ({
           onGuardar={(valores) => guardar(cambiosDatosPersonales(valores))}
         />
 
-        <SeccionEditable
-          id="ficha-medica"
-          titulo="Ficha médica"
-          descripcion="Información que ayuda a atenderte en una emergencia."
-          trazoIcono={TRAZO_CORAZON}
-          campos={CAMPOS_FICHA_MEDICA}
-          valores={valoresFichaMedica(fichaMedica, accesibilidad)}
-          validar={validarFichaMedica}
-          onGuardar={(valores) => guardar(cambiosFichaMedica(valores))}
-          textoVacio="Aún no registras tu ficha médica. Es opcional, pero ayuda a atenderte mejor en una emergencia."
-          aviso={
-            <div className="flex flex-col gap-3">
-              <p className="m-0 flex items-start gap-2 rounded-xl bg-saie-primary/5 p-3 text-sm text-saie-text">
-                <Icono
-                  trazo={TRAZO_CANDADO}
-                  className="mt-0.5 h-4 w-4 shrink-0 text-saie-primary"
-                />
-                <span>
-                  <strong className="font-semibold">Información sensible.</strong> Solo tú la ves,
-                  dentro de tu sesión. No se comparte con otros alumnos.
-                </span>
-              </p>
-              <EstadoDeclaracionAccesibilidad accesibilidad={accesibilidad} />
-            </div>
-          }
-        />
+        {accesibilidad}
       </>
     );
   };
 
   return (
-    <LayoutEstudiante titulo="Mi perfil" subtitulo="Tus datos personales y tu ficha médica.">
+    <LayoutEstudiante titulo="Mi perfil" subtitulo="Tus datos personales y accesibilidad.">
       {renderCuerpo()}
     </LayoutEstudiante>
   );

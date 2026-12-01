@@ -16,7 +16,7 @@ export interface FiguraPlano2D {
   id: string;
   /** `data-clase` del plano: aula, laboratorio, escalera, bano, administrativo… */
   clase: string;
-  /** `data-nombre` del plano (p. ej. «Aula 104 - Laboratorio 08»); vacío si la figura no lo trae. */
+  /** `data-nombre` del plano (p. ej. “Aula 104 - Laboratorio 08”); vacío si la figura no lo trae. */
   nombre: string;
   /** Rectángulo, o `null` si la figura es un polígono. */
   rect: CajaPlano | null;

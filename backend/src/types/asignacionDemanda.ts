@@ -37,4 +37,28 @@ export interface ResumenAsignacionDTO {
    */
   verificacion: ResultadoVerificacion | null;
   resultados: ResultadoSeccionDTO[];
+  /**
+   * F-21: solo en el modo por sección con `conservar: false` (“Buscar una mejor aula”): el antes y
+   * el después. `simulada` dice si se guardó (false) o es solo la vista previa (true).
+   */
+  comparacion?: ComparacionAsignacionDTO;
+}
+
+/** F-21: un espacio de la comparación, con lo necesario para nombrarlo. */
+export interface EspacioComparadoDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  /** Capacidad real (aforo menos PCs malogradas). */
+  capacidad: number;
+}
+
+export interface ComparacionAsignacionDTO {
+  simulada: boolean;
+  alumnos: number;
+  antes: EspacioComparadoDTO[];
+  despues: EspacioComparadoDTO[];
+  /** `true` si la propuesta usa menos espacios que la asignación actual. */
+  mejora: boolean;
 }

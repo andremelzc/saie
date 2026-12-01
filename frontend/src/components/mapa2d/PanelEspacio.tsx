@@ -1,8 +1,7 @@
-import { clasesBoton } from '../ui/clasesBoton';
 import React from 'react';
 import { BadgeEstado, type TonoBadge } from '../ui/BadgeEstado';
 import type { EstadoOcupacion } from '../mapa3d/tipos';
-import { ESTADO_TEXTO, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
+import { estadoDeEspacio, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
 import { pabellonDe } from './plano';
 
 const TONO: Record<EstadoOcupacion, TonoBadge> = {
@@ -16,7 +15,7 @@ export interface PanelEspacioProps {
   espacio?: EspacioMapa2D;
   /** Texto cuando no hay selección. */
   vacio?: string;
-  /** Si se da, aparece el botón «Cerrar detalle». */
+  /** Si se da, aparece el botón “Cerrar detalle”. */
   onCerrar?: () => void;
   /**
    * En pantallas pequeñas, con un espacio elegido, el detalle se fija sobre el borde inferior (como
@@ -55,18 +54,28 @@ export const PanelEspacio: React.FC<PanelEspacioProps> = ({
               <button
                 type="button"
                 onClick={onCerrar}
-                className={`${clasesBoton('fantasma', 'sm')} shrink-0`}
+                aria-label="Cerrar detalle"
+                title="Cerrar"
+                className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-saie-muted hover:bg-saie-text/5 hover:text-saie-text"
               >
-                Cerrar detalle
+                <svg
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
               </button>
             )}
           </div>
           <div className="mt-2">
-            <BadgeEstado tono={TONO[espacio.estado]}>{ESTADO_TEXTO[espacio.estado]}</BadgeEstado>
+            <BadgeEstado tono={TONO[espacio.estado]}>{estadoDeEspacio(espacio)}</BadgeEstado>
           </div>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-saie-muted">Código</dt>
-            <dd className="font-medium text-saie-text">{espacio.id}</dd>
             <dt className="text-saie-muted">Tipo</dt>
             <dd className="font-medium text-saie-text">{TIPO_TEXTO[espacio.tipo]}</dd>
             {pabellon && (

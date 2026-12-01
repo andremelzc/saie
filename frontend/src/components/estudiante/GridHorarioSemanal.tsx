@@ -7,8 +7,9 @@ import {
   ETIQUETA_DIA,
   PALETA_CURSOS,
   etiquetaTipoClase,
-  etiquetaTipoEspacio,
+  fechaActual,
   formatearRango,
+  grupoDeSeccion,
   horasDeRango,
   posicionBloque,
   rangoDeHorario,
@@ -17,8 +18,14 @@ import {
   sesionesDeDia,
 } from '../../utils/horario';
 import type { ColorCurso } from '../../utils/horario';
-import { Drawer } from '../ui/Drawer';
+import { Modal } from '../ui/Modal';
+import { BotonEnlace } from '../ui/BotonEnlace';
+import { Boton } from '../ui/Boton';
 import { EstadoAsignacion } from '../ui/EstadoAsignacion';
+import { UbicacionClase } from './ElementosHorario';
+import { formatearNombre } from '../../utils/etiquetas';
+import MarcaCambio from '../clases/MarcaCambio';
+import { fechasDeLaSemana, textoDeFecha } from '../../utils/clasesEnFecha';
 
 export interface GridHorarioSemanalProps {
   horario: HorarioSemanalDTO;
@@ -26,6 +33,12 @@ export interface GridHorarioSemanalProps {
   colores: Record<string, ColorCurso>;
   /** Día actual, para resaltar su columna. */
   hoy?: DiaSemana;
+  /** ES-02: en el portal del alumno, el detalle de un bloque dice “siéntate en cualquiera”. */
+  explicarBloque?: boolean;
+  /** En el portal del alumno, el detalle ofrece “Cómo llegar” con este enlace. */
+  enlaceRuta?: (sesion: SesionDTO) => string;
+  /** En la consulta pública: “Cómo llegar” abre el mapa en la misma página. */
+  onComoLlegar?: (sesion: SesionDTO) => void;
   className?: string;
 }
 
@@ -37,55 +50,82 @@ function etiquetaHora(hora: number): string {
   return `${String(hora).padStart(2, '0')}:00`;
 }
 
-function nombrePabellon(nombre: string): string {
-  return /pabell/i.test(nombre) ? nombre : `Pabellón ${nombre}`;
-}
+const CLASE_ROTULO = 'm-0 text-xs font-bold uppercase tracking-wider text-saie-muted';
 
-/** Todos los datos de una clase, en el drawer que abre su bloque. */
-const DetalleSesion: React.FC<{ sesion: SesionDTO }> = ({ sesion }) => (
-  <dl className="m-0 flex flex-col gap-4 text-base">
-    <div>
-      <dt className="text-sm text-saie-muted">Curso</dt>
-      <dd className="m-0 font-semibold">
-        {sesion.codigoCurso} · {sesion.nombreCurso}
-      </dd>
+/**
+ * Todos los datos de una clase, en el modal que abre su bloque, de lo que más importa a lo que
+ * menos: cuándo y qué parte es, dónde, quién la dicta. Si la clase tiene otra parte ese día (la
+ * teoría de este laboratorio), se menciona: es la misma clase.
+ */
+const DetalleSesion: React.FC<{
+  sesion: SesionDTO;
+  otrasPartes: SesionDTO[];
+  explicarBloque: boolean;
+  enlaceRuta?: (sesion: SesionDTO) => string;
+  onComoLlegar?: (sesion: SesionDTO) => void;
+}> = ({ sesion, otrasPartes, explicarBloque, enlaceRuta, onComoLlegar }) => (
+  <div className="flex flex-col gap-5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="rounded-full bg-saie-primary/10 px-2.5 py-1 text-sm font-semibold text-saie-primary">
+        {etiquetaTipoClase(sesion.tipoEspacioRequerido)}
+      </span>
+      <p className="m-0 text-lg font-bold text-saie-text">
+        {ETIQUETA_DIA[sesion.diaSemana]} ·{' '}
+        <span className="tabular-nums">{formatearRango(sesion.horaInicio, sesion.horaFin)}</span>
+      </p>
     </div>
-    <div>
-      <dt className="text-sm text-saie-muted">Clase</dt>
-      <dd className="m-0">{rotuloClase(sesion)}</dd>
-    </div>
-    <div>
-      <dt className="text-sm text-saie-muted">Docente</dt>
-      <dd className="m-0">{sesion.docenteNombre ?? 'Por asignar'}</dd>
-    </div>
-    <div>
-      <dt className="text-sm text-saie-muted">Horario</dt>
-      <dd className="m-0">
-        {ETIQUETA_DIA[sesion.diaSemana]}, {formatearRango(sesion.horaInicio, sesion.horaFin)}
-      </dd>
-    </div>
-    <div>
-      <dt className="text-sm text-saie-muted">Aula o laboratorio</dt>
-      <dd className="m-0 flex flex-col gap-1">
-        {sesion.espacios.length === 0 ? (
-          <span>Por asignar</span>
-        ) : (
-          sesion.espacios.map((e) => (
-            <span key={e.id}>
-              {etiquetaTipoEspacio(e.tipo)} {e.identificador} · {nombrePabellon(e.pabellon)}, piso{' '}
-              {e.piso}
-            </span>
-          ))
-        )}
-        <span>
-          <EstadoAsignacion
-            estado={sesion.estadoAsignacion}
-            cantidadEspacios={sesion.espacios.length}
-          />
-        </span>
-      </dd>
-    </div>
-  </dl>
+
+    <section className="flex flex-col gap-2">
+      <h3 className={CLASE_ROTULO}>Dónde</h3>
+      <UbicacionClase espacios={sesion.espacios} notaBloque={explicarBloque} />
+      <MarcaCambio cambio={sesion.cambioEnFecha} className="self-start" />
+      <span className="self-start">
+        <EstadoAsignacion
+          estado={sesion.estadoAsignacion}
+          cantidadEspacios={sesion.espacios.length}
+          audiencia="portal"
+        />
+      </span>
+    </section>
+
+    <section className="flex flex-col gap-1">
+      <h3 className={CLASE_ROTULO}>Docente</h3>
+      <p className="m-0 text-base text-saie-text">
+        {sesion.docenteNombre ? formatearNombre(sesion.docenteNombre) : 'Por asignar'}
+      </p>
+    </section>
+
+    {otrasPartes.length > 0 && (
+      <section className="flex flex-col gap-1">
+        <h3 className={CLASE_ROTULO}>También ese día</h3>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {otrasPartes.map((s) => (
+            <li key={`${s.seccionId}-${s.horaInicio}`} className="text-sm text-saie-text">
+              <span className="font-semibold">{etiquetaTipoClase(s.tipoEspacioRequerido)}</span>{' '}
+              <span className="tabular-nums">{formatearRango(s.horaInicio, s.horaFin)}</span>
+              <span className="text-saie-muted"> · {resumenUbicacion(s.espacios)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {enlaceRuta && sesion.espacios.length > 0 && (
+      <BotonEnlace to={enlaceRuta(sesion)} variante="primario" tamano="sm" className="self-start">
+        Cómo llegar
+      </BotonEnlace>
+    )}
+    {!enlaceRuta && onComoLlegar && sesion.espacios.length > 0 && (
+      <Boton
+        variante="primario"
+        tamano="sm"
+        claseContenedor="self-start"
+        onClick={() => onComoLlegar(sesion)}
+      >
+        Cómo llegar
+      </Boton>
+    )}
+  </div>
 );
 
 /**
@@ -98,12 +138,17 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
   horario,
   colores,
   hoy,
+  explicarBloque = false,
+  enlaceRuta,
+  onComoLlegar,
   className = '',
 }) => {
   const [abierta, setAbierta] = useState<SesionDTO | null>(null);
   const rango = rangoDeHorario(horario);
   const horas = horasDeRango(rango);
   const altoTotal = horas.length * ALTO_HORA_PX;
+  // DO-12: cada columna es la próxima vez que llega ese día, contando desde hoy.
+  const fechas = fechasDeLaSemana(fechaActual());
 
   return (
     <>
@@ -128,6 +173,9 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                   }`}
                 >
                   <span>{ETIQUETA_DIA[dia]}</span>
+                  <span className="block text-xs font-normal text-saie-muted">
+                    {textoDeFecha(fechas[dia]).replace(/^\S+ /, '')}
+                  </span>
                   {esHoy && <span className="block text-sm font-medium">Hoy</span>}
                 </div>
               );
@@ -201,8 +249,15 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
                           <span className="block truncate text-xs leading-4 text-saie-muted">
                             {resumenUbicacion(sesion.espacios)}
                           </span>
+                          {sesion.cambioEnFecha && (
+                            <span className="block truncate text-xs font-bold leading-4 text-saie-primary">
+                              {sesion.cambioEnFecha.tipo === 'RECUPERACION'
+                                ? 'Recuperación'
+                                : 'Solo este día'}
+                            </span>
+                          )}
                           <span className="sr-only">
-                            {`: ${sesion.nombreCurso}, ${rotuloClase(sesion)}. Ver detalle de la clase`}
+                            {`: ${formatearNombre(sesion.nombreCurso)}, ${rotuloClase(sesion)}. Ver detalle de la clase`}
                           </span>
                         </button>
                       </li>
@@ -215,14 +270,39 @@ export const GridHorarioSemanal: React.FC<GridHorarioSemanalProps> = ({
         </div>
       </section>
 
-      <Drawer
+      <Modal
         abierto={abierta !== null}
         onCerrar={() => setAbierta(null)}
-        titulo={abierta?.nombreCurso ?? ''}
-        tamano="sm"
+        titulo={abierta ? formatearNombre(abierta.nombreCurso) : ''}
+        subtitulo={
+          abierta
+            ? `Grupo ${grupoDeSeccion(abierta.codigoSeccion)} · ${abierta.codigoCurso}`
+            : undefined
+        }
+        tamano="corto"
       >
-        {abierta && <DetalleSesion sesion={abierta} />}
-      </Drawer>
+        {abierta && (
+          <DetalleSesion
+            sesion={abierta}
+            otrasPartes={sesionesDeDia(horario, abierta.diaSemana).filter(
+              (s) =>
+                s !== abierta &&
+                s.codigoCurso === abierta.codigoCurso &&
+                grupoDeSeccion(s.codigoSeccion) === grupoDeSeccion(abierta.codigoSeccion),
+            )}
+            explicarBloque={explicarBloque}
+            enlaceRuta={enlaceRuta}
+            onComoLlegar={
+              onComoLlegar
+                ? (s) => {
+                    setAbierta(null);
+                    onComoLlegar(s);
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Modal>
     </>
   );
 };

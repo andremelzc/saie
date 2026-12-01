@@ -9,7 +9,7 @@ export interface EstadoVacioProps {
   /** Trazo del ícono (por defecto un calendario); usa uno que diga de qué es el vacío. */
   icono?: string;
   descripcion: string;
-  /** Acción que resuelve el vacío (p. ej. «Limpiar filtros» o «Ir a Carga de datos»). */
+  /** Acción que resuelve el vacío (p. ej. “Limpiar filtros” o “Ir a Carga de datos”). */
   accion?: React.ReactNode;
   /**
    * Variante en una fila, sin animación de entrada, para paneles de altura fija (los tableros del
@@ -60,64 +60,141 @@ export const EstadoVacio: React.FC<EstadoVacioProps> = ({
     </div>
   );
 
-export type FormaEsqueleto = 'lista' | 'tabla' | 'tarjeta' | 'texto';
+export type FormaEsqueleto =
+  'lista' | 'tabla' | 'filas' | 'detalle' | 'formulario' | 'tarjeta' | 'texto';
 
 const BARRA = 'saie-esqueleto block rounded-md';
+const CAJA = 'rounded-xl border border-saie-divider bg-white';
 
 /** Una fila de lista: título y una línea secundaria, con la altura de las tarjetas reales. */
 const FilaLista: React.FC = () => (
-  <div className="flex min-h-24 flex-col justify-center gap-2 rounded-xl border border-saie-divider bg-white p-4">
+  <div className={`flex min-h-24 flex-col justify-center gap-2 p-4 ${CAJA}`}>
     <span className={`${BARRA} h-4 w-2/5`} />
     <span className={`${BARRA} h-3.5 w-3/5`} />
     <span className={`${BARRA} h-3.5 w-1/4`} />
   </div>
 );
 
+// Anchos alternados: filas idénticas parecen un patrón, no contenido por llegar.
+const LARGO = ['w-3/5', 'w-1/2', 'w-2/3', 'w-2/5'];
+const CORTO = ['w-2/5', 'w-1/3', 'w-1/4', 'w-1/2'];
+
+/** Filas compactas: título y línea secundaria a la izquierda, la acción a la derecha. */
+const Filas: React.FC<{ n: number; sinBorde?: boolean }> = ({ n, sinBorde }) => (
+  <div
+    aria-hidden="true"
+    className={`flex flex-col divide-y divide-saie-divider ${sinBorde ? '' : `${CAJA} px-4`}`}
+  >
+    {Array.from({ length: n }, (_, i) => (
+      <div key={i} className="flex items-center justify-between gap-4 py-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className={`${BARRA} h-3.5 ${LARGO[i % LARGO.length]}`} />
+          <span className={`${BARRA} h-3 ${CORTO[i % CORTO.length]}`} />
+        </div>
+        <span className={`${BARRA} h-8 w-20 shrink-0`} />
+      </div>
+    ))}
+  </div>
+);
+
+/** Columnas de la tabla genérica, para quien no pasa las suyas. */
+const COLUMNAS_GENERICAS = 'grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_4rem]';
+
 /**
- * Esqueleto de carga con la forma del contenido (Issue 3.48): `lista` (tarjetas apiladas),
- * `tabla` (cabecera y filas desde `lg`, tarjetas por debajo, igual que las tablas reales, así no
- * hay salto al llegar los datos), `tarjeta` (rejilla) y `texto` (párrafo). El brillo se detiene
- * con «Reducir movimiento».
+ * Esqueleto de carga con la forma del contenido (Issue 3.48):
+ * - `tabla`: cabecera y filas desde `lg` (con `columnas`, la misma rejilla que la tabla real) y
+ *   filas apiladas por debajo, así no hay salto al llegar los datos.
+ * - `filas`: lista compacta; `sinBorde` si ya va dentro de una tarjeta.
+ * - `detalle`: dos bloques de texto. `formulario`: etiquetas y campos.
+ * - `lista` (tarjetas apiladas), `tarjeta` (rejilla) y `texto` (párrafo).
+ * El brillo se detiene con “Reducir movimiento”.
  */
 export const EsqueletoCarga: React.FC<{
   texto?: string;
   forma?: FormaEsqueleto;
   filas?: number;
-}> = ({ texto = 'Cargando tu horario…', forma = 'lista', filas }) => {
-  const n = filas ?? (forma === 'tabla' ? 6 : 3);
+  /** `tabla`: la clase de rejilla de la tabla real, incluida la columna de acciones. */
+  columnas?: string;
+  /** `tabla`: columnas con datos, sin contar la de acciones. */
+  celdas?: number;
+  sinBorde?: boolean;
+}> = ({
+  texto = 'Cargando tu horario…',
+  forma = 'lista',
+  filas,
+  columnas = COLUMNAS_GENERICAS,
+  celdas = 4,
+  sinBorde,
+}) => {
+  const n = filas ?? (forma === 'tabla' ? 6 : forma === 'formulario' ? 4 : 3);
   const indices = Array.from({ length: n }, (_, i) => i);
+  const columnasDeDatos = Array.from({ length: celdas }, (_, i) => i);
   return (
-    <div role="status" aria-busy="true" className="flex flex-col gap-3">
+    <div role="status" aria-busy="true" className="flex w-full flex-col gap-3">
       <span className="sr-only">{texto}</span>
       {forma === 'tabla' && (
         <>
-          <div
-            aria-hidden="true"
-            className="hidden overflow-hidden rounded-xl border border-saie-divider bg-white lg:block"
-          >
-            <div className="flex gap-6 bg-saie-canvas px-4 py-3">
-              {[0, 1, 2, 3].map((c) => (
-                <span key={c} className={`${BARRA} h-3 w-20`} />
+          <div aria-hidden="true" className={`hidden overflow-hidden lg:block ${CAJA}`}>
+            <div className={`grid items-center gap-x-4 bg-saie-primary-dark px-4 py-3 ${columnas}`}>
+              {columnasDeDatos.map((c) => (
+                <span
+                  key={c}
+                  className="saie-pulso block h-3 w-16 max-w-full rounded-md bg-white/25"
+                />
               ))}
             </div>
             {indices.map((fila) => (
               <div
                 key={fila}
-                className="flex h-14 items-center gap-6 border-t border-saie-divider px-4"
+                className={`grid min-h-14 items-center gap-x-4 border-t border-saie-divider px-4 py-2 ${columnas}`}
               >
-                <span className={`${BARRA} h-4 w-1/5`} />
-                <span className={`${BARRA} h-4 w-1/4`} />
-                <span className={`${BARRA} h-6 w-24 rounded-full`} />
-                <span className={`${BARRA} h-4 w-1/6`} />
+                {columnasDeDatos.map((c) =>
+                  c === 0 ? (
+                    <span key={c} className="flex flex-col gap-2">
+                      <span className={`${BARRA} h-3.5 ${LARGO[fila % LARGO.length]}`} />
+                      <span className={`${BARRA} h-3 ${CORTO[fila % CORTO.length]}`} />
+                    </span>
+                  ) : (
+                    <span
+                      key={c}
+                      className={`${BARRA} h-3.5 ${LARGO[(fila + c) % LARGO.length]}`}
+                    />
+                  ),
+                )}
+                <span className={`${BARRA} h-5 w-5 justify-self-end`} />
               </div>
             ))}
           </div>
-          <div aria-hidden="true" className="flex flex-col gap-2 lg:hidden">
-            {indices.slice(0, 3).map((i) => (
-              <FilaLista key={i} />
-            ))}
+          <div className="lg:hidden">
+            <Filas n={Math.min(n, 4)} />
           </div>
         </>
+      )}
+      {forma === 'filas' && <Filas n={n} sinBorde={sinBorde} />}
+      {forma === 'detalle' && (
+        <div aria-hidden="true" className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {[0, 1].map((bloque) => (
+            <div key={bloque} className="flex flex-col gap-2.5">
+              <span className={`${BARRA} h-3 w-24`} />
+              {indices.map((i) => (
+                <span
+                  key={i}
+                  className={`${BARRA} h-3.5 ${i % 2 === bloque ? 'w-full' : 'w-3/4'}`}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {forma === 'formulario' && (
+        <div aria-hidden="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {indices.map((i) => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <span className={`${BARRA} h-3.5 w-24`} />
+              <span className={`${BARRA} h-10 w-full rounded-xl`} />
+            </div>
+          ))}
+        </div>
       )}
       {forma === 'lista' && (
         <div aria-hidden="true" className="flex flex-col gap-3">
@@ -129,10 +206,7 @@ export const EsqueletoCarga: React.FC<{
       {forma === 'tarjeta' && (
         <div aria-hidden="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {indices.map((i) => (
-            <div
-              key={i}
-              className="flex min-h-40 flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-            >
+            <div key={i} className={`flex min-h-40 flex-col gap-3 p-4 ${CAJA}`}>
               <span className={`${BARRA} h-5 w-1/3`} />
               <span className={`${BARRA} h-3.5 w-1/2`} />
               <span className={`${BARRA} h-2 w-full rounded-full`} />

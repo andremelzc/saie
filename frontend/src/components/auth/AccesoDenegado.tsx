@@ -18,9 +18,12 @@ export const AccesoDenegado: React.FC<{ rol: RolCuenta }> = ({ rol }) => {
         <p role="alert" className="text-base text-saie-text">
           Tu cuenta no tiene permiso para ver esta sección.
         </p>
-        <p className="text-sm text-saie-muted">
-          Si crees que es un error, comunícate con Coordinación Académica.
-        </p>
+        {/* F-18: a Coordinación no se le manda a hablar consigo misma. */}
+        {rol !== 'COORDINACION_ACADEMICA' && (
+          <p className="text-sm text-saie-muted">
+            Si crees que es un error, comunícate con Coordinación Académica.
+          </p>
+        )}
         <div className="flex flex-col gap-3 mt-2">
           <BotonEnlace to={rutaInicioDeRol(rol)} variante="primario">
             Ir a mi portal

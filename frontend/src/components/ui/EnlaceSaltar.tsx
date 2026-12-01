@@ -4,7 +4,7 @@ import React from 'react';
 export const ID_CONTENIDO = 'contenido';
 
 /**
- * «Saltar al contenido»: primer elemento enfocable de cada pantalla. Invisible hasta que recibe
+ * “Saltar al contenido”: primer elemento enfocable de cada pantalla. Invisible hasta que recibe
  * el foco con el teclado; permite llegar al contenido sin recorrer la cabecera y las pestañas
  * en cada ruta (WCAG 2.4.1). Se maneja con JavaScript y no con el hash de la dirección para no
  * ensuciar la URL ni el historial.

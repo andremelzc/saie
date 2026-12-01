@@ -5,14 +5,18 @@ import InicioAdmin from './InicioAdmin';
 import {
   ejecutarCorrida,
   obtenerAlertas,
-  obtenerLaboratoriosConEstado,
-  obtenerMapaOcupacionAdmin,
   obtenerEscaladas,
-  obtenerIncidencias,
-  reintentarSeccion,
+  obtenerLaboratoriosConEstado,
+  obtenerSecciones,
+  obtenerUltimaCorrida,
 } from '../../services/admin';
 import type { LaboratorioConEstadoDTO } from '../../services/admin';
-import type { IncidenciaAdminDTO } from '../../types/docente';
+import { obtenerResumenPendientes, obtenerResumenSolicitudes } from '../../services/pendientes';
+import {
+  cargarSeccionesSinSoftware,
+  type SeccionSinSoftware,
+} from '../../services/seccionesSinSoftware';
+import { vaciarCacheCarga } from '../../hooks/useCarga';
 import type {
   AlertaDTO,
   ReglaVerificacion,
@@ -25,35 +29,40 @@ let rol = 'COORDINACION_ACADEMICA';
 vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ sesion: { rol }, cerrarSesion: vi.fn() }),
 }));
-vi.mock('../../services/admin', () => ({
-  obtenerEspacios: vi.fn().mockResolvedValue([]),
-  CLAVE_LABORATORIOS_ESTADO: 'laboratorios-estado',
+vi.mock('../../services/admin', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/admin')>()),
   obtenerLaboratoriosConEstado: vi.fn(),
-  obtenerMapaOcupacionAdmin: vi.fn(),
   obtenerAlertas: vi.fn(),
   obtenerEscaladas: vi.fn(),
-  obtenerIncidencias: vi.fn().mockResolvedValue([]),
+  obtenerUltimaCorrida: vi.fn(),
+  obtenerSecciones: vi.fn(),
   // Issue 2.26: fuera de la ventana el botón de reorganizar no aparece.
   obtenerReorganizacion: vi.fn().mockResolvedValue({ disponible: false, simulacion: null }),
   ejecutarReorganizacion: vi.fn(),
   ejecutarCorrida: vi.fn(),
-  reintentarSeccion: vi.fn(),
+}));
+vi.mock('../../services/pendientes', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/pendientes')>()),
+  obtenerResumenPendientes: vi.fn(),
+  obtenerResumenSolicitudes: vi.fn(),
+}));
+vi.mock('../../services/seccionesSinSoftware', () => ({
+  cargarSeccionesSinSoftware: vi.fn(),
 }));
 
 /** Valor de una métrica: la `dd` que sigue a su `dt` (Issue 4.52). */
 const valorMetrica = (etiqueta: string) => screen.getByText(etiqueta).nextElementSibling;
+/** La tarjeta entera de una métrica (cifra, detalle y enlace). */
+const tarjetaMetrica = (etiqueta: string) => screen.getByText(etiqueta).parentElement!;
 
 const alertas = vi.mocked(obtenerAlertas);
 const laboratorios = vi.mocked(obtenerLaboratoriosConEstado);
-const mapaAdmin = vi.mocked(obtenerMapaOcupacionAdmin);
 const escaladas = vi.mocked(obtenerEscaladas);
+const ultima = vi.mocked(obtenerUltimaCorrida);
 const corrida = vi.mocked(ejecutarCorrida);
-const reintento = vi.mocked(reintentarSeccion);
-const incidencias = vi.mocked(obtenerIncidencias);
-
-/** Lo único que lee la cifra de incidencias es la prioridad; el resto da igual. */
-const incidencia = (prioridad: IncidenciaAdminDTO['prioridad']) =>
-  ({ id: prioridad, prioridad, estado: 'PENDIENTE' }) as IncidenciaAdminDTO;
+const resumenPendientes = vi.mocked(obtenerResumenPendientes);
+const resumenSolicitudes = vi.mocked(obtenerResumenSolicitudes);
+const sinSoftware = vi.mocked(cargarSeccionesSinSoftware);
 
 const alerta = (o: Partial<AlertaDTO>): AlertaDTO => ({
   id: 'a',
@@ -173,64 +182,103 @@ const montar = () =>
     </MemoryRouter>,
   );
 
+const sinHorario: SeccionesEscaladasDTO['secciones'][number] = {
+  asignacionId: 'x3',
+  fechaEscalamiento: '2026-10-10T10:00:00Z',
+  motivoEscalamiento: '[SIN_HORARIOS_DEFINIDOS] La sección DEMO no tiene horario',
+  seccion: {
+    id: 'sec3',
+    codigoCurso: 'DEMO001',
+    nombreCurso: 'Demo',
+    codigoSeccion: 'DEMO',
+    periodo: '2026-II',
+    docenteNombre: null,
+    tipoEspacioRequerido: 'AULA_TEORICA',
+    alumnosMatriculados: 1,
+  },
+};
+
+const ALGORITMOS = 'Algoritmos · Grupo 01 · Teoría';
+
+/** Espera a que cargue la lista de alertas del Inicio (la fila de Algoritmos). */
+const esperarFilas = () => screen.findByRole('link', { name: `Resolver ${ALGORITMOS}` });
+
+/** «Asignar aulas del periodo» y luego confirmar en el diálogo. */
+async function correrAsignacion() {
+  await esperarFilas();
+  fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+}
+
+const BOTON_DETALLE = 'Comprobación de la asignación: ver el detalle de las reglas';
+
 describe('Inicio del panel administrativo', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vaciarCacheCarga();
     rol = 'COORDINACION_ACADEMICA';
     alertas.mockResolvedValue([alerta({ id: '1' }), alerta({ id: '2', tipo: 'CAPACIDAD' })]);
     escaladas.mockResolvedValue(conEscaladas);
+    ultima.mockResolvedValue(null);
+    vi.mocked(obtenerSecciones).mockResolvedValue({ items: [], total: 0, pagina: 1, limite: 1 });
+    resumenSolicitudes.mockResolvedValue({
+      accesibilidad: 1,
+      tipoAula: 0,
+      software: 2,
+      clasesDia: 0,
+      total: 3,
+    });
   });
 
   describe('Coordinación (Issue 4.20)', () => {
-    it('muestra aparte las secciones sin horarios, como datos incompletos (Issue 2.25)', async () => {
-      escaladas.mockResolvedValue({
-        ...conEscaladas,
-        total: 3,
-        secciones: [
-          ...conEscaladas.secciones,
-          {
-            asignacionId: 'x3',
-            fechaEscalamiento: '2026-10-10T10:00:00Z',
-            motivoEscalamiento: '[SIN_HORARIOS_DEFINIDOS] La sección DEMO no tiene horario',
-            seccion: {
-              id: 'sec3',
-              codigoCurso: 'DEMO001',
-              nombreCurso: 'Demo',
-              codigoSeccion: 'DEMO',
-              periodo: '2026-II',
-              docenteNombre: null,
-              tipoEspacioRequerido: 'AULA_TEORICA',
-              alumnosMatriculados: 1,
-            },
-          },
-        ],
-      });
+    it('cuenta las alertas pendientes y las solicitudes, y enlaza a cada lista', async () => {
       montar();
+      await esperarFilas();
 
-      const bloque = await screen.findByRole('region', {
-        name: 'Datos incompletos: falta cargar horarios (1)',
-      });
-      expect(within(bloque).getByText('Demo · Grupo DEMO · Teoría')).toBeInTheDocument();
-      expect(within(bloque).getByText('DEMO001 · DEMO')).toBeInTheDocument();
-      // Cada sección se corrige por separado desde Secciones, con el editor de horario abierto.
-      expect(
-        within(bloque).getByRole('link', {
-          name: 'Agregar horario a Demo · Grupo DEMO · Teoría (DEMO001 · DEMO)',
-        }),
-      ).toHaveAttribute('href', '/admin/secciones?buscar=DEMO001&seccion=sec3&editar=horario');
-      // La carga masiva sigue disponible como opción secundaria.
-      expect(within(bloque).getByRole('link', { name: 'Cargar CSV de horarios' })).toHaveAttribute(
-        'href',
-        '/admin/carga#carga-horarios',
+      expect(screen.getByText('Asignación de aulas · Periodo 2026-II')).toBeInTheDocument();
+      // 2 secciones sin aula + 2 alertas de aula.
+      expect(valorMetrica('Alertas pendientes')).toHaveTextContent('4');
+      expect(tarjetaMetrica('Alertas pendientes')).toHaveTextContent(
+        '2 sin aula · 2 con aula afectada',
       );
-      // No se ofrece reintentar ni cuenta como «espera revisión».
-      expect(screen.queryByText('Sin horarios definidos')).toBeNull();
-      expect(valorMetrica('Esperan revisión')).toHaveTextContent('2');
+      expect(screen.getByRole('link', { name: 'Ver alertas' })).toHaveAttribute(
+        'href',
+        '/admin/alertas',
+      );
+      expect(valorMetrica('Solicitudes por atender')).toHaveTextContent('3');
+      expect(screen.getByRole('link', { name: 'Atender solicitudes' })).toHaveAttribute(
+        'href',
+        '/admin/solicitudes',
+      );
+      expect(screen.getByRole('heading', { name: 'Alertas (4)' })).toBeInTheDocument();
     });
 
-    it('rotula «2-LAB» como grupo y laboratorio, con el motivo completo y qué hacer', async () => {
-      const motivo =
-        'Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [MySQL].';
+    it('lista las secciones sin aula y las alertas, cada una con «Resolver»', async () => {
+      montar();
+      const enlace = await esperarFilas();
+
+      expect(enlace).toHaveAttribute('href', '/admin/alertas?seccion=sec1');
+      const fila = enlace.closest('li')!;
+      expect(within(fila).getByText('Sin aula')).toBeInTheDocument();
+      expect(fila).toHaveTextContent('Horario ocupado');
+      // La sección sin motivo registrado igual aparece.
+      expect(
+        screen.getByRole('link', { name: 'Resolver Bases de datos · Grupo 02 · Laboratorio' }),
+      ).toHaveAttribute('href', '/admin/alertas?seccion=sec2');
+      // Las alertas de aula, con su motivo dicho como lo que pasa.
+      const filas = screen
+        .getAllByRole('listitem')
+        .filter((li) => /Aula afectada/.test(li.textContent ?? ''));
+      expect(filas).toHaveLength(2);
+      expect(filas[0]).toHaveTextContent('Falta software');
+      expect(filas[1]).toHaveTextContent('No caben');
+      expect(within(filas[0]).getByRole('link', { name: /^Resolver/ })).toHaveAttribute(
+        'href',
+        '/admin/alertas?alerta=1',
+      );
+    });
+
+    it('rotula «2-LAB» como grupo y laboratorio, con su horario', async () => {
       escaladas.mockResolvedValue({
         periodo: '2026-2',
         total: 1,
@@ -238,7 +286,8 @@ describe('Inicio del panel administrativo', () => {
           {
             asignacionId: 'x9',
             fechaEscalamiento: '2026-11-25T10:00:00Z',
-            motivoEscalamiento: `[SOFTWARE_FALTANTE] ${motivo}`,
+            motivoEscalamiento:
+              '[SOFTWARE_FALTANTE] Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [MySQL].',
             seccion: {
               id: 'sec9',
               codigoCurso: '202SW0503',
@@ -256,107 +305,109 @@ describe('Inicio del panel administrativo', () => {
       montar();
 
       // «2-LAB» se leía como «Laboratorio 2»: ahora es «Grupo 2 · Laboratorio».
-      expect(
-        await screen.findByText('BASE DE DATOS I · Grupo 2 · Laboratorio'),
-      ).toBeInTheDocument();
-      expect(screen.getByText('202SW0503 · 2-LAB · 7 alumnos')).toBeInTheDocument();
-      // El motivo completo, sin recortar.
-      const textoMotivo = screen.getByText(motivo);
-      expect(textoMotivo).not.toHaveClass('truncate');
-      expect(textoMotivo.className).not.toMatch(/truncate/);
-      expect(
-        screen.getByText(
-          'Falta MySQL. Pide a Jefatura que lo instale en un laboratorio libre el lunes 17:00–19:00 (7 alumnos) y luego pulsa Reintentar.',
-        ),
-      ).toBeInTheDocument();
+      const enlace = await screen.findByRole('link', {
+        name: 'Resolver Base de Datos I · Grupo 2 · Laboratorio',
+      });
+      const fila = enlace.closest('li')!;
+      expect(fila).toHaveTextContent('Software faltante');
+      expect(fila).toHaveTextContent('Lunes 17:00–19:00');
     });
 
-    it('muestra el total de escaladas, el periodo y las secciones', async () => {
+    it('avisa de las secciones sin horario aparte, como datos incompletos (Issue 2.25)', async () => {
+      alertas.mockResolvedValue([]);
+      escaladas.mockResolvedValue({
+        ...conEscaladas,
+        total: 3,
+        secciones: [...conEscaladas.secciones, sinHorario],
+      });
       montar();
-      expect(await screen.findByText('Algoritmos · Grupo 01 · Teoría')).toBeInTheDocument();
-      expect(screen.getByText('IS101 · 01 · 45 alumnos')).toBeInTheDocument();
-      expect(screen.getByText(/Periodo 2026-II/)).toBeInTheDocument();
-      expect(screen.getByText('Horario ocupado')).toBeInTheDocument();
+
       expect(
-        screen.getByText('Todos los espacios están ocupados el lunes a las 08:00'),
+        await screen.findByText('Datos incompletos: falta cargar el horario de 1 sección.'),
       ).toBeInTheDocument();
-      expect(screen.getByText(/45 alumnos/)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Revisar ocupación' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Completar horarios' })).toHaveAttribute(
         'href',
-        '/admin/espacios',
+        '/admin/secciones?estado=SIN_HORARIO',
       );
-      expect(screen.getByText('Sin motivo registrado.')).toBeInTheDocument();
-      // Issue 4.52: cada métrica enlaza a su lista y la cifra de revisiones aparece una sola vez.
-      expect(valorMetrica('Alertas pendientes')).toHaveTextContent('2');
-      expect(screen.getByRole('link', { name: 'Ver alertas' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Cargar CSV de horarios' })).toHaveAttribute(
         'href',
-        '/admin/alertas',
+        '/admin/carga#carga-horarios',
       );
-      expect(valorMetrica('Esperan revisión')).toHaveTextContent('2');
-      expect(screen.getByRole('link', { name: 'Ver secciones en revisión' })).toHaveAttribute(
-        'href',
-        '#titulo-atencion',
-      );
-      expect(screen.queryByText(/secciones esperan revisión/)).toBeNull();
+      // No cuenta como alerta ni aparece en la lista.
+      await waitFor(() => expect(valorMetrica('Alertas pendientes')).toHaveTextContent('2'));
+      expect(screen.queryByRole('link', { name: /Resolver Demo/ })).toBeNull();
     });
 
-    it('muestra el estado vacío cuando no hay escaladas', async () => {
+    it('sin alertas lo dice', async () => {
       escaladas.mockResolvedValue({ periodo: null, total: 0, secciones: [] });
+      alertas.mockResolvedValue([]);
       montar();
+      expect(await screen.findByText('Nada por resolver')).toBeInTheDocument();
       expect(
-        await screen.findByText(/No hay secciones pendientes de revisión/),
+        screen.getByText('Todas las secciones tienen aula y no hay alertas.'),
       ).toBeInTheDocument();
     });
 
     it('si solo quedan secciones con datos incompletos, no dice que todas tienen aula', async () => {
-      escaladas.mockResolvedValue({
-        periodo: '2026-II',
-        total: 1,
-        secciones: [
-          {
-            asignacionId: 'x3',
-            fechaEscalamiento: '2026-10-10T10:00:00Z',
-            motivoEscalamiento: '[SIN_HORARIOS_DEFINIDOS] La sección DEMO no tiene horario',
-            seccion: {
-              id: 'sec3',
-              codigoCurso: 'DEMO001',
-              nombreCurso: 'Demo',
-              codigoSeccion: 'DEMO',
-              periodo: '2026-II',
-              docenteNombre: null,
-              tipoEspacioRequerido: 'AULA_TEORICA',
-              alumnosMatriculados: 1,
-            },
-          },
-        ],
-      });
+      escaladas.mockResolvedValue({ periodo: '2026-II', total: 1, secciones: [sinHorario] });
+      alertas.mockResolvedValue([]);
       montar();
       expect(
         await screen.findByText(
-          'Ninguna sección espera tu decisión. Las que aún no tienen aula figuran abajo porque les faltan datos.',
+          'Ninguna sección espera tu decisión. Las que aún no tienen aula es porque les faltan datos.',
         ),
       ).toBeInTheDocument();
-      expect(screen.queryByText(/Todas tienen un espacio asignado/)).toBeNull();
+      expect(screen.queryByText(/Todas las secciones tienen aula/)).toBeNull();
+    });
+
+    it('avisa de las secciones que aún no tienen aula y ofrece asignarlas', async () => {
+      escaladas.mockResolvedValue({ periodo: '2026-II', total: 0, secciones: [], sinAsignar: 3 });
+      alertas.mockResolvedValue([]);
+      montar();
       expect(
-        screen.getByRole('region', { name: 'Datos incompletos: falta cargar horarios (1)' }),
+        await screen.findByText('3 secciones todavía no tienen aula asignada.'),
       ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas' }));
+      expect(screen.getByRole('alertdialog')).toHaveTextContent(/Se volverán a asignar las aulas/);
+    });
+
+    it('recuerda la última asignación guardada', async () => {
+      ultima.mockResolvedValue({
+        corridaId: 'c0',
+        periodo: '2026-II',
+        fecha: '2026-11-20T10:00:00Z',
+        origen: 'TIEMPO',
+        totalSecciones: null,
+        asignadas: null,
+        mantenidas: null,
+        escaladas: null,
+        verificacion: null,
+        conforme: true,
+      });
+      montar();
+      expect(await screen.findByText(/^Última asignación:/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Ver en el Historial' })).toHaveAttribute(
+        'href',
+        '/admin/auditoria',
+      );
+      // Sin detalle guardado, solo el veredicto.
+      expect(screen.getByRole('button', { name: BOTON_DETALLE })).toHaveTextContent('Conforme');
     });
 
     it('pide confirmación, ejecuta la corrida y muestra el desglose', async () => {
       corrida.mockResolvedValue(resumen);
       montar();
-      await screen.findByText(/IS101/);
+      await esperarFilas();
       fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
       expect(screen.getByText(/Se volverán a asignar las aulas/)).toBeInTheDocument();
       expect(corrida).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
       expect(
-        await screen.findByText('Asignación terminada: se revisaron 10 secciones del periodo.'),
+        await screen.findByText(
+          /Asignación terminada: se revisaron 10 secciones del periodo · 6 con aula nueva · 2 conservan la suya\./,
+        ),
       ).toBeInTheDocument();
-      expect(valorMetrica('Con aula nueva')).toHaveTextContent('6');
-      expect(valorMetrica('Conservan la suya')).toHaveTextContent('2');
-      expect(valorMetrica('Esperan revisión')).toHaveTextContent('2');
       await waitFor(() => expect(escaladas).toHaveBeenCalledTimes(2));
       expect(alertas).toHaveBeenCalledTimes(2);
     });
@@ -365,9 +416,7 @@ describe('Inicio del panel administrativo', () => {
       let terminar: (r: typeof resumen) => void = () => undefined;
       corrida.mockReturnValue(new Promise((resolver) => (terminar = resolver)));
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+      await correrAsignacion();
 
       expect(await screen.findByText(/puede tardar hasta 1 min/i)).toBeInTheDocument();
       terminar(resumen);
@@ -377,9 +426,7 @@ describe('Inicio del panel administrativo', () => {
     it('ante un tiempo agotado no afirma que falló y ofrece actualizar (Issue 4.56)', async () => {
       corrida.mockRejectedValue({ code: 'ECONNABORTED', response: undefined });
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+      await correrAsignacion();
 
       expect(await screen.findByText(/Puede que se haya completado/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Actualizar datos' }));
@@ -392,9 +439,7 @@ describe('Inicio del panel administrativo', () => {
         response: { status: 409, data: { success: false, message: 'Ya hay una corrida en curso' } },
       });
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+      await correrAsignacion();
 
       expect(await screen.findByText(/Hay otra asignación en curso/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Asignar aulas del periodo' })).toBeDisabled();
@@ -407,7 +452,7 @@ describe('Inicio del panel administrativo', () => {
 
     it('permite cancelar la corrida sin llamar al backend', async () => {
       montar();
-      await screen.findByText(/IS101/);
+      await esperarFilas();
 
       fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
@@ -419,53 +464,50 @@ describe('Inicio del panel administrativo', () => {
     it('muestra el veredicto conforme del verificador (Issue 2.17)', async () => {
       corrida.mockResolvedValue({ ...resumen, verificacion: verificacionConforme });
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+      await correrAsignacion();
 
-      // El resumen va en la tarjeta del tablero…
-      expect(await screen.findByText(/Conforme · 8 revisadas/)).toBeInTheDocument();
-      // …y el detalle de las reglas, en el drawer a petición.
-      fireEvent.click(screen.getByRole('button', { name: 'Ver el detalle de las reglas' }));
+      // El resumen va en el distintivo…
+      const boton = await screen.findByRole('button', { name: BOTON_DETALLE });
+      expect(boton).toHaveTextContent('Conforme · 8 revisadas');
+      // …y el detalle de las reglas, en una ventana a petición.
+      fireEvent.click(boton);
+      const ventana = await screen.findByRole('dialog', {
+        name: 'Comprobación de la asignación',
+      });
       expect(
-        await screen.findByText('Conforme: la asignación cumple las 7 reglas.'),
+        within(ventana).getByText('Conforme: la asignación cumple las 7 reglas.'),
       ).toBeInTheDocument();
-      expect(screen.getByText('Conforme')).toBeInTheDocument();
-      expect(screen.getByText('8 asignaciones revisadas · 0 incumplimientos')).toBeInTheDocument();
-      expect(screen.getByText('Sin doble reserva')).toBeInTheDocument();
-      expect(screen.getByText('Capacidad suficiente')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-      expect(screen.queryByText('Sin doble reserva')).toBeNull();
+      expect(within(ventana).getByText('Sin doble reserva')).toBeInTheDocument();
+      expect(within(ventana).getByText('Capacidad suficiente')).toBeInTheDocument();
+      fireEvent.click(within(ventana).getByRole('button', { name: 'Cerrar' }));
+      await waitFor(() => expect(screen.queryByText('Sin doble reserva')).toBeNull());
     });
 
     it('detalla las violaciones cuando el verificador no es conforme', async () => {
       corrida.mockResolvedValue({ ...resumen, verificacion: verificacionNoConforme });
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Ver el detalle de las reglas' }));
+      await correrAsignacion();
+      const boton = await screen.findByRole('button', { name: BOTON_DETALLE });
+      expect(boton).toHaveTextContent('No conforme · 1 incumplimiento');
+      fireEvent.click(boton);
 
+      const ventana = await screen.findByRole('dialog', {
+        name: 'Comprobación de la asignación',
+      });
       expect(
-        await screen.findByText('No conforme: 1 incumplimiento en 1 regla.'),
+        within(ventana).getByText('No conforme: 1 incumplimiento en 1 regla.'),
       ).toBeInTheDocument();
-      expect(screen.getByText('No conforme')).toBeInTheDocument();
-      expect(screen.getByText(/Ver 1 incumplimiento/)).toBeInTheDocument();
-      expect(screen.getByText(/Aforo insuficiente para 45 alumnos/)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      expect(within(ventana).getByText(/Aforo insuficiente para 45 alumnos/)).toBeInTheDocument();
     });
 
     it('avisa cuando la corrida no dejó asignaciones que verificar', async () => {
       corrida.mockResolvedValue({ ...resumen, verificacion: null });
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+      await correrAsignacion();
 
-      // En la tarjeta queda el distintivo de que no hubo nada que verificar.
-      expect(await screen.findByText('Sin asignaciones que comprobar')).toBeVisible();
-      // Y el aviso completo de la corrida vive en el drawer.
-      fireEvent.click(screen.getByRole('button', { name: 'Ver el detalle de las reglas' }));
+      const boton = await screen.findByRole('button', { name: BOTON_DETALLE });
+      expect(boton).toHaveTextContent('Sin asignaciones que comprobar');
+      fireEvent.click(boton);
       expect(
         await screen.findByText(
           'No hubo asignaciones que comprobar en esta asignación automática.',
@@ -473,108 +515,42 @@ describe('Inicio del panel administrativo', () => {
       ).toBeInTheDocument();
     });
 
-    it('muestra el error si la corrida falla', async () => {
-      corrida.mockRejectedValue(new Error('x'));
-      montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
-      expect(await screen.findByText('Inténtalo de nuevo en unos minutos.')).toBeInTheDocument();
-    });
-
-    it('permite reintentar la corrida desde el aviso de error', async () => {
+    it('muestra el error si la corrida falla y permite reintentarla', async () => {
       corrida.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(resumen);
       montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getByRole('button', { name: 'Asignar aulas del periodo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Sí, asignar aulas' }));
+      await correrAsignacion();
 
       const aviso = await screen.findByRole('alert');
+      expect(aviso).toHaveTextContent('Inténtalo de nuevo en unos minutos.');
       fireEvent.click(within(aviso).getByRole('button', { name: 'Reintentar' }));
       await waitFor(() => expect(corrida).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(valorMetrica('Con aula nueva')).toHaveTextContent('6'));
-    });
-
-    it('reintenta una sección escalada', async () => {
-      reintento.mockResolvedValue({ ...resumen, modo: 'seccion' });
-      montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Reintentar' })[0]);
-      await waitFor(() => expect(reintento).toHaveBeenCalledWith('sec1'));
-      await waitFor(() => expect(escaladas).toHaveBeenCalledTimes(2));
-    });
-
-    it('informa el resultado del reintento cuando la sección sigue en revisión', async () => {
-      reintento.mockResolvedValue({
-        ...resumen,
-        modo: 'seccion',
-        asignadas: 0,
-        mantenidas: 0,
-        escaladas: 1,
-      });
-      montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Reintentar' })[0]);
-
-      expect(await screen.findByText('Esta sección sigue en revisión.')).toBeInTheDocument();
-    });
-
-    it('informa el resultado del reintento cuando la sección conserva su aula', async () => {
-      reintento.mockResolvedValue({
-        ...resumen,
-        modo: 'seccion',
-        asignadas: 0,
-        mantenidas: 1,
-        escaladas: 0,
-      });
-      montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Reintentar' })[0]);
-
-      expect(
-        await screen.findByText('Esta sección conserva el aula que ya tenía.'),
-      ).toBeInTheDocument();
-    });
-
-    it('muestra el error si el reintento falla', async () => {
-      reintento.mockRejectedValue(new Error('x'));
-      montar();
-      await screen.findByText(/IS101/);
-      fireEvent.click(screen.getAllByRole('button', { name: 'Reintentar' })[1]);
-      expect(await screen.findByText('Inténtalo de nuevo en unos minutos.')).toBeInTheDocument();
+      expect(await screen.findByText(/Asignación terminada/)).toBeInTheDocument();
     });
 
     it('muestra el error de carga de escaladas con opción de reintentar', async () => {
       escaladas.mockRejectedValueOnce(new Error('x'));
       montar();
       fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
-      expect(await screen.findByText(/IS101/)).toBeInTheDocument();
+      expect(await esperarFilas()).toBeInTheDocument();
     });
 
-    it('los accesos solo ofrecen lo que no está en la barra de pestañas', async () => {
+    it('los accesos directos llevan a las altas e importaciones frecuentes', async () => {
       montar();
-      await screen.findByText(/IS101/);
-      const accesos = screen.getByRole('region', { name: 'Accesos' });
-      expect(within(accesos).getByRole('link', { name: 'Laboratorios' })).toHaveAttribute(
+      const accesos = screen.getByRole('navigation', { name: 'Accesos directos' });
+      expect(within(accesos).getByRole('link', { name: 'Nueva sección' })).toHaveAttribute(
         'href',
-        '/admin/laboratorios',
+        '/admin/secciones?nuevo=1',
       );
-      expect(within(accesos).getByRole('link', { name: 'Alta de alumnos' })).toBeInTheDocument();
-      expect(within(accesos).getByRole('link', { name: 'Alta de docentes' })).toBeInTheDocument();
-      expect(within(accesos).getByRole('link', { name: 'Claves' })).toBeInTheDocument();
-      expect(
-        within(accesos).getByRole('link', { name: 'Catálogo de software' }),
-      ).toBeInTheDocument();
-      // Lo que ya es una pestaña no se repite aquí.
-      for (const nombre of [
-        'Espacios',
-        'Secciones',
-        'Alertas',
-        'Historial',
-        'Informe de salones',
-      ]) {
-        expect(within(accesos).queryByRole('link', { name: nombre })).toBeNull();
-      }
+      expect(within(accesos).getByRole('link', { name: 'Nuevo espacio' })).toHaveAttribute(
+        'href',
+        '/admin/espacios?nuevo=1',
+      );
+      expect(within(accesos).getByRole('link', { name: 'Nuevo docente' })).toBeInTheDocument();
+      expect(within(accesos).getByRole('link', { name: 'Importar matrículas' })).toHaveAttribute(
+        'href',
+        '/admin/carga#carga-matriculas',
+      );
+      await esperarFilas();
     });
   });
 
@@ -599,13 +575,30 @@ describe('Inicio del panel administrativo', () => {
       ...o,
     });
 
+    const seccionSinSoftware = (o: Partial<SeccionSinSoftware>): SeccionSinSoftware => ({
+      id: 'sec9',
+      titulo: 'Base de Datos I · Grupo 2 · Laboratorio',
+      codigoCurso: '202SW0503',
+      falta: ['MySQL'],
+      resumen: 'Falta MySQL',
+      pedidos: [],
+      escalada: null,
+      aprobados: [],
+      ...o,
+    });
+
     beforeEach(() => {
       rol = 'JEFATURA_LABORATORIOS';
-      mapaAdmin.mockImplementation(async (pabellon: string, piso: number) => ({
-        pabellon,
-        piso,
-        espacios: [],
-      }));
+      alertas.mockResolvedValue([]);
+      sinSoftware.mockResolvedValue([]);
+      resumenPendientes.mockResolvedValue({
+        seccionesSinSoftware: 0,
+        pedidosInstalacion: 0,
+        incidencias: 0,
+        incidenciasUrgentes: 0,
+        alertas: 0,
+        total: 0,
+      });
       laboratorios.mockResolvedValue([
         lab({}),
         lab({
@@ -619,136 +612,132 @@ describe('Inicio del panel administrativo', () => {
       ]);
     });
 
-    it('muestra labs activos y PCs operativas e inoperativas', async () => {
-      alertas.mockResolvedValue([]);
+    it('cuenta las PCs fuera de servicio de los laboratorios habilitados y dice dónde', async () => {
       montar();
-      expect(await screen.findByText('Laboratorios activos')).toBeInTheDocument();
-      expect(valorMetrica('Laboratorios activos')).toHaveTextContent('2/3');
-      // Solo cuentan los laboratorios habilitados: 27 + 25 operativas, 3 + 0 inoperativas.
-      expect(valorMetrica('PCs operativas')).toHaveTextContent('52');
-      expect(valorMetrica('PCs inoperativas')).toHaveTextContent('3');
-    });
-
-    it('muestra las secciones escaladas por software faltante, con qué instalar', async () => {
-      alertas.mockResolvedValue([]);
-      escaladas.mockResolvedValue({
-        ...conEscaladas,
-        total: 3,
-        secciones: [
-          ...conEscaladas.secciones,
-          {
-            asignacionId: 'x9',
-            fechaEscalamiento: '2026-11-25T10:00:00Z',
-            motivoEscalamiento:
-              '[SOFTWARE_FALTANTE] Ningún laboratorio disponible en la franja horaria cuenta con el stack de software requerido: [MySQL].',
-            seccion: {
-              id: 'sec9',
-              codigoCurso: '202SW0503',
-              nombreCurso: 'BASE DE DATOS I',
-              codigoSeccion: '2-LAB',
-              periodo: '2026-2',
-              docenteNombre: null,
-              tipoEspacioRequerido: 'LABORATORIO',
-              alumnosMatriculados: 7,
-              horarios: [{ diaSemana: 'LUNES', horaInicio: '17:00', horaFin: '19:00' }],
-            },
-          },
-        ],
-      });
-      montar();
-
-      const bloque = await screen.findByRole('region', {
-        name: 'Secciones que esperan software (1)',
-      });
-      // Solo las de software faltante: las demás escaladas son asunto de Coordinación.
-      expect(within(bloque).getAllByRole('listitem')).toHaveLength(1);
-      expect(
-        within(bloque).getByText('BASE DE DATOS I · Grupo 2 · Laboratorio'),
-      ).toBeInTheDocument();
-      expect(within(bloque).getByText('202SW0503 · 2-LAB')).toBeInTheDocument();
-      expect(within(bloque).getByText('MySQL')).toBeInTheDocument();
-      expect(
-        within(bloque).getByText(/Lunes 17:00 – 19:00 · 7 alumnos matriculados/),
-      ).toBeVisible();
-      expect(within(bloque).getByText(/Coordinación debe pulsar «Reintentar»/)).toBeVisible();
-      expect(
-        within(bloque).getByRole('link', { name: 'Instalar en un laboratorio' }),
-      ).toHaveAttribute('href', '/admin/laboratorio');
-    });
-
-    it('sin escaladas por software no muestra el bloque', async () => {
-      alertas.mockResolvedValue([]);
-      montar();
-      expect(await screen.findByText('Laboratorios activos')).toBeInTheDocument();
-      await waitFor(() => expect(escaladas).toHaveBeenCalled());
-      expect(screen.queryByRole('region', { name: /Secciones que esperan software/ })).toBeNull();
-    });
-
-    it('destaca la alerta pendiente más reciente', async () => {
-      alertas.mockResolvedValue([
-        alerta({
-          id: '1',
-          motivo: 'Falta Docker',
-          espacio: { id: 'l1', identificador: 'Lab 04', pabellon: 'N', piso: 2 },
-        }),
-        alerta({ id: '2', tipo: 'CAPACIDAD', motivo: 'Antigua' }),
-        alerta({ id: '3', estado: 'RESUELTA' }),
-      ]);
-      montar();
-      const seccion = await screen.findByRole('region', { name: 'Alerta más reciente' });
-      expect(within(seccion).getByText('Falta Docker')).toBeInTheDocument();
-      expect(valorMetrica('Alertas pendientes')).toHaveTextContent('2');
-    });
-
-    it('ofrece el listado de laboratorios, las alertas y el cambio de laboratorio', async () => {
-      alertas.mockResolvedValue([]);
-      montar();
-      expect(
-        await screen.findByRole('link', { name: /Ver todos mis laboratorios/ }),
-      ).toHaveAttribute('href', '/admin/laboratorios');
-      expect(screen.getByRole('link', { name: /Reportar cambio de laboratorio/ })).toBeTruthy();
-      expect(
-        screen.getByRole('link', { name: /Alertas de mis laboratorios/ }),
-      ).not.toHaveTextContent(/\d/);
-    });
-
-    it('muestra el error de carga con opción de reintentar', async () => {
-      alertas.mockRejectedValueOnce(new Error('x'));
-      alertas.mockResolvedValue([]);
-      montar();
-      fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
-      expect(await screen.findByText('Alertas pendientes')).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull());
-    });
-
-    it('cuenta las incidencias pendientes y enlaza a la lista (Issue 4.60)', async () => {
-      alertas.mockResolvedValue([]);
-      incidencias.mockResolvedValue([incidencia('ALTA'), incidencia('BAJA')]);
-      montar();
-      await waitFor(() => expect(valorMetrica('Incidencias pendientes')).toHaveTextContent('2'));
-      expect(incidencias).toHaveBeenCalledWith({ estado: 'PENDIENTE' });
-      expect(screen.getByRole('link', { name: /Ver incidencias/ })).toHaveAttribute(
+      // Solo cuentan los habilitados: el Lab 06 está fuera de servicio y no suma.
+      await waitFor(() => expect(valorMetrica('PCs fuera de servicio')).toHaveTextContent('3'));
+      expect(tarjetaMetrica('PCs fuera de servicio')).toHaveTextContent(/Lab 04.*: 3/);
+      expect(tarjetaMetrica('PCs fuera de servicio')).not.toHaveTextContent(/Lab 06/);
+      expect(screen.getByRole('link', { name: 'Ver laboratorios' })).toHaveAttribute(
         'href',
-        '/admin/incidencias',
+        '/admin/laboratorios',
       );
     });
 
-    it('muestra «no disponible» si no se pudieron leer las incidencias', async () => {
-      alertas.mockResolvedValue([]);
-      incidencias.mockRejectedValue(new Error('x'));
+    it('sin PCs fuera de servicio dice de cuántos equipos', async () => {
+      laboratorios.mockResolvedValue([lab({ pcsMalogradas: 0, capacidadReal: 30 })]);
+      montar();
+      await waitFor(() => expect(valorMetrica('PCs fuera de servicio')).toHaveTextContent('0'));
+      expect(tarjetaMetrica('PCs fuera de servicio')).toHaveTextContent('de 30 equipos');
+    });
+
+    it('muestra las cifras de lo pendiente y enlaza a cada lista (J-23)', async () => {
+      resumenPendientes.mockResolvedValue({
+        seccionesSinSoftware: 1,
+        pedidosInstalacion: 1,
+        incidencias: 2,
+        incidenciasUrgentes: 1,
+        alertas: 3,
+        total: 6,
+      });
+      montar();
+
+      await waitFor(() => expect(valorMetrica('Secciones sin software')).toHaveTextContent('1'));
+      expect(valorMetrica('Incidencias pendientes')).toHaveTextContent('2');
+      expect(tarjetaMetrica('Incidencias pendientes')).toHaveTextContent('1 urgente');
+      expect(valorMetrica('Alertas por cambios')).toHaveTextContent('3');
+      expect(screen.getByRole('link', { name: 'Ver secciones' })).toHaveAttribute(
+        'href',
+        '/admin/pendientes',
+      );
+      expect(screen.getByRole('link', { name: 'Ver incidencias' })).toHaveAttribute(
+        'href',
+        '/admin/pendientes?pestana=incidencias',
+      );
+      expect(screen.getByRole('link', { name: 'Ver alertas' })).toHaveAttribute(
+        'href',
+        '/admin/pendientes?pestana=alertas',
+      );
+    });
+
+    it('muestra «no disponible» si no se pudo leer el resumen', async () => {
+      resumenPendientes.mockRejectedValue(new Error('x'));
       montar();
       await waitFor(() =>
         expect(valorMetrica('Incidencias pendientes')).toHaveTextContent('no disponible'),
       );
+      expect(valorMetrica('Secciones sin software')).toHaveTextContent('no disponible');
+      expect(valorMetrica('Alertas por cambios')).toHaveTextContent('no disponible');
     });
 
-    it('muestra el mapa de ocupación con sus laboratorios', async () => {
-      alertas.mockResolvedValue([]);
+    it('lista lo que espera su atención: secciones sin software, alertas e incidencias', async () => {
+      sinSoftware.mockResolvedValue([seccionSinSoftware({})]);
+      alertas.mockResolvedValue([
+        alerta({
+          id: '1',
+          espacio: { id: 'l1', identificador: 'Lab 04', pabellon: 'N', piso: 2 },
+        }),
+        alerta({ id: '2', estado: 'RESUELTA' }),
+      ]);
+      resumenPendientes.mockResolvedValue({
+        seccionesSinSoftware: 1,
+        pedidosInstalacion: 0,
+        incidencias: 2,
+        incidenciasUrgentes: 0,
+        alertas: 1,
+        total: 4,
+      });
       montar();
+
+      expect(await screen.findByRole('heading', { name: 'Por atender (3)' })).toBeInTheDocument();
       expect(
-        await screen.findByRole('heading', { name: 'Tus laboratorios en el mapa de ocupación' }),
+        screen.getByRole('link', { name: 'Atender Base de Datos I · Grupo 2 · Laboratorio' }),
+      ).toHaveAttribute('href', '/admin/pendientes?seccion=sec9');
+      expect(screen.getByText('Falta MySQL')).toBeInTheDocument();
+      // Solo las alertas pendientes.
+      const enlacesAlerta = screen
+        .getAllByRole('link', { name: /^Atender/ })
+        .filter((a) => a.getAttribute('href') === '/admin/pendientes?pestana=alertas');
+      expect(enlacesAlerta).toHaveLength(1);
+      expect(
+        screen.getByRole('link', { name: 'Atender 2 incidencias por atender' }),
+      ).toHaveAttribute('href', '/admin/pendientes?pestana=incidencias');
+      expect(screen.getByRole('link', { name: /Ver pendientes/ })).toHaveAttribute(
+        'href',
+        '/admin/pendientes',
+      );
+    });
+
+    it('sin nada pendiente lo dice', async () => {
+      montar();
+      expect(await screen.findByText('Nada por atender')).toBeInTheDocument();
+      expect(
+        screen.getByText('No hay secciones sin software, incidencias ni alertas.'),
       ).toBeInTheDocument();
-      await waitFor(() => expect(mapaAdmin).toHaveBeenCalled());
+    });
+
+    it('muestra el error de carga con opción de reintentar', async () => {
+      alertas.mockRejectedValueOnce(new Error('x'));
+      montar();
+      fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+      expect(await screen.findByText('Nada por atender')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull());
+    });
+
+    it('los accesos directos llevan a las tareas frecuentes de Jefatura', async () => {
+      montar();
+      const accesos = screen.getByRole('navigation', { name: 'Accesos directos' });
+      expect(within(accesos).getByRole('link', { name: 'Agregar software' })).toHaveAttribute(
+        'href',
+        '/admin/software?nuevo=1',
+      );
+      expect(within(accesos).getByRole('link', { name: 'Editar un laboratorio' })).toHaveAttribute(
+        'href',
+        '/admin/laboratorios',
+      );
+      expect(within(accesos).getByRole('link', { name: 'Ver el plano' })).toBeInTheDocument();
+      expect(within(accesos).getAllByRole('link')).toHaveLength(3);
+      await screen.findByText('Nada por atender');
     });
   });
 });

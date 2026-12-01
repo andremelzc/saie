@@ -6,8 +6,10 @@ import {
 } from '../../../src/services/motor.service';
 
 /**
- * Issue 2.26: una sola aula a esa hora. La sección A la tiene y la B está escalada. La
- * reorganización atiende primero a B y A se queda sin aula; ambas reciben aviso.
+ * Issue 2.26: una sola aula (30 asientos) a esa hora. La sección A (20 alumnos) la tiene y la B
+ * (28) está escalada. Al reorganizar, mover cuesta poco y el motor global prefiere el reparto que
+ * deja menos asientos sobrantes: B se queda con el aula y A pasa a revisión; ambas reciben aviso.
+ * Sin reorganizar, mover cuesta mucho y A conserva su aula.
  */
 
 const horario = [{ diaSemana: 'LUNES', horaInicio: '08:00', horaFin: '10:00' }];
@@ -40,7 +42,7 @@ function crearPrisma() {
       ]),
     },
     espacioContiguo: { findMany: jest.fn().mockResolvedValue([]) },
-    seccion: { findMany: jest.fn().mockResolvedValue([seccionDb('A', 28), seccionDb('B', 20)]) },
+    seccion: { findMany: jest.fn().mockResolvedValue([seccionDb('A', 20), seccionDb('B', 28)]) },
     asignacion: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -111,11 +113,13 @@ describe('motor y reorganización con prioridad (Issue 2.26)', () => {
         expect.objectContaining({
           seccionId: 'B',
           espaciosAnteriores: [],
-          espaciosNuevos: [{ id: 'aula-101', identificador: 'Aula 101' }],
+          espaciosNuevos: [expect.objectContaining({ id: 'aula-101', identificador: 'Aula 101' })],
         }),
         expect.objectContaining({
           seccionId: 'A',
-          espaciosAnteriores: [{ id: 'aula-101', identificador: 'Aula 101' }],
+          espaciosAnteriores: [
+            expect.objectContaining({ id: 'aula-101', identificador: 'Aula 101' }),
+          ],
           espaciosNuevos: [],
         }),
       ]),

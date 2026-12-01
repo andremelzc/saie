@@ -31,6 +31,14 @@ const SECCION_LAB = {
   curso: { codigo: 'ISW101', nombre: 'Programación' },
 };
 
+/** Sección de laboratorio del docente de la cuenta, para la que se pide el programa. */
+const SECCION_PROPIA = {
+  id: 'sec-1',
+  periodo: '2026-1',
+  docenteId: 'doc-1',
+  tipoEspacioRequerido: TipoEspacio.LABORATORIO,
+};
+
 function solicitudDB(overrides: Record<string, unknown> = {}) {
   return {
     id: 'sol-1',
@@ -80,6 +88,7 @@ function dbMock(
     },
     software: {
       findUnique: jest.fn().mockResolvedValue(opciones.software ?? null),
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockImplementation(async ({ data }) => ({
         id: 'sw-nuevo',
         activo: true,
@@ -95,7 +104,11 @@ function dbMock(
       count: jest.fn().mockResolvedValue(opciones.total ?? 0),
       update: jest.fn().mockImplementation(async ({ data }) => solicitudDB(data)),
     },
-    seccionSoftware: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    seccionSoftware: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    registroAuditoria: { create: jest.fn().mockResolvedValue({}) },
   };
 
   return {
@@ -109,11 +122,28 @@ function dbMock(
 
 describe('Contratos de solicitudes de software (Issue 4.29)', () => {
   it('SolicitudCrearSchema exige nombre y justificación, y usa versión vacía por defecto', () => {
-    const datos = SolicitudCrearSchema.parse({ nombre: ' MATLAB ', justificacion: '  Señales ' });
+    const datos = SolicitudCrearSchema.parse({
+      nombre: ' MATLAB ',
+      justificacion: '  Señales ',
+      seccionId: '00000000-0000-4000-8000-000000000001',
+    });
 
     expect(datos).toMatchObject({ nombre: 'MATLAB', version: '', justificacion: 'Señales' });
-    expect(() => SolicitudCrearSchema.parse({ nombre: 'MATLAB' })).toThrow();
-    expect(() => SolicitudCrearSchema.parse({ nombre: '', justificacion: 'x' })).toThrow();
+    expect(() =>
+      SolicitudCrearSchema.parse({
+        nombre: 'MATLAB',
+        seccionId: '00000000-0000-4000-8000-000000000001',
+      }),
+    ).toThrow();
+    expect(() =>
+      SolicitudCrearSchema.parse({
+        nombre: '',
+        justificacion: 'x',
+        seccionId: '00000000-0000-4000-8000-000000000001',
+      }),
+    ).toThrow();
+    // DO-09: todo pedido es para una sección.
+    expect(() => SolicitudCrearSchema.parse({ nombre: 'MATLAB', justificacion: 'x' })).toThrow();
   });
 
   it('SolicitudCrearSchema rechaza campos desconocidos y secciones que no son uuid', () => {
@@ -146,7 +176,7 @@ describe('Contratos de solicitudes de software (Issue 4.29)', () => {
 
 describe('Solicitudes del docente (Issue 4.29)', () => {
   it('crea la solicitud con el docente de la cuenta y separa la versión del nombre', async () => {
-    const db = dbMock();
+    const db = dbMock({ seccion: SECCION_PROPIA });
 
     const res = await crearSolicitud(
       'cuenta-doc',
@@ -155,6 +185,7 @@ describe('Solicitudes del docente (Issue 4.29)', () => {
         version: '',
         categoria: CategoriaSoftware.SIMULACION,
         justificacion: 'Para el laboratorio de señales',
+        seccionId: '00000000-0000-4000-8000-000000000001',
       },
       db,
     );
@@ -167,25 +198,30 @@ describe('Solicitudes del docente (Issue 4.29)', () => {
           nombre: 'MATLAB',
           version: 'R2023b',
           categoria: CategoriaSoftware.SIMULACION,
-          seccionId: null,
+          seccionId: 'sec-1',
         }),
       }),
     );
     expect(res).toMatchObject({ nombre: 'MATLAB', version: 'R2023b', estado: 'PENDIENTE' });
   });
 
-  it('409 con el id existente si el software ya está en el catálogo', async () => {
-    const db = dbMock({ software: { id: 'sw-matlab' } });
+  it('409 si el software ya está en el catálogo: se pide como requisito (DO-09)', async () => {
+    const db = dbMock({ seccion: SECCION_PROPIA, software: { id: 'sw-matlab' } });
 
     await expect(
       crearSolicitud(
         'cuenta-doc',
-        { nombre: 'MATLAB R2023b', version: '', justificacion: 'x' },
+        {
+          nombre: 'MATLAB R2023b',
+          version: '',
+          justificacion: 'x',
+          seccionId: '00000000-0000-4000-8000-000000000001',
+        },
         db,
       ),
     ).rejects.toMatchObject({
       status: 409,
-      message: expect.stringMatching(/MATLAB R2023b.*sw-matlab/),
+      message: expect.stringContaining('ya está en el catálogo'),
     });
     expect(db.solicitudSoftware.create).not.toHaveBeenCalled();
   });
@@ -229,8 +265,35 @@ describe('Solicitudes del docente (Issue 4.29)', () => {
     const db = dbMock({ docente: null });
 
     await expect(
-      crearSolicitud('cuenta-x', { nombre: 'MATLAB', version: '', justificacion: 'x' }, db),
+      crearSolicitud(
+        'cuenta-x',
+        {
+          nombre: 'MATLAB',
+          version: '',
+          justificacion: 'x',
+          seccionId: '00000000-0000-4000-8000-000000000001',
+        },
+        db,
+      ),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('403 si la sección no es del docente (F-03)', async () => {
+    const db = dbMock({ seccion: { ...SECCION_PROPIA, docenteId: 'otro' } });
+
+    await expect(
+      crearSolicitud(
+        'cuenta-doc',
+        {
+          nombre: 'MATLAB',
+          version: '',
+          justificacion: 'x',
+          seccionId: '00000000-0000-4000-8000-000000000001',
+        },
+        db,
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(db.solicitudSoftware.create).not.toHaveBeenCalled();
   });
 
   it('lista solo las solicitudes propias', async () => {
@@ -333,10 +396,15 @@ describe('Resolución por Coordinación (Issue 4.29)', () => {
     ).rejects.toMatchObject({ status: 409, message: expect.stringContaining('ya fue aprobada') });
   });
 
-  it('agregarASeccion deja el requerimiento con EXACTA si la solicitud declara versión', async () => {
+  it('agregarASeccion usa la regla elegida al aprobar si la solicitud declara versión (F-08)', async () => {
     const db = dbMock({ solicitud: solicitudDB({ seccionId: 'sec-1', seccion: SECCION_LAB }) });
 
-    const res = await aprobarSolicitud('sol-1', auth, { agregarASeccion: true }, db);
+    const res = await aprobarSolicitud(
+      'sol-1',
+      auth,
+      { agregarASeccion: true, comparacionVersion: ComparacionVersion.EXACTA },
+      db,
+    );
 
     expect(db.__tx.seccionSoftware.createMany).toHaveBeenCalledWith({
       data: [

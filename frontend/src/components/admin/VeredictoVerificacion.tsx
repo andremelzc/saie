@@ -7,6 +7,7 @@ import { fraseDeViolacion, indexarEspacios, tieneDetalleTecnico } from '../../ut
 import { plural } from '../../utils/texto';
 import { DetalleTecnico } from '../ui/DetalleTecnico';
 import { TEXTOS_ASIGNACION } from '../../config/textos';
+import { grupoYTipo } from '../../utils/etiquetas';
 
 const cargarEspacios = () => obtenerEspacios();
 
@@ -42,7 +43,7 @@ export interface VeredictoVerificacionProps {
  * Issue 2.17 — veredicto visible del verificador posterior a una corrida de asignación.
  *
  * Muestra el estado global (conforme / no conforme), cuántas asignaciones se revisaron y el
- * detalle de las siete reglas duras. Las reglas con hallazgos se despliegan para leer la sección
+ * detalle de cada regla dura. Las reglas con hallazgos se despliegan para leer la sección
  * afectada y el motivo, de modo que el panel explique por sí mismo el resultado de la corrida.
  */
 export const VeredictoVerificacion: React.FC<VeredictoVerificacionProps> = ({
@@ -69,6 +70,8 @@ export const VeredictoVerificacion: React.FC<VeredictoVerificacionProps> = ({
   }
 
   const { conforme, totalRevisadas, totalViolaciones, reglas } = verificacion;
+  // El motor comprueba siete reglas, y una octava cuando quedan clases de un solo día por delante.
+  const totalReglas = reglas.some((r) => r.regla === 'SIN_CHOQUES_POR_FECHA') ? 8 : 7;
   const tono = conforme
     ? {
         caja: 'border-saie-success/40 bg-saie-success-soft',
@@ -102,7 +105,7 @@ export const VeredictoVerificacion: React.FC<VeredictoVerificacionProps> = ({
             )}
             <p className={`m-0 mt-0.5 text-sm font-semibold ${tono.texto}`}>
               {conforme
-                ? 'Conforme: la asignación cumple las 7 reglas.'
+                ? `Conforme: la asignación cumple las ${totalReglas} reglas.`
                 : `No conforme: ${plural(totalViolaciones, 'incumplimiento', 'incumplimientos')} en ${plural(
                     reglas.filter((r) => r.violaciones.length > 0).length,
                     'regla',
@@ -166,10 +169,8 @@ export const VeredictoVerificacion: React.FC<VeredictoVerificacionProps> = ({
                           className="flex flex-col gap-1 rounded-lg bg-saie-danger-soft px-2.5 py-1.5"
                         >
                           <span>
-                            <strong className="font-semibold">
-                              Sección {violacion.codigoSeccion}
-                            </strong>
-                            : {frase}
+                            <strong className="font-semibold">{grupoYTipo(violacion)}</strong>:{' '}
+                            {frase}
                           </span>
                           {tieneDetalleTecnico(frase, violacion.detalle) && (
                             <DetalleTecnico texto={violacion.detalle} />

@@ -39,7 +39,7 @@ describe('ListaEspacios', () => {
     expect(botones[0]).toHaveTextContent('Aula 101 · Pabellón antiguo');
     expect(botones[0]).toHaveTextContent('Aula teórica · Con alerta');
     expect(botones[1]).toHaveTextContent('Aula 104 - Laboratorio 08 · Pabellón antiguo');
-    expect(botones[1]).toHaveTextContent('Laboratorio · Disponible');
+    expect(botones[1]).toHaveTextContent('Laboratorio · Libre');
     expect(botones[2]).toHaveTextContent('Aula 101 · Pabellón nuevo');
   });
 

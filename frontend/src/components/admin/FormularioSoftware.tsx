@@ -14,9 +14,11 @@ import { longitudMaxima, requerido, validarCampo } from '../../utils/validacion'
 import type { Regla } from '../../utils/validacion';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
-import { CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../ui/campos';
+import { Desplegable } from '../ui/Desplegable';
+import { CLASE_PIE_MODAL } from '../ui/Modal';
 import { ResumenErrores } from '../ui/ResumenErrores';
+import { GrupoAcciones } from '../ui/GrupoAcciones';
 
 type Clave = 'nombre' | 'version' | 'categoria' | 'tipoLicencia' | 'fabricante' | 'descripcion';
 type Valores = Record<Clave, string>;
@@ -41,6 +43,8 @@ const REGLAS: Record<Clave, Regla[]> = {
 };
 
 const CLAVES = Object.keys(ETIQUETAS) as Clave[];
+/** E-05: los que el formulario exige; los demás se marcan “(opcional)”. */
+const CLAVES_OBLIGATORIAS: Clave[] = ['nombre', 'categoria', 'tipoLicencia'];
 
 function valoresIniciales(s: SoftwareCatalogoDTO | null): Valores {
   return {
@@ -145,12 +149,13 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
       id,
       value: valores[clave],
       onBlur: () => alSalir(clave),
+      'aria-required': CLAVES_OBLIGATORIAS.includes(clave) ? true : undefined,
       'aria-invalid': error ? true : undefined,
       'aria-describedby':
         [error ? `${id}-error` : null, clave === 'version' ? `${id}-ayuda` : null]
           .filter(Boolean)
           .join(' ') || undefined,
-      className: `${CLASE_CAMPO} ${error ? 'border-saie-danger!' : ''}`,
+      className: `${CLASE_CAMPO_FILTRO} ${error ? 'border-saie-danger!' : ''}`,
     };
   };
 
@@ -158,15 +163,8 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
     <div className="flex flex-col gap-1">
       <label htmlFor={`${idBase}-${clave}`} className={CLASE_ETIQUETA}>
         {ETIQUETAS[clave]}
-        {obligatorio && (
-          <>
-            <span aria-hidden="true" className="text-saie-danger">
-              {' '}
-              *
-            </span>
-            <span className="sr-only"> (obligatorio)</span>
-          </>
-        )}
+        {/* E-05: se marcan los opcionales; los obligatorios no llevan asterisco. */}
+        {!obligatorio && <span className="ml-1 font-normal text-saie-muted">(opcional)</span>}
       </label>
       {nodo}
       {ayuda && (
@@ -183,7 +181,7 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
   );
 
   return (
-    <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
+    <form onSubmit={guardar} noValidate className="flex grow flex-col gap-3">
       {campo(
         'nombre',
         <input
@@ -208,34 +206,51 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
           : 'Déjala vacía si no aplica. Con números (3.12) se puede exigir una versión mínima.',
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {campo(
-          'categoria',
-          <select {...control('categoria')} onChange={(e) => cambiar('categoria', e.target.value)}>
-            <option value="">Elige una categoría</option>
-            {CATEGORIAS_SOFTWARE.map((c) => (
-              <option key={c.valor} value={c.valor}>
-                {c.etiqueta}
-              </option>
-            ))}
-          </select>,
-          undefined,
-          true,
-        )}
-        {campo(
-          'tipoLicencia',
-          <select
-            {...control('tipoLicencia')}
-            onChange={(e) => cambiar('tipoLicencia', e.target.value)}
-          >
-            {LICENCIAS.map((l) => (
-              <option key={l.valor} value={l.valor}>
-                {l.etiqueta}
-              </option>
-            ))}
-          </select>,
-          undefined,
-          true,
-        )}
+        <div className="flex min-w-0 flex-col gap-1">
+          <Desplegable
+            id={`${idBase}-categoria`}
+            etiqueta={ETIQUETAS.categoria}
+            className="[&_button]:min-w-0"
+            obligatorio
+            invalido={Boolean(errores.categoria)}
+            descritoPor={errores.categoria ? `${idBase}-categoria-error` : undefined}
+            valor={valores.categoria}
+            onCambiar={(v) => cambiar('categoria', v)}
+            opciones={[
+              { valor: '', etiqueta: 'Elige una categoría' },
+              ...CATEGORIAS_SOFTWARE.map((c) => ({ valor: c.valor, etiqueta: c.etiqueta })),
+            ]}
+          />
+          {errores.categoria && (
+            <p
+              id={`${idBase}-categoria-error`}
+              className="m-0 text-sm font-medium text-saie-danger"
+            >
+              {errores.categoria}
+            </p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <Desplegable
+            id={`${idBase}-tipoLicencia`}
+            etiqueta={ETIQUETAS.tipoLicencia}
+            className="[&_button]:min-w-0"
+            obligatorio
+            invalido={Boolean(errores.tipoLicencia)}
+            descritoPor={errores.tipoLicencia ? `${idBase}-tipoLicencia-error` : undefined}
+            valor={valores.tipoLicencia}
+            onCambiar={(v) => cambiar('tipoLicencia', v)}
+            opciones={LICENCIAS.map((l) => ({ valor: l.valor, etiqueta: l.etiqueta }))}
+          />
+          {errores.tipoLicencia && (
+            <p
+              id={`${idBase}-tipoLicencia-error`}
+              className="m-0 text-sm font-medium text-saie-danger"
+            >
+              {errores.tipoLicencia}
+            </p>
+          )}
+        </div>
       </div>
       {campo(
         'fabricante',
@@ -251,7 +266,7 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
         <textarea
           rows={3}
           {...control('descripcion')}
-          className={`${control('descripcion').className} py-3`}
+          className={`${control('descripcion').className} h-auto py-2`}
           onChange={(e) => cambiar('descripcion', e.target.value)}
         />,
       )}
@@ -267,14 +282,15 @@ export const FormularioSoftware: React.FC<FormularioSoftwareProps> = ({
       )}
       {errorServidor && <Aviso tono="error">{errorServidor}</Aviso>}
 
-      <div className={`${CLASE_PIE_DRAWER} flex flex-wrap items-center gap-3`}>
-        <Boton type="submit" tamano="sm" cargando={cargando} textoCargando="Guardando…">
-          {software ? 'Guardar cambios' : 'Agregar al catálogo'}
-        </Boton>
+      {/* T-13: enviar al pie, a la derecha, junto a “Cancelar”. */}
+      <GrupoAcciones className={`${CLASE_PIE_MODAL} mt-auto!`}>
         <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={cargando}>
           Cancelar
         </Boton>
-      </div>
+        <Boton type="submit" tamano="sm" cargando={cargando} textoCargando="Guardando…">
+          {software ? 'Guardar cambios' : 'Agregar al catálogo'}
+        </Boton>
+      </GrupoAcciones>
     </form>
   );
 };

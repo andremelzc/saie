@@ -74,12 +74,12 @@ export interface ResultadoCargaCatalogo {
 
 const GRUPOS_EN_TODOS: readonly GrupoSoftware[] = ['BASE', 'GENERAL'];
 
-/** Minúsculas y sin tildes: «Nuevo Pabellón» y «nuevo pabellon» son el mismo pabellón. */
+/** Minúsculas y sin tildes: “Nuevo Pabellón” y “nuevo pabellon” son el mismo pabellón. */
 export function normalizarPabellon(pabellon: string): string {
   return pabellon.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-/** Número del laboratorio en su identificador («Aula 207 - Laboratorio 01» → 1); `null` si no lo tiene. */
+/** Número del laboratorio en su identificador (“Aula 207 - Laboratorio 01” → 1); `null` si no lo tiene. */
 export function numeroDeLaboratorio(identificador: string): number | null {
   const m = /laboratorio\s*0*(\d+)/i.exec(identificador);
   return m ? Number(m[1]) : null;
@@ -101,16 +101,16 @@ export function validarCatalogo(catalogo: CatalogoAprobado = CATALOGO_APROBADO):
   for (const p of catalogo.programas) {
     const clave = normalizarNombreSoftware(p.nombre);
     if (nombres.has(clave))
-      problemas.push(`El programa «${p.nombre}» está repetido en el catálogo.`);
+      problemas.push(`El programa “${p.nombre}” está repetido en el catálogo.`);
     nombres.add(clave);
     if (!GRUPOS_EN_TODOS.includes(p.grupo) && !catalogo.especializados[p.grupo]?.length) {
-      problemas.push(`El grupo ${p.grupo} de «${p.nombre}» no tiene laboratorios asignados.`);
+      problemas.push(`El grupo ${p.grupo} de “${p.nombre}” no tiene laboratorios asignados.`);
     }
   }
   for (const [curso, programas] of Object.entries(catalogo.softwarePorCurso)) {
     for (const nombre of programas) {
       if (!nombres.has(normalizarNombreSoftware(nombre))) {
-        problemas.push(`El curso ${curso} pide «${nombre}», que no está en el catálogo.`);
+        problemas.push(`El curso ${curso} pide “${nombre}”, que no está en el catálogo.`);
       }
     }
   }
@@ -213,7 +213,8 @@ export async function leerDatosParaCatalogo(prisma: PrismaCatalogo): Promise<{
   secciones: SeccionParaCatalogo[];
 }> {
   const periodosAbiertos = await prisma.periodo.findMany({
-    where: { estado: { not: EstadoPeriodo.CERRADO } },
+    // F-01: un periodo concluido también es solo consulta.
+    where: { estado: { in: [EstadoPeriodo.EN_PREPARACION, EstadoPeriodo.VIGENTE] } },
     select: { codigo: true },
   });
   const laboratorios = await prisma.espacio.findMany({

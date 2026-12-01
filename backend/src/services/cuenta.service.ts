@@ -8,9 +8,11 @@ export const LONGITUD_MINIMA_CLAVE = 8;
 
 export const CambiarClaveSchema = z
   .object({
-    claveActual: z.string().min(1, 'La clave actual es requerida'),
+    claveActual: z
+      .string({ error: 'La clave actual es requerida' })
+      .min(1, 'La clave actual es requerida'),
     claveNueva: z
-      .string()
+      .string({ error: 'La clave nueva es requerida' })
       .min(
         LONGITUD_MINIMA_CLAVE,
         `La clave nueva debe tener al menos ${LONGITUD_MINIMA_CLAVE} caracteres`,
@@ -34,6 +36,10 @@ export async function cambiarClave(
   const cuenta = await prisma.cuenta.findUnique({ where: { id: cuentaId } });
   if (!cuenta) {
     throw new HttpError(404, 'La cuenta no existe');
+  }
+  // E-04: una cuenta desactivada no cambia su clave con un token emitido antes de la baja.
+  if (cuenta.activa === false) {
+    throw new HttpError(403, 'Tu acceso está desactivado');
   }
 
   if (!(await bcrypt.compare(entrada.claveActual, cuenta.claveHash))) {

@@ -1,16 +1,28 @@
-import { PrismaClient, RolCuenta } from '@prisma/client';
+import { PrismaClient, RolCuenta, TipoEspacio } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { generarClaveInicial } from '../lib/claves';
+import { codigoDocenteSchema, correoInstitucionalSchema } from '../lib/formatosInstitucionales';
+import { filaDeHoja } from '../lib/filaDeHoja';
+import { anotar, OpcionesImportador } from '../lib/registroCambios';
 
 export const DocenteSchema = z.object({
-  codigoDocente: z.string().min(1, 'El código del docente es requerido'),
+  // AC-08: mismos formatos que el alta manual.
+  codigoDocente: codigoDocenteSchema,
   nombre: z.string().min(1, 'El nombre del docente es requerido'),
-  correoInstitucional: z.string().email('Correo institucional inválido'),
+  correoInstitucional: correoInstitucionalSchema('Correo institucional inválido'),
   departamento: z.string().min(1, 'El departamento académico es requerido'),
 });
 
 export type DocenteInput = z.infer<typeof DocenteSchema>;
+
+/** F-04: la sección con la que se agrupa la hoja de credenciales para imprimir. */
+export interface SeccionDeCredencialDTO {
+  codigoCurso: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  tipoEspacioRequerido: TipoEspacio;
+}
 
 export interface CredencialInicialDTO {
   codigo: string;
@@ -18,6 +30,8 @@ export interface CredencialInicialDTO {
   correo: string;
   rol: RolCuenta;
   claveInicial: string;
+  /** Solo alumnos: la primera sección en la que se matriculó en este archivo. */
+  seccion?: SeccionDeCredencialDTO;
 }
 
 export interface ResultadoImportacionDocentes {
@@ -27,9 +41,14 @@ export interface ResultadoImportacionDocentes {
   clavesIniciales?: CredencialInicialDTO[];
 }
 
+/**
+ * Los docentes nunca se retiran al importar: el modo (DA-01) no cambia nada aquí. Desactivar un
+ * acceso es una acción individual (E-04).
+ */
 export async function importarDocentes(
   datos: unknown[],
   prisma: PrismaClient,
+  opciones?: OpcionesImportador,
 ): Promise<ResultadoImportacionDocentes> {
   let docentesProcesados = 0;
   let cuentasCreadas = 0;
@@ -40,7 +59,9 @@ export async function importarDocentes(
     const validacion = DocenteSchema.safeParse(datos[i]);
 
     if (!validacion.success) {
-      errores.push(`Fila ${i + 1}: ${validacion.error.issues.map((e) => e.message).join(', ')}`);
+      errores.push(
+        `Fila ${filaDeHoja(i)}: ${validacion.error.issues.map((e) => e.message).join(', ')}`,
+      );
       continue;
     }
 
@@ -93,7 +114,10 @@ export async function importarDocentes(
       }
 
       // 2. Crear o actualizar Docente vinculado a la cuenta
-      await prisma.docente.upsert({
+      const antes = opciones?.registro
+        ? await prisma.docente.findUnique({ where: { codigoDocente } })
+        : null;
+      const docente = await prisma.docente.upsert({
         where: { codigoDocente },
         update: {
           nombre,
@@ -109,10 +133,42 @@ export async function importarDocentes(
           cuentaId: cuenta.id,
         },
       });
+      if (opciones?.registro) {
+        const cuentaCreadaId = cuentaExistente ? null : cuenta.id;
+        if (!antes) {
+          anotar(opciones, {
+            e: 'docente',
+            a: 'crear',
+            id: docente.id,
+            codigo: codigoDocente,
+            cuentaCreadaId,
+          });
+        } else if (
+          antes.nombre !== nombre ||
+          antes.correoInstitucional !== correoInstitucional ||
+          antes.departamento !== departamento ||
+          antes.cuentaId !== cuenta.id
+        ) {
+          anotar(opciones, {
+            e: 'docente',
+            a: 'actualizar',
+            id: docente.id,
+            codigo: codigoDocente,
+            antes: {
+              nombre: antes.nombre,
+              correoInstitucional: antes.correoInstitucional,
+              departamento: antes.departamento,
+              cuentaId: antes.cuentaId,
+            },
+            despues: { nombre, correoInstitucional, departamento, cuentaId: cuenta.id },
+            cuentaCreadaId,
+          });
+        }
+      }
       docentesProcesados++;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      errores.push(`Fila ${i + 1} (${codigoDocente}): ${msg}`);
+      errores.push(`Fila ${filaDeHoja(i)} (${codigoDocente}): ${msg}`);
     }
   }
 

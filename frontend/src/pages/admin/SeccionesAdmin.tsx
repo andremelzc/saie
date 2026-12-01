@@ -1,66 +1,83 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PARAMS_SECCIONES, RUTAS, VALOR_EDITAR_HORARIO } from '../../config/rutas';
-import { ICONOS } from '../../components/ui/iconos';
-import { BotonEnlace } from '../../components/ui/BotonEnlace';
+import BuscarMejorAula from '../../components/admin/BuscarMejorAula';
+import CambiarSalonUnDia from '../../components/admin/CambiarSalonUnDia';
+import DetalleSinAula from '../../components/admin/DetalleSinAula';
+import { CandidatosSeccion } from '../../components/admin/CandidatosSeccion';
+import ActivacionSeccion from '../../components/admin/datos/ActivacionSeccion';
+import AlumnosSeccion from '../../components/admin/datos/AlumnosSeccion';
+import NuevaSeccion from '../../components/admin/datos/NuevaSeccion';
+import FormularioSeccion from '../../components/admin/FormularioSeccion';
 import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
-import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
 import { Aviso } from '../../components/ui/Aviso';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
-import { EstadoAsignacion } from '../../components/ui/EstadoAsignacion';
-import { Paginador } from '../../components/ui/Paginador';
-import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
-import type { FiltroActivo } from '../../components/ui/FiltrosActivos';
 import { Boton } from '../../components/ui/Boton';
-import { ResumenErrores } from '../../components/ui/ResumenErrores';
-import { admiteVersionMinima } from '../../utils/catalogoSoftware';
-import { CabeceraTabla, TablaDatos } from '../../components/ui/TablaDatos';
-import { CLASE_PIE_DRAWER, Drawer } from '../../components/ui/Drawer';
+import { BotonEnlace } from '../../components/ui/BotonEnlace';
+import { BotonQuitarFiltros } from '../../components/ui/BotonQuitarFiltros';
+import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
+import { Desplegable } from '../../components/ui/Desplegable';
+import { EstadoAsignacion } from '../../components/ui/EstadoAsignacion';
+import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
+import { ICONOS } from '../../components/ui/iconos';
+import { Modal } from '../../components/ui/Modal';
+import { Paginador } from '../../components/ui/Paginador';
+import { CELDA_FILA, FilaTabla, TablaDesplegable } from '../../components/ui/TablaDesplegable';
+import { MenuAcciones, type AccionMenu } from '../../components/ui/MenuAcciones';
+import { LineaTiempoSeccion } from '../../components/admin/LineaTiempoSeccion';
+import { CLASE_BOTON_ICONO } from '../../components/ui/clasesIcono';
 import { useAvisos } from '../../components/ui/useAvisos';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
-import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO, CLASE_ETIQUETA } from '../../components/ui/campos';
+import { PARAMS_SECCIONES, RUTAS, VALOR_EDITAR_HORARIO } from '../../config/rutas';
 import { useAccion } from '../../hooks/useAccion';
+import { useAltaDesdeEnlace } from '../../hooks/useAltaDesdeEnlace';
+import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
+import { obtenerEscaladas } from '../../services/admin';
 import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
-import { useCarga } from '../../hooks/useCarga';
 import { usePeriodoFiltro } from '../../hooks/usePeriodoFiltro';
-import SelectorPeriodo from '../../components/admin/SelectorPeriodo';
-import EditorHorarioSeccion from '../../components/admin/EditorHorarioSeccion';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
 import {
-  editarSeccion,
   obtenerCatalogoActivo,
   obtenerDocentes,
   obtenerSecciones,
+  reintentarSeccion,
 } from '../../services/admin';
-import type { DocenteParaAsignarDTO } from '../../services/admin';
 import type {
-  CambiosSeccion,
-  ComparacionVersion,
+  EstadoSeccion,
+  PendienteSeccion,
   ResultadoEdicionSeccionDTO,
   SeccionAdminDTO,
-  SoftwareDTO,
   TipoEspacio,
 } from '../../types/admin';
-import { formatearFechaCorta } from '../../utils/fechas';
-import { formatearBloqueHorario } from '../../utils/etiquetas';
-import { etiquetaTipoEspacio } from '../../utils/diccionarios';
+import { fraseMotivoEscalamiento } from '../../utils/admin';
 import {
-  aFranjas,
-  aFranjasEditables,
-  idCampoFranja,
-  mensajeGuardadoSeccion,
-  mismasFranjas,
-  textoFranja,
-  validarFranjas,
-} from '../../utils/franjasSeccion';
-import type { FranjaEditable } from '../../utils/franjasSeccion';
+  formatearBloqueHorario,
+  formatearEspacios,
+  formatearNombre,
+  formatearSeccion,
+} from '../../utils/etiquetas';
+import { formatearFechaCorta } from '../../utils/fechas';
+import { mensajeGuardadoSeccion } from '../../utils/franjasSeccion';
+import { plural } from '../../utils/texto';
 
-const COMPARACIONES: { valor: ComparacionVersion; etiqueta: string }[] = [
-  { valor: 'CUALQUIERA', etiqueta: 'Cualquier versión' },
-  { valor: 'MINIMA', etiqueta: 'Versión mínima o superior' },
-  { valor: 'EXACTA', etiqueta: 'Versión exacta' },
+/** B-04: los estados del filtro, en el orden en que importan a Coordinación. */
+const ESTADOS: { valor: EstadoSeccion; etiqueta: string }[] = [
+  { valor: 'EN_REVISION', etiqueta: 'En revisión' },
+  { valor: 'SIN_HORARIO', etiqueta: 'Sin horario' },
+  { valor: 'SIN_ASIGNAR', etiqueta: 'Sin asignar' },
+  { valor: 'CON_AULA', etiqueta: 'Con aula' },
+  { valor: 'INACTIVA', etiqueta: 'Inactivas' },
 ];
+const esEstado = (v: string | null): v is EstadoSeccion => ESTADOS.some((e) => e.valor === v);
+
+/** A-03: lo que le falta a una sección, con el mismo texto que los avisos del estado del periodo. */
+const PENDIENTES: { valor: PendienteSeccion; etiqueta: string }[] = [
+  { valor: 'SIN_DOCENTE', etiqueta: 'Sin docente' },
+  { valor: 'SIN_MATRICULAS', etiqueta: 'Sin alumnos' },
+  { valor: 'LABORATORIO_SIN_SOFTWARE', etiqueta: 'Laboratorio sin software' },
+];
+const esPendiente = (v: string | null): v is PendienteSeccion =>
+  PENDIENTES.some((p) => p.valor === v);
 
 /** Tamaño de página recordado entre visitas (Issue 4.38). */
 const CLAVE_TAMANO_PAGINA = 'saie:secciones:tamanoPagina';
@@ -84,407 +101,198 @@ function guardarTamanoPagina(tamano: number): void {
   }
 }
 
-/** El estado de la asignación en lenguaje llano: lo que le importa a quien coordina. */
-function EtiquetaEstado({ seccion }: { seccion: SeccionAdminDTO }): React.ReactNode {
+const COLUMNAS =
+  'lg:grid-cols-[minmax(0,2fr)_10rem_minmax(0,1.3fr)_minmax(0,1.3fr)_4.5rem_9rem_6rem]';
+const TITULOS = ['Sección', 'Horario', 'Aula', 'Docente', 'Alumnos', 'Estado'];
+
+/** Todos los estados con el mismo badge (color, ícono y texto), también el de “Vigente”. */
+function estadoDeFila(seccion: SeccionAdminDTO): React.ReactNode {
+  if (seccion.activa === false) return <BadgeEstado tono="neutro">Inactiva</BadgeEstado>;
+  if (seccion.horarios.length === 0) {
+    return <BadgeEstado tono="advertencia">Sin horario</BadgeEstado>;
+  }
+  const asignacion = seccion.asignacion;
   return (
     <EstadoAsignacion
-      estado={seccion.asignacion?.estado}
-      cantidadEspacios={seccion.asignacion?.espacios.length ?? 0}
+      estado={asignacion?.estado}
+      cantidadEspacios={asignacion?.espacios.length ?? 0}
     />
   );
 }
 
-/** La fila de una sección en la tabla de escritorio. */
-const FilaSeccion: React.FC<{ seccion: SeccionAdminDTO; onVer: (s: SeccionAdminDTO) => void }> = ({
-  seccion,
-  onVer,
-}) => (
-  <tr className="border-t border-saie-divider">
-    <td className="px-4 py-3">
-      <span className="block font-semibold text-saie-text">
-        {seccion.codigoCurso} · {seccion.codigoSeccion}
-      </span>
-      <span className="block text-sm text-saie-muted">{seccion.nombreCurso}</span>
-    </td>
-    <td className="px-4 py-3">{etiquetaTipoEspacio(seccion.tipoEspacioRequerido)}</td>
-    <td className="px-4 py-3">
-      {seccion.asignacion?.espacios.length ? (
-        <span className="font-medium text-saie-text">
-          {seccion.asignacion.espacios.map((e) => e.identificador).join(', ')}
-        </span>
-      ) : (
-        <span className="text-saie-muted">—</span>
-      )}
-    </td>
-    <td className="px-4 py-3">
-      {seccion.docente?.nombre ?? <span className="text-saie-muted">—</span>}
-    </td>
-    <td className="px-4 py-3 text-center tabular-nums">{seccion.alumnosMatriculados}</td>
-    <td className="px-4 py-3">
-      <EtiquetaEstado seccion={seccion} />
-    </td>
-    <td className="px-4 py-3">
-      <Boton variante="fantasma" tamano="sm" onClick={() => onVer(seccion)}>
-        Ver detalle{' '}
-        <span className="sr-only">de {`${seccion.codigoCurso} ${seccion.codigoSeccion}`}</span>
-      </Boton>
-    </td>
-  </tr>
-);
-
-/** La tarjeta de una sección en móvil (una tabla de siete columnas no cabe a 320 px). */
-const TarjetaSeccion: React.FC<{
-  seccion: SeccionAdminDTO;
-  onVer: (s: SeccionAdminDTO) => void;
-}> = ({ seccion, onVer }) => (
-  <article
-    aria-label={`${seccion.codigoCurso} · ${seccion.codigoSeccion}`}
-    className="flex flex-col gap-3 rounded-xl border border-saie-divider bg-white p-4"
-  >
-    <header className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h3 className="m-0 text-base font-bold text-saie-text">
-          {seccion.codigoCurso} · {seccion.codigoSeccion}
-        </h3>
-        <p className="m-0 text-sm text-saie-muted">{seccion.nombreCurso}</p>
-      </div>
-      <EtiquetaEstado seccion={seccion} />
-    </header>
-    <dl className="m-0 grid grid-cols-2 gap-2 text-sm">
-      <div>
-        <dt className="text-sm text-saie-muted">Aula</dt>
-        <dd className="m-0 font-medium text-saie-text">
-          {seccion.asignacion?.espacios.length
-            ? seccion.asignacion.espacios.map((e) => e.identificador).join(', ')
-            : '—'}
-        </dd>
-      </div>
-      <div>
-        <dt className="text-sm text-saie-muted">Alumnos</dt>
-        <dd className="m-0 font-medium text-saie-text">{seccion.alumnosMatriculados}</dd>
-      </div>
-      <div>
-        <dt className="text-sm text-saie-muted">Docente</dt>
-        <dd className="m-0 font-medium text-saie-text">{seccion.docente?.nombre ?? '—'}</dd>
-      </div>
-      <div>
-        <dt className="text-sm text-saie-muted">Tipo</dt>
-        <dd className="m-0 font-medium text-saie-text">
-          {etiquetaTipoEspacio(seccion.tipoEspacioRequerido)}
-        </dd>
-      </div>
-    </dl>
-    <div className="flex justify-end">
-      <Boton variante="fantasma" tamano="sm" onClick={() => onVer(seccion)}>
-        Ver detalle{' '}
-        <span className="sr-only">de {`${seccion.codigoCurso} ${seccion.codigoSeccion}`}</span>
-      </Boton>
-    </div>
-  </article>
-);
-
-/** ¿El software marcado en el formulario es el mismo que ya exige la sección? */
-function mismoSoftware(
-  elegidos: Record<string, ComparacionVersion>,
-  actuales: SeccionAdminDTO['softwareRequerido'],
-): boolean {
-  const ids = Object.keys(elegidos);
-  return (
-    ids.length === actuales.length && actuales.every((s) => elegidos[s.id] === s.comparacionVersion)
-  );
-}
-
-/** Formulario de edición: tipo de aula, docente, software requerido (Issue 4.31) y horario (4.62). */
-const FormularioSeccion: React.FC<{
-  seccion: SeccionAdminDTO;
-  docentes: DocenteParaAsignarDTO[];
-  catalogo: SoftwareDTO[];
-  onGuardado: (resultado: ResultadoEdicionSeccionDTO) => void;
-  onCancelar: () => void;
-  /** Avisa al drawer si hay cambios sin guardar, para pedir confirmación al cerrarlo. */
-  onCambiosPendientes?: (hay: boolean) => void;
-}> = ({ seccion, docentes, catalogo, onGuardado, onCancelar, onCambiosPendientes }) => {
-  const [tipo, setTipo] = useState<TipoEspacio>(seccion.tipoEspacioRequerido);
-  const [docenteId, setDocenteId] = useState<string>(seccion.docente?.id ?? '');
-  const [busqueda, setBusqueda] = useState('');
-  const [elegidos, setElegidos] = useState<Record<string, ComparacionVersion>>(() =>
-    Object.fromEntries(seccion.softwareRequerido.map((s) => [s.id, s.comparacionVersion])),
-  );
-  const [franjas, setFranjas] = useState<FranjaEditable[]>(() =>
-    aFranjasEditables(seccion.horarios),
-  );
-  /** Issue 4.62: los errores del horario se muestran al intentar guardar y luego al corregir. */
-  const [validarHorario, setValidarHorario] = useState(false);
-  const erroresFranjas = useMemo(
-    () => (validarHorario ? validarFranjas(franjas) : {}),
-    [franjas, validarHorario],
-  );
-  const horarioCambiado = !mismasFranjas(franjas, seccion.horarios);
-  const { ejecutar } = useAccion();
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  /** Issue 3.41: error del tipo de espacio y resumen al intentar guardar. */
-  const [errorTipo, setErrorTipo] = useState<string | null>(null);
-  const [resumenVisible, setResumenVisible] = useState(false);
-  const validarTipo = (t: TipoEspacio, software: Record<string, ComparacionVersion>) =>
-    t === 'AULA_TEORICA' && Object.keys(software).length > 0
-      ? 'Un aula teórica no tiene software: elige «Laboratorio» o quita el software marcado.'
+const CeldasSeccion: React.FC<{ seccion: SeccionAdminDTO }> = ({ seccion }) => {
+  const software =
+    seccion.tipoEspacioRequerido === 'LABORATORIO' && seccion.softwareRequerido.length > 0
+      ? seccion.softwareRequerido
+          .map((sw) => `${sw.nombre}${sw.version ? ` ${sw.version}` : ''}`)
+          .join(', ')
       : null;
-
-  const hayCambios =
-    tipo !== seccion.tipoEspacioRequerido ||
-    docenteId !== (seccion.docente?.id ?? '') ||
-    !mismoSoftware(elegidos, seccion.softwareRequerido) ||
-    horarioCambiado;
-
-  useEffect(() => {
-    onCambiosPendientes?.(hayCambios);
-    return () => onCambiosPendientes?.(false);
-  }, [hayCambios, onCambiosPendientes]);
-
-  const filtrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    if (!q) return catalogo;
-    return catalogo.filter((s) => s.nombre.toLowerCase().includes(q));
-  }, [catalogo, busqueda]);
-
-  const alternar = (id: string) => {
-    setElegidos((actual) => {
-      const copia = { ...actual };
-      if (copia[id]) delete copia[id];
-      else copia[id] = 'CUALQUIERA';
-      return copia;
-    });
-  };
-
-  const guardar = async (evento: React.FormEvent<HTMLFormElement>) => {
-    evento.preventDefault();
-    if (guardando) return;
-    const errorEncontrado = validarTipo(tipo, elegidos);
-    setErrorTipo(errorEncontrado);
-    const erroresHorario = validarFranjas(franjas);
-    setValidarHorario(true);
-    const primeraFranjaConError = franjas.find((f) => erroresHorario[f.clave]);
-    if (errorEncontrado || primeraFranjaConError) {
-      setResumenVisible(true);
-      document
-        .getElementById(
-          errorEncontrado
-            ? `tipo-seccion-${seccion.id}`
-            : idCampoFranja(`horario-${seccion.id}`, primeraFranjaConError!.clave),
-        )
-        ?.focus();
-      return;
-    }
-    setResumenVisible(false);
-    setGuardando(true);
-    setError(null);
-    const cambios: CambiosSeccion = {
-      tipoEspacioRequerido: tipo,
-      docenteId: docenteId === '' ? null : docenteId,
-      softwareRequerido: Object.entries(elegidos).map(([softwareId, comparacionVersion]) => ({
-        softwareId,
-        comparacionVersion,
-      })),
-      // Solo se envía si cambió: así un cambio de docente no dispara una reasignación.
-      ...(horarioCambiado && { horarios: aFranjas(franjas) }),
-    };
-    // El error se muestra en línea, dentro del formulario.
-    const resultado = await ejecutar(() => editarSeccion(seccion.id, cambios), {
-      avisarError: false,
-    });
-    setGuardando(false);
-    if (resultado?.ok) onGuardado(resultado.valor);
-    else if (resultado) setError(resultado.error);
-  };
-
   return (
-    <form onSubmit={guardar} noValidate className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <Campo etiqueta="Tipo de espacio que necesita">
-            <select
-              id={`tipo-seccion-${seccion.id}`}
-              value={tipo}
-              onChange={(e) => {
-                const nuevo = e.target.value as TipoEspacio;
-                setTipo(nuevo);
-                if (errorTipo) setErrorTipo(validarTipo(nuevo, elegidos));
-              }}
-              onBlur={() => setErrorTipo(validarTipo(tipo, elegidos))}
-              aria-invalid={errorTipo ? true : undefined}
-              aria-describedby={errorTipo ? `tipo-seccion-${seccion.id}-error` : undefined}
-              className={CLASE_CAMPO}
-            >
-              <option value="AULA_TEORICA">Aula teórica</option>
-              <option value="LABORATORIO">Laboratorio</option>
-            </select>
-          </Campo>
-          {errorTipo && (
-            <p
-              id={`tipo-seccion-${seccion.id}-error`}
-              className="m-0 text-sm font-medium text-saie-danger"
-            >
-              {errorTipo}
-            </p>
-          )}
-        </div>
-
-        <Campo etiqueta="Docente">
-          <select
-            value={docenteId}
-            onChange={(e) => setDocenteId(e.target.value)}
-            className={CLASE_CAMPO}
-          >
-            <option value="">Sin asignar</option>
-            {docentes.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nombre} ({d.codigoDocente})
-              </option>
-            ))}
-          </select>
-        </Campo>
-      </div>
-
-      <EditorHorarioSeccion
-        idBase={`horario-${seccion.id}`}
-        franjas={franjas}
-        onCambiar={setFranjas}
-        errores={erroresFranjas}
-        deshabilitado={guardando}
-      />
-
-      <fieldset className="m-0 flex flex-col gap-2">
-        <legend className={CLASE_ETIQUETA}>Software que exige la sección</legend>
-        <p className="m-0 text-sm text-saie-muted">
-          Marca lo que el laboratorio debe tener instalado. La asignación automática solo elige un
-          laboratorio que cumpla con todo lo listado.
-        </p>
-        <input
-          type="search"
-          placeholder="Buscar software…"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          className={`${CLASE_CAMPO} sticky top-0 z-10`}
-          aria-label="Buscar software del catálogo"
-        />
-        <ul className="m-0 list-none rounded-xl border border-saie-divider bg-white p-2">
-          {filtrados.length === 0 && (
-            <li className="p-3 text-sm text-saie-muted">No hay software que coincida.</li>
-          )}
-          {filtrados.map((s) => {
-            const marcado = Boolean(elegidos[s.id]);
-            return (
-              <li
-                key={s.id}
-                className="flex flex-wrap items-center gap-2 border-b border-saie-divider py-1.5 last:border-b-0"
-              >
-                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-2 text-sm text-saie-text">
-                  <input
-                    type="checkbox"
-                    className="h-5 w-5 accent-saie-primary"
-                    checked={marcado}
-                    onChange={() => alternar(s.id)}
-                  />
-                  <span>
-                    {s.nombre}
-                    {s.version ? ` ${s.version}` : ''}
-                  </span>
-                </label>
-                {marcado && (
-                  <select
-                    value={elegidos[s.id]}
-                    aria-label={`Regla de versión para ${s.nombre}`}
-                    onChange={(e) =>
-                      setElegidos((actual) => ({
-                        ...actual,
-                        [s.id]: e.target.value as ComparacionVersion,
-                      }))
-                    }
-                    className="min-h-11 rounded-lg border border-saie-border bg-white px-2 py-1 text-sm"
-                  >
-                    {COMPARACIONES.map((c) => (
-                      <option
-                        key={c.valor}
-                        value={c.valor}
-                        // Spec 08 §3: «mínima» solo con versiones numéricas (3.11, 2024.1).
-                        disabled={c.valor === 'MINIMA' && !admiteVersionMinima(s.version ?? '')}
-                      >
-                        {c.etiqueta}
-                        {c.valor === 'MINIMA' && !admiteVersionMinima(s.version ?? '')
-                          ? ' (no aplica a esta versión)'
-                          : ''}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-
-      {resumenVisible && (errorTipo || Object.keys(erroresFranjas).length > 0) && (
-        <ResumenErrores
-          errores={[
-            ...(errorTipo
-              ? [
-                  {
-                    idCampo: `tipo-seccion-${seccion.id}`,
-                    etiqueta: 'Tipo de espacio que necesita',
-                    mensaje: errorTipo,
-                  },
-                ]
-              : []),
-            ...franjas.flatMap((f, i) =>
-              erroresFranjas[f.clave]
-                ? [
-                    {
-                      idCampo: idCampoFranja(`horario-${seccion.id}`, f.clave),
-                      etiqueta: `Franja ${i + 1} (${textoFranja(f)})`,
-                      mensaje: erroresFranjas[f.clave],
-                    },
-                  ]
-                : [],
-            ),
-          ]}
-        />
-      )}
-      {error && <Aviso tono="error">{error}</Aviso>}
-
-      <div className={`${CLASE_PIE_DRAWER} flex flex-wrap items-center gap-3`}>
-        <Boton type="submit" tamano="sm" cargando={guardando} textoCargando="Guardando…">
-          Guardar cambios
-        </Boton>
-        <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={guardando}>
-          Cancelar
-        </Boton>
-        {hayCambios && <BadgeEstado tono="advertencia">Cambios sin guardar</BadgeEstado>}
-      </div>
-    </form>
+    <>
+      <span className={CELDA_FILA}>
+        <span className="block text-sm font-semibold text-saie-text">
+          {formatearSeccion(seccion)}
+        </span>
+        <span className="saie-codigo block text-sm text-saie-muted">{seccion.codigoCurso}</span>
+        {software && (
+          <span className="block truncate text-xs text-saie-muted" title={software}>
+            Pide: {software}
+          </span>
+        )}
+      </span>
+      <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
+        <span className="lg:sr-only">Horario: </span>
+        {seccion.horarios.length === 0 ? (
+          <span className="text-saie-muted">Sin horario</span>
+        ) : (
+          seccion.horarios.map((h) => (
+            <span key={`${h.diaSemana}-${h.horaInicio}`} className="block whitespace-nowrap">
+              {formatearBloqueHorario(h.diaSemana, h.horaInicio, h.horaFin)}
+            </span>
+          ))
+        )}
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-text`}>
+        {seccion.asignacion?.espacios.length ? (
+          formatearEspacios(seccion.asignacion.espacios)
+        ) : (
+          <span className="text-saie-muted">—</span>
+        )}
+      </span>
+      <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+        {seccion.docente?.nombre ? formatearNombre(seccion.docente.nombre) : '—'}
+      </span>
+      <span className={`${CELDA_FILA} text-sm tabular-nums text-saie-text`}>
+        <span className="lg:sr-only">Alumnos: </span>
+        {seccion.alumnosMatriculados}
+      </span>
+      <span className={CELDA_FILA}>{estadoDeFila(seccion)}</span>
+    </>
   );
 };
 
 /**
- * Issue 4.31 — gestión individual de secciones.
- *
- * Hasta ahora las secciones solo se manageban por carga masiva. Aquí se ven una por una con su
- * aula, su docente y el software que exigen, y se pueden editar sin reimportar el CSV.
+ * B-05: el bloque de una sección en revisión: el motivo redactado, desde cuándo, dónde podría ir
+ * (laboratorios) y “Reintentar”.
+ */
+const EnRevision: React.FC<{
+  seccion: SeccionAdminDTO;
+  puedeReintentar: boolean;
+  onReintentado: (texto: string, tono: 'exito' | 'info') => void;
+}> = ({ seccion, puedeReintentar, onReintentado }) => {
+  const { ejecutar, cargando } = useAccion();
+  const asignacion = seccion.asignacion!;
+  const reintentar = async () => {
+    const resultado = await ejecutar(() => reintentarSeccion(seccion.id), { avisarError: true });
+    if (resultado?.ok) {
+      const r = resultado.valor.resultados[0];
+      if (r?.estado === 'VIGENTE') onReintentado('La sección quedó asignada.', 'exito');
+      else if (r?.motivoEscalamiento === asignacion.motivoEscalamiento) {
+        onReintentado('Sigue en revisión: nada cambió desde el último intento.', 'info');
+      } else onReintentado('Sigue en revisión, ahora por otro motivo.', 'info');
+    }
+  };
+  return (
+    <section aria-label="Por qué está en revisión" className="flex flex-col gap-3 text-sm">
+      <p className="m-0 font-semibold text-saie-text">
+        En revisión desde el {formatearFechaCorta(asignacion.fechaAsignacion)}
+      </p>
+      <p className="m-0 text-saie-text">
+        {fraseMotivoEscalamiento({
+          motivoEscalamiento: asignacion.motivoEscalamiento,
+          seccion: {
+            alumnosMatriculados: seccion.alumnosMatriculados,
+            tipoEspacioRequerido: seccion.tipoEspacioRequerido,
+            softwareRequerido: seccion.softwareRequerido,
+            horarios: seccion.horarios,
+          },
+        })}
+      </p>
+      {seccion.tipoEspacioRequerido === 'LABORATORIO' && (
+        <CandidatosSeccion seccionId={seccion.id} conInstalar={false} />
+      )}
+      {puedeReintentar && (
+        <div>
+          <Boton tamano="sm" onClick={reintentar} cargando={cargando} textoCargando="Reintentando…">
+            Reintentar
+          </Boton>
+        </div>
+      )}
+    </section>
+  );
+};
+
+/**
+ * “Por qué está en revisión”: el mismo detalle que en Alertas (causa, pedido a Jefatura, asignar a
+ * mano…), para que la sección se lea igual en los dos lados. Sin ese dato (Jefatura, o mientras
+ * carga y falla), el bloque corto de siempre.
+ */
+const RevisionSeccion: React.FC<{
+  seccion: SeccionAdminDTO;
+  puedeReintentar: boolean;
+  onCambio: () => void;
+  onReintentado: (texto: string, tono: 'exito' | 'info') => void;
+}> = ({ seccion, puedeReintentar, onCambio, onReintentado }) => {
+  const escaladas = useCarga(obtenerEscaladas, { clave: 'escaladas', habilitado: puedeReintentar });
+  const [resultado, setResultado] = useState<string | null>(null);
+  const escalada = escaladas.datos?.secciones.find((s) => s.seccion.id === seccion.id);
+
+  if (resultado && !escalada) return <Aviso tono="exito">{resultado}</Aviso>;
+  if (escalada) {
+    return (
+      <div className="flex flex-col gap-4">
+        <DetalleSinAula
+          seccion={escalada}
+          resultado={resultado}
+          onResultado={setResultado}
+          onCambio={() => {
+            invalidarCacheCarga('escaladas');
+            escaladas.recargar();
+            onCambio();
+          }}
+        />
+      </div>
+    );
+  }
+  if (puedeReintentar && escaladas.cargando)
+    return <EsqueletoCarga texto="Cargando el detalle…" forma="detalle" filas={3} sinBorde />;
+  if (seccion.asignacion?.estado !== 'ESCALADA') return null;
+  return (
+    <EnRevision seccion={seccion} puedeReintentar={puedeReintentar} onReintentado={onReintentado} />
+  );
+};
+
+/**
+ * Issue 4.31 — gestión individual de secciones: se consulta en la fila y se crea o edita en un
+ * modal, sin reimportar el CSV.
  */
 export const SeccionesAdmin: React.FC = () => {
-  const [params] = useSearchParams();
-  // Un enlace puede traer la búsqueda ya puesta (`?buscar=DEMO001`), p. ej. desde «Datos
-  // incompletos» del Inicio: así la sección enlazada queda en la primera página.
+  const [params, setParams] = useSearchParams();
+  // Un enlace puede traer la búsqueda ya puesta (`?buscar=DEMO001`), p. ej. desde “Datos
+  // incompletos” del Inicio: así la sección enlazada queda en la primera página.
   const [texto, setTexto] = useState(() => params.get(PARAMS_SECCIONES.buscar) ?? '');
   const [tipo, setTipo] = useState<'TODOS' | TipoEspacio>('TODOS');
+  // B-04: el estado vive en la URL (`?estado=EN_REVISION`), así otras pantallas enlazan al filtro.
+  const valorEstado = params.get(PARAMS_SECCIONES.estado);
+  const estado: 'TODOS' | EstadoSeccion = esEstado(valorEstado) ? valorEstado : 'TODOS';
+  // A-03: lo que le falta también vive en la URL (`?pendiente=SIN_DOCENTE`).
+  const valorPendiente = params.get(PARAMS_SECCIONES.pendiente);
+  const pendiente: 'TODOS' | PendienteSeccion = esPendiente(valorPendiente)
+    ? valorPendiente
+    : 'TODOS';
   const filtroPeriodo = usePeriodoFiltro();
   const periodo = filtroPeriodo.periodo;
   const [pagina, setPagina] = useState(1);
   const [tamanoPagina, setTamanoPagina] = useState(leerTamanoPagina);
-  // El detalle abierto vive en la URL (`?seccion=<id>`): «Atrás» lo cierra y el enlace se comparte (Issue 4.51).
+  // La fila abierta vive en la URL (`?seccion=<id>`): “Atrás” la cierra y el enlace se comparte (Issue 4.51).
   const detalle = useDetalleEnUrl(PARAMS_SECCIONES.seccion);
   const seleccionadaId = detalle.valor;
-  const [editando, setEditando] = useState(false);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  /** La ventana abierta desde el menú de la fila. */
+  const [panel, setPanel] = useState<{
+    tipo: 'alumnos' | 'dia' | 'revision' | 'mejor' | 'activacion' | 'historial';
+    id: string;
+  } | null>(null);
   // `?editar=horario` abre la edición en cuanto la sección carga (una sola vez y solo si el rol
   // puede editarla): Coordinación llega directo a agregar el horario que falta.
   const [editarAlCargar, setEditarAlCargar] = useState(
@@ -494,6 +302,7 @@ export const SeccionesAdmin: React.FC = () => {
   /** Issue 4.62: avisos del último guardado (choque de docente…): quedan a la vista en el detalle. */
   const [advertencias, setAdvertencias] = useState<string[]>([]);
   const { mostrar } = useAvisos();
+  const altaPedida = useAltaDesdeEnlace();
 
   // Se espera una pausa al escribir para no pedir al servidor una vez por tecla (Issue 4.41).
   const textoDiferido = useValorDiferido(texto);
@@ -502,11 +311,13 @@ export const SeccionesAdmin: React.FC = () => {
     return obtenerSecciones({
       q: textoDiferido.trim() || undefined,
       tipo: tipo === 'TODOS' ? undefined : tipo,
+      estado: estado === 'TODOS' ? undefined : estado,
+      pendiente: pendiente === 'TODOS' ? undefined : pendiente,
       periodo: periodo || undefined,
       pagina,
       limite: tamanoPagina,
     });
-  }, [textoDiferido, tipo, periodo, pagina, tamanoPagina]);
+  }, [textoDiferido, tipo, estado, pendiente, periodo, pagina, tamanoPagina]);
 
   const {
     datos,
@@ -515,17 +326,20 @@ export const SeccionesAdmin: React.FC = () => {
     recargar,
     deOtraConsulta,
   } = useCarga(cargar, {
-    clave: `secciones:${textoDiferido.trim()}|${tipo}|${periodo}|${pagina}|${tamanoPagina}`,
+    clave: `secciones:${textoDiferido.trim()}|${tipo}|${estado}|${pendiente}|${periodo}|${pagina}|${tamanoPagina}`,
     // Se espera a saber cuál es el vigente para no pedir el listado dos veces.
     habilitado: filtroPeriodo.listo,
   });
-  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no «sin resultados».
+  // Mientras no se sabe el periodo vigente tampoco hay datos: es carga, no “sin resultados”.
   const cargando = cargandoDatos || !filtroPeriodo.listo;
   // Docentes y catálogo solo hacen falta al editar: no se piden hasta abrir la edición (Issue 3.49).
-  const docentes = useCarga(obtenerDocentes, { clave: 'docentes', habilitado: editando });
+  const docentes = useCarga(obtenerDocentes, {
+    clave: 'docentes',
+    habilitado: editandoId !== null,
+  });
   const catalogo = useCarga(obtenerCatalogoActivo, {
     clave: 'catalogo-activo',
-    habilitado: editando,
+    habilitado: editandoId !== null,
   });
 
   /** El listado vacío es una referencia estable: si no, invalidaría los `useMemo` de abajo. */
@@ -542,41 +356,46 @@ export const SeccionesAdmin: React.FC = () => {
     setTipo(valor);
     setPagina(1);
   };
-  const restablecerPeriodo = () => {
-    filtroPeriodo.restablecer();
+  const cambiarEstado = (valor: 'TODOS' | EstadoSeccion) => {
+    setParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        if (valor === 'TODOS') siguiente.delete(PARAMS_SECCIONES.estado);
+        else siguiente.set(PARAMS_SECCIONES.estado, valor);
+        return siguiente;
+      },
+      { replace: true },
+    );
     setPagina(1);
   };
+  const cambiarPendiente = (valor: 'TODOS' | PendienteSeccion) => {
+    setParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        if (valor === 'TODOS') siguiente.delete(PARAMS_SECCIONES.pendiente);
+        else siguiente.set(PARAMS_SECCIONES.pendiente, valor);
+        return siguiente;
+      },
+      { replace: true },
+    );
+    setPagina(1);
+  };
+  const conteos = datos?.conteos;
   const limpiarFiltros = () => {
     setTexto('');
     setTipo('TODOS');
+    setParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        siguiente.delete(PARAMS_SECCIONES.estado);
+        siguiente.delete(PARAMS_SECCIONES.pendiente);
+        return siguiente;
+      },
+      { replace: true },
+    );
     filtroPeriodo.restablecer();
     setPagina(1);
   };
-  const filtrosActivos: FiltroActivo[] = [
-    ...(texto.trim()
-      ? [{ id: 'q', etiqueta: 'Búsqueda', valor: texto.trim(), onQuitar: () => cambiarTexto('') }]
-      : []),
-    ...(tipo !== 'TODOS'
-      ? [
-          {
-            id: 'tipo',
-            etiqueta: 'Tipo de espacio',
-            valor: etiquetaTipoEspacio(tipo),
-            onQuitar: () => cambiarTipo('TODOS'),
-          },
-        ]
-      : []),
-    ...(filtroPeriodo.cambiado
-      ? [
-          {
-            id: 'periodo',
-            etiqueta: 'Periodo',
-            valor: filtroPeriodo.valor,
-            onQuitar: restablecerPeriodo,
-          },
-        ]
-      : []),
-  ];
   const cambiarTamanoPagina = (tamano: number) => {
     setTamanoPagina(tamano);
     guardarTamanoPagina(tamano);
@@ -591,23 +410,24 @@ export const SeccionesAdmin: React.FC = () => {
     () => secciones.find((s) => s.id === seleccionadaId) ?? null,
     [secciones, seleccionadaId],
   );
+  const enEdicion = secciones.find((s) => s.id === editandoId) ?? null;
+  const enPanel = secciones.find((s) => s.id === panel?.id) ?? null;
 
   // Se ajusta durante el render (no en un efecto) y se consume una sola vez: si la sección no
   // llegó en el listado, no se abre en edición otra que se elija después.
   if (editarAlCargar && !cargando && datos !== null) {
     setEditarAlCargar(false);
-    if (seleccionada && seleccionada.camposEditables.length > 0) setEditando(true);
+    if (seleccionada && seleccionada.camposEditables.length > 0) setEditandoId(seleccionada.id);
   }
-
-  const abrirDetalle = (seccion: SeccionAdminDTO) => {
-    detalle.abrir(seccion.id);
-    setEditando(false);
-    setAdvertencias([]);
-  };
 
   // Un enlace con una sección que no existe (o ya no está en el periodo) se explica, no rompe la pantalla.
   // Con filtros activos no se avisa: la sección puede existir y solo estar fuera de la búsqueda.
-  const sinFiltros = texto === '' && tipo === 'TODOS' && !filtroPeriodo.cambiado;
+  const filtrando =
+    texto !== '' ||
+    tipo !== 'TODOS' ||
+    estado !== 'TODOS' ||
+    pendiente !== 'TODOS' ||
+    filtroPeriodo.cambiado;
   // Solo se afirma que no existe si el listado completo cabe en la página cargada: si hay más
   // páginas, la sección puede estar en otra.
   const detalleNoEncontrado =
@@ -615,111 +435,249 @@ export const SeccionesAdmin: React.FC = () => {
     datos !== null &&
     !cargando &&
     seleccionada === null &&
-    sinFiltros &&
+    !filtrando &&
     total <= secciones.length;
 
   const manejarGuardado = (resultado: ResultadoEdicionSeccionDTO) => {
-    setEditando(false);
+    const id = editandoId;
+    setEditandoId(null);
     setAdvertencias(resultado.advertencias ?? []);
+    // La fila guardada queda abierta: ahí se ven los datos nuevos y los avisos.
+    if (id) detalle.reemplazar(id);
     recargar();
     const { tono, texto } = mensajeGuardadoSeccion(resultado);
     mostrar(tono, texto);
   };
 
+  /**
+   * Las opciones de una fila, en el menú que abre su flecha. Antes la fila se desplegaba entera
+   * para mostrar el horario (ahora es una columna) y estos mismos enlaces.
+   */
+  const opcionesDeFila = (seccion: SeccionAdminDTO): AccionMenu[] => {
+    const editable = seccion.camposEditables.length > 0;
+    const activa = seccion.activa !== false;
+    const vigente = seccion.asignacion?.estado === 'VIGENTE';
+    const abrir = (tipo: NonNullable<typeof panel>['tipo']) => () => {
+      setAdvertencias([]);
+      setPanel({ tipo, id: seccion.id });
+    };
+    const opciones: (AccionMenu | false)[] = [
+      seccion.asignacion?.estado === 'ESCALADA' && {
+        etiqueta: 'Ver por qué está en revisión',
+        onSeleccionar: abrir('revision'),
+      },
+      editable &&
+        vigente &&
+        (seccion.asignacion?.espacios.length ?? 0) > 1 && {
+          etiqueta: 'Buscar un aula mejor',
+          onSeleccionar: abrir('mejor'),
+        },
+      editable && { etiqueta: 'Ver alumnos', onSeleccionar: abrir('alumnos') },
+      // Solo si hoy tiene salón: sin aula no hay nada que cambiar.
+      editable &&
+        activa &&
+        vigente && { etiqueta: 'Cambiar de salón por un día', onSeleccionar: abrir('dia') },
+      {
+        etiqueta: 'Ver historial',
+        // El historial de la sección, de frente en un modal (no en otra página).
+        onSeleccionar: abrir('historial'),
+      },
+      // DA-02: baja lógica y reactivación (solo Coordinación).
+      editable && {
+        etiqueta: activa ? 'Desactivar sección' : 'Reactivar sección',
+        onSeleccionar: abrir('activacion'),
+        peligro: activa,
+      },
+    ];
+    return opciones.filter((o): o is AccionMenu => Boolean(o));
+  };
+
   const lista =
-    secciones.length === 0 ? (
+    secciones.length === 0 && !filtrando ? (
       <EstadoVacio
         titulo="Sin secciones"
         icono={ICONOS.libro}
         descripcion="Cuando se carguen cursos y secciones, aparecerán aquí."
         accion={
           <BotonEnlace to={RUTAS.cargaAdmin} variante="secundario" tamano="sm">
-            Ir a Carga de datos
+            Ir a Datos académicos
           </BotonEnlace>
         }
       />
     ) : (
-      // Tabla desde `lg` y tarjetas por debajo, resueltas con CSS para que no haya parpadeo (Issue 3.54).
-      <>
-        <div className="hidden lg:block">
-          <TablaDatos etiqueta="Listado de secciones">
-            <CabeceraTabla
-              columnas={['Sección', 'Tipo', 'Aula', 'Docente', 'Alumnos', 'Estado', 'Detalle']}
-            />
-            <tbody>
-              {secciones.map((s) => (
-                <FilaSeccion key={s.id} seccion={s} onVer={abrirDetalle} />
-              ))}
-            </tbody>
-          </TablaDatos>
-        </div>
-        <ul
-          className="m-0 flex list-none flex-col gap-3 p-0 lg:hidden"
-          aria-label="Listado de secciones"
-        >
-          {secciones.map((s) => (
-            <li key={s.id}>
-              <TarjetaSeccion seccion={s} onVer={abrirDetalle} />
-            </li>
-          ))}
-        </ul>
-      </>
+      <TablaDesplegable
+        etiqueta="Secciones"
+        columnas={COLUMNAS}
+        titulos={TITULOS}
+        vacio={
+          secciones.length === 0 ? (
+            <div role="status" className="flex flex-col items-center gap-1 px-4 py-10 text-center">
+              <p className="m-0 text-sm font-semibold text-saie-text">
+                Ninguna sección coincide con los filtros.
+              </p>
+              <p className="m-0 text-sm text-saie-muted">Prueba con otra búsqueda u otro filtro.</p>
+            </div>
+          ) : undefined
+        }
+      >
+        {secciones.map((s) => (
+          <FilaTabla
+            key={s.id}
+            columnas={COLUMNAS}
+            celdas={<CeldasSeccion seccion={s} />}
+            marcada={s.id === seleccionadaId}
+            acciones={
+              <>
+                {s.camposEditables.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={`Editar ${formatearSeccion(s)}`}
+                    title="Editar"
+                    onClick={() => {
+                      setAdvertencias([]);
+                      setEditandoId(s.id);
+                    }}
+                    className={CLASE_BOTON_ICONO}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                  </button>
+                )}
+                <MenuAcciones
+                  icono="flecha"
+                  etiqueta={`Opciones de ${formatearSeccion(s)}`}
+                  acciones={opcionesDeFila(s)}
+                />
+              </>
+            }
+          />
+        ))}
+      </TablaDesplegable>
     );
+
+  const errorDeEdicion = docentes.error ?? catalogo.error;
 
   return (
     <LayoutAdmin
       titulo="Secciones"
       subtitulo="Cada curso del periodo, su aula asignada y el software que exige."
+      actualizar={{ onActualizar: recargar, cargando: cargando }}
       acciones={
-        <Boton
-          variante="secundario"
-          onClick={recargar}
-          cargando={cargando}
-          textoCargando="Actualizando…"
-        >
-          Actualizar datos
-        </Boton>
-      }
-    >
-      <section aria-label="Filtros de secciones" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Campo etiqueta="Buscar sección">
-            <input
-              type="search"
-              placeholder="Ej. 2020101 o Cálculo"
-              value={texto}
-              onChange={(e) => cambiarTexto(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Tipo de espacio">
-            <select
-              value={tipo}
-              onChange={(e) => cambiarTipo(e.target.value as 'TODOS' | TipoEspacio)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODOS">Todos</option>
-              <option value="AULA_TEORICA">Aulas teóricas</option>
-              <option value="LABORATORIO">Laboratorios</option>
-            </select>
-          </Campo>
-          <SelectorPeriodo
-            filtro={{
-              ...filtroPeriodo,
-              elegir: (valor) => {
-                filtroPeriodo.elegir(valor);
-                setPagina(1);
-              },
+        <div className="flex flex-wrap items-center gap-2">
+          {/* DA-02: crear una sección sin CSV; al crearla se abre su fila. */}
+          <NuevaSeccion
+            abiertaAlInicio={altaPedida}
+            onCreada={(nueva, avisos) => {
+              mostrar('exito', `Se creó ${formatearSeccion(nueva)}.`);
+              setAdvertencias(avisos);
+              cambiarTexto(nueva.codigoCurso);
+              detalle.abrir(nueva.id);
             }}
           />
         </div>
-        <FiltrosActivos filtros={filtrosActivos} onLimpiar={limpiarFiltros} />
-        <p className="m-0 text-sm text-saie-muted" aria-live="polite">
-          {total} {total === 1 ? 'sección' : 'secciones'}
-        </p>
-      </section>
+      }
+    >
+      <FilaFiltros etiqueta="Filtrar secciones" className="items-center!">
+        <CampoBusqueda
+          className="min-w-0 flex-1 sm:min-w-56"
+          etiqueta="Buscar sección"
+          placeholder="Buscar curso o código"
+          valor={texto}
+          onCambiar={cambiarTexto}
+        />
+        {/* El periodo, como en Reportes: un filtro más de la fila. */}
+        <Desplegable
+          etiqueta="Periodo"
+          etiquetaVisible={false}
+          className="[&_button]:min-w-44"
+          deshabilitado={!filtroPeriodo.listo || filtroPeriodo.periodos.length === 0}
+          valor={filtroPeriodo.valor}
+          onCambiar={(valor) => {
+            filtroPeriodo.elegir(valor);
+            setPagina(1);
+          }}
+          opciones={
+            filtroPeriodo.periodos.length === 0
+              ? [{ valor: '', etiqueta: filtroPeriodo.listo ? 'Sin periodos' : 'Periodo' }]
+              : filtroPeriodo.periodos.map((p) => ({
+                  valor: p,
+                  etiqueta: p === filtroPeriodo.vigente ? `${p} (vigente)` : p,
+                }))
+          }
+        />
+        <Desplegable
+          etiqueta="Tipo de espacio"
+          etiquetaVisible={false}
+          valorNeutro="TODOS"
+          valor={tipo}
+          onCambiar={(v) => cambiarTipo(v as 'TODOS' | TipoEspacio)}
+          className="[&_button]:min-w-40"
+          opciones={[
+            { valor: 'TODOS', etiqueta: 'Todos los tipos' },
+            { valor: 'AULA_TEORICA', etiqueta: 'Aulas teóricas' },
+            { valor: 'LABORATORIO', etiqueta: 'Laboratorios' },
+          ]}
+        />
+        <Desplegable
+          etiqueta="Estado"
+          etiquetaVisible={false}
+          valorNeutro="TODOS"
+          valor={estado}
+          onCambiar={(v) => cambiarEstado(v as 'TODOS' | EstadoSeccion)}
+          className="[&_button]:min-w-44"
+          opciones={[
+            { valor: 'TODOS', etiqueta: 'Todos los estados' },
+            ...ESTADOS.map((e) => ({
+              valor: e.valor,
+              etiqueta: e.etiqueta,
+              detalle: conteos?.[e.valor],
+            })),
+          ]}
+        />
+        <Desplegable
+          etiqueta="Le falta"
+          etiquetaVisible={false}
+          valorNeutro="TODOS"
+          valor={pendiente}
+          onCambiar={(v) => cambiarPendiente(v as 'TODOS' | PendienteSeccion)}
+          className="[&_button]:min-w-48"
+          opciones={[{ valor: 'TODOS', etiqueta: 'Datos que faltan' }, ...PENDIENTES]}
+        />
+        <BotonQuitarFiltros visible={filtrando} onQuitar={limpiarFiltros} />
+        {datos && (
+          <p
+            role="status"
+            className="m-0 text-sm text-saie-muted sm:ml-auto sm:min-w-28 sm:text-right"
+          >
+            {/* Cada fila es una clase: la teoría y el laboratorio de un grupo van por separado. */}
+            {plural(total, 'clase', 'clases')}
+          </p>
+        )}
+      </FilaFiltros>
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
+      {advertencias.length > 0 && (
+        <Aviso tono="advertencia">
+          <p className="m-0 font-semibold">
+            Revisa {seleccionada ? formatearSeccion(seleccionada) : 'la sección'} antes de seguir:
+          </p>
+          <ul className="m-0 mt-1 flex list-disc flex-col gap-1 pl-5">
+            {advertencias.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
       {detalleNoEncontrado && (
         <Aviso tono="advertencia" className="flex flex-wrap items-center justify-between gap-3">
           <span>
@@ -732,7 +690,16 @@ export const SeccionesAdmin: React.FC = () => {
         </Aviso>
       )}
       <ZonaActualizable actualizando={cargando && datos !== null} inerte={deOtraConsulta}>
-        {cargando && !datos ? <EsqueletoCarga texto="Cargando secciones…" forma="tabla" /> : lista}
+        {cargando && !datos ? (
+          <EsqueletoCarga
+            texto="Cargando secciones…"
+            forma="tabla"
+            columnas={COLUMNAS}
+            celdas={TITULOS.length}
+          />
+        ) : (
+          lista
+        )}
       </ZonaActualizable>
 
       <Paginador
@@ -743,142 +710,117 @@ export const SeccionesAdmin: React.FC = () => {
         onCambiarTamano={cambiarTamanoPagina}
         opcionesTamano={TAMANOS_PAGINA}
         etiqueta="Paginación de secciones"
-        nombreRegistros="secciones"
+        nombreRegistros="clases"
       />
 
-      <Drawer
-        abierto={seleccionada !== null}
-        onCerrar={() => {
-          detalle.cerrar();
-          setEditando(false);
-          setAdvertencias([]);
-        }}
-        titulo={
-          seleccionada ? `${seleccionada.codigoCurso} · ${seleccionada.codigoSeccion}` : 'Sección'
-        }
-        subtitulo={seleccionada?.nombreCurso}
-        insignia={seleccionada && <EtiquetaEstado seccion={seleccionada} />}
-        hayCambios={editando && cambiosPendientes}
-        vista={editando ? 'editar' : 'detalle'}
+      <Modal
+        abierto={enEdicion !== null}
+        onCerrar={() => setEditandoId(null)}
+        titulo={enEdicion ? `Editar ${formatearSeccion(enEdicion)}` : 'Editar sección'}
+        subtitulo={enEdicion?.codigoCurso}
+        hayCambios={cambiosPendientes}
+        tamano="formulario"
       >
-        {seleccionada && (
-          <div className="flex flex-col gap-5">
-            {!editando && advertencias.length > 0 && (
-              <Aviso tono="advertencia">
-                <p className="m-0 font-semibold">Revisa antes de seguir:</p>
-                <ul className="m-0 mt-1 flex list-disc flex-col gap-1 pl-5">
-                  {advertencias.map((a) => (
-                    <li key={a}>{a}</li>
-                  ))}
-                </ul>
-              </Aviso>
-            )}
-            <dl className="m-0 rounded-xl border border-saie-divider bg-white p-4 text-sm">
-              <div className="border-b border-saie-divider py-2">
-                <dt className="text-sm font-semibold text-saie-muted">Aula asignada</dt>
-                <dd className="m-0 text-saie-text">
-                  {seleccionada.asignacion?.espacios.length
-                    ? seleccionada.asignacion.espacios
-                        .map((e) => `${e.identificador} (${e.pabellon}, piso ${e.piso})`)
-                        .join(', ')
-                    : 'Sin aula: esta sección espera revisión.'}
-                </dd>
-              </div>
-              <div className="border-b border-saie-divider py-2">
-                <dt className="text-sm font-semibold text-saie-muted">Docente</dt>
-                <dd className="m-0 text-saie-text">
-                  {seleccionada.docente ? (
-                    `${seleccionada.docente.nombre} (${seleccionada.docente.codigoDocente})`
-                  ) : (
-                    <span className="text-saie-muted">Sin asignar</span>
-                  )}
-                </dd>
-              </div>
-              <div className="border-b border-saie-divider py-2">
-                <dt className="text-sm font-semibold text-saie-muted">Horarios</dt>
-                <dd className="m-0 text-saie-text">
-                  {seleccionada.horarios.length === 0 ? (
-                    'Sin horarios registrados.'
-                  ) : (
-                    // Un bloque por línea: con tres o más bloques una sola cadena no se lee (Issue 4.44).
-                    <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                      {seleccionada.horarios.map((h) => (
-                        <li
-                          key={`${h.diaSemana}-${h.horaInicio}-${h.horaFin}`}
-                          className="tabular-nums"
-                        >
-                          {formatearBloqueHorario(h, false)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </dd>
-              </div>
-              <div className="py-2">
-                <dt className="text-sm font-semibold text-saie-muted">Software requerido</dt>
-                <dd className="m-0 text-saie-text">
-                  {seleccionada.softwareRequerido.length === 0
-                    ? 'No exige software: sirve cualquier aula del tipo pedido.'
-                    : seleccionada.softwareRequerido
-                        .map((s) => `${s.nombre}${s.version ? ` ${s.version}` : ''}`)
-                        .join(', ')}
-                </dd>
-              </div>
-            </dl>
+        {/* Docentes y catálogo se piden al abrir la edición (y salen de la caché si ya se vieron). */}
+        {enEdicion &&
+          (docentes.datos && catalogo.datos ? (
+            <FormularioSeccion
+              key={enEdicion.id}
+              seccion={enEdicion}
+              docentes={docentes.datos}
+              catalogo={catalogo.datos.items}
+              onGuardado={manejarGuardado}
+              onCancelar={() => setEditandoId(null)}
+              onCambiosPendientes={setCambiosPendientes}
+            />
+          ) : errorDeEdicion ? (
+            <AvisoError
+              mensaje={errorDeEdicion}
+              onReintentar={() => {
+                if (docentes.error) docentes.recargar();
+                if (catalogo.error) catalogo.recargar();
+              }}
+            />
+          ) : (
+            <EsqueletoCarga
+              texto="Cargando docentes y catálogo de software…"
+              forma="formulario"
+              filas={6}
+            />
+          ))}
+      </Modal>
 
-            {seleccionada.asignacion && (
-              <p className="m-0 text-sm text-saie-muted">
-                Asignada el {formatearFechaCorta(seleccionada.asignacion.fechaAsignacion)}
-              </p>
-            )}
-
-            {editando ? (
-              // Docentes y catálogo se piden al abrir la edición (y salen de la caché si ya se vieron).
-              docentes.datos && catalogo.datos ? (
-                <FormularioSeccion
-                  seccion={seleccionada}
-                  docentes={docentes.datos}
-                  catalogo={catalogo.datos.items}
-                  onGuardado={manejarGuardado}
-                  onCancelar={() => setEditando(false)}
-                  onCambiosPendientes={setCambiosPendientes}
-                />
-              ) : docentes.error || catalogo.error ? (
-                <AvisoError
-                  mensaje={docentes.error ?? catalogo.error ?? ''}
-                  onReintentar={() => {
-                    if (docentes.error) docentes.recargar();
-                    if (catalogo.error) catalogo.recargar();
-                  }}
-                />
-              ) : (
-                <EsqueletoCarga texto="Cargando docentes y catálogo de software…" />
-              )
-            ) : (
-              <div className="flex flex-col gap-2">
-                {seleccionada.camposEditables.length > 0 ? (
-                  <>
-                    <p className="m-0 text-sm text-saie-muted">
-                      Puedes cambiar el tipo de aula, el docente, el software que exige la sección y
-                      su horario.
-                    </p>
-                    <div>
-                      <Boton variante="primario" tamano="sm" onClick={() => setEditando(true)}>
-                        Editar sección
-                      </Boton>
-                    </div>
-                  </>
-                ) : (
-                  <p className="m-0 text-sm text-saie-muted">
-                    Tu rol solo puede consultar las secciones: la edición es de Coordinación
-                    Académica.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+      <Modal
+        abierto={enPanel !== null && panel?.tipo !== 'activacion'}
+        onCerrar={() => setPanel(null)}
+        tamano="formulario"
+        titulo={
+          panel?.tipo === 'dia'
+            ? 'Cambiar de salón por un día'
+            : panel?.tipo === 'revision'
+              ? 'Por qué está en revisión'
+              : panel?.tipo === 'mejor'
+                ? 'Buscar un aula mejor'
+                : panel?.tipo === 'historial'
+                  ? 'Historial de la sección'
+                  : 'Alumnos de la sección'
+        }
+        subtitulo={enPanel ? formatearSeccion(enPanel) : undefined}
+      >
+        {enPanel && panel?.tipo === 'historial' && <LineaTiempoSeccion seccionId={enPanel.id} />}
+        {enPanel && panel?.tipo === 'alumnos' && (
+          <AlumnosSeccion
+            key={enPanel.id}
+            seccionId={enPanel.id}
+            activa={enPanel.activa !== false}
+            onCambio={recargar}
+          />
         )}
-      </Drawer>
+        {enPanel && panel?.tipo === 'revision' && (
+          <RevisionSeccion
+            seccion={enPanel}
+            puedeReintentar={enPanel.camposEditables.length > 0}
+            onCambio={recargar}
+            onReintentado={(mensaje, tono) => {
+              setPanel(null);
+              recargar();
+              mostrar(tono, mensaje);
+            }}
+          />
+        )}
+        {enPanel && panel?.tipo === 'mejor' && (
+          <BuscarMejorAula
+            seccionId={enPanel.id}
+            onAplicado={(mensaje) => {
+              setPanel(null);
+              recargar();
+              mostrar('exito', mensaje);
+            }}
+          />
+        )}
+        {enPanel && panel?.tipo === 'dia' && (
+          <CambiarSalonUnDia
+            key={enPanel.id}
+            seccionId={enPanel.id}
+            onCambiado={() => {
+              setPanel(null);
+              recargar();
+            }}
+          />
+        )}
+      </Modal>
+
+      {enPanel && panel?.tipo === 'activacion' && (
+        <ActivacionSeccion
+          seccion={enPanel}
+          abierto
+          onCerrar={() => setPanel(null)}
+          onCambio={() => {
+            setPanel(null);
+            recargar();
+          }}
+        />
+      )}
     </LayoutAdmin>
   );
 };

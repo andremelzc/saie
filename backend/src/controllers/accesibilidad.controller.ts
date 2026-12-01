@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { responderError } from '../lib/http';
 import { prisma } from '../lib/prisma';
 import {
+  declararAccesibilidadAlumno,
+  obtenerAccesibilidadAlumno,
+} from '../services/accesibilidadAlumno.service';
+import {
+  DeclararAccesibilidadSchema,
   listarAccesibilidad,
   resolverSolicitudAccesibilidad,
   ResolverAccesibilidadSchema,
@@ -54,6 +59,29 @@ export async function declararAccesibilidadDelDocente(req: Request, res: Respons
   try {
     const entrada = DeclararAccesibilidadDocenteSchema.parse(req.body);
     const data = await declararAccesibilidadDocente(req.auth!.sub, entrada, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** ES-07 — GET /api/v1/estudiante/accesibilidad: el pedido propio y dónde quedó cada clase. */
+export async function obtenerAccesibilidadDelAlumno(req: Request, res: Response): Promise<void> {
+  try {
+    const data = await obtenerAccesibilidadAlumno(req.auth!.sub, prisma);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** ES-07 — PUT /api/v1/estudiante/accesibilidad { declarado, fechaFin?, comentario? } */
+export async function declararAccesibilidadDelAlumno(req: Request, res: Response): Promise<void> {
+  try {
+    const entrada = DeclararAccesibilidadSchema.parse(req.body);
+    const data = await declararAccesibilidadAlumno(req.auth!.sub, entrada, prisma);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);

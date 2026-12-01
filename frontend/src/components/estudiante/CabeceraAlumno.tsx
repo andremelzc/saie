@@ -1,12 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import BotonCerrarSesion from '../auth/BotonCerrarSesion';
 import logoBlanco from '../../assets/logo-blanco.svg';
 import { RUTAS } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
-import { etiquetaRol } from '../../utils/admin';
 import { Contenedor } from '../ui/Contenedor';
 import type { AnchoContenedor } from '../ui/Contenedor';
+import { RolEnCabecera } from '../RolEnCabecera';
+import { ICONOS } from '../ui/iconos';
+import { MenuCuenta, type EnlaceCuenta } from '../ui/MenuCuenta';
+
+/** ES-03: lo de una sola vez del alumno pasa al menú de la cuenta, fuera de la barra. */
+const CUENTA_ALUMNO: EnlaceCuenta[] = [
+  { to: RUTAS.telegramAlumno, etiqueta: 'Telegram', trazo: ICONOS.enviar },
+  { to: RUTAS.configuracionAlumno, etiqueta: 'Configuración', trazo: ICONOS.ajustes },
+  { to: RUTAS.ayudaAlumno, etiqueta: 'Ayuda', trazo: ICONOS.ayuda },
+];
 
 export interface CabeceraAlumnoProps {
   /** Ancho máximo: debe ser el mismo de la barra de pestañas y del contenido de la pantalla. */
@@ -19,7 +27,8 @@ export interface CabeceraAlumnoProps {
  * Cabecera única del área del estudiante (Issue 3.33).
  *
  * Todas las pantallas del alumno (el inicio y las internas) comparten este marco: logo, insignia
- * de rol con su etiqueta legible y «Cerrar sesión», siempre visibles y con el mismo alto (72 px),
+ * de rol con su etiqueta legible y el menú de la cuenta (ES-03 / F-19: Telegram, Configuración y
+ * Ayuda para el alumno, y para todos “Cambiar mi clave” y “Cerrar sesión”), con el mismo alto (72 px),
  * de modo que la sesión se puede cerrar desde cualquier pantalla y la cabecera no cambia al
  * navegar entre pestañas. El título de cada pantalla va como encabezado de página dentro del
  * contenido, no en la cabecera.
@@ -32,7 +41,10 @@ export const CabeceraAlumno: React.FC<CabeceraAlumnoProps> = ({
 
   return (
     <header className="bg-saie-primary text-white">
-      <Contenedor ancho={ancho} className="flex h-18 items-center justify-between gap-3">
+      <Contenedor
+        ancho={ancho}
+        className="flex min-h-18 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2"
+      >
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           {/* ACC-18: foco blanco sobre fondo guinda (contraste 10,9:1) — Issue #403 */}
           <Link
@@ -42,14 +54,9 @@ export const CabeceraAlumno: React.FC<CabeceraAlumnoProps> = ({
           >
             <img src={logoBlanco} alt="SAIE" className="h-9 w-auto" />
           </Link>
-          <span className="inline-flex min-w-0 items-center truncate rounded-full bg-white/15 px-3 py-1 text-xs font-medium sm:text-sm">
-            {etiquetaRol(sesion?.rol ?? 'ALUMNO')}
-          </span>
+          <RolEnCabecera rol={sesion?.rol ?? 'ALUMNO'} />
         </div>
-        <BotonCerrarSesion
-          compacto
-          className="shrink-0 border-white/30! bg-white/10! text-white! hover:bg-white/20!"
-        />
+        <MenuCuenta enlaces={sesion?.rol === 'DOCENTE' ? [] : CUENTA_ALUMNO} />
       </Contenedor>
     </header>
   );

@@ -9,13 +9,12 @@ import type {
   ConsultaCursoResponseDTO,
 } from '../types/consulta';
 
+// F-20: el alumno se consulta con POST (código y DNI) y el curso con GET. Las
+// dos llamadas comparten el mock, así cada prueba prepara la respuesta una sola vez.
+const consultar = vi.hoisted(() => vi.fn());
 vi.mock('../services/api', () => ({
-  default: {
-    get: vi.fn(),
-  },
-  api: {
-    get: vi.fn(),
-  },
+  default: { get: consultar, post: consultar },
+  api: { get: consultar, post: consultar },
 }));
 
 const aula: AsignacionConsultaItemDTO = {
@@ -88,6 +87,9 @@ const datosCurso = (conSecciones: boolean): ConsultaCursoResponseDTO => ({
     : [],
 });
 
+/** El título del resultado de un alumno lleva su nombre. */
+const TITULO_ALUMNO = 'Clases de Alumno de Ejemplo';
+
 function renderizar() {
   return render(
     <MemoryRouter>
@@ -97,9 +99,13 @@ function renderizar() {
 }
 
 function buscar(codigo: string) {
-  fireEvent.change(screen.getByLabelText(/Código de alumno o curso/i), {
+  fireEvent.change(screen.getByLabelText(/Código de alumno, o nombre o código del curso/i), {
     target: { value: codigo },
   });
+  // Un código de alumno pide además el DNI (F-20).
+  if (/^\d{8}$/.test(codigo)) {
+    fireEvent.change(screen.getByLabelText(/^DNI/), { target: { value: '45678912' } });
+  }
   fireEvent.click(screen.getByRole('button', { name: /buscar/i }));
 }
 
@@ -112,12 +118,14 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     renderizar();
 
     expect(screen.getByRole('heading', { name: 'Consulta de espacios' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Código de alumno o curso/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/Código de alumno, o nombre o código del curso/i),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Volver al inicio/i })).toHaveAttribute('href', '/');
     expect(screen.queryByText('Sin resultados encontrados')).not.toBeInTheDocument();
   });
 
-  it('flujo completo con un código de alumno: lista una tarjeta por clase', async () => {
+  it('flujo completo con un código de alumno: muestra su horario', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       data: { success: true, data: datosAlumno([aula, laboratorio]) },
     });
@@ -127,9 +135,12 @@ describe('Consulta (Issue #136 / 3.7)', () => {
 
     expect(await screen.findByText('Fundamentos de Programación')).toBeInTheDocument();
     expect(screen.getByText('Bases de Datos')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Tus clases' })).toBeInTheDocument();
-    expect(screen.getByText(/2 clases encontradas para el código 20200001/i)).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/v1/consulta/alumno/20200001');
+    expect(screen.getByRole('heading', { name: TITULO_ALUMNO })).toBeInTheDocument();
+    expect(screen.getByText('Código 20200001 · 2 cursos · periodo 2026-2')).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith('/v1/consulta/alumno', {
+      codigo: '20200001',
+      dni: '45678912',
+    });
     // No se muestran datos personales que la consulta no necesita
     expect(screen.queryByText(/alumno@ejemplo\.edu/i)).not.toBeInTheDocument();
   });
@@ -149,17 +160,20 @@ describe('Consulta (Issue #136 / 3.7)', () => {
 
     buscar('20200001');
 
-    // El bloque es el curso, no la sección: un solo grupo con sus dos secciones.
-    const bloque = await screen.findByRole('region', { name: 'Curso Fundamentos de Programación' });
-    expect(within(bloque).getByText('CC-101 · 2 secciones')).toBeVisible();
-    expect(within(bloque).getByText('Sección S1')).toBeVisible();
-    expect(within(bloque).getByText('Sección S1-LAB')).toBeVisible();
+    // Teoría y laboratorio del mismo grupo van en un solo bloque, con una clase de cada tipo.
+    expect(await screen.findByText('Código 20200001 · 1 curso · periodo 2026-2')).toBeVisible();
+    const cursos = screen.getAllByRole('heading', { level: 4 });
+    expect(cursos.map((h) => h.textContent)).toEqual(['Fundamentos de Programación']);
+    const bloque = cursos[0].closest('li') as HTMLElement;
+    expect(within(bloque).getByText('Grupo S1 · CC-101')).toBeVisible();
     expect(
-      screen.getByText('1 curso · 2 clases encontradas para el código 20200001.'),
-    ).toBeVisible();
+      within(bloque)
+        .getAllByRole('heading', { level: 5 })
+        .map((h) => h.textContent),
+    ).toEqual(['Teoría', 'Laboratorio']);
   });
 
-  it('ordena los cursos por día empezando por hoy (miércoles → jueves → viernes → lunes)', async () => {
+  it('abre el horario en hoy y la semana muestra los demás días', async () => {
     // Solo se simula la fecha: las promesas y los temporizadores siguen siendo reales.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 25, 9, 0)); // miércoles 25/11/2026
@@ -189,22 +203,30 @@ describe('Consulta (Issue #136 / 3.7)', () => {
       renderizar();
       buscar('20200001');
 
-      await screen.findByRole('region', { name: 'Curso Curso del lunes' });
-      const cursos = screen
-        .getAllByRole('region', { name: /^Curso / })
-        .map((r) => r.getAttribute('aria-label'));
-      expect(cursos).toEqual([
-        'Curso Curso del miércoles',
-        'Curso Curso del jueves',
-        'Curso Curso del viernes',
-        'Curso Curso del lunes',
+      // Por día, abre en hoy (miércoles): solo su clase.
+      await screen.findByRole('heading', { name: TITULO_ALUMNO });
+      expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual([
+        'Curso del miércoles',
       ]);
+
+      // Por semana, cada clase en su día.
+      fireEvent.click(screen.getByRole('button', { name: 'Semana' }));
+      for (const [dia, curso] of [
+        ['Lunes', 'AA-100'],
+        ['Miércoles', 'CC-100'],
+        ['Jueves', 'DD-100'],
+        ['Viernes', 'BB-100'],
+      ]) {
+        expect(
+          within(screen.getByRole('region', { name: dia })).getByText(new RegExp(curso)),
+        ).toBeInTheDocument();
+      }
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('flujo completo con un código de curso: lista una tarjeta por sección', async () => {
+  it('flujo completo con un código de curso: muestra el horario de sus secciones', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       data: { success: true, data: datosCurso(true) },
     });
@@ -213,15 +235,11 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     buscar('cc-101');
 
     expect(
-      await screen.findByRole('heading', { name: /CC-101 · Fundamentos de Programación/i }),
+      await screen.findByRole('heading', { level: 2, name: 'Fundamentos de Programación' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/2 secciones encontradas/i)).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Resultado de consulta para CC-101 sección S1'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Resultado de consulta para CC-101 sección S2'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('CC-101 · 2 secciones · periodo 2026-2')).toBeInTheDocument();
+    expect(screen.getByText('Grupo S1 · CC-101')).toBeInTheDocument();
+    expect(screen.getByText('Grupo S2 · CC-101')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/v1/consulta/curso/CC-101');
   });
 
@@ -285,7 +303,7 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     expect(alerta).toHaveTextContent(/No se pudo conectar/i);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.queryByText('Sin resultados encontrados')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Tus clases' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: TITULO_ALUMNO })).not.toBeInTheDocument();
   });
 
   it('muestra un estado de carga mientras espera la respuesta', async () => {
@@ -299,14 +317,12 @@ describe('Consulta (Issue #136 / 3.7)', () => {
 
     buscar('20200001');
 
-    expect(
-      await screen.findByRole('status', { name: /Consultando espacios/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'Buscando' })).toBeInTheDocument();
 
     resolver({ data: { success: true, data: datosAlumno([aula]) } });
 
     expect(await screen.findByText('Fundamentos de Programación')).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: /Consultando espacios/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Buscando' })).not.toBeInTheDocument();
   });
 
   it('una nueva consulta quita el resultado anterior mientras carga', async () => {
@@ -323,7 +339,7 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     await waitFor(() => {
       expect(screen.queryByText('Fundamentos de Programación')).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('status', { name: /Consultando espacios/i })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Buscando' })).toBeInTheDocument();
   });
 
   it('muestra qué trae el resultado antes de buscar y lo oculta después', async () => {
@@ -336,7 +352,7 @@ describe('Consulta (Issue #136 / 3.7)', () => {
 
     buscar('20200001');
 
-    expect(await screen.findByRole('heading', { name: 'Tus clases' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: TITULO_ALUMNO })).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Qué verás en tu consulta' }),
     ).not.toBeInTheDocument();
@@ -349,7 +365,7 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     buscar('20200001');
     expect(await screen.findByRole('alert', { name: /Error de consulta/i })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Código de alumno o curso/i), {
+    fireEvent.change(screen.getByLabelText(/Código de alumno, o nombre o código del curso/i), {
       target: { value: '2020' },
     });
 
@@ -364,12 +380,12 @@ describe('Consulta (Issue #136 / 3.7)', () => {
     renderizar();
 
     buscar('20200001');
-    expect(await screen.findByRole('heading', { name: 'Tus clases' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: TITULO_ALUMNO })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Código de alumno o curso/i), {
+    fireEvent.change(screen.getByLabelText(/Código de alumno, o nombre o código del curso/i), {
       target: { value: '2020000' },
     });
 
-    expect(screen.getByRole('heading', { name: 'Tus clases' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: TITULO_ALUMNO })).toBeInTheDocument();
   });
 });

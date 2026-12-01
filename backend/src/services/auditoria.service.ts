@@ -1,4 +1,11 @@
-import { EstadoAsignacion, Prisma, PrismaClient, TipoEventoAuditoria } from '@prisma/client';
+import {
+  EstadoAsignacion,
+  OrigenAsignacion,
+  Prisma,
+  PrismaClient,
+  TipoEventoAuditoria,
+  EstadoClaseEnFecha,
+} from '@prisma/client';
 import { HttpError } from '../lib/http';
 import { resolverCuentas } from '../lib/nombresCuenta';
 import { formatearSoftware } from '../lib/software';
@@ -13,8 +20,11 @@ import {
   RegistroAuditoriaDTO,
   ReporteAsignacionesDTO,
   ReporteSeccionDTO,
+  VeredictoCorridaDTO,
 } from '../types/auditoria';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { formatearBloqueHorario } from '../lib/horario';
+import { aClasePublica, INCLUIR_CLASE_EN_FECHA } from './aulaEnFecha.service';
 
 /**
  * Issue 4.32 — auditoría e historial de asignaciones.
@@ -37,7 +47,11 @@ export async function listarAuditoria(
   prisma: Pick<PrismaClient, 'registroAuditoria' | 'espacio' | 'cuenta' | 'seccion'>,
 ): Promise<ListadoAuditoriaDTO> {
   const where = {
-    ...(filtros.tipo && { tipoEvento: filtros.tipo }),
+    ...(filtros.tipo
+      ? { tipoEvento: filtros.tipo }
+      : filtros.tipos && filtros.tipos.length > 0
+        ? { tipoEvento: { in: filtros.tipos } }
+        : {}),
     ...(filtros.desde || filtros.hasta
       ? {
           fechaHora: {
@@ -147,7 +161,13 @@ const INCLUIR_ASIGNACION = {
   // El asiento de la decisión del motor: de ahí salen el origen y el puntaje (Issue 4.48).
   auditorias: {
     where: {
-      tipoEvento: { in: [TipoEventoAuditoria.ASIGNACION, TipoEventoAuditoria.ESCALAMIENTO] },
+      tipoEvento: {
+        in: [
+          TipoEventoAuditoria.ASIGNACION,
+          TipoEventoAuditoria.ASIGNACION_MANUAL,
+          TipoEventoAuditoria.ESCALAMIENTO,
+        ],
+      },
     },
     orderBy: { fechaHora: 'desc' },
     take: 1,
@@ -162,7 +182,7 @@ const INCLUIR_ASIGNACION = {
  */
 export async function listarHistorialAsignaciones(
   filtros: FiltrosHistorial,
-  prisma: Pick<PrismaClient, 'asignacion'>,
+  prisma: Pick<PrismaClient, 'asignacion'> & Partial<Pick<PrismaClient, 'registroAuditoria'>>,
 ): Promise<ListadoHistorialDTO> {
   const where = {
     ...(filtros.seccionId && { seccionId: filtros.seccionId }),
@@ -194,6 +214,8 @@ export async function listarHistorialAsignaciones(
     origen: a.auditorias[0]?.origen ?? null,
     puntaje: a.auditorias[0]?.puntaje ?? null,
     motivoEscalamiento: a.motivoEscalamiento,
+    manual: a.origen === OrigenAsignacion.MANUAL,
+    motivoManual: a.motivoManual,
     espacios: a.espacios.map((ae) => ({
       id: ae.espacio.id,
       identificador: ae.espacio.identificador,
@@ -202,7 +224,40 @@ export async function listarHistorialAsignaciones(
     })),
   }));
 
-  return { items, total, pagina: filtros.pagina, limite: filtros.limite };
+  const veredictos = await veredictosDeCorridas(
+    items.flatMap((a) => (a.corridaId ? [a.corridaId] : [])),
+    prisma,
+  );
+
+  return { items, total, pagina: filtros.pagina, limite: filtros.limite, veredictos };
+}
+
+/**
+ * L-05: el asiento de comprobación de cada corrida, resumido en su veredicto. El Historial lo
+ * muestra en el bloque de la corrida en lugar de una fila suelta.
+ */
+async function veredictosDeCorridas(
+  corridaIds: string[],
+  prisma: Partial<Pick<PrismaClient, 'registroAuditoria'>>,
+): Promise<Record<string, VeredictoCorridaDTO>> {
+  const unicas = [...new Set(corridaIds)];
+  if (unicas.length === 0 || !prisma.registroAuditoria) return {};
+  const asientos = await prisma.registroAuditoria.findMany({
+    where: { tipoEvento: TipoEventoAuditoria.VERIFICACION, corridaId: { in: unicas } },
+    select: { corridaId: true, detalle: true },
+    orderBy: { fechaHora: 'desc' },
+  });
+  const veredictos: Record<string, VeredictoCorridaDTO> = {};
+  for (const a of asientos) {
+    if (!a.corridaId || veredictos[a.corridaId]) continue;
+    const conforme = a.detalle.startsWith('Verificación conforme');
+    const cifra = a.detalle.match(/^Verificación con (\d+)/);
+    veredictos[a.corridaId] = {
+      conforme,
+      incumplimientos: conforme ? 0 : Number(cifra?.[1] ?? 0),
+    };
+  }
+  return veredictos;
 }
 
 /**
@@ -214,7 +269,8 @@ export async function listarHistorialAsignaciones(
  */
 export async function generarReporteAsignaciones(
   periodoSolicitado: string | undefined,
-  prisma: Pick<PrismaClient, 'seccion' | 'espacio' | 'periodo'>,
+  prisma: Pick<PrismaClient, 'seccion' | 'espacio' | 'periodo' | 'claseEnFecha'> &
+    Partial<Pick<PrismaClient, 'alumno'>>,
 ): Promise<ReporteAsignacionesDTO> {
   const periodo = periodoSolicitado ?? (await obtenerPeriodoVigente(prisma));
   if (!periodo) {
@@ -243,8 +299,11 @@ export async function generarReporteAsignaciones(
     const asignacion = s.asignaciones[0];
     const aula = asignacion?.espacios[0]?.espacio ?? null;
     return {
+      seccionId: s.id,
       codigoCurso: s.curso.codigo,
       nombreCurso: s.curso.nombre,
+      ciclo: s.curso.ciclo ?? null,
+      creditos: s.curso.creditos ?? null,
       codigoSeccion: s.codigoSeccion,
       tipoEspacioRequerido: s.tipoEspacioRequerido,
       docente: s.docente?.nombre ?? null,
@@ -252,7 +311,8 @@ export async function generarReporteAsignaciones(
         ? { identificador: aula.identificador, pabellon: aula.pabellon, piso: aula.piso }
         : null,
       sinAula: !aula,
-      horarios: s.horarios.map((h) => `${h.diaSemana} ${h.horaInicio}-${h.horaFin}`),
+      horarios: s.horarios.map(formatearBloqueHorario),
+      dias: [...new Set(s.horarios.map((h) => h.diaSemana))],
       alumnosMatriculados: s._count.matriculas,
       softwareRequerido: s.softwareRequerido
         .map((fila) => formatearSoftware(fila.software))
@@ -264,16 +324,38 @@ export async function generarReporteAsignaciones(
     filas.filter((f) => f.aula).map((f) => `${f.aula!.pabellon}|${f.aula!.identificador}`),
   ).size;
 
+  // Alumnos distintos del periodo: quien lleva varios cursos (o teoría y laboratorio) cuenta una
+  // vez. Sin el modelo a mano, la suma por sección como aproximación.
+  const alumnosDistintos =
+    (await prisma.alumno?.count({ where: { matriculas: { some: { seccion: { periodo } } } } })) ??
+    filas.reduce((suma, f) => suma + f.alumnosMatriculados, 0);
+
+  // DO-12: los cambios de un solo día aprobados del periodo, aparte de la tabla semanal.
+  const porFecha =
+    (await prisma.claseEnFecha?.findMany({
+      where: { estado: EstadoClaseEnFecha.APROBADA, seccion: { periodo } },
+      include: INCLUIR_CLASE_EN_FECHA,
+      orderBy: [{ fecha: 'asc' }, { creadaEn: 'asc' }],
+    })) ?? [];
+
   return {
     periodo,
     generadoEn: new Date().toISOString(),
     secciones: filas,
+    ...(porFecha.length > 0 && {
+      cambiosPorFecha: porFecha.map((clase) => ({
+        ...aClasePublica(clase),
+        codigoCurso: clase.seccion.curso.codigo,
+        nombreCurso: clase.seccion.curso.nombre,
+        codigoSeccion: clase.seccion.codigoSeccion,
+      })),
+    }),
     totales: {
       secciones: filas.length,
       asignadas: filas.filter((f) => !f.sinAula).length,
       sinAula: filas.filter((f) => f.sinAula).length,
       aulasDistintas: aulasDistintas,
-      alumnos: filas.reduce((suma, f) => suma + f.alumnosMatriculados, 0),
+      alumnos: alumnosDistintos,
     },
   };
 }

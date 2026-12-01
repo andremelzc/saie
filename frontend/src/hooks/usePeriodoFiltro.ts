@@ -2,7 +2,7 @@ import { useCarga } from './useCarga';
 import { useState } from 'react';
 import { obtenerPeriodos } from '../services/admin';
 
-/** Valor del selector que significa «sin filtrar por periodo» (solo en el historial). */
+/** Valor del selector que significa “sin filtrar por periodo” (solo en el historial). */
 export const PERIODO_TODOS = '__todos__';
 
 export interface PeriodoFiltro {
@@ -15,7 +15,7 @@ export interface PeriodoFiltro {
   /** Lo que muestra el selector. */
   valor: string;
   elegir: (valor: string) => void;
-  /** Se eligió «todos los periodos». */
+  /** Se eligió “todos los periodos”. */
   todos: boolean;
   /** El filtro se aparta de su valor por defecto (el vigente). */
   cambiado: boolean;

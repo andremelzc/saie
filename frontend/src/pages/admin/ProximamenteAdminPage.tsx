@@ -31,10 +31,7 @@ export const ProximamenteAdminPage: React.FC = () => {
   const pendientes = esJefatura ? JEFATURA : COORDINACION;
 
   return (
-    <LayoutAdmin
-      titulo="Hoja de ruta"
-      subtitulo={esJefatura ? 'Jefatura de Laboratorios' : 'Coordinación Académica'}
-    >
+    <LayoutAdmin titulo="Hoja de ruta" subtitulo="Lo que todavía falta construir en el panel.">
       <section className="flex flex-col gap-1 rounded-xl border border-saie-primary/25 bg-white px-4 py-3">
         <p role="status" className="m-0 text-sm font-bold text-saie-primary">
           {MENSAJE_EN_DESARROLLO}

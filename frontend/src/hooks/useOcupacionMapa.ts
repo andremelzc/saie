@@ -5,12 +5,12 @@ import { cargarOcupacionEdificio, type PedirOcupacion } from '../components/mapa
 import { useCarga, type EstadoCarga } from './useCarga';
 
 /**
- * Ocupación real del edificio para el mapa, en la franja elegida (`null` es «ahora»). `pedir` debe
+ * Ocupación real del edificio para el mapa, en la franja elegida (`null` es “ahora”). `pedir` debe
  * ser estable (una función de módulo) y `origen` distingue la caché del alumno de la del panel.
  */
 export function useOcupacionMapa(
   pedir: PedirOcupacion,
-  origen: 'alumno' | 'admin',
+  origen: 'alumno' | 'admin' | 'docente',
   franja: Franja | null,
 ): EstadoCarga<ResultadoOcupacion> {
   const cargador = useCallback(() => cargarOcupacionEdificio(pedir, franja), [pedir, franja]);

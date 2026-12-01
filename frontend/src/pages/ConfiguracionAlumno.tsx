@@ -49,7 +49,7 @@ const Interruptor: React.FC<{
 );
 
 /**
- * Pantalla «Configuración» del alumno (Issue 3.17): preferencias de accesibilidad de la app en
+ * Pantalla “Configuración” del alumno (Issue 3.17): preferencias de accesibilidad de la app en
  * este dispositivo (texto grande, reducir movimiento). El backend no guarda preferencias: se
  * guardan en el navegador. Cerrar sesión vive en la cabecera del inicio, y la ayuda, en su icono.
  */

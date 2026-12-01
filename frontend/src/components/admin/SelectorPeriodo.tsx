@@ -1,11 +1,11 @@
 import React from 'react';
 import { PERIODO_TODOS, type PeriodoFiltro } from '../../hooks/usePeriodoFiltro';
 import { Campo } from '../ui/Campo';
-import { CLASE_CAMPO } from '../ui/campos';
+import { CLASE_CAMPO_FILTRO } from '../ui/campos';
 
 export interface SelectorPeriodoProps {
   filtro: PeriodoFiltro;
-  /** Ofrece «Todos los periodos» (el historial; en secciones e informe siempre hay uno). */
+  /** Ofrece “Todos los periodos” (el historial; en secciones e informe siempre hay uno). */
   permitirTodos?: boolean;
   className?: string;
 }
@@ -30,7 +30,7 @@ export const SelectorPeriodo: React.FC<SelectorPeriodoProps> = ({
         value={filtro.valor}
         onChange={(e) => filtro.elegir(e.target.value)}
         disabled={!filtro.listo || (sinPeriodos && !permitirTodos)}
-        className={CLASE_CAMPO}
+        className={CLASE_CAMPO_FILTRO}
       >
         {permitirTodos && <option value={PERIODO_TODOS}>Todos los periodos</option>}
         {sinPeriodos && !permitirTodos && <option value="">Sin periodos</option>}

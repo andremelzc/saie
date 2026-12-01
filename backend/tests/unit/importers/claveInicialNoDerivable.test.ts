@@ -20,7 +20,7 @@ describe('Issue 1.14: Claves iniciales no derivables del código de usuario', ()
         upsert: jest.fn().mockResolvedValue({ id: 'alumno-1', codigo: '22200101' }),
       },
       docente: {
-        upsert: jest.fn().mockResolvedValue({ id: 'docente-1', codigoDocente: 'D1001' }),
+        upsert: jest.fn().mockResolvedValue({ id: 'docente-1', codigoDocente: '02099E' }),
       },
       curso: {
         findUnique: jest.fn().mockResolvedValue({ id: 'curso-1', codigo: 'CS101' }),
@@ -78,7 +78,7 @@ describe('Issue 1.14: Claves iniciales no derivables del código de usuario', ()
   it('al importar docentes, genera una clave aleatoria no derivable del código del docente y la retorna en clavesIniciales', async () => {
     const filas = [
       {
-        codigoDocente: 'D1001',
+        codigoDocente: '02099E',
         nombre: 'Profesor Ejemplo',
         correoInstitucional: 'profesor@unmsm.edu.pe',
         departamento: 'Sistemas',
@@ -93,13 +93,13 @@ describe('Issue 1.14: Claves iniciales no derivables del código de usuario', ()
     expect(res.clavesIniciales).toHaveLength(1);
 
     const credencial = res.clavesIniciales![0];
-    expect(credencial.codigo).toBe('D1001');
+    expect(credencial.codigo).toBe('02099E');
     expect(credencial.rol).toBe(RolCuenta.DOCENTE);
-    expect(credencial.claveInicial).not.toBe('D1001');
+    expect(credencial.claveInicial).not.toBe('02099E');
     expect(credencial.claveInicial.length).toBeGreaterThanOrEqual(8);
 
     const cuentaCreadaCall = mockPrisma.cuenta.create.mock.calls[0][0];
-    expect(cuentaCreadaCall.data.usuarioLogin).toBe('D1001');
+    expect(cuentaCreadaCall.data.usuarioLogin).toBe('02099E');
     expect(cuentaCreadaCall.data.debeCambiarClave).toBe(true);
     expect(cuentaCreadaCall.data.claveHash).not.toBe(credencial.claveInicial);
 

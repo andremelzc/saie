@@ -47,6 +47,21 @@ export interface ResultadoOrquestacion {
   motivoFallbackPiso1?: string;
   huellaEntrada: string;
   conservadaPorIdempotencia?: boolean;
+  /**
+   * F-21: la sección tenía una asignación válida que se reemplazó por una con menos espacios. Lleva
+   * los espacios anteriores para el Historial y el aviso de cambio de aula.
+   */
+  mejora?: { espacioIdsAnteriores: string[] };
+  /**
+   * Software escaso: la sección se movió a otro espacio para dejarle el suyo a otra que necesita
+   * su software. Lleva lo necesario para el Historial.
+   */
+  reubicadaPara?: { seccionId: string; codigoSeccion: string; espacioIdsAnteriores: string[] };
+  /**
+   * Motor global: los datos de la sección no cambiaron, pero el mejor reparto del periodo la
+   * movió (por ejemplo, para que otra sección con software escaso tenga lugar).
+   */
+  reacomodada?: { espacioIdsAnteriores: string[] };
 }
 
 export interface ResumenConteoEspacio {

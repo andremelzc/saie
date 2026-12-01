@@ -39,7 +39,7 @@ describe('formatearAvisoCambioAula (Issue 3.26)', () => {
 
     expect(texto).toContain('Cambio de aula');
     expect(texto).toContain('ISW301 - Ingeniería de Software');
-    expect(texto).toContain('Sección: 01');
+    expect(texto).toContain('Clase: Grupo 01 · Teoría');
     expect(texto).toContain('Antes: Aula 101');
     expect(texto).toContain('Ahora: Lab 201');
     expect(texto).toContain('Horario: Lunes 08:00-10:00; Miércoles 10:00-12:00');

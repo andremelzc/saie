@@ -16,6 +16,15 @@ const ESPACIOS: EspacioMapa2D[] = [
   { id: 'NUE-101', tipo: 'AULA_TEORICA', estado: 'DISPONIBLE', nombre: 'Aula 101' },
 ];
 
+/**
+ * El piso se elige en un desplegable: se abre y se pulsa la opción. La lista es flotante (se pinta
+ * fuera de la ventana ampliada), así que la opción se busca en todo el documento.
+ */
+const elegirPiso = (piso: number, dentro: HTMLElement = document.body) => {
+  fireEvent.click(within(dentro).getByRole('combobox', { name: /^Piso / }));
+  fireEvent.click(screen.getByRole('option', { name: `Piso ${piso}` }));
+};
+
 const montar = (seleccionado: string | null = null, onSeleccionar = vi.fn()) =>
   render(
     <VistaMapa espacios={ESPACIOS} seleccionado={seleccionado} onSeleccionar={onSeleccionar} />,
@@ -27,17 +36,14 @@ describe('VistaMapa', () => {
 
     expect(screen.getByRole('group', { name: /Plano del piso 1/ })).toBeInTheDocument();
     expect(screen.queryByTestId('mapa-3d')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Plano 2D' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: '2D' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('al elegir la maqueta 3D le pasa los planos, los espacios, la selección y el plano 2D de respaldo', () => {
     const onSeleccionar = vi.fn();
     montar('NUE-101', onSeleccionar);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Maqueta 3D' }));
+    fireEvent.click(screen.getByRole('button', { name: '3D' }));
 
     expect(screen.getByTestId('mapa-3d')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /Plano del piso 1/ })).toBeNull();
@@ -50,16 +56,15 @@ describe('VistaMapa', () => {
     expect(Object.keys(mapa3d.props?.planos as object)).toEqual(['1', '2', '3']);
     expect(mapa3d.props?.fallback).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Plano 2D' }));
+    fireEvent.click(screen.getByRole('button', { name: '2D' }));
     expect(screen.getByRole('group', { name: /Plano del piso 1/ })).toBeInTheDocument();
   });
 
   it('la maqueta 3D trae una lista de espacios para el teclado; elegir uno lo selecciona', () => {
     const onSeleccionar = vi.fn();
     montar(null, onSeleccionar);
-    expect(screen.queryByRole('region', { name: 'Lista de espacios' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Maqueta 3D' }));
+    fireEvent.click(screen.getByRole('button', { name: '3D' }));
     const lista = screen.getByRole('region', { name: 'Lista de espacios' });
     fireEvent.click(within(lista).getByRole('button', { name: /Aula 101/ }));
 
@@ -71,11 +76,11 @@ describe('VistaMapa', () => {
   it('el piso elegido se conserva al cambiar de vista', () => {
     montar();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Piso 2' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Maqueta 3D' }));
+    elegirPiso(2);
+    fireEvent.click(screen.getByRole('button', { name: '3D' }));
     expect(mapa3d.props?.pisoInicial).toBe(2);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Plano 2D' }));
+    fireEvent.click(screen.getByRole('button', { name: '2D' }));
     expect(screen.getByRole('group', { name: /Plano del piso 2/ })).toBeInTheDocument();
   });
 
@@ -94,22 +99,23 @@ describe('VistaMapa', () => {
       expect(screen.getByText('El mapa está ampliado.')).toBeInTheDocument();
     });
 
-    it('pone los controles en una columna a un lado del mapa, no encima', () => {
+    it('repite dentro de la ventana la misma fila de controles y la leyenda', () => {
       montar();
       fireEvent.click(screen.getByRole('button', { name: 'Ampliar mapa' }));
       const ventana = screen.getByRole('dialog');
 
-      const lateral = within(ventana).getByRole('complementary', { name: 'Controles del mapa' });
-      expect(within(lateral).getByRole('button', { name: 'Maqueta 3D' })).toBeInTheDocument();
-      expect(within(lateral).getByRole('tab', { name: 'Piso 2' })).toBeInTheDocument();
-      expect(within(lateral).getByRole('list', { name: 'Leyenda del mapa' })).toBeInTheDocument();
-      // El plano no lleva controles propios sobre él.
-      expect(within(ventana).getAllByRole('tablist')).toHaveLength(1);
-      expect(lateral.contains(within(ventana).getByRole('tablist'))).toBe(true);
+      expect(
+        within(ventana).getByRole('combobox', { name: 'Buscar aula o laboratorio' }),
+      ).toBeInTheDocument();
+      expect(within(ventana).getByRole('list', { name: 'Leyenda del mapa' })).toBeInTheDocument();
+      // Dentro de la ventana no se ofrece volver a ampliar.
+      expect(within(ventana).queryByRole('button', { name: 'Ampliar mapa' })).toBeNull();
 
-      fireEvent.click(within(lateral).getByRole('button', { name: 'Maqueta 3D' }));
-      const lateral3d = within(ventana).getByRole('complementary', { name: 'Controles del mapa' });
-      expect(within(lateral3d).getByRole('list', { name: 'Leyenda del mapa' })).toBeInTheDocument();
+      elegirPiso(2, ventana);
+      expect(within(ventana).getByRole('group', { name: /Plano del piso 2/ })).toBeInTheDocument();
+
+      fireEvent.click(within(ventana).getByRole('button', { name: '3D' }));
+      expect(within(ventana).getByRole('list', { name: 'Leyenda del mapa' })).toBeInTheDocument();
       expect(within(ventana).getByTestId('mapa-3d')).toBeInTheDocument();
     });
 
@@ -132,27 +138,17 @@ describe('VistaMapa', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('conserva la selección y la vista dentro de la ventana, y dice qué espacio está elegido', () => {
+    it('conserva la selección y la vista dentro de la ventana', () => {
       montar('NUE-101');
 
       fireEvent.click(screen.getByRole('button', { name: 'Ampliar mapa' }));
       const ventana = screen.getByRole('dialog');
       expect(
-        within(ventana).getByText('Aula 101: disponible', { selector: 'p' }),
-      ).toBeInTheDocument();
+        within(ventana).getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }),
+      ).toHaveAttribute('aria-pressed', 'true');
 
-      fireEvent.click(within(ventana).getByRole('button', { name: 'Maqueta 3D' }));
+      fireEvent.click(within(ventana).getByRole('button', { name: '3D' }));
       expect(within(ventana).getByTestId('mapa-3d')).toBeInTheDocument();
-    });
-
-    it('sin selección invita a elegir un espacio', () => {
-      montar();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Ampliar mapa' }));
-
-      expect(
-        within(screen.getByRole('dialog')).getByText(/Elige un aula o laboratorio/),
-      ).toBeInTheDocument();
     });
   });
 });

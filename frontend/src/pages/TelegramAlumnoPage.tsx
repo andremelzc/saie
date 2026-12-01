@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import LayoutEstudiante from '../components/estudiante/LayoutEstudiante';
+import VincularTelegramConCodigo from '../components/estudiante/VincularTelegramConCodigo';
 import { EstadoError } from '../components/ui/EstadoError';
 import { EsqueletoCarga, Icono } from '../components/estudiante/ElementosHorario';
 import { Boton } from '../components/ui/Boton';
-import { clasesBoton } from '../components/ui/clasesBoton';
 import { DialogoConfirmacion } from '../components/ui/DialogoConfirmacion';
 import { useAccion } from '../hooks/useAccion';
 import { useCarga } from '../hooks/useCarga';
@@ -12,12 +12,10 @@ import { desvincularTelegram, obtenerTelegram } from '../services/estudiante';
 import type { EstadoTelegramDTO } from '../types/perfil';
 
 const TRAZO_TELEGRAM = 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z';
-const TRAZO_CANDADO =
-  'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4';
 
 type Mensaje = { tipo: 'ok' | 'error'; texto: string } | null;
 
-/** «hace 2 h» si fue hace menos de un día; si no, «1 de octubre de 2026» (hora de Lima). */
+/** “hace 2 h” si fue hace menos de un día; si no, “1 de octubre de 2026” (hora de Lima). */
 function fechaDeEstado(iso: string | null): string | null {
   const larga = formatearFechaLarga(iso);
   if (!larga || !iso) return null;
@@ -26,9 +24,9 @@ function fechaDeEstado(iso: string | null): string | null {
 }
 
 /**
- * Issue 3.28 — pantalla de avisos por Telegram. La vinculación se hace desde el bot (el alumno
- * envía su código y su clave en un mensaje); esta pantalla muestra el estado, las instrucciones
- * y permite desvincular la cuenta sin salir de SAIE.
+ * Issue 3.28 / ES-05 — pantalla de avisos por Telegram. La vinculación usa un código de un solo
+ * uso generado aquí (el bot nunca pide la clave); esta pantalla muestra el estado y permite
+ * desvincular la cuenta sin salir de SAIE.
  */
 export const TelegramAlumnoPage: React.FC = () => {
   const { datos, cargando, error, recargar } = useCarga(obtenerTelegram);
@@ -48,7 +46,7 @@ export const TelegramAlumnoPage: React.FC = () => {
   async function ejecutarBaja() {
     setDesvinculando(true);
     setMensaje(null);
-    // El resultado se muestra en el bloque de mensaje de la pantalla, con su «Reintentar».
+    // El resultado se muestra en el bloque de mensaje de la pantalla, con su “Reintentar”.
     const resultado = await ejecutar(() => desvincularTelegram(), { avisarError: false });
     setDesvinculando(false);
     if (resultado?.ok) {
@@ -73,7 +71,7 @@ export const TelegramAlumnoPage: React.FC = () => {
       subtitulo="Recibe un aviso cuando cambie el aula o el laboratorio de una de tus clases."
     >
       {cargando && !estado ? (
-        <EsqueletoCarga texto="Consultando tu vinculación…" />
+        <EsqueletoCarga texto="Consultando tu vinculación…" forma="detalle" />
       ) : error && !estado ? (
         <EstadoError
           mensaje={`No pudimos consultar tu vinculación. ${error}`}
@@ -165,15 +163,9 @@ export const TelegramAlumnoPage: React.FC = () => {
                     />
                   </>
                 ) : estado.botUsername ? (
-                  <a
-                    href={`https://t.me/${estado.botUsername}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={clasesBoton('primario', 'sm')}
-                  >
-                    Abrir el bot en Telegram
-                    <span className="sr-only"> (se abre en una pestaña nueva)</span>
-                  </a>
+                  <p className="m-0 text-sm text-saie-muted">
+                    Genera un código abajo para vincular tu cuenta.
+                  </p>
                 ) : (
                   <p className="m-0 text-sm text-saie-muted">
                     El enlace del bot no está configurado todavía. Pide a Coordinación el usuario
@@ -208,79 +200,8 @@ export const TelegramAlumnoPage: React.FC = () => {
               </div>
             )}
 
-            <section
-              aria-labelledby="titulo-como-vincular"
-              className="rounded-2xl border border-saie-divider bg-white p-5 shadow-sm sm:p-6"
-            >
-              <h2 id="titulo-como-vincular" className="m-0 font-serif text-xl font-bold leading-7">
-                Cómo vincular tu cuenta
-              </h2>
-              <ol className="m-0 mt-4 flex list-none flex-col gap-4 p-0">
-                <li className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-saie-primary/10 text-xs font-bold text-saie-primary"
-                  >
-                    1
-                  </span>
-                  <p className="m-0 text-sm text-saie-text">
-                    Abre el bot del SAIE en Telegram
-                    {estado.botUsername && (
-                      <>
-                        {' ('}
-                        <a
-                          href={`https://t.me/${estado.botUsername}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-medium text-saie-primary underline underline-offset-2"
-                        >
-                          @{estado.botUsername}
-                        </a>
-                        {')'}
-                      </>
-                    )}
-                    .
-                  </p>
-                </li>
-                <li className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-saie-primary/10 text-xs font-bold text-saie-primary"
-                  >
-                    2
-                  </span>
-                  <div className="min-w-0">
-                    <p className="m-0 text-sm text-saie-text">
-                      Envía en un solo mensaje tu código de alumno y tu clave, separados por un
-                      espacio:
-                    </p>
-                    <code className="mt-2 inline-block rounded-lg bg-saie-canvas px-3 py-1.5 text-sm font-semibold text-saie-text">
-                      22200101 miClave
-                    </code>
-                  </div>
-                </li>
-                <li className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-saie-primary/10 text-xs font-bold text-saie-primary"
-                  >
-                    3
-                  </span>
-                  <p className="m-0 text-sm text-saie-text">
-                    El bot borra el mensaje con tu clave y te confirma la vinculación.
-                  </p>
-                </li>
-              </ol>
-              <p className="m-0 mt-4 flex items-start gap-2 rounded-xl bg-saie-primary/5 p-3 text-sm text-saie-text">
-                <Icono
-                  trazo={TRAZO_CANDADO}
-                  className="mt-0.5 h-4 w-4 shrink-0 text-saie-primary"
-                />
-                <span>
-                  Tu clave se usa solo para verificar tu identidad y el mensaje se borra del chat.
-                </span>
-              </p>
-            </section>
+            {/* ES-05: se vincula con un código de un solo uso; el bot nunca pide la clave. */}
+            {!estado.vinculado && <VincularTelegramConCodigo botUsername={estado.botUsername} />}
 
             <section
               aria-labelledby="titulo-comandos"

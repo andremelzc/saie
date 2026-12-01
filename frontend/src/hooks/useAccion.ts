@@ -38,7 +38,7 @@ export interface EstadoAccion {
 /**
  * Ejecuta una acción asíncrona del usuario (guardar, resolver, reintentar) con el mismo
  * comportamiento en todo el sistema (Issue 3.51): gestiona `cargando`, traduce el error con la
- * política de `mensajeDeError` (un 400 explica la causa; «Revisa tu conexión» solo si no hubo
+ * política de `mensajeDeError` (un 400 explica la causa; “Revisa tu conexión” solo si no hubo
  * respuesta), avisa el éxito o el error y deja el error disponible para mostrarlo en línea.
  *
  * Devuelve `null` si la ignoró porque ya había otra en curso, para que un doble clic no lance dos

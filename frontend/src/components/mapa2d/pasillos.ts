@@ -23,7 +23,7 @@ export interface Malla {
 }
 
 /**
- * Cuánto «cuesta» más caminar al aire libre que por dentro: a igualdad aproximada se prefiere el
+ * Cuánto “cuesta” más caminar al aire libre que por dentro: a igualdad aproximada se prefiere el
  * pasadizo interior al patio (sol, lluvia), pero un atajo claro por el patio sí se toma.
  */
 export const PENALIZACION_EXTERIOR = 1.25;
@@ -37,12 +37,13 @@ const OBSTACULOS = new Set([
   'auditorio',
   'biblioteca',
   'comedor',
+  'sin-uso',
   'sala',
   'escalera',
   'ascensor',
 ]);
 
-/** Hasta qué distancia de una figura una celda cuenta como «su puerta» (unidades del plano). */
+/** Hasta qué distancia de una figura una celda cuenta como “su puerta” (unidades del plano). */
 const ALCANCE_PUERTA = 1.5;
 
 function poligonoDe(f: FiguraPlano2D): number[][] | null {
@@ -204,6 +205,13 @@ export function celdasDePuerta(m: Malla, f: FiguraPlano2D): number[] {
       }
     }
   }
+  // Un ambiente que toca el patio no se abre a él: sus puertas dan al pasillo techado (la
+  // Biblioteca se entra desde el pabellón antiguo, no desde el patio). Solo el patio, sus puertas
+  // y lo que no tiene otra salida (la Capilla, que está en el patio) usan las celdas del patio.
+  if (m.exterior && f.clase !== 'patio' && f.clase !== 'puerta') {
+    const techadas = celdas.filter((k) => !m.exterior?.[k]);
+    if (techadas.length > 0) return techadas;
+  }
   return celdas;
 }
 
@@ -347,19 +355,6 @@ export interface Recorrido {
   largo: number;
 }
 
-/** ¿Se puede ir en línea recta de `a` a `b` sin salir del pasillo? */
-function lineaLibre(m: Malla, a: Punto, b: Punto): boolean {
-  const pasos = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5));
-  for (let s = 0; s <= pasos; s++) {
-    const x = a.x + ((b.x - a.x) * s) / pasos;
-    const y = a.y + ((b.y - a.y) * s) / pasos;
-    const i = Math.floor(x) - m.x0;
-    const j = Math.floor(y) - m.y0;
-    if (i < 0 || j < 0 || i >= m.ancho || j >= m.alto || !m.libre[j * m.ancho + i]) return false;
-  }
-  return true;
-}
-
 /** Deja solo los puntos donde el camino cambia de dirección. */
 function quitarRectas(puntos: Punto[]): Punto[] {
   if (puntos.length <= 2) return puntos;
@@ -374,41 +369,133 @@ function quitarRectas(puntos: Punto[]): Punto[] {
   return salida;
 }
 
-/** Quita los quiebres que sobran: de cada punto va al más lejano que se ve en línea recta. */
-function suavizar(m: Malla, trayecto: Punto[]): Punto[] {
-  const puntos = quitarRectas(trayecto);
-  if (puntos.length <= 2) return puntos;
-  const salida: Punto[] = [puntos[0]];
-  let actual = 0;
-  while (actual < puntos.length - 1) {
-    let lejano = actual + 1;
-    for (let k = puntos.length - 1; k > actual + 1; k--) {
-      if (lineaLibre(m, puntos[actual], puntos[k])) {
-        lejano = k;
-        break;
+// --- Recorrido para dibujar ---------------------------------------------------------------------
+
+/**
+ * Holgura de cada celda: a cuántas celdas está la pared más cercana (todo lo que no es pasillo:
+ * el borde del edificio, las salas, el muro hacia el patio). Se calcula una vez por malla.
+ */
+const cacheHolgura = new WeakMap<Malla, Uint16Array>();
+
+function holguraDe(m: Malla): Uint16Array {
+  const guardada = cacheHolgura.get(m);
+  if (guardada) return guardada;
+  const n = m.ancho * m.alto;
+  const holgura = new Uint16Array(n).fill(0xffff);
+  const cola = new Int32Array(n);
+  let inicio = 0;
+  let fin = 0;
+  // Las paredes (y el borde de la malla) son la holgura 0; se expande por anillos (Chebyshev).
+  for (let k = 0; k < n; k++) {
+    const i = k % m.ancho;
+    const j = (k - i) / m.ancho;
+    const borde = i === 0 || j === 0 || i === m.ancho - 1 || j === m.alto - 1;
+    if (!m.libre[k] || borde) {
+      holgura[k] = m.libre[k] ? 1 : 0;
+      cola[fin++] = k;
+    }
+  }
+  while (inicio < fin) {
+    const k = cola[inicio++];
+    const i = k % m.ancho;
+    const j = (k - i) / m.ancho;
+    for (const [di, dj] of VECINOS) {
+      const ni = i + di;
+      const nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= m.ancho || nj >= m.alto) continue;
+      const nk = nj * m.ancho + ni;
+      if (holgura[nk] > holgura[k] + 1) {
+        holgura[nk] = holgura[k] + 1;
+        cola[fin++] = nk;
       }
     }
-    salida.push(puntos[lejano]);
-    actual = lejano;
   }
-  return salida;
+  cacheHolgura.set(m, holgura);
+  return holgura;
 }
 
-/** Camino más corto entre dos grupos de celdas, o `null` si no están conectados. */
+/** Holgura que se busca: más cerca de la pared que esto, caminar cuesta más (va por el centro). */
+const HOLGURA_DESEADA = 6;
+/** Cuánto cuesta cada celda que falta para la holgura deseada. */
+const COSTO_POR_CERCANIA = 0.7;
+/** Cuánto cuesta girar: el recorrido prefiere tramos largos y rectos a ir en zigzag. */
+const COSTO_GIRO = 12;
+
+/** Las cuatro direcciones: el recorrido dibujado solo va en horizontal y en vertical. */
+const RECTAS: [number, number][] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+/**
+ * Camino para dibujar entre dos grupos de celdas, o `null` si no están conectados. A diferencia de
+ * las distancias (que solo comparan), este camino se ve: va solo en horizontal y en vertical,
+ * gira lo menos posible y se aparta de las paredes hacia el centro del pasillo.
+ */
 export function recorridoEntre(m: Malla, desde: number[], hasta: number[]): Recorrido | null {
   if (desde.length === 0 || hasta.length === 0) return null;
-  const { distancia, anterior, llegada } = dijkstra(m, desde, new Set(hasta));
+  const holgura = holguraDe(m);
+  const destinos = new Set(hasta);
+  // Estado = celda × dirección con la que se llegó (para cobrar los giros).
+  const n = m.ancho * m.alto * 4;
+  const costo = new Float64Array(n).fill(Infinity);
+  const anterior = new Int32Array(n).fill(-1);
+  const cola = new Cola();
+  const costoCelda = (k: number) =>
+    (m.exterior?.[k] ? PENALIZACION_EXTERIOR : 1) +
+    Math.max(0, HOLGURA_DESEADA - holgura[k]) * COSTO_POR_CERCANIA;
+
+  for (const o of desde) {
+    if (!m.libre[o]) continue;
+    // Al salir de la puerta todavía no hay dirección: cualquier primer tramo es recto.
+    for (let d = 0; d < 4; d++) {
+      costo[o * 4 + d] = 0;
+      cola.meter(0, o * 4 + d);
+    }
+  }
+
+  let llegada = -1;
+  while (!cola.vacia) {
+    const [c, estado] = cola.sacar();
+    if (c > costo[estado]) continue;
+    const k = estado >> 2;
+    const dir = estado & 3;
+    if (destinos.has(k)) {
+      llegada = estado;
+      break;
+    }
+    const i = k % m.ancho;
+    const j = (k - i) / m.ancho;
+    for (let d = 0; d < 4; d++) {
+      const [di, dj] = RECTAS[d];
+      const ni = i + di;
+      const nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= m.ancho || nj >= m.alto) continue;
+      const nk = nj * m.ancho + ni;
+      if (!m.libre[nk]) continue;
+      const giro = anterior[estado] >= 0 && d !== dir ? COSTO_GIRO : 0;
+      const nuevo = c + costoCelda(nk) + giro;
+      const ne = nk * 4 + d;
+      if (nuevo < costo[ne]) {
+        costo[ne] = nuevo;
+        anterior[ne] = estado;
+        cola.meter(nuevo, ne);
+      }
+    }
+  }
   if (llegada < 0) return null;
+
   const celdas: number[] = [];
-  for (let k = llegada; k >= 0; k = anterior[k]) celdas.push(k);
+  for (let e = llegada; e >= 0; e = anterior[e]) celdas.push(e >> 2);
   celdas.reverse();
-  return {
-    puntos: suavizar(
-      m,
-      celdas.map((k) => centroDeCelda(m, k)),
-    ),
-    largo: distancia[llegada],
-  };
+  const puntos = quitarRectas(celdas.map((k) => centroDeCelda(m, k)));
+  let largo = 0;
+  for (let p = 1; p < puntos.length; p++) {
+    largo += Math.abs(puntos[p].x - puntos[p - 1].x) + Math.abs(puntos[p].y - puntos[p - 1].y);
+  }
+  return { puntos, largo };
 }
 
 // --- Contigüidad --------------------------------------------------------------------------------

@@ -11,7 +11,7 @@ export interface Punto {
 export interface FiguraPlano {
   id: string;
   clase: string;
-  /** `data-nombre` del plano (p. ej. «Aula 104 - Laboratorio 08»); vacío si no lo trae. */
+  /** `data-nombre` del plano (p. ej. “Aula 104 - Laboratorio 08”); vacío si no lo trae. */
   nombre: string;
   shapes: Shape[];
 }

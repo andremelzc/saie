@@ -1,6 +1,6 @@
 /**
- * Issue 1.18 (riesgo R38 de la auditoría): Excel en Windows en español guarda «CSV (delimitado por
- * comas)» en Windows-1252. Leerlo siempre como UTF-8 convierte cada tilde y ñ en «�», sin error.
+ * Issue 1.18 (riesgo R38 de la auditoría): Excel en Windows en español guarda “CSV (delimitado por
+ * comas)” en Windows-1252. Leerlo siempre como UTF-8 convierte cada tilde y ñ en “�”, sin error.
  *
  * Se lee el archivo como bytes: si son UTF-8 válido se usa UTF-8; si no, Windows-1252.
  */

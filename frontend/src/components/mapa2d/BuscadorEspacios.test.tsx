@@ -56,7 +56,7 @@ describe('BuscadorEspacios', () => {
   it('avisa cuando no hay resultados y Escape cierra la lista', () => {
     const { campo } = montar();
     fireEvent.change(campo, { target: { value: 'zzz' } });
-    expect(screen.getByText(/Sin resultados para «zzz»/)).toBeInTheDocument();
+    expect(screen.getByText(/Sin resultados para “zzz”/)).toBeInTheDocument();
 
     fireEvent.keyDown(campo, { key: 'Escape' });
     expect(campo).toHaveAttribute('aria-expanded', 'false');
