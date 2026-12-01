@@ -36,7 +36,10 @@ export const SelectorHora: React.FC<SelectorHoraProps> = ({
   ...resto
 }) => {
   // Una hora guardada fuera de la rejilla (08:50) no se pierde: entra en su sitio.
-  const horas = valor && !HORAS.includes(valor) ? [...HORAS, valor].sort() : HORAS;
+  const horas =
+    valor && !HORAS.includes(valor)
+      ? [...HORAS, valor].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      : HORAS;
   return (
     <Desplegable
       {...resto}

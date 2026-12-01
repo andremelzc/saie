@@ -280,7 +280,7 @@ export async function filasDeMatriculados(
         if (!correo) nuevosSinCorreo.push(`${nombre} (${a.codigo})`);
       }
       // La teoría primero y luego el laboratorio, como en la lista de secciones.
-      for (const codigo of [...destino].sort()) {
+      for (const codigo of [...destino].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
         filas.push({
           codigoAlumno: a.codigo,
           nombre,

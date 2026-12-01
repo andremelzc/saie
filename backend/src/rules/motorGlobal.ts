@@ -531,7 +531,7 @@ export async function ejecutarCorridaGlobal(
       .map((bloque) => ({
         bloque,
         costo: costoDelBloque(seccion, bloque, previa, costoMover),
-        clave: [...bloque.espacioIds].sort().join('|'),
+        clave: [...bloque.espacioIds].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join('|'),
       }))
       .sort((a, b) => a.costo - b.costo || a.clave.localeCompare(b.clave));
     const elegidos = ordenados.filter(

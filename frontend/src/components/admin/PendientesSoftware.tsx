@@ -48,7 +48,7 @@ function plazo(fechaLimite: string | null): { texto: string; urgente: boolean } 
 
 function fechaLimiteDe(s: SeccionSinSoftware): string | null {
   const fechas = s.pedidos.flatMap((p) => (p.fechaLimite ? [p.fechaLimite] : []));
-  return fechas.sort()[0] ?? null;
+  return fechas.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0] ?? null;
 }
 
 function sinAula(s: SeccionSinSoftware): boolean {

@@ -122,7 +122,7 @@ export async function leerLibroCarga(
   };
   const periodos = [
     ...new Set(Object.values(tablas).flatMap((t) => (t ? periodosDe(t) : []))),
-  ].sort();
+  ].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   anotar(
     'periodo',
     'El libro trae más de un periodo: cada fila se importa en el suyo',

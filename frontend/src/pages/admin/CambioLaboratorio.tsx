@@ -618,7 +618,9 @@ export const CambioLaboratorio: React.FC<CambioLaboratorioProps> = ({
   // J-16 / J-17: el efecto del cambio propuesto, pedido al servidor mientras se edita. Sin cambios,
   // trae igual cuántas secciones usan cada programa instalado.
   const propuesta: CambioPropuesto = {
-    ...(softwareCambiado && { softwareIds: [...seleccionActual].sort() }),
+    ...(softwareCambiado && {
+      softwareIds: [...seleccionActual].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    }),
     ...(pcsCambiado && { pcsMalogradas: pcsNumero }),
   };
   const claveSimulacion = lab && pcsValido ? JSON.stringify([lab.id, propuesta]) : '';
