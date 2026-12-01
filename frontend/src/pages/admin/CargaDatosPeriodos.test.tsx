@@ -177,6 +177,13 @@ const montar = (ruta = '/admin/carga') =>
 const menuImportar = async () =>
   fireEvent.click(await screen.findByRole('button', { name: /^Importar/ }));
 
+/** El botón existe antes de que cargue el estado, pero deshabilitado: se espera a que sirva. */
+const botonAsignarListo = async () => {
+  const boton = await screen.findByRole('button', { name: 'Asignar aulas' });
+  await waitFor(() => expect(boton).toBeEnabled());
+  return boton;
+};
+
 describe('Datos académicos: periodos, asistentes y deshacer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -281,7 +288,7 @@ describe('Datos académicos: periodos, asistentes y deshacer', () => {
   describe('asignar aulas', () => {
     it('confirma, corre la asignación y avisa el resultado', async () => {
       montar();
-      fireEvent.click(await screen.findByRole('button', { name: 'Asignar aulas' }));
+      fireEvent.click(await botonAsignarListo());
       const dialogo = await screen.findByRole('alertdialog', {
         name: '¿Asignar las aulas del periodo?',
       });
@@ -295,7 +302,7 @@ describe('Datos académicos: periodos, asistentes y deshacer', () => {
 
     it('cancelar no corre nada', async () => {
       montar();
-      fireEvent.click(await screen.findByRole('button', { name: 'Asignar aulas' }));
+      fireEvent.click(await botonAsignarListo());
       const dialogo = await screen.findByRole('alertdialog');
       fireEvent.click(within(dialogo).getByRole('button', { name: /Cancelar/ }));
       expect(corrida).not.toHaveBeenCalled();
@@ -304,7 +311,7 @@ describe('Datos académicos: periodos, asistentes y deshacer', () => {
     it('si falla no recarga el estado', async () => {
       corrida.mockRejectedValue(new Error('falló'));
       montar();
-      fireEvent.click(await screen.findByRole('button', { name: 'Asignar aulas' }));
+      fireEvent.click(await botonAsignarListo());
       const dialogo = await screen.findByRole('alertdialog');
       fireEvent.click(within(dialogo).getByRole('button', { name: 'Asignar aulas' }));
       await waitFor(() => expect(corrida).toHaveBeenCalled());
