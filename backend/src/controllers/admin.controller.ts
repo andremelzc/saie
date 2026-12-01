@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import {
   EstadoIncidencia,
+  EstadoPedidoInstalacion,
   PrioridadIncidencia,
   TipoAlerta,
   TipoEspacio,
@@ -13,15 +14,31 @@ import { responderError } from '../lib/http';
 import { filtrosDeMapa, MapaOcupacionQuerySchema } from '../lib/franja';
 import { obtenerOcupacionPorPiso } from '../services/ocupacion.service';
 import { listarSeccionesEscaladas } from '../services/revision.service';
+import { obtenerCandidatosSeccion } from '../services/candidatos.service';
+import { obtenerDetalleLaboratorio } from '../services/laboratorioDetalle.service';
+import { resumenPendientes, resumenSolicitudes } from '../services/pendientes.service';
+import {
+  anularPedidoInstalacion,
+  crearPedidoInstalacion,
+  listarPedidosInstalacion,
+  PedidoInstalacionSchema,
+} from '../services/pedidoInstalacion.service';
+import {
+  registrarCambioLaboratorio,
+  simularCambioLaboratorio,
+} from '../services/cambioLaboratorio.service';
 import {
   activarPeriodo,
   cerrarPeriodo,
+  CerrarPeriodoSchema,
   listarPeriodos,
   NuevoPeriodoSchema,
+  obtenerPeriodoVigente,
   registrarPeriodo,
 } from '../services/periodo.service';
 import { periodoSchema } from '../lib/periodo';
 import { obtenerUltimasImportaciones } from '../services/importacionRegistro.service';
+import { obtenerUltimaCorrida } from '../services/ultimaCorrida.service';
 import { TIPOS_IMPORTACION } from '../types/importacion';
 import {
   actualizarEspacio,
@@ -44,6 +61,8 @@ import {
   listarAuditoria,
   listarHistorialAsignaciones,
 } from '../services/auditoria.service';
+import { generarPdfInformeSalones } from '../services/informeSalonesPdf.service';
+import { generarExcelInformeSalones } from '../services/informeSalonesExcel.service';
 import {
   AltaAlumnoSchema,
   AltaDocenteSchema,
@@ -61,7 +80,10 @@ import {
   registrarCambioPcsMalogradas,
   registrarCambioSoftware,
 } from '../services/laboratorio.service';
-import { reubicarSeccionesDeAlerta } from '../services/reubicacion.service';
+import {
+  reubicarSeccionesDeAlerta,
+  simularReubicacionDeAlerta,
+} from '../services/reubicacion.service';
 
 const LaboratorioParamSchema = z.object({
   id: z.string().min(1, 'El id del laboratorio es requerido'),
@@ -82,7 +104,9 @@ const AlertasQuerySchema = z
 
 const CambioSoftwareSchema = z.object({
   softwareIds: z
-    .array(z.string().uuid('Cada software debe ser un id válido'))
+    .array(z.string().uuid('Cada software debe ser un id válido'), {
+      error: 'La lista de software es requerida',
+    })
     .max(100, 'Demasiados programas en la lista'),
 });
 
@@ -126,6 +150,60 @@ export async function registrarPcsMalogradasLaboratorio(
   }
 }
 
+/** J-16 / J-17 / AC-05: software y PCs juntos; lo que no viene queda como está. */
+const CambioLaboratorioSchema = z
+  .object({
+    softwareIds: CambioSoftwareSchema.shape.softwareIds.optional(),
+    pcsMalogradas: CambioPcsSchema.shape.pcsMalogradas.optional(),
+    // J-08: incidencias del laboratorio que este cambio resuelve.
+    cerrarIncidencias: z
+      .object({
+        ids: z.array(z.string().uuid('La incidencia indicada no es válida')).min(1).max(20),
+        comentario: CerrarIncidenciaSchema.shape.comentario,
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+/** J-16 / J-17 — POST /api/v1/admin/laboratorios/:id/simular: el efecto del cambio, sin guardar. */
+export async function simularCambioLaboratorioAdmin(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = LaboratorioParamSchema.parse(req.params);
+    const cambio = CambioLaboratorioSchema.parse(req.body ?? {});
+    const data = await simularCambioLaboratorio(id, cambio, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * AC-05 / J-03 — PUT /api/v1/admin/laboratorios/:id: guarda software y PCs juntos (o nada) y
+ * reasigna las secciones en revisión que el laboratorio ahora cubre.
+ */
+export async function registrarCambioLaboratorioAdmin(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = LaboratorioParamSchema.parse(req.params);
+    const cambio = CambioLaboratorioSchema.parse(req.body ?? {});
+    const data = await registrarCambioLaboratorio(id, cambio, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** J-11 — GET /api/v1/admin/laboratorios/:id: el detalle del laboratorio (Jefatura, solo los suyos). */
+export async function consultarDetalleLaboratorio(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = LaboratorioParamSchema.parse(req.params);
+    const data = await obtenerDetalleLaboratorio(id, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
 /** Issue 4.6 — GET /api/v1/admin/alertas[?tipo=SOFTWARE|CAPACIDAD&espacioId=...] */
 export async function listarAlertas(req: Request, res: Response): Promise<void> {
   try {
@@ -155,7 +233,32 @@ export async function resolverAlertaPendiente(req: Request, res: Response): Prom
 export async function reubicarSeccionesAlerta(req: Request, res: Response): Promise<void> {
   try {
     const { id } = AlertaParamSchema.parse(req.params);
-    const data = await reubicarSeccionesDeAlerta(id, req.auth!, prisma);
+    // F-09: las secciones sin alternativa conservan su espacio salvo las que se listen aquí.
+    const opciones = ReubicarSchema.parse(req.body ?? {});
+    const data = await reubicarSeccionesDeAlerta(id, req.auth!, prisma, opciones);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const ReubicarSchema = z
+  .object({
+    dejarSinAula: z
+      .array(z.string().uuid('Cada sección debe ser un id válido'))
+      .max(500)
+      .optional(),
+  })
+  .strict();
+
+/**
+ * F-09 — GET /api/v1/admin/alertas/:id/reubicar/simulacion (solo Coordinación)
+ * Qué pasaría con cada sección de la alerta al reubicar, sin guardar nada.
+ */
+export async function simularReubicacionAlerta(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = AlertaParamSchema.parse(req.params);
+    const data = await simularReubicacionDeAlerta(id, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -183,6 +286,22 @@ const UltimaImportacionQuerySchema = z
   .strict();
 
 /** Issue 4.54 — GET /api/v1/admin/importaciones/ultima[?tipo=cursos-secciones] */
+/**
+ * A-01 / F-10 — GET /api/v1/admin/asignaciones/ultima[?periodo=] (solo Coordinación)
+ * La última corrida del periodo (por defecto, el vigente), con su fecha, origen, totales y
+ * veredicto; `null` si nunca se asignó.
+ */
+export async function consultarUltimaCorrida(req: Request, res: Response): Promise<void> {
+  try {
+    const { periodo } = z.object({ periodo: periodoSchema.optional() }).parse(req.query ?? {});
+    const objetivo = periodo ?? (await obtenerPeriodoVigente(prisma));
+    const data = objetivo ? await obtenerUltimaCorrida(objetivo, prisma) : null;
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
 export async function consultarUltimasImportaciones(req: Request, res: Response): Promise<void> {
   try {
     const { tipo } = UltimaImportacionQuerySchema.parse(req.query ?? {});
@@ -216,7 +335,7 @@ export async function registrarPeriodoAdmin(req: Request, res: Response): Promis
 
 const PeriodoParamSchema = z.object({ codigo: periodoSchema });
 
-/** Issue 4.64 — POST /api/v1/admin/periodos/:codigo/activar: cierra el vigente y activa este. */
+/** F-01 — POST /api/v1/admin/periodos/:codigo/activar: activa este; el vigente queda concluido. */
 export async function activarPeriodoAdmin(req: Request, res: Response): Promise<void> {
   try {
     const { codigo } = PeriodoParamSchema.parse(req.params);
@@ -231,7 +350,8 @@ export async function activarPeriodoAdmin(req: Request, res: Response): Promise<
 export async function cerrarPeriodoAdmin(req: Request, res: Response): Promise<void> {
   try {
     const { codigo } = PeriodoParamSchema.parse(req.params);
-    const data = await cerrarPeriodo(codigo, req.auth!, prisma);
+    const { confirmacion } = CerrarPeriodoSchema.parse(req.body ?? {});
+    const data = await cerrarPeriodo(codigo, confirmacion, req.auth!, prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -255,6 +375,86 @@ export async function listarEscaladas(req: Request, res: Response): Promise<void
   try {
     const { periodo, pagina, limite } = EscaladasQuerySchema.parse(req.query ?? {});
     const data = await listarSeccionesEscaladas(periodo, prisma, { pagina, limite });
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const SeccionCandidatosParamSchema = z.object({
+  id: z.string().uuid('El id de la sección no es válido'),
+});
+
+/**
+ * J-01 / Coordinación §3.2 — GET /api/v1/admin/secciones-escaladas/:id/candidatos
+ * `:id` es el de la sección. Los laboratorios libres a su hora y los que tienen el software.
+ */
+export async function consultarCandidatosSeccion(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SeccionCandidatosParamSchema.parse(req.params);
+    const data = await obtenerCandidatosSeccion(id, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** B-01 — POST /api/v1/admin/secciones-escaladas/:id/pedido-instalacion */
+export async function pedirInstalacion(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SeccionCandidatosParamSchema.parse(req.params);
+    const entrada = PedidoInstalacionSchema.parse(req.body ?? {});
+    const data = await crearPedidoInstalacion(id, entrada, req.auth!, prisma);
+    res.status(201).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const PedidosQuerySchema = z
+  .object({
+    estado: z.enum(EstadoPedidoInstalacion, { error: 'El estado no es válido' }).optional(),
+  })
+  .strict();
+
+/** B-01 — GET /api/v1/admin/pedidos-instalacion[?estado=] */
+export async function listarPedidos(req: Request, res: Response): Promise<void> {
+  try {
+    const { estado } = PedidosQuerySchema.parse(req.query ?? {});
+    const data = await listarPedidosInstalacion(estado, req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+const PedidoParamSchema = z.object({ id: z.string().uuid('El pedido indicado no es válido') });
+
+/** B-01 — PATCH /api/v1/admin/pedidos-instalacion/:id/anular */
+export async function anularPedido(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = PedidoParamSchema.parse(req.params);
+    await anularPedidoInstalacion(id, req.auth!, prisma);
+    res.status(200).json({ success: true, data: { id } });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** J-06 / J-23 — GET /api/v1/admin/pendientes/resumen */
+export async function consultarResumenPendientes(req: Request, res: Response): Promise<void> {
+  try {
+    const data = await resumenPendientes(req.auth!, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** D-06 — GET /api/v1/admin/solicitudes/resumen (solo Coordinación) */
+export async function consultarResumenSolicitudes(_req: Request, res: Response): Promise<void> {
+  try {
+    const data = await resumenSolicitudes(prisma);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -301,6 +501,8 @@ export async function altaAlumno(req: Request, res: Response): Promise<void> {
   try {
     const entrada = AltaAlumnoSchema.parse(req.body);
     const data = await crearAlumno(entrada, prisma);
+    // F-04: la clave inicial se muestra una sola vez.
+    res.set('Cache-Control', 'no-store');
     res.status(201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -312,6 +514,7 @@ export async function altaDocente(req: Request, res: Response): Promise<void> {
   try {
     const entrada = AltaDocenteSchema.parse(req.body);
     const data = await crearDocente(entrada, prisma);
+    res.set('Cache-Control', 'no-store');
     res.status(201).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -420,14 +623,16 @@ export async function obtenerSeccion(req: Request, res: Response): Promise<void>
 const DocentesQuerySchema = z
   .object({
     limite: z.coerce.number().int().min(1).max(200).default(50),
+    // DA-02: el buscador de docentes de la sección nueva (código o nombre).
+    q: z.string().trim().min(1).max(80).optional(),
   })
   .strict();
 
 /** Issue 4.31 — GET /api/v1/admin/docentes (listado mínimo para asignar docente a una sección). */
 export async function listarDocentes(req: Request, res: Response): Promise<void> {
   try {
-    const { limite } = DocentesQuerySchema.parse(req.query ?? {});
-    const data = await listarDocentesParaAsignar(prisma, limite);
+    const { limite, q } = DocentesQuerySchema.parse(req.query ?? {});
+    const data = await listarDocentesParaAsignar(prisma, limite, q);
     res.status(200).json({ success: true, data });
   } catch (error: unknown) {
     responderError(res, error);
@@ -449,6 +654,18 @@ export async function editarSeccion(req: Request, res: Response): Promise<void> 
 const AuditoriaQuerySchema = z
   .object({
     tipo: z.enum(TipoEventoAuditoria, { error: 'El tipo de evento no es válido' }).optional(),
+    // Varios tipos separados por coma (p. ej. el Historial de Jefatura: solo lo de laboratorios).
+    tipos: z
+      .string()
+      .trim()
+      .transform((v) =>
+        v
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.enum(TipoEventoAuditoria, { error: 'El tipo de evento no es válido' })))
+      .optional(),
     desde: z.coerce.date().optional(),
     hasta: z.coerce.date().optional(),
     pagina: z.coerce.number().int().min(1).default(1),
@@ -492,20 +709,65 @@ export async function listarHistorial(req: Request, res: Response): Promise<void
   }
 }
 
+const ReportePeriodoQuerySchema = z.object({
+  periodo: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d+$/, 'El periodo debe tener formato AAAA-N (ej. 2026-1)')
+    .optional(),
+});
+
 /** Issue 4.33 — GET /api/v1/admin/reporte/asignaciones[?periodo=] */
 export async function consultarReporteAsignaciones(req: Request, res: Response): Promise<void> {
   try {
-    const { periodo } = z
-      .object({
-        periodo: z
-          .string()
-          .trim()
-          .regex(/^\d{4}-\d+$/, 'El periodo debe tener formato AAAA-N (ej. 2026-1)')
-          .optional(),
-      })
-      .parse(req.query);
+    const { periodo } = ReportePeriodoQuerySchema.parse(req.query);
     const data = await generarReporteAsignaciones(periodo, prisma);
     res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * P-01 — GET /api/v1/admin/reporte.pdf[?periodo=]: el Informe de salones como documento
+ * institucional, generado en el servidor. Lo pueden descargar los mismos roles que ven el Informe.
+ */
+export async function descargarReportePdf(req: Request, res: Response): Promise<void> {
+  try {
+    const { periodo } = ReportePeriodoQuerySchema.parse(req.query);
+    const reporte = await generarReporteAsignaciones(periodo, prisma);
+    const pdf = await generarPdfInformeSalones(reporte, req.auth!.rol);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="informe-salones-${reporte.periodo}.pdf"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(pdf);
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/**
+ * P-01 — GET /api/v1/admin/reporte.xlsx[?periodo=]: el Informe de salones en Excel, con las mismas
+ * columnas y la misma agrupación por ciclo que el PDF.
+ */
+export async function descargarReporteExcel(req: Request, res: Response): Promise<void> {
+  try {
+    const { periodo } = ReportePeriodoQuerySchema.parse(req.query);
+    const reporte = await generarReporteAsignaciones(periodo, prisma);
+    const excel = await generarExcelInformeSalones(reporte, req.auth!.rol);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="informe-salones-${reporte.periodo}.xlsx"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(excel);
   } catch (error: unknown) {
     responderError(res, error);
   }

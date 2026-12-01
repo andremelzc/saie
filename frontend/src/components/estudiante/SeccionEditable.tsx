@@ -5,6 +5,9 @@ import { ResumenErrores } from '../ui/ResumenErrores';
 import { Aviso } from '../ui/Aviso';
 import { Boton } from '../ui/Boton';
 import { Icono } from './ElementosHorario';
+import { SelectorFecha } from '../ui/fechas/SelectorFecha';
+import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
+import { isoDeFecha } from '../../utils/fechaCampo';
 
 const TRAZO_LAPIZ =
   'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z';
@@ -15,7 +18,7 @@ export interface CampoPerfil {
   etiqueta: string;
   tipo: 'texto' | 'fecha' | 'telefono' | 'numero' | 'select' | 'area' | 'checkbox';
   opciones?: readonly string[];
-  /** Texto de ayuda bajo el campo (p. ej. «8 dígitos»). */
+  /** Texto de ayuda bajo el campo (p. ej. “8 dígitos”). */
   ayuda?: string;
   placeholder?: string;
   autoComplete?: string;
@@ -23,7 +26,7 @@ export interface CampoPerfil {
   max?: string;
   /** Cómo mostrar el valor en modo lectura (p. ej. fecha con nombre de mes). */
   formatoLectura?: (valor: string) => string;
-  /** Texto en modo lectura cuando no hay valor; por defecto, «Sin registrar». */
+  /** Texto en modo lectura cuando no hay valor; por defecto, “Sin registrar”. */
   textoVacio?: string;
 }
 
@@ -44,9 +47,6 @@ export interface SeccionEditableProps {
   /** Contenido destacado sobre los campos (p. ej. aviso de privacidad). */
   aviso?: React.ReactNode;
 }
-
-const CLASES_CAMPO =
-  'min-h-12 w-full rounded-xl border bg-white px-4 text-base text-saie-text placeholder:text-saie-muted/70';
 
 /**
  * Tarjeta con dos modos: lectura (lista de datos) y edición (formulario). Valida antes de
@@ -148,7 +148,7 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
       setConfirmacion(true);
       setModo('lectura');
     } catch (e) {
-      // Un 400 explica qué dato está mal; «Revisa tu conexión» solo si no hubo respuesta.
+      // Un 400 explica qué dato está mal; “Revisa tu conexión” solo si no hubo respuesta.
       setErrorGeneral(mensajeDeError(e));
     } finally {
       setGuardando(false);
@@ -163,7 +163,7 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
       <dl className="m-0 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {campos.map((campo) => {
           const valor = valores[campo.clave];
-          // La casilla es binaria: el valor vacío significa «no», no «sin registrar».
+          // La casilla es binaria: el valor vacío significa “no”, no “sin registrar”.
           const texto = campo.tipo === 'checkbox' ? (valor === 'true' ? 'Sí' : 'No') : valor;
           return (
             <div key={campo.clave} className="min-w-0">
@@ -203,12 +203,31 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
       'aria-invalid': error ? true : undefined,
       'aria-describedby': describedBy || undefined,
       onBlur: () => validarAlSalir(campo.clave),
-      className: `${CLASES_CAMPO} ${error ? 'border-saie-danger' : 'border-saie-border'}`,
+      className: `${CLASE_CAMPO} ${error ? 'border-saie-danger!' : ''}`,
     };
+
+    // La fecha usa el selector propio (escribir o elegir en el calendario), con su etiqueta.
+    if (campo.tipo === 'fecha') {
+      return (
+        <SelectorFecha
+          key={campo.clave}
+          id={idCampo}
+          nombre={campo.clave}
+          etiqueta={campo.etiqueta}
+          valor={borrador[campo.clave] ?? ''}
+          onCambiar={(valor) => cambiarCampo(campo.clave, valor)}
+          max={campo.max ?? isoDeFecha(new Date())}
+          conAnios
+          autoComplete={campo.autoComplete}
+          ayuda={campo.ayuda}
+          error={error ?? null}
+        />
+      );
+    }
 
     let control: React.ReactNode;
     if (campo.tipo === 'checkbox') {
-      // Casilla binaria: el valor vacío es «no», así el formulario sigue siendo de texto.
+      // Casilla binaria: el valor vacío es “no”, así el formulario sigue siendo de texto.
       control = (
         <div className="flex min-h-12 items-center">
           <input
@@ -262,13 +281,13 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
     }
 
     return (
-      <div key={campo.clave} className="flex min-w-0 flex-col gap-1.5">
-        <label htmlFor={idCampo} className="text-sm font-medium text-saie-text">
+      <div key={campo.clave} className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={idCampo} className={CLASE_ETIQUETA}>
           {campo.etiqueta}
         </label>
         {control}
         {campo.ayuda && (
-          <p id={idAyuda} className="m-0 text-xs text-saie-muted">
+          <p id={idAyuda} className={CLASE_AYUDA}>
             {campo.ayuda}
           </p>
         )}
@@ -309,8 +328,10 @@ export const SeccionEditable: React.FC<SeccionEditableProps> = ({
             onClick={empezarEdicion}
             aria-label={`${sinDatos && textoVacio ? 'Completar' : 'Editar'} ${titulo.toLowerCase()}`}
           >
-            <Icono trazo={TRAZO_LAPIZ} className="h-4 w-4" />
-            {sinDatos && textoVacio ? 'Completar' : 'Editar'}
+            <span className="inline-flex items-center gap-2">
+              <Icono trazo={TRAZO_LAPIZ} className="h-4 w-4" />
+              {sinDatos && textoVacio ? 'Completar' : 'Editar'}
+            </span>
           </Boton>
         )}
       </div>

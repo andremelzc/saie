@@ -1,3 +1,4 @@
+import type { CredencialInicialDTO } from '../importers/docentes.importer';
 import { logger } from '../lib/logger';
 import { PrismaClient } from '@prisma/client';
 import { HttpError } from '../lib/http';
@@ -9,10 +10,19 @@ import {
 } from '../importers';
 import {
   AsignacionEncadenadaDTO,
+  ContextoImportacion,
   ResultadoImportacionDTO,
   TipoImportacion,
   ProgresoImportacion,
 } from '../types/importacion';
+import { CambioAplicado, OpcionesImportador } from '../lib/registroCambios';
+import {
+  MODO_PRISMA,
+  periodoDeLasFilas,
+  registrarImportacionEnHistorial,
+  registrarLote,
+} from './loteImportacion.service';
+import { guardarColumnas } from './mapeoColumnas.service';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
 import { registrarImportacion } from './importacionRegistro.service';
 import { validarImportacion } from './validacionImportacion.service';
@@ -21,28 +31,28 @@ import { obtenerPeriodoVigente } from './periodo.service';
 interface ResultadoImportador {
   procesados: Record<string, number>;
   errores: string[];
-  clavesIniciales?: {
-    codigo: string;
-    nombre: string;
-    correo: string;
-    rol: string;
-    claveInicial: string;
-  }[];
+  clavesIniciales?: CredencialInicialDTO[];
 }
 
 async function correrImportador(
   tipo: TipoImportacion,
   filas: unknown[],
   prisma: PrismaClient,
-  onProgreso?: ProgresoImportacion,
+  onProgreso: ProgresoImportacion | undefined,
+  opciones: OpcionesImportador,
 ): Promise<ResultadoImportador> {
   switch (tipo) {
     case 'cursos-secciones': {
-      const { errores, ...procesados } = await importarCursosYSecciones(filas, prisma);
+      const { errores, ...procesados } = await importarCursosYSecciones(filas, prisma, opciones);
       return { procesados, errores };
     }
     case 'horarios': {
-      const { errores, ...procesados } = await importarHorarios(filas, prisma, onProgreso);
+      const { errores, ...procesados } = await importarHorarios(
+        filas,
+        prisma,
+        onProgreso,
+        opciones,
+      );
       return { procesados, errores };
     }
     case 'matriculas': {
@@ -50,15 +60,27 @@ async function correrImportador(
         filas,
         prisma,
         onProgreso,
+        opciones,
       );
       return { procesados, errores, clavesIniciales };
     }
     case 'docentes': {
-      const { errores, clavesIniciales, ...procesados } = await importarDocentes(filas, prisma);
+      const { errores, clavesIniciales, ...procesados } = await importarDocentes(
+        filas,
+        prisma,
+        opciones,
+      );
       return { procesados, errores, clavesIniciales };
     }
   }
 }
+
+/** DA-01: sin indicación, el archivo se agrega (no retira nada). */
+export const CONTEXTO_POR_DEFECTO: ContextoImportacion = {
+  modo: 'agregar',
+  origen: 'json',
+  nombreArchivo: null,
+};
 
 /**
  * Issue 1.6: dispara la corrida batch del periodo vigente solo cuando el periodo ya tiene
@@ -129,22 +151,63 @@ export async function ejecutarImportacion(
   prisma: PrismaClient,
   cuentaId: string | null = null,
   onProgreso?: ProgresoImportacion,
+  /** IM-04: `false` si Coordinación eligió cargar el archivo sin asignar todavía. */
+  asignar = true,
+  /** DA-01 / DA-05: modo, origen y nombre del archivo. */
+  contexto: ContextoImportacion = CONTEXTO_POR_DEFECTO,
 ): Promise<ResultadoImportacionDTO> {
   // Issue 1.16 (riesgo R34 de la auditoría): todo o nada. Se valida el archivo completo antes de
   // escribir; si hay al menos un error, no se guarda ninguna fila.
-  const validacion = await validarImportacion(tipo, filas, prisma);
+  const validacion = await validarImportacion(tipo, filas, prisma, contexto.modo);
+  // DA-05: cambios aplicados, con su valor anterior, para poder deshacer la importación.
+  const cambios: CambioAplicado[] = [];
   const { procesados, errores, clavesIniciales }: ResultadoImportador =
     validacion.errores.length > 0
       ? { procesados: {}, errores: validacion.errores }
-      : await correrImportador(tipo, filas, prisma, onProgreso);
+      : await correrImportador(tipo, filas, prisma, onProgreso, {
+          modo: MODO_PRISMA[contexto.modo],
+          registro: cambios,
+        });
   const exitosa = errores.length === 0;
-  // La validación previa no cubre los fallos al escribir (por ejemplo, un correo ya usado por otro
-  // alumno): si el importador falla a medias, las filas anteriores sí quedaron guardadas y se avisa.
+  // La validación previa revisa formatos y correos repetidos (IM-07), pero no todos los fallos al
+  // escribir (por ejemplo, un cambio en la base entre la validación y la escritura): si el
+  // importador falla a medias, las filas anteriores sí quedaron guardadas y se avisa.
   const parcial =
     !exitosa && validacion.errores.length === 0 && Object.values(procesados).some((n) => n > 0);
 
+  let loteId: string | null = null;
   try {
-    await registrarImportacion(prisma, { tipo, cuentaId, filasRecibidas: filas.length, errores });
+    loteId = await registrarImportacion(prisma, {
+      tipo,
+      cuentaId,
+      filasRecibidas: filas.length,
+      errores,
+      cuentasCreadas: clavesIniciales?.length ?? 0,
+      rechazado: validacion.errores.length > 0,
+    });
+    if (loteId) {
+      await registrarLote(prisma, {
+        importacionId: loteId,
+        contexto,
+        periodo: periodoDeLasFilas(filas),
+        cambios,
+        errores,
+      });
+    }
+    // L-05: lo que se guardó también se lee en el Historial.
+    if (validacion.errores.length === 0 && (exitosa || parcial)) {
+      await registrarImportacionEnHistorial(prisma, {
+        tipo,
+        cuentaId,
+        contexto,
+        periodo: periodoDeLasFilas(filas),
+        cambios,
+      });
+    }
+    // §8.6 B: la correspondencia de columnas del Excel se recuerda si el archivo se guardó.
+    if (exitosa && contexto.columnas && Object.keys(contexto.columnas).length > 0) {
+      await guardarColumnas(prisma, tipo, contexto.columnas, cuentaId);
+    }
   } catch (error: unknown) {
     logger.error(
       { tipo, causa: error instanceof Error ? error.name : 'desconocido' },
@@ -152,8 +215,18 @@ export async function ejecutarImportacion(
     );
   }
 
+  // IM-04: la asignación del periodo se anuncia antes de confirmar y se puede dejar para después.
   const asignacion =
-    exitosa && tipo !== 'docentes' ? await dispararAsignacionSiPeriodoCompleto(prisma) : null;
+    exitosa && tipo !== 'docentes'
+      ? asignar
+        ? await dispararAsignacionSiPeriodoCompleto(prisma)
+        : {
+            disparada: false,
+            motivo:
+              'Elegiste no asignar todavía: asigna las aulas desde el Inicio cuando termines de cargar los archivos.',
+            resumen: null,
+          }
+      : null;
 
   return {
     tipo,
@@ -166,5 +239,7 @@ export async function ejecutarImportacion(
     ...(validacion.advertencias.length > 0 ? { advertencias: validacion.advertencias } : {}),
     asignacion,
     ...(clavesIniciales && clavesIniciales.length > 0 ? { clavesIniciales } : {}),
+    modo: contexto.modo,
+    loteId,
   };
 }

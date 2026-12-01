@@ -36,6 +36,8 @@ const COLOR_A_CLASE = {
   '#802323': 'auditorio',
   '#faff93': 'biblioteca',
   '#ffbd59': 'comedor',
+  // Un ambiente que existe pero no se reserva ni tiene nombre: se ve como ocupado.
+  '#64748b': 'sin-uso',
   '#3a7ebf': 'administrativo',
   '#ff751f': 'puerta',
   '#dbe4ee': 'sala',
@@ -414,7 +416,7 @@ function figuraSvg(f) {
 const GRUPOS = [
   ['losas', ['losa', 'techo']],
   ['patios', ['patio']],
-  ['espacios', ['aula', 'laboratorio', 'auditorio', 'administrativo', 'biblioteca', 'bano', 'comedor', 'sala']],
+  ['espacios', ['aula', 'laboratorio', 'auditorio', 'administrativo', 'biblioteca', 'bano', 'comedor', 'sala', 'sin-uso']],
   ['puertas', ['puerta']],
   ['escaleras', ['escalera']],
   ['ascensores', ['ascensor']],
@@ -437,8 +439,9 @@ function generarSvgLimpio(figuras, geometria, piso) {
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="${geometria.viewBox}" role="img" data-piso="${piso}">
   <title>Plano del piso ${piso}</title>
   <style>
-    .espacio, .administrativo, .biblioteca, .auditorio, .bano, .escalera, .ascensor, .comedor, .sala, .puerta { stroke: #222; stroke-width: 1; }
+    .espacio, .administrativo, .biblioteca, .auditorio, .bano, .escalera, .ascensor, .comedor, .sala, .sin-uso, .puerta { stroke: #222; stroke-width: 1; }
     .comedor { fill: #ffbd59; } .sala { fill: #dbe4ee; } .puerta { fill: #ffffff; }
+    .sin-uso { fill: #64748b; }
     .losa { fill: #e5e7eb; stroke: none; } .techo { fill: #d6d3d1; stroke: none; }
     .aula { fill: #b2d9ff; } .laboratorio { fill: #d3c8ff; } .auditorio { fill: #802323; }
     .administrativo { fill: #efe7cb; } .biblioteca { fill: #faff93; } .bano { fill: #ff86e4; }

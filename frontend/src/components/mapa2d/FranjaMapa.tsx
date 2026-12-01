@@ -1,87 +1,77 @@
-import React, { useId } from 'react';
-import { CLASE_CAMPO_MAPA, CLASE_ROTULO_MAPA, claseBotonMapa } from './controles';
+import React from 'react';
+import { Desplegable } from '../ui/Desplegable';
 import { DIAS, esFranjaValida, franjaPorDefecto, HORAS, type Franja } from './franja';
 
 export interface FranjaMapaProps {
   /** `null` = ahora. */
   franja: Franja | null;
   onCambiar: (f: Franja | null) => void;
-  className?: string;
 }
 
-/** Elige el día y la hora del mapa de ocupación, o vuelve a «ahora». */
-export const FranjaMapa: React.FC<FranjaMapaProps> = ({ franja, onCambiar, className = '' }) => {
-  const id = useId();
-  const base = franja ?? franjaPorDefecto();
-  const cambiar = (parcial: Partial<Franja>) => onCambiar({ ...base, ...parcial });
+const ANCHO = '[&_button]:min-w-28!';
+
+/**
+ * “Cuándo” del mapa de ocupación, dentro de la fila de controles: “Ahora” u “Otro día y hora”; con
+ * el segundo aparecen al lado el día y la franja, como desplegables del resto del panel.
+ */
+export const FranjaMapa: React.FC<FranjaMapaProps> = ({ franja, onCambiar }) => {
+  const cambiar = (parcial: Partial<Franja>) =>
+    onCambiar({ ...(franja ?? franjaPorDefecto()), ...parcial });
   const invalida = franja !== null && !esFranjaValida(franja);
 
   return (
-    <fieldset className={`m-0 flex min-w-0 flex-col gap-2 border-0 p-0 ${className}`}>
-      <legend className={CLASE_ROTULO_MAPA}>Día y hora</legend>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={franja === null}
-          onClick={() => onCambiar(null)}
-          className={claseBotonMapa(franja === null)}
-        >
-          Ahora
-        </button>
-        <label htmlFor={`${id}-dia`} className="sr-only">
-          Día
-        </label>
-        <select
-          id={`${id}-dia`}
-          className={CLASE_CAMPO_MAPA}
-          value={franja?.dia ?? ''}
-          onChange={(e) => cambiar({ dia: e.target.value as Franja['dia'] })}
-        >
-          {franja === null && <option value="">Día…</option>}
-          {DIAS.map((d) => (
-            <option key={d.valor} value={d.valor}>
-              {d.etiqueta}
-            </option>
-          ))}
-        </select>
-        <label htmlFor={`${id}-desde`} className="sr-only">
-          Desde
-        </label>
-        <select
-          id={`${id}-desde`}
-          className={CLASE_CAMPO_MAPA}
-          value={franja?.horaInicio ?? ''}
-          onChange={(e) => cambiar({ horaInicio: e.target.value })}
-        >
-          {franja === null && <option value="">Desde…</option>}
-          {HORAS.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
-        <span aria-hidden="true" className="text-saie-muted">
-          –
+    <>
+      <Desplegable
+        etiqueta="Cuándo"
+        etiquetaVisible={false}
+        valorNeutro="AHORA"
+        valor={franja ? 'OTRO' : 'AHORA'}
+        onCambiar={(v) => onCambiar(v === 'AHORA' ? null : (franja ?? franjaPorDefecto()))}
+        className="[&_button]:min-w-40!"
+        opciones={[
+          { valor: 'AHORA', etiqueta: 'Ahora' },
+          { valor: 'OTRO', etiqueta: 'Otro día y hora' },
+        ]}
+      />
+      {franja && (
+        <span className="flex flex-wrap items-center gap-2">
+          <Desplegable
+            etiqueta="Día"
+            etiquetaVisible={false}
+            valor={franja.dia}
+            onCambiar={(v) => cambiar({ dia: v as Franja['dia'] })}
+            className={ANCHO}
+            opciones={DIAS.map((d) => ({ valor: d.valor, etiqueta: d.etiqueta }))}
+          />
+          <Desplegable
+            etiqueta="Desde"
+            etiquetaVisible={false}
+            valor={franja.horaInicio}
+            onCambiar={(v) => cambiar({ horaInicio: v })}
+            invalido={invalida}
+            className={ANCHO}
+            opciones={HORAS.map((h) => ({ valor: h, etiqueta: h }))}
+          />
+          <span aria-hidden="true" className="text-saie-muted">
+            –
+          </span>
+          <Desplegable
+            etiqueta="Hasta"
+            etiquetaVisible={false}
+            valor={franja.horaFin}
+            onCambiar={(v) => cambiar({ horaFin: v })}
+            invalido={invalida}
+            className={ANCHO}
+            opciones={HORAS.map((h) => ({ valor: h, etiqueta: h }))}
+          />
         </span>
-        <label htmlFor={`${id}-hasta`} className="sr-only">
-          Hasta
-        </label>
-        <select
-          id={`${id}-hasta`}
-          className={CLASE_CAMPO_MAPA}
-          value={franja?.horaFin ?? ''}
-          onChange={(e) => cambiar({ horaFin: e.target.value })}
-        >
-          {franja === null && <option value="">Hasta…</option>}
-          {HORAS.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
-      </div>
+      )}
       {invalida && (
-        <p role="alert" className="m-0 text-sm text-saie-danger-strong">
+        <p role="alert" className="m-0 basis-full text-sm text-saie-danger-strong">
           La hora de inicio debe ser anterior a la de fin.
         </p>
       )}
-    </fieldset>
+    </>
   );
 };
 

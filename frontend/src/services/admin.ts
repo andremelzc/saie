@@ -10,6 +10,8 @@ import type {
 import type { CierreIncidenciaDTO, FiltrosIncidencias, IncidenciaAdminDTO } from '../types/docente';
 import type {
   AlertaDTO,
+  NuevoPedidoInstalacion,
+  PedidoInstalacionDTO,
   ClaveRestablecidaDTO,
   CambiosEspacio,
   CambiosSeccion,
@@ -19,6 +21,14 @@ import type {
   ListadoSeccionesDTO,
   ListadoSoftwareDTO,
   ResultadoReubicacionDTO,
+  SimulacionReubicacionDTO,
+  CandidatosSeccionDTO,
+  DetalleLaboratorioDTO,
+  EstadoSeccion,
+  PendienteSeccion,
+  ResultadoCambioLaboratorioDTO,
+  SimulacionCambioLaboratorioDTO,
+  UltimaCorridaDTO,
   TrabajoImportacionDTO,
   UltimasImportacionesDTO,
   NuevoPeriodoDTO,
@@ -82,14 +92,71 @@ export async function resolverAlerta(id: string): Promise<void> {
 }
 
 /**
- * POST /v1/admin/alertas/:id/reubicar (Issue 2.22): reasigna las secciones afectadas por la
- * alerta y la deja resuelta. Corre el motor una vez por sección, así que puede tardar.
+ * GET /v1/admin/alertas/:id/reubicar/simulacion (F-09): qué pasaría con cada sección al
+ * reubicar, sin guardar nada. Corre el motor una vez por sección, así que puede tardar.
  */
-export async function reubicarSeccionesAlerta(id: string): Promise<ResultadoReubicacionDTO> {
+export async function simularReubicacionAlerta(id: string): Promise<SimulacionReubicacionDTO> {
+  const { data } = await api.get<Respuesta<SimulacionReubicacionDTO>>(
+    `/v1/admin/alertas/${encodeURIComponent(id)}/reubicar/simulacion`,
+    { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/**
+ * POST /v1/admin/alertas/:id/reubicar (Issue 2.22 / F-09): reasigna las secciones afectadas por la
+ * alerta. Las que no tienen alternativa conservan su espacio, salvo las de `dejarSinAula`. La
+ * alerta se cierra sola si ya no afecta a nadie.
+ */
+export async function reubicarSeccionesAlerta(
+  id: string,
+  dejarSinAula?: string[],
+): Promise<ResultadoReubicacionDTO> {
   const { data } = await api.post<Respuesta<ResultadoReubicacionDTO>>(
     `/v1/admin/alertas/${encodeURIComponent(id)}/reubicar`,
-    {},
+    dejarSinAula && dejarSinAula.length > 0 ? { dejarSinAula } : {},
     { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/** GET /v1/admin/secciones-escaladas/:id/candidatos (J-01): laboratorios que podrían recibirla. */
+export async function obtenerCandidatosSeccion(seccionId: string): Promise<CandidatosSeccionDTO> {
+  const { data } = await api.get<Respuesta<CandidatosSeccionDTO>>(
+    `/v1/admin/secciones-escaladas/${encodeURIComponent(seccionId)}/candidatos`,
+  );
+  return data.data;
+}
+
+/** B-01 — POST /v1/admin/secciones-escaladas/:id/pedido-instalacion (Coordinación). */
+export async function crearPedidoInstalacion(
+  seccionId: string,
+  pedido: NuevoPedidoInstalacion,
+): Promise<PedidoInstalacionDTO> {
+  const { data } = await api.post<Respuesta<PedidoInstalacionDTO>>(
+    `/v1/admin/secciones-escaladas/${encodeURIComponent(seccionId)}/pedido-instalacion`,
+    pedido,
+  );
+  return data.data;
+}
+
+/** B-01 — GET /v1/admin/pedidos-instalacion: los pendientes (Jefatura, solo de sus laboratorios). */
+export async function obtenerPedidosInstalacion(): Promise<PedidoInstalacionDTO[]> {
+  const { data } = await api.get<Respuesta<PedidoInstalacionDTO[]>>(
+    '/v1/admin/pedidos-instalacion',
+  );
+  return data.data;
+}
+
+/** B-01 — PATCH /v1/admin/pedidos-instalacion/:id/anular. */
+export async function anularPedidoInstalacion(id: string): Promise<void> {
+  await api.patch(`/v1/admin/pedidos-instalacion/${encodeURIComponent(id)}/anular`);
+}
+
+/** GET /v1/admin/laboratorios/:id (J-11): horario, software, PCs, incidencias e historial. */
+export async function obtenerDetalleLaboratorio(id: string): Promise<DetalleLaboratorioDTO> {
+  const { data } = await api.get<Respuesta<DetalleLaboratorioDTO>>(
+    `/v1/admin/laboratorios/${encodeURIComponent(id)}`,
   );
   return data.data;
 }
@@ -120,6 +187,17 @@ export async function ejecutarReorganizacion(): Promise<ResumenAsignacionDTO> {
   return data.data;
 }
 
+/**
+ * GET /v1/admin/asignaciones/ultima (A-01 / F-10): la última corrida del periodo vigente, también
+ * la automática de cada noche; `null` si el periodo nunca se asignó.
+ */
+export async function obtenerUltimaCorrida(): Promise<UltimaCorridaDTO | null> {
+  const { data } = await api.get<Respuesta<UltimaCorridaDTO | null>>(
+    '/v1/admin/asignaciones/ultima',
+  );
+  return data.data;
+}
+
 export async function ejecutarCorrida(): Promise<ResumenAsignacionDTO> {
   const { data } = await api.post<Respuesta<ResumenAsignacionDTO>>(
     '/v1/asignaciones/batch',
@@ -136,6 +214,61 @@ export async function reintentarSeccion(seccionId: string): Promise<ResumenAsign
   const { data } = await api.post<Respuesta<ResumenAsignacionDTO>>(
     `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}`,
     {},
+    { timeout: 30000 },
+  );
+  return data.data;
+}
+
+/** B-02: un espacio libre en todas las franjas de la sección, para fijarlo a mano. */
+export interface OpcionManualDTO {
+  id: string;
+  identificador: string;
+  pabellon: string;
+  piso: number;
+  tipo: 'AULA_TEORICA' | 'LABORATORIO';
+  aforoReal: number;
+  faltan: string[];
+  actual: boolean;
+}
+
+export interface OpcionesManualDTO {
+  seccionId: string;
+  alumnosMatriculados: number;
+  tipoEspacioRequerido: 'AULA_TEORICA' | 'LABORATORIO';
+  opciones: OpcionManualDTO[];
+}
+
+/** B-02 — GET /v1/asignaciones/seccion/:id/manual/opciones */
+export async function obtenerOpcionesManual(seccionId: string): Promise<OpcionesManualDTO> {
+  const { data } = await api.get<Respuesta<OpcionesManualDTO>>(
+    `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}/manual/opciones`,
+  );
+  return data.data;
+}
+
+/** B-02 — POST /v1/asignaciones/seccion/:id/manual: fija los espacios con un motivo. */
+export async function asignarSeccionAMano(
+  seccionId: string,
+  cuerpo: { espacioIds: string[]; motivo: string; confirmar?: boolean },
+): Promise<{ asignacionId: string; avisos: string[] }> {
+  const { data } = await api.post<Respuesta<{ asignacionId: string; avisos: string[] }>>(
+    `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}/manual`,
+    cuerpo,
+  );
+  return data.data;
+}
+
+/**
+ * POST /v1/asignaciones/seccion/:id con `conservar: false` (F-21, “Buscar una mejor aula”). Con
+ * `simular` devuelve la propuesta sin guardar; sin él, la aplica.
+ */
+export async function buscarMejorAula(
+  seccionId: string,
+  simular: boolean,
+): Promise<ResumenAsignacionDTO> {
+  const { data } = await api.post<Respuesta<ResumenAsignacionDTO>>(
+    `/v1/asignaciones/seccion/${encodeURIComponent(seccionId)}`,
+    { conservar: false, simular },
     { timeout: 30000 },
   );
   return data.data;
@@ -158,17 +291,23 @@ export const INTERVALO_AVANCE_MS = 1500;
 /**
  * Importa el CSV en segundo plano (Issue 1.19): el servidor responde enseguida con un trabajo y
  * aquí se consulta su avance hasta que termina, sin límite de espera de pantalla. `onProgreso`
- * recibe las filas procesadas y el total («2300 de 4470»).
+ * recibe las filas procesadas y el total (“2300 de 4470”).
  */
 export async function importarCsv(
   tipo: TipoImportacion,
   contenidoCsv: string,
   onProgreso?: (procesadas: number, total: number) => void,
+  /** IM-04: `false` para cargar el archivo sin asignar el periodo todavía. */
+  asignar = true,
 ): Promise<ResultadoImportacionDTO> {
   const { data } = await api.post<Respuesta<TrabajoImportacionDTO>>(
     `/v1/import/${tipo}/trabajos`,
     contenidoCsv,
-    { headers: { 'Content-Type': 'text/csv' }, timeout: 60000 },
+    {
+      headers: { 'Content-Type': 'text/csv' },
+      timeout: 60000,
+      ...(asignar ? {} : { params: { asignar: 'false' } }),
+    },
   );
   let trabajo = data.data;
   onProgreso?.(trabajo.procesadas, trabajo.total);
@@ -203,12 +342,23 @@ export async function obtenerVistaPreviaImportacion(
   return data.data;
 }
 
-/** GET /v1/admin/espacios[?tipo=] (Issue 4.15). */
+/** Tamaño de página de GET /v1/admin/espacios: el máximo que admite el backend. */
+const ESPACIOS_POR_PAGINA = 200;
+
+/**
+ * GET /v1/admin/espacios[?tipo=] (Issue 4.15). El endpoint pagina, así que se recorren las
+ * páginas hasta la última: las pantallas necesitan el inventario completo para listar,
+ * contar y resolver nombres.
+ */
 export async function obtenerEspacios(tipo?: TipoEspacio): Promise<EspacioAdminDTO[]> {
-  const { data } = await api.get<Respuesta<EspacioAdminDTO[]>>('/v1/admin/espacios', {
-    params: tipo ? { tipo } : undefined,
-  });
-  return data.data;
+  const espacios: EspacioAdminDTO[] = [];
+  for (let pagina = 1; ; pagina += 1) {
+    const { data } = await api.get<Respuesta<EspacioAdminDTO[]>>('/v1/admin/espacios', {
+      params: { ...(tipo && { tipo }), pagina, limite: ESPACIOS_POR_PAGINA },
+    });
+    espacios.push(...data.data);
+    if (data.data.length < ESPACIOS_POR_PAGINA) return espacios;
+  }
 }
 
 /** GET /v1/admin/espacios/:id (Issue 4.15). */
@@ -272,6 +422,42 @@ export async function registrarPcsMalogradas(laboratorioId: string, pcsMalograda
   return data.data;
 }
 
+/** Lo que se cambia en un laboratorio; lo que no viene, queda como está. */
+export interface CambioLaboratorio {
+  softwareIds?: string[];
+  pcsMalogradas?: number;
+  /** J-08: incidencias del laboratorio que se cierran con este cambio, en la misma transacción. */
+  cerrarIncidencias?: { ids: string[]; comentario: string };
+}
+
+/**
+ * PUT /v1/admin/laboratorios/:id (AC-05 / J-03): guarda software y PCs juntos (o nada) y reasigna
+ * las secciones en revisión que el laboratorio ahora cubre; por eso puede tardar.
+ */
+export async function guardarCambioLaboratorio(
+  laboratorioId: string,
+  cambio: CambioLaboratorio,
+): Promise<ResultadoCambioLaboratorioDTO> {
+  const { data } = await api.put<Respuesta<ResultadoCambioLaboratorioDTO>>(
+    `/v1/admin/laboratorios/${encodeURIComponent(laboratorioId)}`,
+    cambio,
+    { timeout: 60000 },
+  );
+  return data.data;
+}
+
+/** POST /v1/admin/laboratorios/:id/simular (J-16 / J-17): el efecto del cambio, sin guardar. */
+export async function simularCambioLaboratorio(
+  laboratorioId: string,
+  cambio: CambioLaboratorio,
+): Promise<SimulacionCambioLaboratorioDTO> {
+  const { data } = await api.post<Respuesta<SimulacionCambioLaboratorioDTO>>(
+    `/v1/admin/laboratorios/${encodeURIComponent(laboratorioId)}/simular`,
+    cambio,
+  );
+  return data.data;
+}
+
 // ==========================================
 // GESTIÓN INDIVIDUAL DE SECCIONES (Issue 4.31)
 // ==========================================
@@ -280,6 +466,10 @@ export interface FiltrosSecciones {
   periodo?: string;
   q?: string;
   tipo?: TipoEspacio;
+  /** B-04. */
+  estado?: EstadoSeccion;
+  /** A-03. */
+  pendiente?: PendienteSeccion;
   pagina?: number;
   limite?: number;
 }
@@ -311,11 +501,18 @@ export interface DocenteParaAsignarDTO {
   codigoDocente: string;
   nombre: string;
   departamento: string;
+  /** §8.4: secciones que dicta en el periodo vigente, para elegir con su carga a la vista. */
+  seccionesQueDicta?: number;
 }
 
-/** GET /v1/admin/docentes (Issue 4.31): listado mínimo para asignar docente a una sección. */
-export async function obtenerDocentes(): Promise<DocenteParaAsignarDTO[]> {
-  const { data } = await api.get<Respuesta<DocenteParaAsignarDTO[]>>('/v1/admin/docentes');
+/**
+ * GET /v1/admin/docentes (Issue 4.31): listado mínimo para asignar docente a una sección. DA-02:
+ * con `q`, busca por código o nombre (la lista sin búsqueda se corta en 50).
+ */
+export async function obtenerDocentes(q?: string): Promise<DocenteParaAsignarDTO[]> {
+  const { data } = q
+    ? await api.get<Respuesta<DocenteParaAsignarDTO[]>>('/v1/admin/docentes', { params: { q } })
+    : await api.get<Respuesta<DocenteParaAsignarDTO[]>>('/v1/admin/docentes');
   return data.data;
 }
 
@@ -325,6 +522,8 @@ export async function obtenerDocentes(): Promise<DocenteParaAsignarDTO[]> {
 
 export interface FiltrosAuditoria {
   tipo?: TipoEventoAuditoria;
+  /** Varios tipos separados por coma; si viene `tipo`, manda `tipo`. */
+  tipos?: string;
   desde?: string;
   hasta?: string;
   pagina?: number;
@@ -368,7 +567,7 @@ export async function registrarPeriodo(entrada: NuevoPeriodoDTO): Promise<Period
   return data.data;
 }
 
-/** POST /v1/admin/periodos/:codigo/activar (Issue 4.64): cierra el vigente y activa este. */
+/** POST /v1/admin/periodos/:codigo/activar (F-01): activa este; el vigente queda concluido. */
 export async function activarPeriodo(codigo: string): Promise<PeriodoDTO> {
   const { data } = await api.post<Respuesta<PeriodoDTO>>(
     `/v1/admin/periodos/${encodeURIComponent(codigo)}/activar`,
@@ -377,11 +576,14 @@ export async function activarPeriodo(codigo: string): Promise<PeriodoDTO> {
   return data.data;
 }
 
-/** POST /v1/admin/periodos/:codigo/cerrar (Issue 4.64): el periodo pasa a solo consulta. */
-export async function cerrarPeriodo(codigo: string): Promise<PeriodoDTO> {
+/**
+ * POST /v1/admin/periodos/:codigo/cerrar (F-01): el periodo pasa a solo consulta, sin vuelta
+ * atrás. `confirmacion` es el código que la persona escribió.
+ */
+export async function cerrarPeriodo(codigo: string, confirmacion: string): Promise<PeriodoDTO> {
   const { data } = await api.post<Respuesta<PeriodoDTO>>(
     `/v1/admin/periodos/${encodeURIComponent(codigo)}/cerrar`,
-    {},
+    { confirmacion },
   );
   return data.data;
 }
@@ -403,6 +605,27 @@ export async function obtenerReporteAsignaciones(
     },
   );
   return data.data;
+}
+
+/**
+ * GET /v1/admin/reporte.pdf[?periodo=] (P-01): el Informe de salones como documento institucional,
+ * generado en el servidor. Llega como `Blob` porque se pide con el token.
+ */
+export async function descargarInformePdf(periodo?: string): Promise<Blob> {
+  const { data } = await api.get<Blob>('/v1/admin/reporte.pdf', {
+    params: periodo ? { periodo } : undefined,
+    responseType: 'blob',
+  });
+  return data;
+}
+
+/** GET /v1/admin/reporte.xlsx[?periodo=] (P-01): el mismo Informe en Excel, agrupado por ciclo. */
+export async function descargarInformeExcel(periodo?: string): Promise<Blob> {
+  const { data } = await api.get<Blob>('/v1/admin/reporte.xlsx', {
+    params: periodo ? { periodo } : undefined,
+    responseType: 'blob',
+  });
+  return data;
 }
 
 /** POST /v1/admin/alumnos (Issue 4.17, solo Coordinación). 409 si el código ya existe. */

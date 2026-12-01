@@ -3,7 +3,7 @@ import React from 'react';
 export interface ErrorDeCampo {
   /** `id` del control con el error: el enlace del resumen lo enfoca. */
   idCampo: string;
-  /** Nombre visible del campo («Celular»). */
+  /** Nombre visible del campo (“Celular”). */
   etiqueta: string;
   mensaje: string;
 }

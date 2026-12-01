@@ -6,7 +6,7 @@ import type { TipoCodigoConsulta } from '../types/consulta';
  * Criterio técnico institucional:
  * 1. Código de Alumno: Exactamente 8 dígitos numéricos consecutivos (^\d{8}$),
  *    correspondiente al código oficial de matrícula (ejemplo ficticio: 20200001).
- * 2. Código de Curso: Formato alfanumérico con guion separador (ejemplo: CC-101, SI-201, IS-301),
+ * 2. Código de Curso: letras y números, con o sin guion (ejemplo: 202SW0104),
  *    validado mediante la expresión regular ^[A-Za-z0-9]+-[A-Za-z0-9]+$.
  *
  * Regla de validación:
@@ -26,8 +26,9 @@ export function detectarTipoCodigo(valor: string): TipoCodigoConsulta | null {
     return 'ALUMNO';
   }
 
-  // Patrón 2: Curso (alfanumérico con guión, ej. CC-101)
-  if (/^[A-Za-z0-9]+-[A-Za-z0-9]+$/.test(limpio)) {
+  // Patrón 2: Curso. Los de la Facultad mezclan letras y números sin guion (202SW0104); también
+  // se admite con guion (UI-02).
+  if (/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]+$|^[A-Za-z0-9]+-[A-Za-z0-9]+$/.test(limpio)) {
     return 'CURSO';
   }
 

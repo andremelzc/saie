@@ -191,18 +191,18 @@ describe('AltaAlumnoSchema', () => {
   it('acepta entrada válida', () => {
     expect(() =>
       AltaAlumnoSchema.parse({
-        codigo: 'A001',
+        codigo: '22200101',
         nombre: 'María',
-        correo: 'maria@test.edu',
+        correo: 'maria@unmsm.edu.pe',
       }),
     ).not.toThrow();
   });
 
   it('acepta campos opcionales', () => {
     const parsed = AltaAlumnoSchema.parse({
-      codigo: 'A001',
+      codigo: '22200101',
       nombre: 'María',
-      correo: 'maria@test.edu',
+      correo: 'maria@unmsm.edu.pe',
       dni: '12345678',
       telefono: '999888777',
     });
@@ -211,16 +211,16 @@ describe('AltaAlumnoSchema', () => {
 
   it('rechaza correo inválido', () => {
     expect(() =>
-      AltaAlumnoSchema.parse({ codigo: 'A001', nombre: 'María', correo: 'no-email' }),
+      AltaAlumnoSchema.parse({ codigo: '22200101', nombre: 'María', correo: 'no-email' }),
     ).toThrow();
   });
 
   it('rechaza campos desconocidos (strict)', () => {
     expect(() =>
       AltaAlumnoSchema.parse({
-        codigo: 'A001',
+        codigo: '22200101',
         nombre: 'María',
-        correo: 'maria@test.edu',
+        correo: 'maria@unmsm.edu.pe',
         campoExtra: true,
       }),
     ).toThrow();
@@ -231,9 +231,9 @@ describe('AltaDocenteSchema', () => {
   it('acepta entrada válida', () => {
     expect(() =>
       AltaDocenteSchema.parse({
-        codigoDocente: 'D001',
+        codigoDocente: '024287',
         nombre: 'Dr. López',
-        correoInstitucional: 'dlopez@uni.edu',
+        correoInstitucional: 'dlopez@unmsm.edu.pe',
         departamento: 'Sistemas',
       }),
     ).not.toThrow();
@@ -242,9 +242,9 @@ describe('AltaDocenteSchema', () => {
   it('rechaza sin departamento', () => {
     expect(() =>
       AltaDocenteSchema.parse({
-        codigoDocente: 'D001',
+        codigoDocente: '024287',
         nombre: 'Dr. López',
-        correoInstitucional: 'dlopez@uni.edu',
+        correoInstitucional: 'dlopez@unmsm.edu.pe',
       }),
     ).toThrow();
   });

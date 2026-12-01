@@ -2,6 +2,10 @@
 
 > Actualizado el 25/11/2026 para el comportamiento de la rama `feat/andre-auditoria` (PR #441): importación «todo o nada», periodos registrados, retiros y cambios de horario, y lectura de CSV de Excel. Los casos de prueba completos, con resultados esperados, están en la sección 6 de [`docs/guia_pruebas_por_rol.md`](../docs/guia_pruebas_por_rol.md).
 
+## Juego completo del periodo 2026-2
+
+[`2026-2/`](./2026-2/) tiene el reporte de programación real del SUM, un reporte de alumnos matriculados de ejemplo y el libro de carga en Excel con lo mismo. Los tres cuadran entre sí. Ver su [README](./2026-2/README.md).
+
 ## ⚠️ Antes de subir cualquier archivo
 
 - **Cargar matrículas u horarios reemplaza los de cada sección incluida en el archivo** (issue #429). Un archivo con solo algunos alumnos de una sección real deja a esa sección solo con esos alumnos. Para probar, usa los archivos de [`pruebas/`](./pruebas/), que solo tocan secciones de prueba (`DEMO002`, `DEMO003`).

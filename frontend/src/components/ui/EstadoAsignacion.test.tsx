@@ -4,12 +4,18 @@ import { EstadoAsignacion } from './EstadoAsignacion';
 
 describe('EstadoAsignacion (Issue 3.57)', () => {
   it('muestra el texto del diccionario para cada estado', () => {
+    // T-04: el panel dice «Vigente / En revisión / Reemplazada».
     const { rerender } = render(<EstadoAsignacion estado="VIGENTE" cantidadEspacios={1} />);
-    expect(screen.getByText('Aula confirmada')).toBeInTheDocument();
+    expect(screen.getByText('Vigente')).toBeInTheDocument();
     rerender(<EstadoAsignacion estado="ESCALADA" />);
     expect(screen.getByText('En revisión')).toBeInTheDocument();
     rerender(<EstadoAsignacion estado="HISTORICA" />);
-    expect(screen.getByText('Anterior')).toBeInTheDocument();
+    expect(screen.getByText('Reemplazada')).toBeInTheDocument();
+  });
+
+  it('en los portales una asignación vigente se lee como «Aula confirmada»', () => {
+    render(<EstadoAsignacion estado="VIGENTE" cantidadEspacios={1} audiencia="portal" />);
+    expect(screen.getByText('Aula confirmada')).toBeInTheDocument();
   });
 
   it('una sección VIGENTE sin espacios nunca se muestra como confirmada', () => {

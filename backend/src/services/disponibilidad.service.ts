@@ -53,6 +53,27 @@ export function haySolapamientoHorario(slot1: HorarioSlot, slot2: HorarioSlot): 
 }
 
 /**
+ * DO-07: desde qué hora vuelve a estar libre un espacio ocupado en la franja, encadenando las
+ * clases que empiezan antes de que termine la anterior. `null` si en la franja está libre.
+ */
+export function libreDesde(franja: HorarioSlot, ocupadas: HorarioSlot[]): string | null {
+  const delDia = ocupadas
+    .filter((s) => s.diaSemana === franja.diaSemana)
+    .sort((a, b) => parsearHoraAMinutos(a.horaInicio) - parsearHoraAMinutos(b.horaInicio));
+  let hasta: string | null = null;
+  for (const slot of delDia) {
+    const seCruza = haySolapamientoHorario(slot, franja);
+    const encadena =
+      hasta !== null && parsearHoraAMinutos(slot.horaInicio) <= parsearHoraAMinutos(hasta);
+    if (!seCruza && !encadena) continue;
+    if (hasta === null || parsearHoraAMinutos(slot.horaFin) > parsearHoraAMinutos(hasta)) {
+      hasta = slot.horaFin;
+    }
+  }
+  return hasta;
+}
+
+/**
  * Issue 2.4: Calcula la disponibilidad de espacios por horario al vuelo.
  *
  * - Solo evalúa asignaciones con estado VIGENTE (ignora HISTORICA y ESCALADA).

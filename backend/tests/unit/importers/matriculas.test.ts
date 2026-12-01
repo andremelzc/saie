@@ -1,4 +1,8 @@
+import { ModoImportacion } from '@prisma/client';
 import { importarMatriculas } from '../../../src/importers/matriculas.importer';
+
+// DA-01: los retiros solo se aplican al sincronizar con el archivo.
+const SINCRONIZAR = { modo: ModoImportacion.SINCRONIZAR };
 
 describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () => {
   let mockPrisma: any;
@@ -105,7 +109,8 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
 
     expect(resultado.alumnosProcesados).toBe(0);
     expect(resultado.errores.length).toBeGreaterThan(0);
-    expect(resultado.errores[0]).toContain('Fila 1:');
+    // La fila 1 de la hoja es la cabecera: la primera fila de datos es la 2.
+    expect(resultado.errores[0]).toContain('Fila 2:');
   });
 
   it('debe registrar error si el curso especificado no existe', async () => {
@@ -127,7 +132,7 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
 
     expect(resultado.alumnosProcesados).toBe(1);
     expect(resultado.matriculasProcesadas).toBe(0);
-    expect(resultado.errores).toContain('Fila 1: No existe el curso CURSO_INEXISTENTE');
+    expect(resultado.errores).toContain('Fila 2: No existe el curso CURSO_INEXISTENTE');
   });
 
   it('debe registrar error si la sección especificada no existe', async () => {
@@ -171,7 +176,7 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
 
     expect(resultado.matriculasProcesadas).toBe(0);
     expect(resultado.errores[0]).toContain(
-      'Fila 1 (22200105 en 2020101-S1): Fallo de BD en matricula',
+      'Fila 2 (22200105 en 2020101-S1): Fallo de BD en matricula',
     );
   });
 
@@ -191,7 +196,7 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
       mockPrisma.alumno.upsert.mockResolvedValue({
         id: 'alumno-123',
         codigo: '22200101',
-        fichaMedica: { condicionAccesible: true },
+        condicionAccesible: true,
       });
 
       await importarMatriculas([fila(false)], mockPrisma);
@@ -204,11 +209,11 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
       );
     });
 
-    it('sin declaración en la ficha usa el valor del CSV', async () => {
+    it('sin condición accesible aprobada usa el valor del CSV', async () => {
       mockPrisma.alumno.upsert.mockResolvedValue({
         id: 'alumno-123',
         codigo: '22200101',
-        fichaMedica: { condicionAccesible: false },
+        condicionAccesible: false,
       });
 
       await importarMatriculas([fila(false)], mockPrisma);
@@ -254,11 +259,16 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
 
     it('retira a los alumnos que ya no figuran en la sección del archivo', async () => {
       mockPrisma.alumno.upsert
-        .mockResolvedValueOnce({ id: 'al-1', fichaMedica: null })
-        .mockResolvedValueOnce({ id: 'al-2', fichaMedica: null });
+        .mockResolvedValueOnce({ id: 'al-1' })
+        .mockResolvedValueOnce({ id: 'al-2' });
       mockPrisma.matricula.deleteMany.mockResolvedValue({ count: 3 });
 
-      const r = await importarMatriculas([fila('A1'), fila('A2')], mockPrisma);
+      const r = await importarMatriculas(
+        [fila('22200111'), fila('22200112')],
+        mockPrisma,
+        undefined,
+        SINCRONIZAR,
+      );
 
       expect(mockPrisma.matricula.deleteMany).toHaveBeenCalledWith({
         where: { seccionId: 'seccion-123', alumnoId: { notIn: ['al-1', 'al-2'] } },
@@ -267,7 +277,7 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
     });
 
     it('no toca las secciones que no aparecen en el archivo', async () => {
-      await importarMatriculas([fila('A1')], mockPrisma);
+      await importarMatriculas([fila('22200111')], mockPrisma, undefined, SINCRONIZAR);
 
       expect(mockPrisma.matricula.deleteMany).toHaveBeenCalledTimes(1);
       expect(mockPrisma.matricula.deleteMany.mock.calls[0][0].where.seccionId).toBe('seccion-123');
@@ -278,7 +288,12 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
         .mockResolvedValueOnce({ id: 'm1' })
         .mockRejectedValueOnce(new Error('fallo'));
 
-      const r = await importarMatriculas([fila('A1'), fila('A2')], mockPrisma);
+      const r = await importarMatriculas(
+        [fila('22200111'), fila('22200112')],
+        mockPrisma,
+        undefined,
+        SINCRONIZAR,
+      );
 
       expect(r.errores).toHaveLength(1);
       expect(mockPrisma.matricula.deleteMany).not.toHaveBeenCalled();
@@ -287,7 +302,9 @@ describe('Importador de Matrículas y Cuentas de Alumno (Issues 1.5 y 1.7)', () 
 
     it('informa el avance fila por fila', async () => {
       const avance: [number, number][] = [];
-      await importarMatriculas([fila('A1'), fila('A2')], mockPrisma, (h, t) => avance.push([h, t]));
+      await importarMatriculas([fila('22200111'), fila('22200112')], mockPrisma, (h, t) =>
+        avance.push([h, t]),
+      );
       expect(avance).toEqual([
         [0, 2],
         [1, 2],

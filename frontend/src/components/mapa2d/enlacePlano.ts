@@ -2,12 +2,14 @@ import type { RutaReferencia } from '../ruta/tipos';
 import type { EspacioMapa2D } from './etiquetas';
 import { indiceFiguras, normalizar } from './indice';
 import type { Pabellon } from './plano';
+import { formatearEspacio } from '../../utils/etiquetas';
+import { formatearNombre, formatearSeccion } from '../../utils/etiquetas';
 
 /**
  * Enlace entre la base de datos y los planos SVG.
  *
  * La BD identifica un espacio por su UUID y por (`pabellon`, `identificador`), p. ej.
- * «Antiguo Pabellón» + «Aula 104 - Laboratorio 08». El plano lo dibuja como la figura `ANT-104`.
+ * “Antiguo Pabellón” + “Aula 104 - Laboratorio 08”. El plano lo dibuja como la figura `ANT-104`.
  * La traducción no se deduce del código: se hace por el **nombre**, porque cada figura de
  * aula o laboratorio lleva en `data-nombre` el mismo texto que `identificador` en la BD, y el
  * prefijo del plano (`NUE`/`ANT`) sale del nombre del pabellón.
@@ -79,13 +81,20 @@ export function crearEnlacePlano(planos: Record<number, string>): EnlacePlano {
 
 /** Lo mínimo que se necesita de un espacio de `MapaOcupacionDTO` / `MapaOcupacionLecturaDTO`. */
 export interface EspacioOcupacionEntrada {
+  /** Id del espacio en la BD (para pedir su ficha). */
+  id?: string;
   identificador: string;
   tipo: EspacioMapa2D['tipo'];
   estado: EspacioMapa2D['estado'] | 'DESHABILITADO';
   aforoNominal?: number;
   descripcionUso?: string | null;
   /** Solo en la vista del panel: qué sección ocupa el espacio. El alumno no la recibe. */
-  asignacion?: { nombreCurso: string; codigoSeccion: string; docenteNombre: string | null } | null;
+  asignacion?: {
+    nombreCurso: string;
+    codigoSeccion: string;
+    docenteNombre: string | null;
+    horaFin?: string;
+  } | null;
   /** Solo en la vista del panel. */
   alertas?: { motivo: string }[];
 }
@@ -95,7 +104,12 @@ function detalleDe(e: EspacioOcupacionEntrada): string | undefined {
   if (e.alertas && e.alertas.length > 0) return e.alertas.map((a) => a.motivo).join(' · ');
   if (e.asignacion) {
     const { nombreCurso, codigoSeccion, docenteNombre } = e.asignacion;
-    return [`${nombreCurso} (sección ${codigoSeccion})`, docenteNombre].filter(Boolean).join(' · ');
+    return [
+      formatearSeccion({ nombreCurso, codigoSeccion }),
+      docenteNombre ? formatearNombre(docenteNombre) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
   return e.descripcionUso ?? undefined;
 }
@@ -124,21 +138,35 @@ export function espaciosDesdeOcupacion(
   for (const e of dto.espacios) {
     const id = enlace.idDeEspacio(dto.pabellon, e.identificador);
     if (!id) {
-      salida.sinFigura.push(`${dto.pabellon} · ${e.identificador}`);
+      salida.sinFigura.push(formatearEspacio({ ...e, pabellon: dto.pabellon }));
       continue;
     }
     if (e.estado === 'DESHABILITADO') {
-      salida.deshabilitados.push(id);
+      // C-05: con su pabellón (“Aula 206 · Nuevo”), no con el id del plano.
+      salida.deshabilitados.push(formatearEspacio({ ...e, pabellon: dto.pabellon }));
       continue;
     }
     salida.espacios.push({
       id,
+      espacioId: e.id,
       nombre: e.identificador,
       tipo: e.tipo,
       estado: e.estado,
       piso: dto.piso,
       aforo: e.aforoNominal,
       detalle: detalleDe(e),
+      ...(e.alertas && e.alertas.length > 0 && { alertas: e.alertas.map((a) => a.motivo) }),
+      ocupadoHasta: e.asignacion?.horaFin,
+      // Para el cuadro que sale al apuntar un espacio ocupado: qué clase lo usa y quién la dicta.
+      ...(e.asignacion && {
+        curso: formatearSeccion({
+          nombreCurso: e.asignacion.nombreCurso,
+          codigoSeccion: e.asignacion.codigoSeccion,
+        }),
+        ...(e.asignacion.docenteNombre && {
+          docente: formatearNombre(e.asignacion.docenteNombre),
+        }),
+      }),
     });
   }
   return salida;
@@ -157,13 +185,23 @@ export function rutaConIdsDePlano(
   planos: Record<number, string>,
 ): RutaReferencia {
   const ids = new Set(indiceFiguras(planos).keys());
+  const enPlano = <T extends { espacioId?: string; pabellon?: string; identificador?: string }>(
+    t: T,
+  ): T => {
+    if (!t.espacioId || ids.has(t.espacioId)) return t;
+    const id =
+      t.pabellon && t.identificador ? enlace.idDeEspacio(t.pabellon, t.identificador) : null;
+    return { ...t, espacioId: id ?? undefined };
+  };
   return {
     ...ruta,
     tramos: ruta.tramos.map((t) => {
-      if (t.tipo !== 'ESPACIO_ASIGNADO' || !t.espacioId || ids.has(t.espacioId)) return t;
-      const id =
-        t.pabellon && t.identificador ? enlace.idDeEspacio(t.pabellon, t.identificador) : null;
-      return { ...t, espacioId: id ?? undefined };
+      if (t.tipo !== 'ESPACIO_ASIGNADO') return t;
+      // ES-02: en un bloque, cada alternativa también se traduce al id del plano.
+      const traducido = enPlano(t);
+      return t.alternativas
+        ? { ...traducido, alternativas: t.alternativas.map(enPlano) }
+        : traducido;
     }),
   };
 }
@@ -183,7 +221,7 @@ export function avisosDeCruce(
   for (const e of espacios) {
     const id = enlace.idDeEspacio(e.pabellon, e.identificador);
     if (id) reclamadas.add(id);
-    else espaciosSinFigura.push(`${e.pabellon} · ${e.identificador}`);
+    else espaciosSinFigura.push(formatearEspacio(e));
   }
   return {
     figurasSinEspacio: enlace.figuras.filter((f) => !reclamadas.has(f.id)).map((f) => f.id),

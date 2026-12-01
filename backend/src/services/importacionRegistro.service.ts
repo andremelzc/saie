@@ -10,7 +10,7 @@ import {
 /**
  * Issue 4.54 — Registro de las importaciones de datos maestros.
  *
- * «Última carga» y su estado salían del navegador (`localStorage`) y de la memoria de React: en
+ * “Última carga” y su estado salían del navegador (`localStorage`) y de la memoria de React: en
  * otro equipo, en modo privado o tras limpiar datos aparecían vacíos, y la carga de otra persona
  * de Coordinación nunca se veía. Cada importación queda ahora en la tabla `importaciones`, con
  * la cuenta que la hizo, la fecha y el resultado, y el panel la lee del servidor.
@@ -37,27 +37,41 @@ export interface DatosImportacion {
   filasRecibidas: number;
   /** Una entrada por fila rechazada. */
   errores: string[];
+  /** F-04: cuentas creadas, cuyas credenciales iniciales se entregaron una sola vez. */
+  cuentasCreadas?: number;
+  /**
+   * IM-06: la validación rechazó el archivo y no se guardó ninguna fila (Issue 1.16). Sin esta
+   * marca, los errores son de una carga que falló a medias y sí guardó las filas anteriores.
+   */
+  rechazado?: boolean;
 }
 
-/** Guarda el resultado de una importación. Cada entrada de `errores` es una fila rechazada. */
+/**
+ * Guarda el resultado de una importación. Cada entrada de `errores` es una fila rechazada.
+ * Devuelve el id del registro (DA-05: el lote lo usa para su detalle), o `null` si no se conoce.
+ */
 export async function registrarImportacion(
   prisma: Pick<PrismaClient, 'importacion'>,
   datos: DatosImportacion,
-): Promise<void> {
+): Promise<string | null> {
   const rechazadas = Math.min(datos.errores.length, datos.filasRecibidas);
-  await prisma.importacion.create({
+  // IM-06: si no se guardó nada, ninguna fila cuenta como aceptada.
+  const rechazado = datos.rechazado === true && datos.errores.length > 0;
+  let resultado: ResultadoImportacion = ResultadoImportacion.EXITOSA;
+  if (rechazado) resultado = ResultadoImportacion.RECHAZADA;
+  else if (datos.errores.length > 0) resultado = ResultadoImportacion.CON_ERRORES;
+  const creada = await prisma.importacion.create({
     data: {
       tipo: TIPO_ARCHIVO[datos.tipo],
       cuentaId: datos.cuentaId,
       filasRecibidas: datos.filasRecibidas,
-      filasAceptadas: datos.filasRecibidas - rechazadas,
+      filasAceptadas: rechazado ? 0 : datos.filasRecibidas - rechazadas,
       filasRechazadas: rechazadas,
-      resultado:
-        datos.errores.length === 0
-          ? ResultadoImportacion.EXITOSA
-          : ResultadoImportacion.CON_ERRORES,
+      cuentasCreadas: datos.cuentasCreadas ?? 0,
+      resultado,
     },
   });
+  return (creada as { id?: string } | undefined)?.id ?? null;
 }
 
 /**

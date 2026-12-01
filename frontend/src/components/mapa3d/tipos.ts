@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { TrazoPiso } from '../mapa2d/capaRuta';
 
 export type EstadoOcupacion = 'DISPONIBLE' | 'OCUPADO' | 'ALERTA_ACTIVA';
 export type TipoEspacio = 'AULA_TEORICA' | 'LABORATORIO';
@@ -11,9 +12,12 @@ export interface EspacioMapa {
   id: string;
   tipo: TipoEspacio;
   estado: EstadoOcupacion;
-  /** Nombre visible (p. ej. «Aula 104 - Laboratorio 08»), para el cuadro que sale al apuntarlo. */
+  /** Nombre visible (p. ej. “Aula 104 - Laboratorio 08”), para el cuadro que sale al apuntarlo. */
   nombre?: string;
   aforo?: number;
+  /** Si está ocupado: la clase que lo usa (“Cálculo I · Grupo 1”) y su docente. */
+  curso?: string;
+  docente?: string;
 }
 
 export interface Mapa3DProps {
@@ -27,6 +31,8 @@ export interface Mapa3DProps {
   resaltados?: string[];
   /** Piso inicial o `'todos'` para el edificio completo. Por defecto, el primer piso. */
   pisoInicial?: number | 'todos';
+  /** El piso se elige fuera (en la fila de controles del mapa): no se dibujan los botones. */
+  selectorDePisoExterno?: boolean;
   /** Se emite al cambiar de piso (o a `todos` para el edificio completo). */
   onPisoCambiado?: (piso: number | 'todos') => void;
   /** Orden a la cámara (p. ej. volar hasta el espacio elegido en el buscador). */
@@ -37,5 +43,7 @@ export interface Mapa3DProps {
   onAviso?: (mensaje: string) => void;
   /** Qué mostrar si el navegador no tiene WebGL o falla al iniciarlo (el mapa 2D). */
   fallback?: ReactNode;
+  /** Recorrido de una ruta a dibujar sobre cada piso. */
+  capaRuta?: Record<number, TrazoPiso>;
   className?: string;
 }

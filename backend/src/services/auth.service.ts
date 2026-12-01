@@ -5,6 +5,9 @@ import { HttpError } from '../lib/http';
 import { LoginResponseDTO, TokenPayload } from '../types/auth';
 
 const MENSAJE_CREDENCIALES_INVALIDAS = 'Credenciales inválidas';
+/** E-04: solo se dice tras una clave correcta, así no revela qué cuentas existen. */
+export const MENSAJE_CUENTA_DESACTIVADA =
+  'Tu acceso está desactivado. Si crees que es un error, consulta con Coordinación Académica';
 
 // Hash bcrypt de relleno: permite comparar siempre, exista o no la cuenta.
 const HASH_RELLENO = bcrypt.hashSync('saie-sin-cuenta', 10);
@@ -79,6 +82,8 @@ export async function verificarCredenciales(
  * - Todo fallo (usuario inexistente, clave errónea o rol no permitido) responde lo mismo,
  *   para no revelar qué cuentas existen.
  * - Informa si la cuenta debe cambiar su clave inicial.
+ * - E-04: una cuenta desactivada no obtiene token (403). El aviso se da solo si la clave es
+ *   correcta; con una clave errónea responde lo mismo que cualquier otro fallo.
  */
 export async function iniciarSesion(
   usuarioLogin: string,
@@ -90,6 +95,9 @@ export async function iniciarSesion(
 
   if (!cuenta) {
     throw new HttpError(401, MENSAJE_CREDENCIALES_INVALIDAS);
+  }
+  if (cuenta.activa === false) {
+    throw new HttpError(403, MENSAJE_CUENTA_DESACTIVADA);
   }
 
   return {

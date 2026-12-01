@@ -1,8 +1,9 @@
 import api from './api';
 import type {
   AccesibilidadAdminDTO,
-  AccesibilidadDocenteDTO,
+  DeclaracionAccesibilidad,
   DecisionAccesibilidad,
+  EstadoPersonalAccesibilidadDTO,
   SolicitudAccesibilidadAdminDTO,
 } from '../types/accesibilidad';
 
@@ -34,8 +35,10 @@ export async function resolverAccesibilidad(
 }
 
 /** GET /v1/docente/accesibilidad (Issue 3.61): el estado de la declaración del docente. */
-export async function obtenerAccesibilidadDocente(): Promise<AccesibilidadDocenteDTO> {
-  const { data } = await api.get<Respuesta<AccesibilidadDocenteDTO>>('/v1/docente/accesibilidad');
+export async function obtenerAccesibilidadDocente(): Promise<EstadoPersonalAccesibilidadDTO> {
+  const { data } = await api.get<Respuesta<EstadoPersonalAccesibilidadDTO>>(
+    '/v1/docente/accesibilidad',
+  );
   return data.data;
 }
 
@@ -43,12 +46,30 @@ export async function obtenerAccesibilidadDocente(): Promise<AccesibilidadDocent
  * PUT /v1/docente/accesibilidad (Issue 3.61). Declarar crea una solicitud que Coordinación
  * aprueba; retirarla quita la pendiente o la condición aprobada.
  */
-export async function declararAccesibilidadDocente(entrada: {
-  declarado: boolean;
-  fechaFin?: string | null;
-}): Promise<AccesibilidadDocenteDTO> {
-  const { data } = await api.put<Respuesta<AccesibilidadDocenteDTO>>(
+export async function declararAccesibilidadDocente(
+  entrada: DeclaracionAccesibilidad,
+): Promise<EstadoPersonalAccesibilidadDTO> {
+  const { data } = await api.put<Respuesta<EstadoPersonalAccesibilidadDTO>>(
     '/v1/docente/accesibilidad',
+    entrada,
+  );
+  return data.data;
+}
+
+/** GET /v1/estudiante/accesibilidad (ES-07): su pedido y dónde quedó cada clase. */
+export async function obtenerAccesibilidadAlumno(): Promise<EstadoPersonalAccesibilidadDTO> {
+  const { data } = await api.get<Respuesta<EstadoPersonalAccesibilidadDTO>>(
+    '/v1/estudiante/accesibilidad',
+  );
+  return data.data;
+}
+
+/** PUT /v1/estudiante/accesibilidad (ES-07): pedir o retirar las aulas en el piso 1. */
+export async function declararAccesibilidadAlumno(
+  entrada: DeclaracionAccesibilidad,
+): Promise<EstadoPersonalAccesibilidadDTO> {
+  const { data } = await api.put<Respuesta<EstadoPersonalAccesibilidadDTO>>(
+    '/v1/estudiante/accesibilidad',
     entrada,
   );
   return data.data;

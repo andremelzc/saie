@@ -27,14 +27,29 @@ export interface ProgramaCatalogo {
   descripcion?: string;
 }
 
-/** Laboratorio identificado por su pabellón y su número («Laboratorio 01»). */
+/** Laboratorio identificado por su pabellón y su número (“Laboratorio 01”). */
 export interface ReferenciaLaboratorio {
   pabellon: 'Nuevo Pabellón' | 'Antiguo Pabellón';
   numero: number;
 }
 
-const { SISTEMA_OPERATIVO, OFIMATICA, IDE, LENGUAJE, BASE_DATOS, REDES, SIMULACION, OTRO } =
-  CategoriaSoftware;
+// C-04: ningún programa del catálogo queda en OTRO.
+const {
+  SISTEMA_OPERATIVO,
+  OFIMATICA,
+  IDE,
+  LENGUAJE,
+  BASE_DATOS,
+  REDES,
+  SIMULACION,
+  DISENO_MODELADO,
+  DATOS_ANALITICA,
+  HERRAMIENTAS_DESARROLLO,
+  VIRTUALIZACION,
+  NAVEGADOR,
+  GESTION_PROYECTOS,
+  AUTOMATIZACION,
+} = CategoriaSoftware;
 const { LIBRE, EDUCATIVA, COMERCIAL } = TipoLicencia;
 
 /** B.1: los 46 programas del catálogo. */
@@ -48,7 +63,7 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
     grupo: 'BASE',
     descripcion: 'Word, Excel y PowerPoint',
   },
-  { nombre: 'Google Chrome', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'BASE' },
+  { nombre: 'Google Chrome', categoria: NAVEGADOR, tipoLicencia: LIBRE, grupo: 'BASE' },
   { nombre: 'Visual Studio Code', categoria: IDE, tipoLicencia: LIBRE, grupo: 'BASE' },
   { nombre: 'Python', categoria: LENGUAJE, tipoLicencia: LIBRE, grupo: 'BASE' },
   { nombre: 'Java JDK', categoria: LENGUAJE, tipoLicencia: LIBRE, grupo: 'BASE' },
@@ -59,9 +74,9 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
     grupo: 'BASE',
     descripcion: 'MinGW en Windows',
   },
-  { nombre: 'Git', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'BASE' },
+  { nombre: 'Git', categoria: HERRAMIENTAS_DESARROLLO, tipoLicencia: LIBRE, grupo: 'BASE' },
   { nombre: 'GeoGebra', categoria: SIMULACION, tipoLicencia: EDUCATIVA, grupo: 'BASE' },
-  { nombre: 'draw.io', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'BASE' },
+  { nombre: 'draw.io', categoria: DISENO_MODELADO, tipoLicencia: LIBRE, grupo: 'BASE' },
   { nombre: 'PostgreSQL + pgAdmin', categoria: BASE_DATOS, tipoLicencia: LIBRE, grupo: 'BASE' },
   {
     nombre: 'MySQL + MySQL Workbench',
@@ -86,20 +101,45 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
   { nombre: 'Node.js', categoria: LENGUAJE, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   { nombre: 'GNU Octave', categoria: SIMULACION, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   { nombre: 'R + RStudio', categoria: SIMULACION, tipoLicencia: LIBRE, grupo: 'GENERAL' },
-  { nombre: 'StarUML', categoria: OTRO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
-  { nombre: 'Bizagi Modeler', categoria: OTRO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
+  { nombre: 'StarUML', categoria: DISENO_MODELADO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
+  {
+    nombre: 'Bizagi Modeler',
+    categoria: DISENO_MODELADO,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
   {
     nombre: 'Figma',
-    categoria: OTRO,
+    categoria: DISENO_MODELADO,
     tipoLicencia: EDUCATIVA,
     grupo: 'GENERAL',
     descripcion: 'Se usa en el navegador',
   },
-  { nombre: 'Docker Desktop', categoria: OTRO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
-  { nombre: 'VirtualBox', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
-  { nombre: 'Postman', categoria: OTRO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
-  { nombre: 'Apache JMeter', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
-  { nombre: 'Selenium IDE', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
+  {
+    nombre: 'Docker Desktop',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
+  { nombre: 'VirtualBox', categoria: VIRTUALIZACION, tipoLicencia: LIBRE, grupo: 'GENERAL' },
+  {
+    nombre: 'Postman',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
+  {
+    nombre: 'Apache JMeter',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: LIBRE,
+    grupo: 'GENERAL',
+  },
+  {
+    nombre: 'Selenium IDE',
+    categoria: HERRAMIENTAS_DESARROLLO,
+    tipoLicencia: LIBRE,
+    grupo: 'GENERAL',
+  },
   { nombre: 'ANTLR', categoria: LENGUAJE, tipoLicencia: LIBRE, grupo: 'GENERAL' },
   {
     nombre: 'WinFlexBison',
@@ -108,9 +148,14 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
     grupo: 'GENERAL',
     descripcion: 'Flex y Bison',
   },
-  { nombre: 'UiPath Studio Community', categoria: OTRO, tipoLicencia: EDUCATIVA, grupo: 'GENERAL' },
-  { nombre: 'GanttProject', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
-  { nombre: 'Blender', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
+  {
+    nombre: 'UiPath Studio Community',
+    categoria: AUTOMATIZACION,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'GENERAL',
+  },
+  { nombre: 'GanttProject', categoria: GESTION_PROYECTOS, tipoLicencia: LIBRE, grupo: 'GENERAL' },
+  { nombre: 'Blender', categoria: DISENO_MODELADO, tipoLicencia: LIBRE, grupo: 'GENERAL' },
 
   // Laboratorios de redes
   { nombre: 'Cisco Packet Tracer', categoria: REDES, tipoLicencia: EDUCATIVA, grupo: 'REDES' },
@@ -139,9 +184,14 @@ export const PROGRAMAS_CATALOGO: readonly ProgramaCatalogo[] = [
     grupo: 'DATOS_IA',
     descripcion: 'Jupyter, scikit-learn y TensorFlow',
   },
-  { nombre: 'Weka', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'DATOS_IA' },
-  { nombre: 'KNIME', categoria: OTRO, tipoLicencia: LIBRE, grupo: 'DATOS_IA' },
-  { nombre: 'Power BI Desktop', categoria: OTRO, tipoLicencia: EDUCATIVA, grupo: 'DATOS_IA' },
+  { nombre: 'Weka', categoria: DATOS_ANALITICA, tipoLicencia: LIBRE, grupo: 'DATOS_IA' },
+  { nombre: 'KNIME', categoria: DATOS_ANALITICA, tipoLicencia: LIBRE, grupo: 'DATOS_IA' },
+  {
+    nombre: 'Power BI Desktop',
+    categoria: DATOS_ANALITICA,
+    tipoLicencia: EDUCATIVA,
+    grupo: 'DATOS_IA',
+  },
 ];
 
 const nuevo = (...numeros: number[]): ReferenciaLaboratorio[] =>

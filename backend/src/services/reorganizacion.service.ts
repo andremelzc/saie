@@ -6,7 +6,7 @@ import { simularReorganizacion, SimulacionReorganizacion } from './motor.service
 import { obtenerPeriodoVigente } from './periodo.service';
 
 /**
- * Issue 2.26 (riesgo R9): «Reorganizar con prioridad» solo tiene sentido al inicio del ciclo, cuando
+ * Issue 2.26 (riesgo R9): “Reorganizar con prioridad” solo tiene sentido al inicio del ciclo, cuando
  * los cambios de aula son normales. Con las clases en curso, la salida para una escalada es la
  * asignación manual (2.23).
  *

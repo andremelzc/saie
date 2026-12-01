@@ -24,6 +24,16 @@ export interface TramoRuta {
   tipoEspacio?: string;
   pabellon?: string;
   piso?: number;
+  /** ES-02: en un bloque, todos sus espacios (incluido el elegido): se entra a cualquiera. */
+  alternativas?: DestinoBloque[];
+}
+
+export interface DestinoBloque {
+  espacioId?: string;
+  identificador?: string;
+  pabellon?: string;
+  titulo: string;
+  descripcion: string;
 }
 
 export type EstadoRuta = 'DISPONIBLE' | 'RUTA_NO_DISPONIBLE';

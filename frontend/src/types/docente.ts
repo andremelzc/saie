@@ -35,7 +35,11 @@ export type CambioAulaDocenteDTO = { id: string; fecha: string } & Pick<
 export type EspacioCambioAulaDTO = CambioAulaDocenteDTO['espaciosNuevos'][number];
 
 export interface HorarioDocenteDTO extends HorarioSemanalDTO {
+  /** Para el saludo de la portada (“Buenas noches, Juan”). */
+  nombreDocente?: string;
   asignacionesActivas: AsignacionActivaDocenteDTO[];
+  /** Alumnos distintos de esas secciones; ausente si no hay ninguno matriculado. */
+  alumnosACargo?: number;
   /** Issue 7.18: cambios de aula recientes, del más reciente al más antiguo. */
   cambiosDeAula: CambioAulaDocenteDTO[];
 }
@@ -55,6 +59,8 @@ export interface EspacioExploradorDTO {
   aforoNominal: number;
   capacidadReal: number;
   disponible: boolean;
+  /** DO-07: si está ocupado, la hora de ese día en que queda libre. */
+  libreDesde?: string;
 }
 
 export interface ExploradorEspaciosDTO {
@@ -148,9 +154,32 @@ export interface IncidenciaAdminDTO {
   fechaReporte: string;
   comentarioCierre: string | null;
   fechaCierre: string | null;
-  espacio: { id: string; identificador: string; pabellon: string; piso: number };
+  espacio: {
+    id: string;
+    identificador: string;
+    pabellon: string;
+    piso: number;
+    /** J-08: para ofrecer “Marcar 1 PC fuera de servicio” solo en laboratorios. */
+    tipo?: 'AULA_TEORICA' | 'LABORATORIO';
+    aforoNominal?: number;
+    pcsMalogradas?: number | null;
+  };
   docente: { codigo: string; nombre: string };
   asignacion: { id: string; codigoCurso: string; nombreCurso: string; codigoSeccion: string };
+  /** J-20: la próxima clase en el espacio (solo pendientes); `null` si no hay en 7 días. */
+  proximaClase?: ProximaClaseIncidenciaDTO | null;
+}
+
+/** J-20: la próxima clase en el espacio de una incidencia. */
+export interface ProximaClaseIncidenciaDTO {
+  inicio: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+  nombreCurso: string;
+  codigoSeccion: string;
+  tipoEspacioRequerido: 'AULA_TEORICA' | 'LABORATORIO';
+  urgente: boolean;
 }
 
 /** Incidencia vista por el docente que la reportó (GET /docente/incidencias, Issue 7.14). */
@@ -166,4 +195,13 @@ export interface FiltrosIncidencias {
 export interface CierreIncidenciaDTO {
   estado: 'RESUELTA' | 'DESCARTADA';
   comentario: string;
+  /** J-08: las PCs fuera de servicio con las que queda el laboratorio al resolver. */
+  pcsMalogradas?: number;
+}
+
+/** DO-07 — GET /v1/docente/espacios/:id/horario. */
+export interface HorarioEspacioDTO {
+  periodo: string | null;
+  espacio: Pick<EspacioExploradorDTO, 'id' | 'identificador' | 'tipo' | 'pabellon' | 'piso'>;
+  ocupado: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }[];
 }

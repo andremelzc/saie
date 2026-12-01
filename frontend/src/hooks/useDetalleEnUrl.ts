@@ -15,7 +15,7 @@ function abiertoDesdeLista(estado: unknown): boolean {
 export interface DetalleEnUrl {
   /** Valor del parámetro (p. ej. el código del espacio), o null si el panel está cerrado. */
   valor: string | null;
-  /** Abre el panel: añade el parámetro con una entrada nueva de historial, así «Atrás» lo cierra. */
+  /** Abre el panel: añade el parámetro con una entrada nueva de historial, así “Atrás” lo cierra. */
   abrir: (valor: string) => void;
   /** Cambia el valor sin crear una entrada nueva (p. ej. si el código del espacio se edita). */
   reemplazar: (valor: string) => void;
@@ -25,7 +25,7 @@ export interface DetalleEnUrl {
 
 /**
  * Sincroniza un panel de detalle (drawer) con un parámetro de consulta (Issue 4.51): el botón
- * «Atrás» del navegador o del móvil cierra el panel en lugar de salir de la pantalla, y un
+ * “Atrás” del navegador o del móvil cierra el panel en lugar de salir de la pantalla, y un
  * enlace con el parámetro abre el detalle al cargar o recargar la página.
  */
 export function useDetalleEnUrl(nombre: string): DetalleEnUrl {

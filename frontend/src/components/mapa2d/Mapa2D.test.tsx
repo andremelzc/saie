@@ -33,9 +33,7 @@ describe('Mapa2D', () => {
   it('dibuja cada aula y laboratorio como un botón con su nombre y su estado', () => {
     montar();
 
-    expect(
-      screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }),
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Aula 102, pabellón nuevo, con alerta' }),
     ).toBeVisible();
@@ -57,21 +55,19 @@ describe('Mapa2D', () => {
 
     const relleno = (nombre: string) =>
       screen.getByRole('button', { name: nombre }).querySelector('rect')?.getAttribute('fill');
-    expect(relleno('Aula 101, pabellón nuevo, disponible')).toBe('#10b981');
+    // «Libre» es un verde suave para que el plano no se lea todo verde.
+    expect(relleno('Aula 101, pabellón nuevo, libre')).toBe('#9fdcbc');
     expect(relleno('Aula 104 - Laboratorio 08, pabellón antiguo, ocupado')).toBe('#64748b');
     expect(relleno('Aula 102, pabellón nuevo, con alerta')).toMatch(/^url\(#mapa2d-alerta-.+\)$/);
   });
 
-  it('marca el laboratorio con su borde azul y el texto LAB', () => {
+  it('marca el laboratorio con su borde azul', () => {
     montar();
 
     const lab = screen.getByRole('button', { name: /Laboratorio 08/ });
     expect(lab.querySelector('rect')).toHaveAttribute('stroke', '#1f5fa8');
-    expect(within(lab).getByText('LAB')).toBeInTheDocument();
     expect(
-      screen
-        .getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' })
-        .querySelector('rect'),
+      screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }).querySelector('rect'),
     ).not.toHaveAttribute('stroke', '#1f5fa8');
   });
 
@@ -79,19 +75,20 @@ describe('Mapa2D', () => {
     const onSeleccionar = vi.fn();
     montar({ onSeleccionar });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }));
 
     expect(onSeleccionar).toHaveBeenCalledWith('NUE-101');
-    expect(
-      screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('se opera con el teclado (Enter y Espacio)', () => {
     const onSeleccionar = vi.fn();
     montar({ onSeleccionar });
 
-    const aula = screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' });
+    const aula = screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' });
     fireEvent.keyDown(aula, { key: 'Enter' });
     fireEvent.keyDown(
       screen.getByRole('button', { name: 'Aula 102, pabellón nuevo, con alerta' }),
@@ -108,35 +105,35 @@ describe('Mapa2D', () => {
     const onSeleccionar = vi.fn();
     montar({ onSeleccionar });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }));
     fireEvent.click(screen.getByRole('group', { name: /Plano del piso 1/ }));
 
     expect(onSeleccionar).toHaveBeenLastCalledWith(null);
-    expect(
-      screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('en modo controlado respeta `seleccionado` y no cambia por sí solo', () => {
     montar({ seleccionado: 'NUE-102' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }));
 
     expect(
       screen.getByRole('button', { name: 'Aula 102, pabellón nuevo, con alerta' }),
     ).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('resalta los espacios indicados con borde discontinuo', () => {
     montar({ resaltados: ['NUE-101'] });
 
     expect(
-      screen
-        .getByRole('button', { name: 'Aula 101, pabellón nuevo, disponible' })
-        .querySelector('rect'),
+      screen.getByRole('button', { name: 'Aula 101, pabellón nuevo, libre' }).querySelector('rect'),
     ).toHaveAttribute('stroke-dasharray');
     expect(
       screen
@@ -221,7 +218,7 @@ describe('Mapa2D', () => {
     montar({ estadosLeyenda: ['DISPONIBLE', 'OCUPADO'] });
 
     const leyenda = screen.getByRole('list', { name: 'Leyenda del mapa' });
-    expect(within(leyenda).getByText('Disponible')).toBeInTheDocument();
+    expect(within(leyenda).getByText('Libre')).toBeInTheDocument();
     expect(within(leyenda).getByText('Ocupado')).toBeInTheDocument();
     expect(within(leyenda).queryByText('Con alerta')).toBeNull();
     expect(within(leyenda).getByText(/Laboratorio/)).toBeInTheDocument();

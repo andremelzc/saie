@@ -266,8 +266,9 @@ Drop-down de selección
 
 | **Propiedad** | **Especificación** |
 |---|---|
-| Dimensiones | Alto 48 px (móvil y web), mínimo 44 px en contextos compactos. Padding horizontal de 24 px. Ancho mínimo de 88 px. |
-| Forma y tipografía | Radio de 12 px. Label 16 px Medium, sin mayúsculas forzadas. Icono opcional de 20 px a la izquierda del texto. |
+| Dimensiones | Tres alturas: 40 px por defecto (como los filtros), 36 px dentro de filas y detalles, y 48 px en el inicio de sesión y la consulta pública. Con puntero táctil, ninguno baja de 44 px. Padding horizontal de 12, 16 o 20 px según la altura. |
+| Forma y tipografía | Radio de 12 px. Label 14 px Medium (16 px en el tamaño de 48 px), sin mayúsculas forzadas. Icono opcional de 20 px a la izquierda del texto. |
+| Cursor encima | Cambio de fondo perceptible: guinda al 10 % en secundarios, de texto, de icono y opciones de menú; fondo crema oscuro en los de borde gris; guinda oscuro en el primario. Cursor de mano. |
 | Foco | Contorno visible de 3 px \#222222 con separación de 2 px, en todas las variantes. |
 | Ubicación | En móvil, ancho completo y apilados (primario arriba). En modales y formularios web, secundario a la izquierda y primario a la derecha. |
 | Regla de jerarquía | Un solo botón primario por vista o modal. |
@@ -318,12 +319,12 @@ Tabla de contraste verificada
 
 ### 5.2 Áreas táctiles mínimas (Touch Targets)
 
-Todo elemento interactivo debe ofrecer un área táctil de al menos **44 × 44 px**, equivalente al criterio WCAG 2.5.5 (AAA) y a la guía de Apple (44 pt). Esto supera el mínimo AA de WCAG 2.2 (2.5.8: 24 × 24 px) y se acerca a los 48 dp recomendados por Material Design. La medida es compatible con el uso con una sola mano en movimiento.
+Con puntero táctil, todo elemento interactivo debe ofrecer un área de al menos **44 × 44 px**, equivalente al criterio WCAG 2.5.5 (AAA) y a la guía de Apple (44 pt). Esto supera el mínimo AA de WCAG 2.2 (2.5.8: 24 × 24 px) y se acerca a los 48 dp recomendados por Material Design. La medida es compatible con el uso con una sola mano en movimiento. Con ratón los controles pueden ser más compactos (36–40 px), por encima del mínimo AA.
 
 | **Elemento** | **Tamaño visual** | **Área táctil mínima** | **Notas** |
 |---|---|---|---|
-| Botones | Alto 48 px, ancho ≥ 88 px | 48 × 88 px | Cumple con holgura. |
-| Botones de icono | Icono 24 px | 44 × 44 px | Padding de 10 px alrededor del icono. |
+| Botones | Alto 36, 40 o 48 px | ≥ 44 px de alto en táctil | Ver §4.6. |
+| Botones de icono | Icono 20 px en 36 px | 44 × 44 px en táctil | Crece con `pointer-coarse`. |
 | Pestañas de navegación inferior | Icono 24 px + etiqueta | ≥ 72 × 64 px | Toda la pestaña es táctil. |
 | Campos de texto y drop-downs | Alto 48 px | 48 px de alto, ancho completo | La etiqueta también enfoca el campo. |
 | Filas de lista y tarjetas clicables | Alto variable | ≥ 56 px de alto | Toda la fila responde. |

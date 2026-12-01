@@ -146,7 +146,7 @@ describe('espaciosDesdeOcupacion', () => {
   });
 
   it('lista aparte lo que el plano no dibuja', () => {
-    expect(espaciosDesdeOcupacion(dto, enlace).sinFigura).toEqual([`${ANTIGUO} · Aula 199`]);
+    expect(espaciosDesdeOcupacion(dto, enlace).sinFigura).toEqual(['Aula 199 · Antiguo']);
   });
 
   it('deja fuera los deshabilitados y los informa por separado', () => {
@@ -159,7 +159,7 @@ describe('espaciosDesdeOcupacion', () => {
       enlace,
     );
     expect(r.espacios).toEqual([]);
-    expect(r.deshabilitados).toEqual(['ANT-207']);
+    expect(r.deshabilitados).toEqual(['Aula 207 · Antiguo']);
   });
 });
 

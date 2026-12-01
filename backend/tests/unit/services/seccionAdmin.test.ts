@@ -241,6 +241,8 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
 
     it('cambia el tipo de espacio que exige la sección', async () => {
       const { prisma, tx } = prismaEdicion();
+      // F-06: cambiar el tipo reasigna la sección (aquí el motor no devuelve nada).
+      (ejecutarAsignacionADemanda as jest.Mock).mockResolvedValue({ resultados: [] });
       await actualizarSeccion(
         'sec-1',
         { tipoEspacioRequerido: TipoEspacio.AULA_TEORICA },
@@ -369,6 +371,7 @@ describe('Gestión individual de secciones (Issue 4.31)', () => {
           codigoCurso: 'IS101',
           nombreCurso: 'Algoritmos',
           seccion: {
+            codigoSeccion: '1',
             curso: { codigo: 'IS101', nombre: 'Algoritmos' },
             _count: { matriculas: 30 },
             softwareRequerido: [
@@ -438,6 +441,10 @@ describe('Edición del horario de una sección (Issue 4.62)', () => {
         findMany: jest.fn().mockResolvedValue(otrasSecciones),
       },
       periodo: { findUnique: jest.fn().mockResolvedValue({ estado: 'VIGENTE' }) },
+      // F-06: tras reasignar, se nombra el aula nueva.
+      espacio: {
+        findMany: jest.fn().mockResolvedValue([{ identificador: 'Aula 202', pabellon: 'A' }]),
+      },
       $transaction: jest.fn(async (fn: any) => fn(tx)),
     } as any;
     return { prisma, tx };
@@ -537,6 +544,9 @@ describe('Edición del horario de una sección (Issue 4.62)', () => {
       estado: EstadoAsignacion.VIGENTE,
       motivoEscalamiento: null,
       conservada: false,
+      // F-06: dice qué cambió y dónde quedó la sección.
+      cambio: 'El horario',
+      espacios: ['Aula 202 · A'],
     });
     expect(resultado.advertencias).toEqual([]);
   });

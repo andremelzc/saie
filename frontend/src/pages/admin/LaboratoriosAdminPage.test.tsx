@@ -6,6 +6,7 @@ import { vaciarCacheCarga } from '../../hooks/useCarga';
 import { obtenerLaboratoriosConEstado } from '../../services/admin';
 import type { LaboratorioConEstadoDTO } from '../../services/admin';
 import { esperarSinViolacionesGraves } from '../../test/axe';
+import { elegirEnDesplegable } from '../../test/desplegable';
 import LaboratoriosAdminPage from './LaboratoriosAdminPage';
 
 let rol = 'JEFATURA_LABORATORIOS';
@@ -70,50 +71,56 @@ describe('Listado de laboratorios (Issue 4.16)', () => {
     ]);
   });
 
-  const tarjetas = async () =>
-    within(await screen.findByRole('list', { name: 'Laboratorios' })).queryAllByRole('article');
+  /** Cada laboratorio es una fila desplegable; su nombre está en el botón «Ver el detalle de …». */
+  const filas = async () =>
+    within(await screen.findByRole('list', { name: 'Laboratorios' })).queryAllByRole('listitem');
+  const nombres = async () =>
+    (await filas()).map((f) =>
+      within(f)
+        .getByRole('button', { name: /^Ver el detalle de / })
+        .getAttribute('aria-label')!
+        .replace('Ver el detalle de ', ''),
+    );
 
-  it('muestra el aforo real frente al nominal de cada laboratorio', async () => {
+  it('muestra los puestos, los equipos fuera de servicio y el estado de cada laboratorio', async () => {
     montar(<LaboratoriosAdminPage />);
-    const lab04 = await screen.findByRole('article', { name: 'Laboratorio Lab 04' });
-    expect(lab04).toHaveTextContent('Aforo real 27 de 30 nominal');
-    expect(within(lab04).getByRole('meter')).toHaveAttribute('aria-valuenow', '27');
+    const lab04 = (await filas()).find((f) =>
+      within(f).queryByRole('button', { name: 'Ver el detalle de Lab 04 · Nuevo' }),
+    )!;
+    expect(lab04).toHaveTextContent('30');
+    expect(lab04).toHaveTextContent('3 fuera de servicio');
+    expect(lab04).toHaveTextContent('1 programa');
     expect(within(lab04).getByText('Con alerta')).toBeInTheDocument();
+    // Jefatura edita sus laboratorios con el lápiz de la fila.
     expect(
-      within(lab04).getByRole('link', { name: 'Reportar cambio de Lab 04' }),
+      within(lab04).getByRole('button', { name: 'Editar Lab 04 · Nuevo' }),
     ).toBeInTheDocument();
   });
 
   it('filtra por piso y por estado', async () => {
     montar(<LaboratoriosAdminPage />);
-    expect(await tarjetas()).toHaveLength(3);
-    fireEvent.change(screen.getByLabelText('Piso'), { target: { value: '3' } });
-    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual([
-      'Laboratorio Lab 01',
-    ]);
-    fireEvent.change(screen.getByLabelText('Piso'), { target: { value: 'TODOS' } });
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'ALERTA_ACTIVA' } });
-    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual([
-      'Laboratorio Lab 04',
-    ]);
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'DISPONIBLE' } });
-    expect((await tarjetas()).map((t) => t.getAttribute('aria-label'))).toEqual([
-      'Laboratorio Lab 01',
-    ]);
+    expect(await filas()).toHaveLength(3);
+    elegirEnDesplegable('Piso', 'Piso 3');
+    expect(await nombres()).toEqual(['Lab 01 · Nuevo']);
+    elegirEnDesplegable('Piso', 'Todos los pisos');
+    elegirEnDesplegable('Estado', /^Con alerta/);
+    expect(await nombres()).toEqual(['Lab 04 · Nuevo']);
+    elegirEnDesplegable('Estado', /^Libres ahora/);
+    expect(await nombres()).toEqual(['Lab 01 · Nuevo']);
   });
 
   it('busca por nombre y permite limpiar los filtros', async () => {
     montar(<LaboratoriosAdminPage />);
-    await tarjetas();
+    await filas();
     fireEvent.change(screen.getByLabelText('Buscar laboratorio'), { target: { value: 'lab 02' } });
-    await waitFor(async () => expect(await tarjetas()).toHaveLength(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
-    await waitFor(async () => expect(await tarjetas()).toHaveLength(3));
+    await waitFor(async () => expect(await filas()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
+    await waitFor(async () => expect(await filas()).toHaveLength(3));
   });
 
   it('no tiene violaciones de accesibilidad grave', async () => {
     const { container } = montar(<LaboratoriosAdminPage />);
-    await tarjetas();
+    await filas();
     await esperarSinViolacionesGraves(container, { nombre: 'LaboratoriosAdminPage' });
   });
 });

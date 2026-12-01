@@ -56,17 +56,17 @@ test.describe("Accesibilidad del panel con axe en navegador real (Issue 3.23)", 
     });
   }
 
-  test("el formulario de espacio en el drawer no tiene violaciones graves", async ({
+  test("el formulario de espacio en su ventana no tiene violaciones graves", async ({
     page,
   }) => {
     await page.goto("/admin/espacios");
-    await page.getByRole("button", { name: "Ver detalle de AULA-101" }).click();
+    await page.getByRole("button", { name: "Editar AULA-101" }).click();
 
-    const drawer = page.getByRole("dialog");
-    await expect(drawer).toBeVisible();
-    // El drawer entra con una animación: se espera a que se estabilice antes de auditar.
+    const ventana = page.getByRole("dialog", { name: /Editar AULA-101/ });
+    await expect(ventana).toBeVisible();
+    // La ventana entra con una animación: se espera a que se estabilice antes de auditar.
     await page.waitForTimeout(400);
-    const handle = await drawer.elementHandle();
+    const handle = await ventana.elementHandle();
     expect(handle).not.toBeNull();
 
     const resultados = await new AxeBuilder({ page })

@@ -24,7 +24,8 @@ function escribir(etiqueta: string, valor: string) {
 }
 
 function completar(actual = 'D001', nueva = 'ClaveNueva#1', repetida = nueva) {
-  escribir('Clave actual', actual);
+  // La sesión simulada está en su primer ingreso: la clave que tiene es la inicial.
+  escribir('Clave inicial', actual);
   escribir('Clave nueva', nueva);
   escribir('Repite la clave nueva', repetida);
 }
@@ -60,7 +61,7 @@ describe('FormularioCambioClave (Issue 4.21)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar clave' }));
 
     expect(cambiar).not.toHaveBeenCalled();
-    expect(screen.getByText('Escribe tu clave actual.')).toBeVisible();
+    expect(screen.getByText('Escribe tu clave inicial.')).toBeVisible();
     expect(screen.getByLabelText('Clave nueva')).toHaveAttribute('aria-invalid', 'true');
   });
 

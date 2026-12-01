@@ -1,14 +1,14 @@
 import { EstadoAlerta, EstadoAsignacion, RolCuenta } from '@prisma/client';
 import { reubicarSeccionesDeAlerta } from '../../../src/services/reubicacion.service';
 import { ejecutarAsignacionADemanda } from '../../../src/services/asignacionDemanda.service';
-import { resolverAlerta } from '../../../src/services/alerta.service';
+import { reevaluarAlertasDeEspacio } from '../../../src/services/alerta.service';
 import { TokenPayload } from '../../../src/types/auth';
 
 jest.mock('../../../src/services/asignacionDemanda.service', () => ({
   ejecutarAsignacionADemanda: jest.fn(),
 }));
 jest.mock('../../../src/services/alerta.service', () => ({
-  resolverAlerta: jest.fn(),
+  reevaluarAlertasDeEspacio: jest.fn(),
 }));
 
 const auth: TokenPayload = { sub: 'coord1', rol: RolCuenta.COORDINACION_ACADEMICA };
@@ -21,7 +21,18 @@ function afectada(asignacionId: string, seccionId: string, codigoCurso: string) 
 }
 
 function crearDb(alerta: unknown) {
-  return { alerta: { findUnique: jest.fn().mockResolvedValue(alerta) } } as any;
+  return {
+    // Al terminar se vuelve a leer la alerta: la reevaluación ya la dejó resuelta.
+    alerta: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValueOnce(alerta)
+        .mockResolvedValue({ estado: EstadoAlerta.RESUELTA }),
+    },
+    // Las secciones afectadas ya no tienen aula: se reasignan sin simular antes.
+    asignacion: { findFirst: jest.fn().mockResolvedValue(null) },
+    $transaction: jest.fn().mockImplementation((fn: (tx: unknown) => unknown) => fn({})),
+  } as any;
 }
 
 function resumen(seccionId: string, estado: EstadoAsignacion, espacioIds: string[]) {
@@ -61,7 +72,8 @@ describe('Reubicar secciones desde una alerta (Issue 2.22, riesgo R3)', () => {
     expect(ejecutarAsignacionADemanda).toHaveBeenCalledTimes(2);
     expect(ejecutarAsignacionADemanda).toHaveBeenNthCalledWith(1, 'sec-1', db);
     expect(ejecutarAsignacionADemanda).toHaveBeenNthCalledWith(2, 'sec-2', db);
-    expect(resolverAlerta).toHaveBeenCalledWith('al-1', auth, db);
+    // La alerta se reevalúa con el estado nuevo: se resuelve sola si ya no queda nada.
+    expect(reevaluarAlertasDeEspacio).toHaveBeenCalledTimes(1);
     expect(resultado.alertaResuelta).toBe(true);
     expect(resultado.secciones).toEqual([
       expect.objectContaining({ seccionId: 'sec-1', codigoCurso: '202SW0805', estado: 'VIGENTE' }),
@@ -82,6 +94,6 @@ describe('Reubicar secciones desde una alerta (Issue 2.22, riesgo R3)', () => {
       status: 409,
     });
     expect(ejecutarAsignacionADemanda).not.toHaveBeenCalled();
-    expect(resolverAlerta).not.toHaveBeenCalled();
+    expect(reevaluarAlertasDeEspacio).not.toHaveBeenCalled();
   });
 });

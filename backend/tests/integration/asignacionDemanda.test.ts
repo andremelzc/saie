@@ -1,6 +1,9 @@
 const prismaMock: any = {
-  seccion: { findUnique: jest.fn() },
+  // F-01: la corrida del periodo exige que tenga secciones.
+  seccion: { findUnique: jest.fn(), count: jest.fn().mockResolvedValue(1) },
   periodo: { findFirst: jest.fn(), findUnique: jest.fn() },
+  // A-01: el resumen de la corrida se guarda en su registro de verificación.
+  registroAuditoria: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
 };
 
 jest.mock('../../src/lib/prisma', () => ({
@@ -20,6 +23,11 @@ jest.mock('../../src/services/motor.service', () => ({
 
 jest.mock('../../src/services/verificador.service', () => ({
   verificarCorridaPeriodo: jest.fn(),
+}));
+
+// DO-12: tras la corrida se reubican las clases de un solo día que chocan; aquí no hay.
+jest.mock('../../src/services/clasesEnFecha.service', () => ({
+  reubicarClasesEnChoque: jest.fn().mockResolvedValue(undefined),
 }));
 
 import request from 'supertest';

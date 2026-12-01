@@ -18,6 +18,37 @@ export interface SoftwareCatalogoDTO {
   uso: { laboratorios: number; secciones: number };
 }
 
+/** C-03: dónde está instalado un programa y qué secciones del periodo vigente lo exigen. */
+export interface UsoSoftwareDTO {
+  software: { id: string; nombre: string; version: string };
+  periodo: string | null;
+  laboratorios: {
+    id: string;
+    identificador: string;
+    pabellon: string;
+    piso: number;
+    habilitado: boolean;
+    fechaInstalacion: string;
+  }[];
+  secciones: {
+    id: string;
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+    tipoEspacioRequerido: 'AULA_TEORICA' | 'LABORATORIO';
+    docenteNombre: string | null;
+    comparacionVersion: 'CUALQUIERA' | 'EXACTA' | 'MINIMA';
+    estado: 'CUBIERTA' | 'LE_FALTA' | 'SIN_AULA';
+    espacios: {
+      id: string;
+      identificador: string;
+      pabellon: string;
+      piso: number;
+      tieneElPrograma: boolean;
+    }[];
+  }[];
+}
+
 export interface ListadoCatalogoDTO {
   items: SoftwareCatalogoDTO[];
   total: number;

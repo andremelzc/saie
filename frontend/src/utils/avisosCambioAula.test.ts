@@ -31,6 +31,6 @@ describe('avisosCambioAula (Issue 7.18)', () => {
     expect(textoEspacios([])).toBe('sin aula por ahora');
     expect(
       textoEspacios([{ identificador: '105', tipo: 'AULA_TEORICA', pabellon: 'Antiguo', piso: 1 }]),
-    ).toBe('Aula teórica 105 (Antiguo, piso 1)');
+    ).toBe('105 · Pabellón Antiguo, piso 1');
   });
 });

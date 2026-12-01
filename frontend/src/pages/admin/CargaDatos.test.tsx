@@ -2,467 +2,387 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CargaDatos from './CargaDatos';
+import { ProveedorAvisos } from '../../components/ui/Avisos';
 import { vaciarCacheCarga } from '../../hooks/useCarga';
+import { ejecutarCorrida, obtenerPeriodos } from '../../services/admin';
 import {
-  importarCsv,
-  obtenerUltimasImportaciones,
-  obtenerVistaPreviaImportacion,
-} from '../../services/admin';
-import type { ResultadoImportacionDTO, VistaPreviaImportacionDTO } from '../../types/admin';
+  deshacerImportacion,
+  importarTabla,
+  leerTablaImportacion,
+  obtenerEstadoPeriodo,
+  obtenerHistorialImportaciones,
+  obtenerImportacion,
+  obtenerVistaPreviaTabla,
+} from '../../services/importaciones';
+import type {
+  EstadoPeriodoDTO,
+  LoteImportacionDTO,
+  ResultadoImportacionDTO,
+  TablaImportacionDTO,
+  VistaPreviaImportacionDTO,
+} from '../../types/admin';
 
 vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ sesion: { rol: 'COORDINACION_ACADEMICA' }, cerrarSesion: vi.fn() }),
 }));
-vi.mock('../../services/admin', () => ({
-  importarCsv: vi.fn(),
-  obtenerVistaPreviaImportacion: vi.fn(),
-  obtenerUltimasImportaciones: vi.fn(),
+vi.mock('../../services/admin', async (original) => ({
+  ...(await original<typeof import('../../services/admin')>()),
+  obtenerPeriodos: vi.fn(),
+  ejecutarCorrida: vi.fn(),
+}));
+vi.mock('../../services/importaciones', async (original) => ({
+  ...(await original<typeof import('../../services/importaciones')>()),
+  leerTablaImportacion: vi.fn(),
+  obtenerVistaPreviaTabla: vi.fn(),
+  importarTabla: vi.fn(),
+  obtenerHistorialImportaciones: vi.fn(),
+  obtenerImportacion: vi.fn(),
+  deshacerImportacion: vi.fn(),
+  obtenerEstadoPeriodo: vi.fn(),
 }));
 
-const importar = vi.mocked(importarCsv);
-const vistaPrevia = vi.mocked(obtenerVistaPreviaImportacion);
-const ultimas = vi.mocked(obtenerUltimasImportaciones);
+const leer = vi.mocked(leerTablaImportacion);
+const vistaPrevia = vi.mocked(obtenerVistaPreviaTabla);
+const importar = vi.mocked(importarTabla);
+const historial = vi.mocked(obtenerHistorialImportaciones);
+const estadoPeriodo = vi.mocked(obtenerEstadoPeriodo);
+const corrida = vi.mocked(ejecutarCorrida);
 
-/** Vista previa sin retiros (Issue 1.17): la de la mayoría de las pruebas. */
-const VISTA_SIN_RETIROS: VistaPreviaImportacionDTO = {
-  tipo: 'horarios',
-  filasRecibidas: 10,
-  errores: [],
-  advertencias: [],
-  cambios: { horariosNuevos: 10, horariosActualizados: 0, horariosRetirados: 0 },
-  frases: ['Se agregarán 10 franjas de horario', 'Se quitarán 0 franjas que ya no figuran'],
-  retiros: [],
+const ESTADO: EstadoPeriodoDTO = {
+  periodo: '2026-2',
+  estadoPeriodo: 'VIGENTE',
+  conteos: {
+    cursos: 12,
+    secciones: 30,
+    seccionesInactivas: 0,
+    seccionesSinHorario: 0,
+    seccionesSinDocente: 2,
+    seccionesSinMatriculas: 0,
+    laboratoriosSinSoftware: 0,
+    horarios: 60,
+    docentes: 15,
+    docentesSinCuenta: 0,
+    alumnos: 400,
+    matriculas: 900,
+  },
+  datos: {
+    'cursos-secciones': { cargado: true, cantidad: 30 },
+    horarios: { cargado: true, cantidad: 60 },
+    matriculas: { cargado: true, cantidad: 900 },
+    docentes: { cargado: true, cantidad: 15 },
+  },
+  avisos: [
+    {
+      clave: 'sin-docente',
+      mensaje: '2 secciones sin docente',
+      cantidad: 2,
+      bloquea: false,
+      filtro: { pestana: 'secciones', valor: 'SIN_DOCENTE' },
+    },
+  ],
+  ultimaImportacion: null,
+  listoParaAsignar: true,
 };
 
-const base: ResultadoImportacionDTO = {
+const LOTE: LoteImportacionDTO = {
+  id: 'lote-1',
   tipo: 'horarios',
-  filasRecibidas: 10,
-  procesados: { bloques: 10 },
+  fecha: '2026-11-20T15:00:00.000Z',
+  cuenta: { id: 'c1', nombre: 'COORDINACION' },
+  resultado: 'EXITOSA',
+  filasRecibidas: 2,
+  filasAceptadas: 2,
+  filasRechazadas: 0,
+  cuentasCreadas: 0,
+  modo: 'agregar',
+  origen: 'csv',
+  nombreArchivo: 'horarios.csv',
+  periodo: '2026-2',
+  resumen: { horariosNuevos: 2 },
+  cantidadErrores: 0,
+  sePuedeDeshacer: true,
+  motivoNoDeshacer: null,
+  deshecho: null,
+};
+
+/** El archivo leído en el servidor: dos filas con las columnas ya reconocidas. */
+const TABLA: TablaImportacionDTO = {
+  hojas: [],
+  hoja: '',
+  encabezados: ['seccion', 'dia', 'inicio', 'fin'],
+  filas: [
+    ['IS101-1', 'LUNES', '08:00', '10:00'],
+    ['IS101-1', 'MIERCOLES', '08:00', '10:00'],
+  ],
+  campos: [
+    { campo: 'seccion', etiqueta: 'Sección', requerido: true },
+    { campo: 'dia', etiqueta: 'Día', requerido: true },
+  ],
+  columnasSugeridas: { seccion: 'seccion', dia: 'dia' },
+  columnasRecordadas: false,
+};
+
+const VISTA: VistaPreviaImportacionDTO = {
+  tipo: 'horarios',
+  filasRecibidas: 2,
+  errores: [],
+  advertencias: [],
+  cambios: { horariosNuevos: 2 },
+  frases: [],
+  retiros: [],
+  filas: [
+    { fila: 2, clave: 'IS101-1 · Lunes', estado: 'nueva', cambios: [] },
+    { fila: 3, clave: 'IS101-1 · Miércoles', estado: 'nueva', cambios: [] },
+  ],
+  conteos: { nuevas: 2, conCambios: 0, sinCambios: 0, conErrores: 0, seRetiran: 0 },
+};
+
+const RESULTADO: ResultadoImportacionDTO = {
+  tipo: 'horarios',
+  filasRecibidas: 2,
+  procesados: { bloques: 2 },
   errores: [],
   exitosa: true,
   asignacion: null,
+  modo: 'agregar',
+  loteId: 'lote-2',
 };
 
-function montar() {
+const montar = (ruta = '/admin/carga') =>
   render(
-    <MemoryRouter>
-      <CargaDatos />
+    <MemoryRouter initialEntries={[ruta]}>
+      <ProveedorAvisos>
+        <CargaDatos />
+      </ProveedorAvisos>
     </MemoryRouter>,
   );
+
+/** «Importar ▾» abre el menú; cada tipo abre su asistente. */
+async function abrirAsistente(tipo: string) {
+  fireEvent.click(await screen.findByRole('button', { name: /^Importar/ }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${tipo}`) }));
+  return screen.findByRole('dialog', { name: new RegExp(`Importar ${tipo.toLowerCase()}`) });
 }
 
-function elegirArchivo(tipo: string, contenido = 'a,b\n1,2') {
-  const input = document.getElementById(`archivo-${tipo}`) as HTMLInputElement;
-  const archivo = new File([contenido], `${tipo}.csv`, { type: 'text/csv' });
-  fireEvent.change(input, { target: { files: [archivo] } });
+function elegirArchivo(dialogo: HTMLElement, nombre = 'horarios.csv', contenido = 'a,b\n1,2') {
+  const input = dialogo.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File([contenido], nombre)] } });
 }
 
-const regionDe = (titulo: string) => screen.getByRole('region', { name: titulo });
-const botonImportar = (titulo: string) =>
-  within(regionDe(titulo)).getByRole('button', { name: 'Importar' });
-
-/** «Importar» abre la vista previa (Issue 1.17); al confirmarla empieza la importación. */
-async function importarConfirmando(titulo: string) {
-  fireEvent.click(botonImportar(titulo));
-  const dialogo = await screen.findByRole('alertdialog', { name: '¿Importar este archivo?' });
-  fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar e importar' }));
-}
-
-describe('Carga de datos maestros (Issue 1.9)', () => {
+describe('Datos académicos: estado del periodo e importaciones (A-02 a A-05, DA-01)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
     vaciarCacheCarga();
-    vistaPrevia.mockResolvedValue(VISTA_SIN_RETIROS);
-    // Por defecto el servidor no tiene cargas registradas.
-    ultimas.mockResolvedValue({
-      'cursos-secciones': null,
-      horarios: null,
-      matriculas: null,
-      docentes: null,
-    });
-  });
-
-  it('muestra la vista previa con los retiros y no importa si se cancela (Issue 1.17)', async () => {
-    vistaPrevia.mockResolvedValue({
-      ...VISTA_SIN_RETIROS,
-      tipo: 'matriculas',
-      frases: ['Se agregarán 12 matrículas', 'Se quitarán 1 matrícula (alumnos que ya no figuran)'],
-      retiros: ['CC-101 sec. 1: 20231234 Pedro Ruiz'],
-    });
-    montar();
-    elegirArchivo('matriculas', 'x,y');
-    fireEvent.click(botonImportar('3. Matrículas'));
-
-    const dialogo = await screen.findByRole('alertdialog', { name: '¿Importar este archivo?' });
-    expect(vistaPrevia).toHaveBeenCalledWith('matriculas', 'x,y');
-    expect(within(dialogo).getByText('Se agregarán 12 matrículas.')).toBeInTheDocument();
-    expect(within(dialogo).getByText('CC-101 sec. 1: 20231234 Pedro Ruiz')).toBeInTheDocument();
-
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(importar).not.toHaveBeenCalled();
-  });
-
-  it('importa sin pedir confirmación si el archivo tiene errores (Issue 1.17)', async () => {
-    vistaPrevia.mockResolvedValue({ ...VISTA_SIN_RETIROS, errores: ['Fila 2: código inválido'] });
-    importar.mockResolvedValue({ ...base, exitosa: false, errores: ['Fila 2: código inválido'] });
-    montar();
-    elegirArchivo('horarios', 'x,y');
-    fireEvent.click(botonImportar('2. Horarios'));
-
-    expect(await screen.findByText('La carga tiene 1 fila con problemas')).toBeInTheDocument();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(importar).toHaveBeenCalledWith('horarios', 'x,y', expect.any(Function));
-  });
-
-  it('muestra los cuatro flujos con el botón de importar deshabilitado hasta elegir un archivo', () => {
-    montar();
-    for (const t of ['1. Cursos y secciones', '2. Horarios', '3. Matrículas', '4. Docentes']) {
-      expect(botonImportar(t)).toBeDisabled();
-    }
-    expect(screen.getByRole('button', { name: 'Guía y plantillas' })).toBeInTheDocument();
-  });
-
-  it('si el servidor no responde, usa la última carga del navegador y lo rotula (Issue 4.55)', async () => {
-    ultimas.mockRejectedValue(new Error('Network Error'));
-    localStorage.setItem(
-      'saie.carga.ultima.horarios',
-      JSON.stringify({ fecha: '2026-10-10T10:00:00Z', estado: 'con-errores' }),
-    );
-    // Formato antiguo: solo la fecha, se lee como carga correcta.
-    localStorage.setItem('saie.carga.ultima.docentes', '2026-10-09T10:00:00Z');
-    montar();
-
-    const horarios = regionDe('2. Horarios');
-    expect(await within(horarios).findByText('Con errores')).toBeInTheDocument();
-    expect(within(horarios).getByText(/Última carga en este navegador:/)).toBeInTheDocument();
-    expect(within(regionDe('4. Docentes')).getByText('Cargado')).toBeInTheDocument();
-    // Sin fecha guardada, sí corresponde «Sin cargar» y no hay fecha.
-    const cursos = regionDe('1. Cursos y secciones');
-    expect(within(cursos).getByText('Sin cargar')).toBeInTheDocument();
-    expect(within(cursos).queryByText(/Última carga/)).toBeNull();
-  });
-
-  it('toma del servidor la fecha, quién cargó y el resultado de la última carga (Issue 4.55)', async () => {
-    // Lo guardado en este navegador no manda: el servidor es la fuente.
-    localStorage.setItem('saie.carga.ultima.docentes', '2026-10-09T10:00:00Z');
-    ultimas.mockResolvedValue({
-      'cursos-secciones': {
-        tipo: 'cursos-secciones',
-        fecha: '2026-11-24T15:30:00Z',
-        cuenta: { id: 'c1', nombre: 'coordinacion' },
-        filasRecibidas: 228,
-        filasAceptadas: 228,
-        filasRechazadas: 0,
-        resultado: 'EXITOSA',
-      },
-      horarios: {
-        tipo: 'horarios',
-        fecha: '2026-11-24T16:00:00Z',
-        cuenta: null,
-        filasRecibidas: 5,
-        filasAceptadas: 0,
-        filasRechazadas: 5,
-        resultado: 'CON_ERRORES',
-      },
-      matriculas: null,
-      docentes: null,
-    });
-    montar();
-
-    const cursos = regionDe('1. Cursos y secciones');
-    expect(await within(cursos).findByText('Cargado')).toBeInTheDocument();
-    expect(within(cursos).getByText(/^Última carga: .* · coordinacion$/)).toBeInTheDocument();
-    const horarios = regionDe('2. Horarios');
-    expect(within(horarios).getByText('Con errores')).toBeInTheDocument();
-    expect(within(horarios).getByText(/^Última carga: /)).toBeInTheDocument();
-    // Docentes nunca se cargó según el servidor: «Sin cargar» y sin fecha.
-    const docentes = regionDe('4. Docentes');
-    expect(within(docentes).getByText('Sin cargar')).toBeInTheDocument();
-    expect(within(docentes).queryByText(/Última carga/)).toBeNull();
-    expect(screen.queryByText(/en este navegador/)).toBeNull();
-  });
-
-  it('no afirma «Sin cargar» mientras consulta al servidor (Issue 4.55)', () => {
-    ultimas.mockReturnValue(new Promise(() => {}));
-    montar();
-    expect(within(regionDe('1. Cursos y secciones')).getByText('Consultando…')).toBeInTheDocument();
-    expect(screen.queryByText('Sin cargar')).toBeNull();
-  });
-
-  it('muestra nombre y tamaño del archivo elegido', () => {
-    montar();
-    elegirArchivo('horarios');
-    expect(screen.getByText('horarios.csv')).toBeInTheDocument();
-    expect(screen.getByText(/KB/)).toBeInTheDocument();
-    expect(botonImportar('2. Horarios')).toBeEnabled();
-  });
-
-  it('muestra el avance de una importación grande mientras se procesa (Issue 1.19)', async () => {
-    let terminar!: (r: typeof base) => void;
-    importar.mockImplementation((_tipo, _csv, onProgreso) => {
-      onProgreso?.(2300, 4470);
-      return new Promise((resolver) => {
-        terminar = resolver;
-      });
-    });
-    montar();
-    elegirArchivo('matriculas', 'x,y');
-    await importarConfirmando('3. Matrículas');
-
-    expect(await screen.findByText(/Procesando 2300 de 4470 filas/)).toBeInTheDocument();
-    terminar(base);
-    expect(await screen.findByText('Carga completada sin errores')).toBeInTheDocument();
-  });
-
-  it('importa el CSV y muestra el resultado legible con los procesados', async () => {
-    importar.mockResolvedValue(base);
-    montar();
-    elegirArchivo('horarios', 'x,y');
-    await importarConfirmando('2. Horarios');
-
-    // En la tarjeta queda el resumen; el detalle (procesados) va en el drawer.
-    expect(await screen.findByText('Carga completada sin errores')).toBeInTheDocument();
-    expect(importar).toHaveBeenCalledWith('horarios', 'x,y', expect.any(Function));
-    expect(screen.getByText('Cargado')).toBeInTheDocument();
-    // La procesó el servidor: no es un dato «de este navegador», y se vuelve a consultar.
-    expect(within(regionDe('2. Horarios')).getByText(/^Última carga: /)).toBeInTheDocument();
-    await waitFor(() => expect(ultimas).toHaveBeenCalledTimes(2));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado completo' }));
-    const dialogo = screen.getByRole('dialog', { name: /Resultado de la carga.*2. Horarios/ });
-    expect(within(dialogo).getByText('bloques de horario')).toBeInTheDocument();
-    expect(within(dialogo).getByText('10')).toBeInTheDocument();
-
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('lista las filas rechazadas y desactiva la continuación', async () => {
-    importar.mockResolvedValue({
-      ...base,
-      exitosa: false,
-      guardadas: false,
-      procesados: {},
-      errores: ['Fila 2: código inválido', 'Fila 5: falta columna'],
-    });
-    montar();
-    elegirArchivo('matriculas');
-    await importarConfirmando('3. Matrículas');
-
-    // La tarjeta solo resume; el detalle de las filas va en el drawer.
-    expect(await screen.findByText('La carga tiene 2 filas con problemas')).toBeInTheDocument();
-    expect(screen.getByText('Con errores')).toBeInTheDocument();
-    // Issue 1.16: «todo o nada», con errores no se guarda ninguna fila.
-    expect(screen.getByText(/0 guardadas · 2 con problemas/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Continuar con/ })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado completo' }));
-    const dialogo = screen.getByRole('dialog', { name: /Resultado de la carga.*3. Matrículas/ });
-    expect(
-      within(dialogo).getByText(/No se guardó ninguna fila porque el archivo tiene filas/),
-    ).toBeInTheDocument();
-    expect(within(dialogo).getByText('Fila 2: código inválido')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Fila 5: falta columna')).toBeInTheDocument();
-    expect(
-      within(dialogo).getByRole('button', { name: 'Descargar errores (CSV)' }),
-    ).toBeInTheDocument();
-  });
-
-  it('avisa cuando la carga falló a medias y parte de las filas sí se guardó', async () => {
-    importar.mockResolvedValue({
-      ...base,
-      exitosa: false,
-      guardadas: false,
-      parcial: true,
-      filasRecibidas: 5,
-      procesados: { matriculasProcesadas: 4 },
-      errores: ['Fila 5: correo duplicado'],
-    });
-    montar();
-    elegirArchivo('matriculas');
-    await importarConfirmando('3. Matrículas');
-
-    expect(await screen.findByText(/4 guardadas · 1 con problemas/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado completo' }));
-    const dialogo = screen.getByRole('dialog', { name: /Resultado de la carga.*3. Matrículas/ });
-    expect(within(dialogo).getByText(/El archivo falló a medias/)).toBeInTheDocument();
-  });
-
-  it('muestra las advertencias de una carga guardada (Issue 1.16)', async () => {
-    importar.mockResolvedValue({
-      ...base,
-      guardadas: true,
-      advertencias: ['El docente de C1-1 y C2-1 tendría dos clases a la vez'],
-    });
-    montar();
-    elegirArchivo('horarios');
-    await importarConfirmando('2. Horarios');
-
-    expect(await screen.findByText(/1 aviso/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado completo' }));
-    const dialogo = screen.getByRole('dialog', { name: /Resultado de la carga.*2. Horarios/ });
-    expect(
-      within(dialogo).getByText('El docente de C1-1 y C2-1 tendría dos clases a la vez'),
-    ).toBeInTheDocument();
-  });
-
-  it('informa si la asignación se ejecutó tras importar', async () => {
-    importar.mockResolvedValue({
-      ...base,
-      asignacion: {
-        disparada: true,
-        motivo: null,
-        resumen: {
-          modo: 'periodo',
-          periodo: '2026-II',
-          corridaId: 'c1',
-          totalSecciones: 5,
-          asignadas: 4,
-          mantenidas: 0,
-          escaladas: 1,
-          resultados: [],
-          verificacion: {
-            conforme: true,
-            totalRevisadas: 4,
-            totalViolaciones: 0,
-            reglas: [
-              {
-                regla: 'DOBLE_RESERVA',
-                descripcion: 'Ningún espacio queda reservado dos veces.',
-                revisadas: 4,
-                cumplen: 4,
-                violaciones: [],
-              },
-            ],
-          },
+    vi.mocked(obtenerPeriodos).mockResolvedValue({
+      vigente: '2026-2',
+      periodos: ['2026-2'],
+      registrados: [
+        {
+          codigo: '2026-2',
+          fechaInicio: null,
+          fechaFin: null,
+          estado: 'VIGENTE',
+          conteos: { secciones: 30, horarios: 60, matriculas: 900 },
+          listo: true,
         },
-      },
+      ],
     });
-    montar();
-    elegirArchivo('cursos-secciones');
-    await importarConfirmando('1. Cursos y secciones');
-
-    // La tarjeta resume la asignación en una línea; el veredicto va en el drawer.
-    expect(
-      await screen.findByText(
-        'Asignación de aulas: 4 secciones con aula nueva, 0 secciones que conservan la suya y 1 sección pendiente de revisión.',
-      ),
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado completo' }));
-    const dialogo = screen.getByRole('dialog', {
-      name: /Resultado de la carga.*1. Cursos y secciones/,
-    });
-    expect(within(dialogo).getByText('Conforme')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Sin doble reserva')).toBeInTheDocument();
+    estadoPeriodo.mockResolvedValue(ESTADO);
+    historial.mockResolvedValue({ lotes: [LOTE], total: 1, pagina: 1, porPagina: 100 });
+    leer.mockResolvedValue(TABLA);
+    vistaPrevia.mockResolvedValue(VISTA);
+    importar.mockResolvedValue(RESULTADO);
   });
 
-  it('informa el motivo cuando la asignación no se ejecutó', async () => {
-    importar.mockResolvedValue({
-      ...base,
-      asignacion: { disparada: false, motivo: 'Faltan matrículas', resumen: null },
-    });
+  it('muestra el periodo vigente con sus cifras y lo que falta revisar', async () => {
     montar();
-    elegirArchivo('horarios');
-    await importarConfirmando('2. Horarios');
-
-    expect(
-      await screen.findByText('No se asignaron aulas: Faltan matrículas.'),
-    ).toBeInTheDocument();
-  });
-
-  it('muestra el error del servicio y lo limpia al elegir otro archivo', async () => {
-    importar.mockRejectedValue(new Error('boom'));
-    montar();
-    elegirArchivo('horarios');
-    await importarConfirmando('2. Horarios');
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Inténtalo de nuevo en unos minutos.',
+    expect(await screen.findByRole('combobox', { name: /^Periodo/ })).toHaveTextContent(
+      'Periodo 2026-2',
     );
-
-    elegirArchivo('horarios');
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(await screen.findByText('Vigente')).toBeInTheDocument();
+    const falta = await screen.findByRole('list', { name: 'Lo que falta revisar' });
+    expect(within(falta).getByText(/2 secciones sin docente/)).toBeInTheDocument();
+    expect(estadoPeriodo).toHaveBeenCalledWith('2026-2');
   });
 
-  it('no envía nada si se quita el archivo', () => {
+  it('asigna las aulas del periodo tras confirmarlo', async () => {
+    corrida.mockResolvedValue({ asignadas: 3, mantenidas: 20, escaladas: 1 } as never);
     montar();
-    const input = document.getElementById('archivo-horarios') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [] } });
-    expect(botonImportar('2. Horarios')).toBeDisabled();
-    expect(importar).not.toHaveBeenCalled();
+    const asignar = await screen.findByRole('button', { name: 'Asignar aulas' });
+    await waitFor(() => expect(asignar).toBeEnabled());
+    fireEvent.click(asignar);
+
+    const dialogo = await screen.findByRole('alertdialog', {
+      name: '¿Asignar las aulas del periodo?',
+    });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Asignar aulas' }));
+
+    await waitFor(() => expect(corrida).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText(/Aulas asignadas: 3 secciones con aula nueva/),
+    ).toBeInTheDocument();
   });
 
-  it('rechaza archivos que no son CSV antes de llamar al servicio', () => {
+  it('lista las importaciones y dice cuando todavía no hay ninguna', async () => {
+    const { unmount } = montar();
+    const tabla = await screen.findByRole('list', { name: 'Importaciones' });
+    expect(within(tabla).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(tabla).getByText('Horarios')).toBeInTheDocument();
+    unmount();
+
+    vaciarCacheCarga();
+    historial.mockResolvedValue({ lotes: [], total: 0, pagina: 1, porPagina: 100 });
     montar();
-    const input = document.getElementById('archivo-horarios') as HTMLInputElement;
-    fireEvent.change(input, {
-      target: { files: [new File(['x'], 'datos.txt', { type: 'text/plain' })] },
+    expect(await screen.findByText('Todavía no hay importaciones')).toBeInTheDocument();
+  });
+
+  it('importa un archivo en tres pasos: columnas, revisión y confirmación', async () => {
+    montar();
+    const dialogo = await abrirAsistente('Horarios');
+
+    elegirArchivo(dialogo);
+    expect(await within(dialogo).findByText(/2 filas leídas/)).toBeInTheDocument();
+    expect(leer).toHaveBeenCalledWith('horarios', 'a,b\n1,2', undefined);
+
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Revisar cambios' }));
+    await waitFor(() => expect(vistaPrevia).toHaveBeenCalledTimes(1));
+    expect(vistaPrevia.mock.calls[0][1]).toMatchObject({
+      tabla: { encabezados: TABLA.encabezados, filas: TABLA.filas },
+      columnas: { seccion: 'seccion', dia: 'dia' },
+      modo: 'agregar',
+      origen: 'csv',
+      nombreArchivo: 'horarios.csv',
     });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('El archivo debe ser un CSV (.csv).');
-    expect(botonImportar('2. Horarios')).toBeDisabled();
-    expect(importar).not.toHaveBeenCalled();
+    fireEvent.click(await within(dialogo).findByRole('button', { name: 'Continuar' }));
+    expect(within(dialogo).getByText(/Se crearán/)).toHaveTextContent(
+      'Se crearán 2, se actualizarán 0.',
+    );
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Importar' }));
+
+    expect(await within(dialogo).findByText('Importación guardada.')).toBeInTheDocument();
+    expect(importar).toHaveBeenCalledWith(
+      'horarios',
+      expect.any(Object),
+      expect.any(Function),
+      true,
+    );
+    // El resultado queda en Importaciones: la tabla se vuelve a pedir.
+    await waitFor(() => expect(historial).toHaveBeenCalledTimes(2));
+    expect(
+      within(dialogo).getByRole('button', { name: 'Deshacer esta importación' }),
+    ).toBeInTheDocument();
   });
 
-  it('abre la guía y las plantillas desde el encabezado', () => {
+  it('pide indicar las columnas obligatorias que no reconoció', async () => {
+    leer.mockResolvedValue({ ...TABLA, columnasSugeridas: { seccion: 'seccion' } });
     montar();
-    fireEvent.click(screen.getByRole('button', { name: 'Guía y plantillas' }));
+    const dialogo = await abrirAsistente('Horarios');
+    elegirArchivo(dialogo);
 
-    const dialogo = screen.getByRole('dialog', { name: 'Guía y plantillas' });
-    expect(within(dialogo).getByText('¿Cómo funciona la carga?')).toBeInTheDocument();
-    expect(within(dialogo).getByText('1. Orden de carga')).toBeInTheDocument();
-    expect(within(dialogo).getByText('2. El periodo académico')).toBeInTheDocument();
-    // Issue 4.64: el periodo vigente solo cambia desde la pantalla Periodos.
-    expect(within(dialogo).getByRole('link', { name: 'Periodos' })).toHaveAttribute(
-      'href',
-      '/admin/periodos',
+    await within(dialogo).findByText(/2 filas leídas/);
+    expect(within(dialogo).getByRole('button', { name: 'Revisar cambios' })).toBeDisabled();
+    expect(within(dialogo).getByText('Indica la columna de: Día.')).toBeInTheDocument();
+  });
+
+  it('rechaza un archivo que no es CSV ni Excel antes de enviarlo', async () => {
+    montar();
+    const dialogo = await abrirAsistente('Horarios');
+    elegirArchivo(dialogo, 'horarios.pdf');
+
+    expect(
+      await within(dialogo).findByText('El archivo debe ser un CSV (.csv) o un Excel (.xlsx).'),
+    ).toBeInTheDocument();
+    expect(leer).not.toHaveBeenCalled();
+  });
+
+  it('no deja continuar mientras haya filas con errores', async () => {
+    vistaPrevia.mockResolvedValue({
+      ...VISTA,
+      errores: ['Fila 3: el día no es válido'],
+      filas: [
+        { fila: 2, clave: 'IS101-1 · Lunes', estado: 'nueva', cambios: [] },
+        {
+          fila: 3,
+          clave: 'IS101-1 · Mircoles',
+          estado: 'con-errores',
+          cambios: [],
+          errores: ['El día no es válido'],
+        },
+      ],
+      conteos: { nuevas: 1, conCambios: 0, sinCambios: 0, conErrores: 1, seRetiran: 0 },
+    });
+    montar();
+    const dialogo = await abrirAsistente('Horarios');
+    elegirArchivo(dialogo);
+    await within(dialogo).findByText(/2 filas leídas/);
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Revisar cambios' }));
+
+    const continuar = await within(dialogo).findByRole('button', { name: 'Continuar' });
+    expect(continuar).toBeDisabled();
+    expect(
+      within(dialogo).getByText('Corrige o excluye las filas con errores.'),
+    ).toBeInTheDocument();
+  });
+
+  it('si la importación falla lo dice dentro del asistente', async () => {
+    importar.mockRejectedValue(new Error('La importación falló. Revisa el archivo.'));
+    montar();
+    const dialogo = await abrirAsistente('Horarios');
+    elegirArchivo(dialogo);
+    await within(dialogo).findByText(/2 filas leídas/);
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Revisar cambios' }));
+    fireEvent.click(await within(dialogo).findByRole('button', { name: 'Continuar' }));
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Importar' }));
+
+    await waitFor(() => expect(importar).toHaveBeenCalledTimes(1));
+    expect(within(dialogo).queryByText('Importación guardada.')).toBeNull();
+    expect(within(dialogo).getByRole('button', { name: 'Importar' })).toBeInTheDocument();
+  });
+
+  it('un enlace #carga-<tipo> abre el asistente de ese tipo', async () => {
+    montar('/admin/carga#carga-matriculas');
+    expect(await screen.findByRole('dialog', { name: /Importar matrículas/ })).toBeInTheDocument();
+  });
+
+  it('deshace una importación desde su fila, tras confirmarlo', async () => {
+    vi.mocked(obtenerImportacion).mockResolvedValue({
+      ...LOTE,
+      errores: [],
+      deshacerOmitidos: [],
+    });
+    vi.mocked(deshacerImportacion).mockResolvedValue({
+      lote: { ...LOTE, deshecho: { fecha: '2026-11-21T15:00:00.000Z', cuenta: null } },
+      revertidos: { horarios: 2 },
+      omitidos: [],
+      requiereAsignacion: false,
+    });
+    montar();
+    const tabla = await screen.findByRole('list', { name: 'Importaciones' });
+    fireEvent.click(
+      within(tabla).getByRole('button', { name: /^Ver el detalle de la importación/ }),
     );
-    expect(within(dialogo).getByText(/Cargar datos nunca lo cambia/)).toBeInTheDocument();
+    fireEvent.click(await within(tabla).findByRole('button', { name: 'Deshacer' }));
 
+    const dialogo = await screen.findByRole('alertdialog', {
+      name: '¿Deshacer esta importación?',
+    });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Deshacer' }));
+
+    await waitFor(() => expect(deshacerImportacion).toHaveBeenCalledWith('lote-1'));
+    expect(await screen.findByText(/Se deshizo la importación de horarios/)).toBeInTheDocument();
+  });
+
+  it('abre las plantillas y la guía desde el menú de importar', async () => {
+    montar();
+    fireEvent.click(await screen.findByRole('button', { name: /^Importar/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Plantillas y guía' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Plantillas y guía' });
+    expect(within(dialogo).getByRole('tab', { name: 'Guía' })).toBeInTheDocument();
     fireEvent.click(within(dialogo).getByRole('tab', { name: 'Plantillas' }));
-    expect(
-      within(dialogo).getByRole('heading', { name: 'Plantillas de carga' }),
-    ).toBeInTheDocument();
-    expect(within(dialogo).getByText('Cursos y secciones')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Horarios')).toBeInTheDocument();
-
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('ofrece continuar con la siguiente zona y mueve el foco', async () => {
-    importar.mockResolvedValue(base);
-    montar();
-    elegirArchivo('cursos-secciones');
-    await importarConfirmando('1. Cursos y secciones');
-
-    const continuar = await screen.findByRole('button', { name: /Continuar con Horarios/ });
-    fireEvent.click(continuar);
-
-    expect(screen.getByRole('region', { name: '2. Horarios' })).toHaveFocus();
-  });
-
-  it('permite corregir y reintentar tras una carga con errores', async () => {
-    importar.mockResolvedValue({
-      ...base,
-      exitosa: false,
-      procesados: {},
-      errores: ['Fila 2: código inválido'],
-    });
-    montar();
-    elegirArchivo('matriculas');
-    await importarConfirmando('3. Matrículas');
-    await screen.findByText('La carga tiene 1 fila con problemas');
-
-    // «Corregir» vive dentro del drawer del detalle: al confirmarlo se cierra y limpia la zona.
-    fireEvent.click(screen.getByRole('button', { name: 'Ver el resultado completo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Corregir y volver a subir' }));
-
-    expect(screen.queryByText(/La carga tiene 1 fila/)).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(botonImportar('3. Matrículas')).toBeDisabled();
+    expect(within(dialogo).getByRole('tab', { name: 'Plantillas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 });

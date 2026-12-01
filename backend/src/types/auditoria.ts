@@ -1,3 +1,4 @@
+import type { ClasePublicaEnFechaDTO } from './portal';
 import { EstadoAsignacion, TipoEventoAuditoria } from '@prisma/client';
 import { CuentaConNombreDTO } from '../lib/nombresCuenta';
 
@@ -63,6 +64,8 @@ export interface RegistroAuditoriaDTO {
 
 export interface FiltrosAuditoria {
   tipo?: TipoEventoAuditoria;
+  /** Varios tipos a la vez; si viene `tipo`, manda `tipo`. */
+  tipos?: TipoEventoAuditoria[];
   desde?: Date;
   hasta?: Date;
   pagina: number;
@@ -90,6 +93,9 @@ export interface HistorialAsignacionDTO {
   origen: string | null;
   puntaje: number | null;
   motivoEscalamiento: string | null;
+  /** B-02: Coordinación la fijó a mano, con este motivo; las corridas no la mueven. */
+  manual: boolean;
+  motivoManual: string | null;
   espacios: { id: string; identificador: string; pabellon: string; piso: number }[];
 }
 
@@ -101,17 +107,31 @@ export interface FiltrosHistorial {
   limite: number;
 }
 
+/** L-05: el veredicto de la comprobación de una corrida, para mostrarlo en su bloque. */
+export interface VeredictoCorridaDTO {
+  conforme: boolean;
+  /** Incumplimientos encontrados (0 si es conforme). */
+  incumplimientos: number;
+}
+
 export interface ListadoHistorialDTO {
   items: HistorialAsignacionDTO[];
   total: number;
   pagina: number;
   limite: number;
+  /** L-05: veredicto de cada corrida de la página, por `corridaId` (solo las que tienen uno). */
+  veredictos: Record<string, VeredictoCorridaDTO>;
 }
 
 /** Una fila del informe imprimible: la sección y el aula que tiene asignada. */
 export interface ReporteSeccionDTO {
+  /** A-09: para enlazar la fila “Sin aula” con la sección en Secciones. */
+  seccionId: string;
   codigoCurso: string;
   nombreCurso: string;
+  /** A-09 / P-01: ciclo del plan de estudios (§8.7); `null` si el curso aún no lo tiene. */
+  ciclo: number | null;
+  creditos: number | null;
   codigoSeccion: string;
   tipoEspacioRequerido: string;
   docente: string | null;
@@ -119,6 +139,8 @@ export interface ReporteSeccionDTO {
   /** `true` cuando la sección todavía no tiene aula y espera revisión. */
   sinAula: boolean;
   horarios: string[];
+  /** A-09: los días en que se dicta (enum `DiaSemana`), para filtrar el informe por día. */
+  dias: string[];
   alumnosMatriculados: number;
   softwareRequerido: string[];
 }
@@ -127,6 +149,12 @@ export interface ReporteAsignacionesDTO {
   periodo: string;
   generadoEn: string;
   secciones: ReporteSeccionDTO[];
+  /** DO-12: cambios de aula y recuperaciones aprobados; la tabla semanal no cambia. */
+  cambiosPorFecha?: (ClasePublicaEnFechaDTO & {
+    codigoCurso: string;
+    nombreCurso: string;
+    codigoSeccion: string;
+  })[];
   totales: {
     secciones: number;
     asignadas: number;

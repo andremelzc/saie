@@ -14,7 +14,7 @@ describe('validarAlumno (Issue 4.17)', () => {
     ...ALUMNO_VACIO,
     codigo: '20200001',
     nombre: 'Ana Pérez',
-    correo: 'ana@unmsm.pe',
+    correo: 'ana@unmsm.edu.pe',
   };
 
   it('acepta los tres datos obligatorios y deja opcionales los demás', () => {
@@ -29,9 +29,10 @@ describe('validarAlumno (Issue 4.17)', () => {
     expect(validarAlumno({ ...valido, nombre: '   ' }).nombre).toMatch(/obligatorio/);
   });
 
-  it('rechaza un correo sin formato y un código de más de 20 caracteres', () => {
+  it('rechaza un correo sin formato y un código que no tiene 8 dígitos (AC-08)', () => {
     expect(validarAlumno({ ...valido, correo: 'ana@' }).correo).toMatch(/formato/);
-    expect(validarAlumno({ ...valido, codigo: '1'.repeat(21) }).codigo).toMatch(/20/);
+    expect(validarAlumno({ ...valido, correo: 'ana@gmail.com' }).correo).toMatch(/unmsm/);
+    expect(validarAlumno({ ...valido, codigo: '1'.repeat(21) }).codigo).toMatch(/8 dígitos/);
   });
 
   it('rechaza una fecha de nacimiento futura y acepta la de hoy', () => {
@@ -66,9 +67,9 @@ describe('cuerpoAlumno', () => {
 
 describe('docentes (Issue 4.18)', () => {
   const valido = {
-    codigoDocente: 'D001',
+    codigoDocente: '024287',
     nombre: 'Luis Rojas',
-    correoInstitucional: 'lrojas@unmsm.pe',
+    correoInstitucional: 'lrojas@unmsm.edu.pe',
     departamento: 'Ingeniería de Software',
   };
 

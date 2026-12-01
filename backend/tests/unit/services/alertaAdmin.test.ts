@@ -33,6 +33,8 @@ function alertaConDetalle(overrides: Record<string, any> = {}) {
 
 function listDbMock(alertas: any[] = []) {
   return {
+    // F-17: el listado es del periodo vigente.
+    periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-2' }) },
     alerta: {
       findMany: jest.fn().mockResolvedValue(alertas),
     },
@@ -204,6 +206,8 @@ describe('Resolución de alertas (Issue 4.7)', () => {
           },
           espacioResponsable: { findUnique: jest.fn() },
           registroAuditoria: { create: jest.fn() },
+          // AC-03: la causa ya no está (el espacio no existe): se puede resolver.
+          espacio: { findUnique: jest.fn().mockResolvedValue(null) },
         };
         capturado = tx;
         return fn(tx);

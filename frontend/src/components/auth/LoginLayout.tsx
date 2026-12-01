@@ -54,7 +54,7 @@ export const LoginLayout: React.FC<LoginLayoutProps> = ({
           <rect width="100%" height="100%" fill="url(#saie-trama)" />
         </svg>
 
-        {/* Isotipo grande que flota (se detiene con «Reducir movimiento») */}
+        {/* Isotipo grande que flota (se detiene con “Reducir movimiento”) */}
         <div
           aria-hidden="true"
           className="saie-float pointer-events-none absolute -right-12 bottom-16 opacity-25"

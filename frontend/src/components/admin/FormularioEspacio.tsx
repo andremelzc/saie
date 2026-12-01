@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Aviso } from '../ui/Aviso';
-import { BadgeEstado } from '../ui/BadgeEstado';
 import { Boton } from '../ui/Boton';
-import { CLASE_AYUDA, CLASE_CAMPO, CLASE_ETIQUETA } from '../ui/campos';
-import { CLASE_PIE_DRAWER } from '../ui/Drawer';
+import { CLASE_AYUDA, CLASE_CAMPO_FILTRO, CLASE_ETIQUETA } from '../ui/campos';
+import { CLASE_PIE_MODAL } from '../ui/Modal';
+import { Desplegable } from '../ui/Desplegable';
 import { useCarga } from '../../hooks/useCarga';
 import { crearEspacio, editarEspacio, obtenerCatalogoActivo } from '../../services/admin';
 import { useAccion } from '../../hooks/useAccion';
@@ -15,13 +15,15 @@ import type {
   ResultadoEdicionEspacioDTO,
   TipoEspacio,
 } from '../../types/admin';
+import { formatearEspacio } from '../../utils/etiquetas';
+import { DialogoConfirmacion } from '../ui/DialogoConfirmacion';
 
 /**
  * Issue 4.15 — alta y edición de un espacio con los campos acotados por el rol.
  *
  * El backend decide qué se puede editar (`camposEditables`); el formulario solo muestra esos
  * campos y, al editar, envía únicamente los que cambian. Un campo fuera de lo permitido se
- * rechaza con 403, así que mandarlos «por si acaso» rompería el guardado.
+ * rechaza con 403, así que mandarlos “por si acaso” rompería el guardado.
  *
  * El alta es solo de Coordinación Académica (así lo define el endpoint) y sí envía todos los
  * campos del espacio, incluidos los de laboratorio cuando el tipo es laboratorio.
@@ -64,7 +66,7 @@ export interface FormularioEspacioProps {
   espacios: EspacioAdminDTO[];
   onGuardado: (resultado: ResultadoEdicionEspacioDTO) => void;
   onCancelar: () => void;
-  /** Avisa al drawer si hay cambios sin guardar, para pedir confirmación al cerrarlo. */
+  /** Avisa al modal si hay cambios sin guardar, para pedir confirmación al cerrarlo. */
   onCambiosPendientes?: (hay: boolean) => void;
 }
 
@@ -119,6 +121,9 @@ function aforoEfectivo(form: EstadoFormulario, campos: Set<CampoEspacio>, actual
  * error o `undefined` cuando el valor es válido.
  * ------------------------------------------------------------------ */
 
+/** Los pisos de ambos pabellones. */
+const PISOS = ['1', '2', '3'];
+
 function errorIdentificador(valor: string): string | undefined {
   const limpio = valor.trim();
   if (!limpio) return 'El código del espacio es obligatorio.';
@@ -134,7 +139,7 @@ function errorPabellon(valor: string): string | undefined {
 }
 
 function errorPiso(valor: string): string | undefined {
-  if (!esEntero(valor)) return 'El piso debe ser un número entero.';
+  if (!PISOS.includes(valor)) return 'Elige el piso: 1, 2 o 3.';
   return undefined;
 }
 
@@ -152,13 +157,13 @@ function errorPcs(valor: string, original: string, aforo: number): string | unde
   const vacio = valor.trim() === '';
   const teniaValor = original.trim() !== '';
   if (vacio && teniaValor) {
-    return 'Escribe 0 si no hay PCs malogradas: el dato no se puede borrar.';
+    return 'Escribe 0 si no hay PCs fuera de servicio: el dato no se puede borrar.';
   }
   if (!vacio && (!esEntero(valor) || Number(valor) < 0)) {
-    return 'Las PCs malogradas deben ser un número entero mayor o igual a 0.';
+    return 'Las PCs fuera de servicio deben ser un número entero mayor o igual a 0.';
   }
   if (!vacio && Number(valor) > aforo) {
-    return 'Las PCs malogradas no pueden superar el aforo nominal.';
+    return 'Las PCs fuera de servicio no pueden superar el aforo nominal.';
   }
   return undefined;
 }
@@ -297,14 +302,14 @@ function calcularCambios(
   };
 }
 
-/** Motivo por el que no se puede guardar, o `undefined` si sí se puede. */
-function motivoDeGuardado(hayCambios: boolean, hayErrores: boolean): string | undefined {
-  if (!hayCambios) return 'No hay cambios para guardar.';
-  if (hayErrores) return 'Corrige los campos marcados antes de guardar.';
-  return undefined;
-}
+/**
+ * El formulario va en bloques (datos, estado, software, contiguos), cada uno tras una línea: antes
+ * era una sola columna larga de campos y listas donde no se veía dónde empezaba cada cosa.
+ */
+const CLASE_BLOQUE = 'flex flex-col gap-2 border-t border-saie-divider pt-4';
+const CLASE_TITULO_BLOQUE = 'm-0 text-sm font-bold text-saie-text';
 
-/** Casilla con su etiqueta: el patrón se repite en software y contiguos. */
+/** Casilla con su etiqueta: el patrón se repite en el estado, el software y los contiguos. */
 const Casilla: React.FC<{
   id: string;
   marcada: boolean;
@@ -312,13 +317,13 @@ const Casilla: React.FC<{
   children: React.ReactNode;
 }> = ({ id, marcada, onCambio, children }) => (
   <label
-    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm hover:bg-saie-canvas"
+    className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-saie-text sm:min-h-9"
     htmlFor={id}
   >
     <input
       id={id}
       type="checkbox"
-      className="h-6 w-6 shrink-0 accent-saie-primary"
+      className="h-5 w-5 shrink-0 accent-saie-primary sm:h-4 sm:w-4"
       checked={marcada}
       onChange={(e) => onCambio(e.target.checked)}
     />
@@ -327,8 +332,8 @@ const Casilla: React.FC<{
 );
 
 /**
- * Etiqueta de campo. Los campos obligatorios llevan asterisco visible y el texto
- * «(obligatorio)» para lectores de pantalla (Guía de Estilos §4.5).
+ * Etiqueta de campo. E-05: se marcan los opcionales con “(opcional)” y los obligatorios no llevan
+ * asterisco (su control lleva `aria-required`).
  */
 const EtiquetaCampo: React.FC<{
   htmlFor: string;
@@ -337,14 +342,7 @@ const EtiquetaCampo: React.FC<{
 }> = ({ htmlFor, obligatorio = false, children }) => (
   <label htmlFor={htmlFor} className={`${CLASE_ETIQUETA} flex items-center gap-1`}>
     <span>{children}</span>
-    {obligatorio && (
-      <>
-        <span className="font-bold text-saie-danger" aria-hidden="true">
-          *
-        </span>
-        <span className="sr-only">(obligatorio)</span>
-      </>
-    )}
+    {!obligatorio && <span className="font-normal text-saie-muted">(opcional)</span>}
   </label>
 );
 
@@ -369,195 +367,112 @@ const ErrorCampo: React.FC<{ id: string; children: React.ReactNode }> = ({ id, c
 
 /** Campo en error: borde de 2 px en rojo (Guía de Estilos §4.5). */
 function claseCampo(error?: string): string {
-  return error ? `${CLASE_CAMPO} border-2 border-saie-danger` : CLASE_CAMPO;
+  return error ? `${CLASE_CAMPO_FILTRO} border-2 border-saie-danger` : CLASE_CAMPO_FILTRO;
 }
 
-type CambiarCampo = <K extends keyof EstadoFormulario>(
-  campo: K,
-  valor: EstadoFormulario[K],
-) => void;
-
-/** Identificación: código, pabellón y piso. */
-const GrupoIdentificacion: React.FC<{
-  form: EstadoFormulario;
-  errores: Record<string, string>;
-  cambiar: CambiarCampo;
-}> = ({ form, errores, cambiar }) => (
-  <fieldset className="flex flex-col gap-3 border-0 p-0">
-    <legend className="m-0 text-base font-bold text-saie-text">Identificación</legend>
-
-    <div className="flex flex-col gap-1">
-      <EtiquetaCampo htmlFor="espacio-identificador" obligatorio>
-        Código del espacio
-      </EtiquetaCampo>
-      <input
-        id="espacio-identificador"
-        type="text"
-        value={form.identificador}
-        onChange={(e) => cambiar('identificador', e.target.value)}
-        aria-required="true"
-        aria-invalid={errores.identificador ? true : undefined}
-        aria-describedby={errores.identificador ? 'error-identificador' : undefined}
-        className={claseCampo(errores.identificador)}
-      />
-      {errores.identificador && (
-        <ErrorCampo id="error-identificador">{errores.identificador}</ErrorCampo>
-      )}
-    </div>
-
-    <div className="flex flex-col gap-1">
-      <EtiquetaCampo htmlFor="espacio-pabellon" obligatorio>
-        Pabellón
-      </EtiquetaCampo>
-      <input
-        id="espacio-pabellon"
-        type="text"
-        value={form.pabellon}
-        onChange={(e) => cambiar('pabellon', e.target.value)}
-        aria-required="true"
-        aria-invalid={errores.pabellon ? true : undefined}
-        aria-describedby={errores.pabellon ? 'error-pabellon' : undefined}
-        className={claseCampo(errores.pabellon)}
-      />
-      {errores.pabellon && <ErrorCampo id="error-pabellon">{errores.pabellon}</ErrorCampo>}
-    </div>
-
-    <div className="flex flex-col gap-1">
-      <EtiquetaCampo htmlFor="espacio-piso" obligatorio>
-        Piso
-      </EtiquetaCampo>
-      <input
-        id="espacio-piso"
-        type="number"
-        inputMode="numeric"
-        step={1}
-        value={form.piso}
-        onChange={(e) => cambiar('piso', e.target.value)}
-        aria-required="true"
-        aria-invalid={errores.piso ? true : undefined}
-        aria-describedby={errores.piso ? 'error-piso' : undefined}
-        className={claseCampo(errores.piso)}
-      />
-      {errores.piso && <ErrorCampo id="error-piso">{errores.piso}</ErrorCampo>}
-    </div>
-  </fieldset>
-);
-
-/** Capacidad y estado: aforo, disponibilidad y rótulo. */
-const GrupoCapacidad: React.FC<{
-  form: EstadoFormulario;
-  errores: Record<string, string>;
-  cambiar: CambiarCampo;
-}> = ({ form, errores, cambiar }) => (
-  <fieldset className="flex flex-col gap-3 border-0 p-0">
-    <legend className="m-0 text-base font-bold text-saie-text">Capacidad y estado</legend>
-
-    <div className="flex flex-col gap-1">
-      <EtiquetaCampo htmlFor="espacio-aforo" obligatorio={form.habilitado}>
-        Capacidad (aforo nominal)
-      </EtiquetaCampo>
-      <input
-        id="espacio-aforo"
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
-        value={form.aforoNominal}
-        onChange={(e) => cambiar('aforoNominal', e.target.value)}
-        aria-required={form.habilitado ? true : undefined}
-        aria-invalid={errores.aforoNominal ? true : undefined}
-        aria-describedby={errores.aforoNominal ? 'error-aforo' : 'ayuda-aforo'}
-        className={claseCampo(errores.aforoNominal)}
-      />
-      {errores.aforoNominal ? (
-        <ErrorCampo id="error-aforo">{errores.aforoNominal}</ErrorCampo>
-      ) : (
-        <p id="ayuda-aforo" className={CLASE_AYUDA}>
-          Al cambiarla se revisa si las secciones asignadas siguen cabiendo y se genera la alerta
-          correspondiente. Deja 0 solo si el espacio queda fuera de servicio.
-        </p>
-      )}
-    </div>
-
-    <Casilla
-      id="espacio-habilitado"
-      marcada={form.habilitado}
-      onCambio={(marcada) => cambiar('habilitado', marcada)}
-    >
-      <span className="font-semibold text-saie-text">Espacio en servicio</span>
-      <span className="block text-sm text-saie-muted">
-        Si lo pones fuera de servicio, el sistema deja de asignarlo y queda fuera de la consulta de
-        disponibilidad.
-      </span>
-    </Casilla>
-
-    <div className="flex flex-col gap-1">
-      <EtiquetaCampo htmlFor="espacio-descripcion">Descripción de uso</EtiquetaCampo>
-      <input
-        id="espacio-descripcion"
-        type="text"
-        value={form.descripcionUso}
-        maxLength={120}
-        placeholder="Ej. Sala de investigación"
-        onChange={(e) => cambiar('descripcionUso', e.target.value)}
-        aria-invalid={errores.descripcionUso ? true : undefined}
-        aria-describedby={errores.descripcionUso ? 'error-descripcion' : 'ayuda-descripcion'}
-        className={claseCampo(errores.descripcionUso)}
-      />
-      {errores.descripcionUso ? (
-        <ErrorCampo id="error-descripcion">{errores.descripcionUso}</ErrorCampo>
-      ) : (
-        <p id="ayuda-descripcion" className={CLASE_AYUDA}>
-          Rótulo corto que aparece en el mapa. Si lo dejas vacío, se borra.
-        </p>
-      )}
-    </div>
-  </fieldset>
-);
-
-/** Software y PCs: solo tiene sentido en un laboratorio. */
-const GrupoLaboratorio: React.FC<{
-  form: EstadoFormulario;
-  errores: Record<string, string>;
-  original: EstadoFormulario;
-  cambiar: CambiarCampo;
-  alternarSoftware: (id: string, marcada: boolean) => void;
-  catalogo: { error: string | null; cargando: boolean; datos: ListadoSoftwareDTO | null };
-  softwareFiltrado: ListadoSoftwareDTO['items'];
-  busquedaSoftware: string;
-  onBusquedaSoftware: (valor: string) => void;
+/** Un campo de texto o número con su etiqueta y, debajo, su error o un aviso. */
+const Entrada: React.FC<{
+  id: string;
+  etiqueta: string;
+  obligatorio?: boolean;
+  numero?: boolean;
+  valor: string;
+  onCambiar: (valor: string) => void;
+  error?: string;
+  /** Consecuencia del cambio, solo cuando importa. */
+  aviso?: string;
+  placeholder?: string;
+  maxLength?: number;
 }> = ({
-  form,
-  errores,
-  original,
-  cambiar,
-  alternarSoftware,
-  catalogo,
-  softwareFiltrado,
-  busquedaSoftware,
-  onBusquedaSoftware,
-}) => {
-  const sinCoincidencias = softwareFiltrado.length === 0;
-  const catalogoVacio = (catalogo.datos?.items.length ?? 0) === 0;
-  const mensajeVacio = catalogoVacio
-    ? 'El catálogo de software está vacío.'
-    : `No hay software que coincida con «${busquedaSoftware.trim()}».`;
+  id,
+  etiqueta,
+  obligatorio = false,
+  numero = false,
+  valor,
+  onCambiar,
+  error,
+  aviso,
+  placeholder,
+  maxLength,
+}) => (
+  <div className="flex min-w-0 flex-col gap-1">
+    <EtiquetaCampo htmlFor={id} obligatorio={obligatorio}>
+      {etiqueta}
+    </EtiquetaCampo>
+    <input
+      id={id}
+      type={numero ? 'number' : 'text'}
+      inputMode={numero ? 'numeric' : undefined}
+      step={numero ? 1 : undefined}
+      min={numero ? 0 : undefined}
+      value={valor}
+      placeholder={placeholder}
+      maxLength={maxLength}
+      onChange={(e) => onCambiar(e.target.value)}
+      aria-required={obligatorio || undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? `error-${id}` : aviso ? `ayuda-${id}` : undefined}
+      className={claseCampo(error)}
+    />
+    {error ? (
+      <ErrorCampo id={`error-${id}`}>{error}</ErrorCampo>
+    ) : (
+      aviso && (
+        <p id={`ayuda-${id}`} className={CLASE_AYUDA}>
+          {aviso}
+        </p>
+      )
+    )}
+  </div>
+);
 
+/** Título de un bloque de casillas. */
+const Bloque: React.FC<{ titulo: string; ayuda?: string; children: React.ReactNode }> = ({
+  titulo,
+  ayuda,
+  children,
+}) => (
+  <fieldset className="m-0 min-w-0 border-0 p-0">
+    <legend className={`mb-1 p-0 ${CLASE_TITULO_BLOQUE}`}>{titulo}</legend>
+    {ayuda && <p className={`${CLASE_AYUDA} mb-1`}>{ayuda}</p>}
+    {children}
+  </fieldset>
+);
+
+/** A partir de cuántos programas hace falta buscar en el catálogo. */
+const SOFTWARE_CON_BUSCADOR = 9;
+
+/** Software instalado: casillas en columnas; con un catálogo largo, además un buscador. */
+const GrupoSoftware: React.FC<{
+  elegidos: string[];
+  alternar: (id: string, marcada: boolean) => void;
+  catalogo: { error: string | null; cargando: boolean; datos: ListadoSoftwareDTO | null };
+  filtrado: ListadoSoftwareDTO['items'];
+  busqueda: string;
+  onBusqueda: (valor: string) => void;
+}> = ({ elegidos, alternar, catalogo, filtrado, busqueda, onBusqueda }) => {
+  const total = catalogo.datos?.items.length ?? 0;
   const contenido = (() => {
     if (catalogo.error) {
       return <Aviso tono="error">No se pudo cargar el catálogo de software.</Aviso>;
     }
-    if (sinCoincidencias) {
-      return <p className="m-0 text-sm text-saie-muted">{mensajeVacio}</p>;
+    if (filtrado.length === 0) {
+      return (
+        <p className={CLASE_AYUDA}>
+          {total === 0
+            ? 'El catálogo de software está vacío.'
+            : `No hay software que coincida con “${busqueda.trim()}”.`}
+        </p>
+      );
     }
     return (
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {softwareFiltrado.map((s) => (
+      <ul className="m-0 grid max-h-48 list-none grid-cols-1 gap-x-4 overflow-y-auto p-0 sm:grid-cols-[repeat(3,minmax(0,1fr))]">
+        {filtrado.map((s) => (
           <li key={s.id}>
             <Casilla
               id={`software-espacio-${s.id}`}
-              marcada={form.softwareIds.includes(s.id)}
-              onCambio={(marcada) => alternarSoftware(s.id, marcada)}
+              marcada={elegidos.includes(s.id)}
+              onCambio={(marcada) => alternar(s.id, marcada)}
             >
               {s.nombre}
               {s.version && <span className="text-saie-muted"> {s.version}</span>}
@@ -569,122 +484,85 @@ const GrupoLaboratorio: React.FC<{
   })();
 
   return (
-    <fieldset className="flex flex-col gap-3 border-0 p-0">
-      <legend className="m-0 text-base font-bold text-saie-text">
-        Software y PCs del laboratorio
-      </legend>
-
-      <div className="flex flex-col gap-1">
-        <EtiquetaCampo htmlFor="espacio-pcs" obligatorio={original.pcsMalogradas !== ''}>
-          PCs malogradas
-        </EtiquetaCampo>
+    <Bloque titulo="Software instalado">
+      {total >= SOFTWARE_CON_BUSCADOR && (
         <input
-          id="espacio-pcs"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          step={1}
-          value={form.pcsMalogradas}
-          placeholder={original.pcsMalogradas === '' ? 'Sin registrar' : undefined}
-          onChange={(e) => cambiar('pcsMalogradas', e.target.value)}
-          aria-required={original.pcsMalogradas !== '' ? true : undefined}
-          aria-invalid={errores.pcsMalogradas ? true : undefined}
-          aria-describedby={errores.pcsMalogradas ? 'error-pcs' : 'ayuda-pcs'}
-          className={claseCampo(errores.pcsMalogradas)}
-        />
-        {errores.pcsMalogradas ? (
-          <ErrorCampo id="error-pcs">{errores.pcsMalogradas}</ErrorCampo>
-        ) : (
-          <p id="ayuda-pcs" className={CLASE_AYUDA}>
-            Baja el número si se repararon. Escribe 0 si no hay PCs malogradas.
-          </p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <label htmlFor="buscar-software-espacio" className={CLASE_ETIQUETA}>
-            Buscar software
-          </label>
-          <span className="text-sm text-saie-muted">
-            <strong className="text-saie-text">{form.softwareIds.length}</strong> de{' '}
-            {catalogo.datos?.items.length ?? 0} seleccionados
-          </span>
-        </div>
-        <input
-          id="buscar-software-espacio"
           type="search"
-          value={busquedaSoftware}
-          placeholder="Nombre o versión…"
-          onChange={(e) => onBusquedaSoftware(e.target.value)}
-          className={`${CLASE_CAMPO} sticky top-0 z-10`}
+          aria-label="Buscar software"
+          value={busqueda}
+          placeholder="Buscar software"
+          onChange={(e) => onBusqueda(e.target.value)}
+          className={`${CLASE_CAMPO_FILTRO} mb-1`}
         />
-        {contenido}
-      </div>
-    </fieldset>
+      )}
+      {contenido}
+    </Bloque>
   );
 };
 
-/** Espacios contiguos: solo del mismo tipo. */
+/** Contiguos: solo los del mismo tipo, pabellón y piso. */
 const GrupoContiguos: React.FC<{
-  form: EstadoFormulario;
-  alternarContiguo: (id: string, marcado: boolean) => void;
+  tipo: TipoEspacio;
+  conUbicacion: boolean;
   candidatos: EspacioAdminDTO[];
-  contiguosFiltrados: EspacioAdminDTO[];
-  busquedaContiguos: string;
-  onBusquedaContiguos: (valor: string) => void;
-}> = ({
-  form,
-  alternarContiguo,
-  candidatos,
-  contiguosFiltrados,
-  busquedaContiguos,
-  onBusquedaContiguos,
-}) => {
-  const sinCoincidencias = contiguosFiltrados.length === 0;
-  const mensajeVacio =
-    candidatos.length === 0
-      ? 'No hay otros espacios del mismo tipo.'
-      : `No hay espacios que coincidan con «${busquedaContiguos.trim()}».`;
-
-  return (
-    <fieldset className="flex flex-col gap-3 border-0 p-0">
-      <legend className="m-0 text-base font-bold text-saie-text">Espacios contiguos</legend>
+  elegidos: string[];
+  alternar: (id: string, marcado: boolean) => void;
+  /** Cuántos se quitan por haber cambiado de ubicación. */
+  quitados: number;
+}> = ({ tipo, conUbicacion, candidatos, elegidos, alternar, quitados }) => (
+  <Bloque
+    titulo="Espacios contiguos"
+    ayuda={`Marca ${
+      tipo === 'LABORATORIO' ? 'los laboratorios' : 'las aulas'
+    } que están al lado. Si una sección no cabe en un solo salón, se le pueden asignar juntos.`}
+  >
+    {candidatos.length > 0 ? (
+      <ul className="m-0 flex max-h-40 list-none flex-wrap gap-x-5 overflow-y-auto p-0">
+        {candidatos.map((e) => (
+          <li key={e.id}>
+            <Casilla
+              id={`contiguo-${e.id}`}
+              marcada={elegidos.includes(e.id)}
+              onCambio={(marcado) => alternar(e.id, marcado)}
+            >
+              {formatearEspacio(e)}
+            </Casilla>
+          </li>
+        ))}
+      </ul>
+    ) : (
       <p className={CLASE_AYUDA}>
-        Solo puede ser contiguo a un espacio del mismo tipo. La relación se guarda en ambos
-        sentidos.
+        {conUbicacion
+          ? `No hay ${tipo === 'LABORATORIO' ? 'otros laboratorios' : 'otras aulas'} en este piso.`
+          : 'Elige el pabellón y el piso para ver los contiguos.'}
       </p>
-      <input
-        id="buscar-contiguos"
-        type="search"
-        value={busquedaContiguos}
-        placeholder="Buscar por código…"
-        onChange={(e) => onBusquedaContiguos(e.target.value)}
-        className={`${CLASE_CAMPO} sticky top-0 z-10`}
-      />
-      {sinCoincidencias ? (
-        <p className="m-0 text-sm text-saie-muted">{mensajeVacio}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {contiguosFiltrados.map((e) => (
-            <li key={e.id}>
-              <Casilla
-                id={`contiguo-${e.id}`}
-                marcada={form.contiguos.includes(e.id)}
-                onCambio={(marcado) => alternarContiguo(e.id, marcado)}
-              >
-                {e.identificador}
-                <span className="text-saie-muted">
-                  {' '}
-                  · {e.pabellon}, piso {e.piso}
-                </span>
-              </Casilla>
-            </li>
-          ))}
-        </ul>
-      )}
-    </fieldset>
-  );
+    )}
+    {quitados > 0 && (
+      <p className={`${CLASE_AYUDA} mt-1`}>
+        Al cambiar de ubicación se{' '}
+        {quitados === 1 ? 'quita 1 contiguo' : `quitan ${quitados} contiguos`} de la anterior.
+      </p>
+    )}
+  </Bloque>
+);
+
+/** Los pabellones de la Facultad; a ellos se suman los que ya tengan espacios registrados. */
+const PABELLONES = ['Antiguo Pabellón', 'Nuevo Pabellón'];
+
+function opcionesPabellon(espacios: EspacioAdminDTO[], actual: string): string[] {
+  const registrados = espacios.map((e) => e.pabellon);
+  const lista = registrados.length > 0 ? registrados : PABELLONES;
+  return [...new Set([...lista, actual].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+/** El control que, al perder el foco, hace visible el error de cada campo. */
+const CAMPO_POR_CONTROL: Record<string, CampoEspacio> = {
+  'espacio-identificador': 'identificador',
+  'espacio-pabellon': 'pabellon',
+  'espacio-piso': 'piso',
+  'espacio-aforo': 'aforoNominal',
+  'espacio-descripcion': 'descripcionUso',
+  'espacio-pcs': 'pcsMalogradas',
 };
 
 export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
@@ -701,9 +579,9 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
   );
   const [form, setForm] = useState<EstadoFormulario>(original);
   const [busquedaSoftware, setBusquedaSoftware] = useState('');
-  const [busquedaContiguos, setBusquedaContiguos] = useState('');
   const { ejecutar } = useAccion();
   const [guardando, setGuardando] = useState(false);
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const catalogo = useCarga(obtenerCatalogoActivo);
@@ -716,13 +594,43 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     return new Set<CampoEspacio>([...CAMPOS_COORDINACION, ...deLaboratorio]);
   }, [modo, espacio, form.tipo]);
 
-  const errores = useMemo(
+  // Contiguos: del mismo tipo, pabellón y piso. Si no se mueve el espacio, los ya registrados se
+  // siguen mostrando aunque no cumplan, para poder quitarlos.
+  const mismaUbicacion =
+    form.pabellon === original.pabellon && Number(form.piso) === Number(original.piso);
+  const candidatos = espacios.filter(
+    (e) =>
+      e.tipo === form.tipo &&
+      e.id !== espacio?.id &&
+      ((e.pabellon === form.pabellon && form.piso !== '' && e.piso === Number(form.piso)) ||
+        (mismaUbicacion && original.contiguos.includes(e.id))),
+  );
+  // Al moverlo, los que quedaron en otra ubicación no se guardan.
+  const contiguosVigentes = mismaUbicacion
+    ? form.contiguos
+    : form.contiguos.filter((id) => candidatos.some((e) => e.id === id));
+  const contiguosQuitados = form.contiguos.length - contiguosVigentes.length;
+  const vigente = { ...form, contiguos: contiguosVigentes };
+
+  const todosLosErrores = useMemo(
     () => validar(form, campos, original, espacio),
     [form, campos, original, espacio],
   );
-  const cambios = useMemo(() => calcularCambios(form, original, campos), [form, original, campos]);
+  // UI-03: cada error aparece al salir de su campo o al intentar guardar, no al abrir.
+  const [tocados, setTocados] = useState<Set<string>>(new Set());
+  const [intentado, setIntentado] = useState(false);
+  const errores = useMemo(
+    () =>
+      intentado
+        ? todosLosErrores
+        : Object.fromEntries(
+            Object.entries(todosLosErrores).filter(([campo]) => tocados.has(campo)),
+          ),
+    [todosLosErrores, tocados, intentado],
+  );
+  const cambios = calcularCambios(vigente, original, campos);
   const hayCambios = modo === 'crear' ? true : Object.keys(cambios).length > 0;
-  // En el alta «hayCambios» siempre es verdadero (hay un espacio por crear): para decidir si se
+  // En el alta “hayCambios” siempre es verdadero (hay un espacio por crear): para decidir si se
   // pide confirmación al cerrar se compara con el formulario vacío.
   const sinGuardar = JSON.stringify(form) !== JSON.stringify(original);
 
@@ -730,17 +638,7 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     onCambiosPendientes?.(sinGuardar);
     return () => onCambiosPendientes?.(false);
   }, [sinGuardar, onCambiosPendientes]);
-  const hayErrores = Object.keys(errores).length > 0;
-
-  const candidatos = useMemo(
-    () => espacios.filter((e) => e.tipo === form.tipo && e.id !== espacio?.id),
-    [espacios, form.tipo, espacio?.id],
-  );
-  const contiguosFiltrados = useMemo(() => {
-    const termino = busquedaContiguos.trim().toLowerCase();
-    if (!termino) return candidatos;
-    return candidatos.filter((e) => e.identificador.toLowerCase().includes(termino));
-  }, [candidatos, busquedaContiguos]);
+  const hayErrores = Object.keys(todosLosErrores).length > 0;
 
   const softwareFiltrado = useMemo(() => {
     const termino = busquedaSoftware.trim().toLowerCase();
@@ -752,6 +650,11 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
   function cambiar<K extends keyof EstadoFormulario>(campo: K, valor: EstadoFormulario[K]) {
     setForm((previo) => ({ ...previo, [campo]: valor }));
     setError(null);
+  }
+
+  function marcarTocado(evento: React.FocusEvent<HTMLElement>) {
+    const campo = CAMPO_POR_CONTROL[evento.target.id];
+    if (campo && !tocados.has(campo)) setTocados((previos) => new Set(previos).add(campo));
   }
 
   function cambiarTipo(tipo: TipoEspacio) {
@@ -785,15 +688,25 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     setError(null);
   }
 
-  async function guardar() {
-    if (guardando || !hayCambios || hayErrores) return;
+  async function guardar(confirmado = false) {
+    if (guardando || !hayCambios) return;
+    if (hayErrores) {
+      setIntentado(true);
+      return;
+    }
+    // T-14: dejar un espacio fuera de servicio mueve clases: se confirma antes de guardar.
+    if (!confirmado && modo === 'editar' && cambios.habilitado === false) {
+      setConfirmandoBaja(true);
+      return;
+    }
+    setConfirmandoBaja(false);
     setGuardando(true);
     setError(null);
     // El error se muestra en línea, dentro del formulario.
     const salida = await ejecutar(
       async () => {
         if (modo === 'crear') {
-          const creado = await crearEspacio(espacioNuevo(form));
+          const creado = await crearEspacio(espacioNuevo(vigente));
           return { espacio: creado, alertas: [] };
         }
         return editarEspacio(espacio!.id, cambios);
@@ -805,7 +718,10 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
     else if (salida) setError(salida.error);
   }
 
-  const motivoDeshabilitado = motivoDeGuardado(hayCambios, hayErrores);
+  // Sin cambios, el botón deshabilitado ya lo dice; con errores se explica por qué.
+  const motivoDeshabilitado =
+    intentado && hayErrores ? 'Corrige los campos marcados antes de guardar.' : undefined;
+  const tiene = (campo: CampoEspacio) => campos.has(campo);
 
   if (modo === 'editar' && espacio && campos.size === 0) {
     return (
@@ -817,100 +733,197 @@ export const FormularioEspacio: React.FC<FormularioEspacioProps> = ({
 
   return (
     <section
-      aria-label={modo === 'crear' ? 'Nuevo espacio' : `Editar ${espacio?.identificador}`}
-      className="flex flex-col gap-6"
+      aria-label={
+        modo === 'crear'
+          ? 'Nuevo espacio'
+          : `Editar ${espacio ? formatearEspacio(espacio) : 'espacio'}`
+      }
+      className="flex grow flex-col gap-4"
+      onBlur={marcarTocado}
     >
+      <h3 className={CLASE_TITULO_BLOQUE}>Datos del espacio</h3>
       {modo === 'crear' && (
-        <fieldset className="flex flex-col gap-3 border-0 p-0">
-          <legend className="m-0 text-base font-bold text-saie-text">Tipo de espacio</legend>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="espacio-tipo" className={CLASE_ETIQUETA}>
-              Tipo de espacio
-            </label>
-            <select
-              id="espacio-tipo"
-              value={form.tipo}
-              onChange={(e) => cambiarTipo(e.target.value as TipoEspacio)}
-              className={CLASE_CAMPO}
-            >
-              <option value="AULA_TEORICA">Aula teórica</option>
-              <option value="LABORATORIO">Laboratorio</option>
-            </select>
-            <p className={CLASE_AYUDA}>
-              Un aula teórica no tiene software ni PCs malogradas; un laboratorio sí.
-            </p>
+        <Desplegable
+          id="espacio-tipo"
+          etiqueta="Tipo de espacio"
+          className="sm:w-1/2"
+          valor={form.tipo}
+          onCambiar={(v) => cambiarTipo(v as TipoEspacio)}
+          opciones={[
+            { valor: 'AULA_TEORICA', etiqueta: 'Aula teórica' },
+            { valor: 'LABORATORIO', etiqueta: 'Laboratorio' },
+          ]}
+        />
+      )}
+
+      {tiene('identificador') && (
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,0.7fr)]">
+          <Entrada
+            id="espacio-identificador"
+            etiqueta="Código del espacio"
+            obligatorio
+            valor={form.identificador}
+            onCambiar={(v) => cambiar('identificador', v)}
+            error={errores.identificador}
+          />
+          <div className="flex min-w-0 flex-col gap-1">
+            <Desplegable
+              id="espacio-pabellon"
+              etiqueta="Pabellón"
+              className="[&_button]:min-w-0"
+              obligatorio
+              invalido={Boolean(errores.pabellon)}
+              descritoPor={errores.pabellon ? 'error-pabellon' : undefined}
+              valor={form.pabellon}
+              onCambiar={(v) => cambiar('pabellon', v)}
+              opciones={[
+                { valor: '', etiqueta: 'Elige' },
+                ...opcionesPabellon(espacios, original.pabellon).map((p) => ({
+                  valor: p,
+                  etiqueta: p,
+                })),
+              ]}
+            />
+            {errores.pabellon && <ErrorCampo id="error-pabellon">{errores.pabellon}</ErrorCampo>}
           </div>
-        </fieldset>
+          <div className="flex min-w-0 flex-col gap-1">
+            <Desplegable
+              id="espacio-piso"
+              etiqueta="Piso"
+              className="[&_button]:min-w-0"
+              obligatorio
+              invalido={Boolean(errores.piso)}
+              descritoPor={errores.piso ? 'error-piso' : undefined}
+              valor={form.piso}
+              onCambiar={(v) => cambiar('piso', v)}
+              opciones={[
+                { valor: '', etiqueta: 'Elige' },
+                ...PISOS.map((p) => ({ valor: p, etiqueta: p })),
+              ]}
+            />
+            {errores.piso && <ErrorCampo id="error-piso">{errores.piso}</ErrorCampo>}
+          </div>
+        </div>
       )}
 
-      {campos.has('identificador') && (
-        <GrupoIdentificacion form={form} errores={errores} cambiar={cambiar} />
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1.8fr)]">
+        {tiene('aforoNominal') && (
+          <Entrada
+            id="espacio-aforo"
+            etiqueta="Capacidad"
+            obligatorio={form.habilitado}
+            numero
+            valor={form.aforoNominal}
+            onCambiar={(v) => cambiar('aforoNominal', v)}
+            error={errores.aforoNominal}
+            aviso={
+              modo === 'editar' && form.aforoNominal !== original.aforoNominal
+                ? 'Se revisará si las secciones siguen cabiendo.'
+                : undefined
+            }
+          />
+        )}
+        {tiene('pcsMalogradas') && (
+          <Entrada
+            id="espacio-pcs"
+            etiqueta="PCs fuera de servicio"
+            obligatorio={original.pcsMalogradas !== ''}
+            numero
+            valor={form.pcsMalogradas}
+            placeholder={original.pcsMalogradas === '' ? 'Sin registrar' : undefined}
+            onCambiar={(v) => cambiar('pcsMalogradas', v)}
+            error={errores.pcsMalogradas}
+          />
+        )}
+        {tiene('descripcionUso') && (
+          <div className={`min-w-0 ${tiene('pcsMalogradas') ? '' : 'sm:col-span-2'}`}>
+            <Entrada
+              id="espacio-descripcion"
+              etiqueta="Uso previsto"
+              valor={form.descripcionUso}
+              maxLength={120}
+              placeholder="Ej. Sala de investigación"
+              onCambiar={(v) => cambiar('descripcionUso', v)}
+              error={errores.descripcionUso}
+            />
+          </div>
+        )}
+      </div>
+
+      {tiene('habilitado') && (
+        <div className={CLASE_BLOQUE}>
+          <h3 className={CLASE_TITULO_BLOQUE}>Estado</h3>
+          <Casilla
+            id="espacio-habilitado"
+            marcada={form.habilitado}
+            onCambio={(marcada) => cambiar('habilitado', marcada)}
+          >
+            <span className="font-semibold">En servicio</span>
+          </Casilla>
+          {!form.habilitado && (
+            <p className={CLASE_AYUDA}>
+              El sistema no le asignará clases y no aparecerá en la consulta de disponibilidad.
+            </p>
+          )}
+        </div>
       )}
 
-      {(campos.has('aforoNominal') || campos.has('habilitado') || campos.has('descripcionUso')) && (
-        <GrupoCapacidad form={form} errores={errores} cambiar={cambiar} />
+      {tiene('softwareIds') && (
+        <div className={CLASE_BLOQUE}>
+          <GrupoSoftware
+            elegidos={form.softwareIds}
+            alternar={alternarSoftware}
+            catalogo={catalogo}
+            filtrado={softwareFiltrado}
+            busqueda={busquedaSoftware}
+            onBusqueda={setBusquedaSoftware}
+          />
+        </div>
       )}
 
-      {(campos.has('softwareIds') || campos.has('pcsMalogradas')) && (
-        <GrupoLaboratorio
-          form={form}
-          errores={errores}
-          original={original}
-          cambiar={cambiar}
-          alternarSoftware={alternarSoftware}
-          catalogo={catalogo}
-          softwareFiltrado={softwareFiltrado}
-          busquedaSoftware={busquedaSoftware}
-          onBusquedaSoftware={setBusquedaSoftware}
-        />
-      )}
-
-      {campos.has('contiguos') && (
-        <GrupoContiguos
-          form={form}
-          alternarContiguo={alternarContiguo}
-          candidatos={candidatos}
-          contiguosFiltrados={contiguosFiltrados}
-          busquedaContiguos={busquedaContiguos}
-          onBusquedaContiguos={setBusquedaContiguos}
-        />
+      {tiene('contiguos') && (
+        <div className={CLASE_BLOQUE}>
+          <GrupoContiguos
+            tipo={form.tipo}
+            conUbicacion={form.pabellon !== '' && form.piso !== ''}
+            candidatos={candidatos}
+            elegidos={contiguosVigentes}
+            alternar={alternarContiguo}
+            quitados={contiguosQuitados}
+          />
+        </div>
       )}
 
       {error && <Aviso tono="error">{error}</Aviso>}
 
       <footer
-        className={`${CLASE_PIE_DRAWER} flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`}
+        className={`${CLASE_PIE_MODAL} mt-auto! flex flex-wrap items-start justify-end gap-2`}
       >
-        <div className="flex min-w-0 flex-col gap-2">
-          {hayCambios ? (
-            <BadgeEstado tono="advertencia">
-              {modo === 'crear' ? 'Espacio por crear' : 'Cambios sin guardar'}
-            </BadgeEstado>
-          ) : (
-            <BadgeEstado tono="neutro">Sin cambios</BadgeEstado>
-          )}
-          {hayCambios && modo === 'editar' && (
-            <p className={CLASE_AYUDA}>
-              Se guardará: {Object.keys(cambios).length}{' '}
-              {Object.keys(cambios).length === 1 ? 'campo' : 'campos'}.
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Boton variante="cancelar" onClick={onCancelar} disabled={guardando}>
-            Cancelar
-          </Boton>
-          <Boton
-            onClick={guardar}
-            disabled={!hayCambios || hayErrores}
-            cargando={guardando}
-            textoCargando="Guardando…"
-            motivoDeshabilitado={motivoDeshabilitado}
-          >
-            {modo === 'crear' ? 'Crear espacio' : 'Guardar cambios'}
-          </Boton>
-        </div>
+        <Boton variante="cancelar" tamano="sm" onClick={onCancelar} disabled={guardando}>
+          Cancelar
+        </Boton>
+        <Boton
+          tamano="sm"
+          onClick={() => void guardar()}
+          disabled={!hayCambios || (intentado && hayErrores)}
+          cargando={guardando}
+          textoCargando="Guardando…"
+          motivoDeshabilitado={motivoDeshabilitado}
+        >
+          {modo === 'crear' ? 'Crear espacio' : 'Guardar cambios'}
+        </Boton>
       </footer>
+      <DialogoConfirmacion
+        abierto={confirmandoBaja}
+        titulo={`¿Dejar ${espacio ? formatearEspacio(espacio) : 'el espacio'} fuera de servicio?`}
+        descripcion="No se le asignarán clases y las secciones que hoy tienen clase aquí quedarán con una alerta para reubicarlas. Puedes volver a ponerlo en servicio cuando quieras."
+        textoConfirmar="Dejar fuera de servicio"
+        variante="peligro"
+        cargando={guardando}
+        textoCargando="Guardando…"
+        onConfirmar={() => void guardar(true)}
+        onCancelar={() => setConfirmandoBaja(false)}
+      />
     </section>
   );
 };

@@ -2,8 +2,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 424 430" role="img" data-piso="3">
   <title>Plano del piso 3</title>
   <style>
-    .espacio, .administrativo, .biblioteca, .auditorio, .bano, .escalera, .ascensor, .comedor, .sala, .puerta { stroke: #222; stroke-width: 1; }
+    .espacio, .administrativo, .biblioteca, .auditorio, .bano, .escalera, .ascensor, .comedor, .sala, .sin-uso, .puerta { stroke: #222; stroke-width: 1; }
     .comedor { fill: #ffbd59; } .sala { fill: #dbe4ee; } .puerta { fill: #ffffff; }
+    .sin-uso { fill: #64748b; }
     .losa { fill: #e5e7eb; stroke: none; } .techo { fill: #d6d3d1; stroke: none; }
     .aula { fill: #b2d9ff; } .laboratorio { fill: #d3c8ff; } .auditorio { fill: #802323; }
     .administrativo { fill: #efe7cb; } .biblioteca { fill: #faff93; } .bano { fill: #ff86e4; }
@@ -27,7 +28,7 @@
     <rect id="NUE-304" class="espacio laboratorio" data-clase="laboratorio" data-nombre="Aula 304 - Laboratorio 05" x="171" y="48.4" width="43" height="26.5"/>
     <rect id="NUE-306" class="espacio laboratorio" data-clase="laboratorio" data-nombre="Aula 306 - Laboratorio 07" x="214" y="48.4" width="43" height="26.5"/>
     <rect id="NUE-sala-profesores" class="administrativo" data-clase="administrativo" data-nombre="Sala de profesores" x="0" y="111.3" width="86" height="13.3"/>
-    <rect id="ANT-comedor-3" class="comedor" data-clase="comedor" data-nombre="Comedor" x="0" y="124.5" width="86" height="49.6"/>
+    <rect id="ANT-sin-uso-3" class="sin-uso" data-clase="sin-uso" data-nombre="" x="0" y="124.5" width="86" height="49.6"/>
     <rect id="ANT-bano-1" class="bano" data-clase="bano" data-nombre="Baño" x="0" y="180.7" width="54.8" height="19.8"/>
     <rect id="ANT-bano-2" class="bano" data-clase="bano" data-nombre="Baño" x="0" y="207.1" width="54.8" height="19.8"/>
     <rect id="ANT-administrativo-1" class="administrativo" data-clase="administrativo" data-nombre="Administrativo" x="0" y="250.1" width="46.3" height="19.8"/>

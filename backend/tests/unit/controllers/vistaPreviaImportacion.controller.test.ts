@@ -20,19 +20,28 @@ describe('POST /import/:tipo/vista-previa (Issue 1.17)', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('responde 200 con la vista previa del archivo', async () => {
-    const filas = [{ codigoAlumno: 'A1' }];
+    // Fila completa: la entrada no necesita buscar al alumno para completarla.
+    const filas = [
+      { codigoAlumno: '22200101', nombre: 'Ana', correo: 'ana@unmsm.edu.pe', periodo: '2026-2' },
+    ];
     const vista = { tipo: 'matriculas', cambios: { matriculasRetiradas: 1 } };
     jest.mocked(extraerFilas).mockReturnValue(filas);
     jest.mocked(calcularVistaPrevia).mockResolvedValue(vista as never);
     const res = mockResponse();
 
     await previsualizarImportacion(
-      { params: { tipo: 'matriculas' }, body: 'csv' } as unknown as Request,
+      { params: { tipo: 'matriculas' }, body: 'csv', query: {} } as unknown as Request,
       res,
     );
 
     expect(extraerFilas).toHaveBeenCalledWith('matriculas', 'csv');
-    expect(calcularVistaPrevia).toHaveBeenCalledWith('matriculas', filas, expect.anything());
+    // DA-01: sin modo indicado, la vista previa es la de «Agregar».
+    expect(calcularVistaPrevia).toHaveBeenCalledWith(
+      'matriculas',
+      filas,
+      expect.anything(),
+      'agregar',
+    );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ success: true, data: vista });
   });
@@ -49,7 +58,7 @@ describe('POST /import/:tipo/vista-previa (Issue 1.17)', () => {
     jest.mocked(calcularVistaPrevia).mockRejectedValue(new Error('fallo'));
     const res = mockResponse();
     await previsualizarImportacion(
-      { params: { tipo: 'horarios' }, body: [] } as unknown as Request,
+      { params: { tipo: 'horarios' }, body: [], query: {} } as unknown as Request,
       res,
     );
     expect(res.status).toHaveBeenCalledWith(500);

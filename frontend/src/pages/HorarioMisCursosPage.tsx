@@ -1,37 +1,26 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useCarga } from '../hooks/useCarga';
-import { obtenerCursos, obtenerHorario } from '../services/estudiante';
-import type { CursoMatriculadoDTO, HorarioSemanalDTO } from '../types/horario';
+import { obtenerHorario } from '../services/estudiante';
 import HorarioMisCursos from './HorarioMisCursos';
-
-interface DatosHorario {
-  horario: HorarioSemanalDTO;
-  cursos: CursoMatriculadoDTO[];
-}
-
-async function cargarHorarioYCursos(): Promise<DatosHorario> {
-  const [horario, cursos] = await Promise.all([obtenerHorario(), obtenerCursos()]);
-  return { horario, cursos: cursos.cursos };
-}
+import AvisosAulaAlumno from '../components/estudiante/AvisosAulaAlumno';
+import { RUTAS } from '../config/rutas';
 
 /**
- * Ruta «Mi horario y mis cursos»: trae el horario (3.10) y los cursos (3.11) del alumno
- * autenticado desde la base de datos y se los pasa a la pantalla. Sin datos inventados.
+ * Ruta “Mi horario”: trae el horario (3.10) del alumno autenticado desde la base de datos y se lo
+ * pasa a la pantalla. Sin datos inventados.
  */
 export const HorarioMisCursosPage: React.FC = () => {
-  const { datos, cargando, error, recargar } = useCarga(cargarHorarioYCursos, {
-    clave: 'horario-y-cursos',
+  const { datos, cargando, error, recargar } = useCarga(obtenerHorario, {
+    clave: 'horario-alumno',
   });
-  const horario = useMemo(() => datos?.horario, [datos]);
-  const cursos = useMemo(() => datos?.cursos, [datos]);
 
   return (
     <HorarioMisCursos
-      horario={horario}
-      cursos={cursos}
+      horario={datos ?? undefined}
       cargando={cargando}
       error={error}
       onReintentar={recargar}
+      avisos={<AvisosAulaAlumno enlaceResumen={RUTAS.inicioAlumno} />}
     />
   );
 };

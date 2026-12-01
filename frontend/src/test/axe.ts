@@ -10,12 +10,12 @@ import axe, {
 /**
  * Pruebas de accesibilidad del panel (Issue 3.23 / spec 03).
  *
- * La spec 03 pide «0 violaciones de accesibilidad grave»: en axe el impacto `serious` y
+ * La spec 03 pide “0 violaciones de accesibilidad grave”: en axe el impacto `serious` y
  * `critical` es el que bloquea el trabajo. Las violaciones `minor` y `moderate` se registran
  * pero no rompen la build, para no bloquear el desarrollo por detalles de estilo.
  */
 
-/** Impactos que la spec 03 considera «graves». */
+/** Impactos que la spec 03 considera “graves”. */
 export const IMPACTOS_GRAVES: ImpactValue[] = ['serious', 'critical'];
 
 export interface OpcionesAuditoria {
@@ -47,7 +47,7 @@ export function violacionesGraves(resultado: AxeResults): Result[] {
 }
 
 /**
- * Reglas que axe deja como «incomplete» porque jsdom no calcula estilos ni layout:
+ * Reglas que axe deja como “incomplete” porque jsdom no calcula estilos ni layout:
  * no se pueden resolver en el entorno de prueba y no son un defecto del componente.
  * El contraste real se comprueba en el navegador.
  */

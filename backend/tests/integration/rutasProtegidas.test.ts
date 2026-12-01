@@ -24,7 +24,12 @@ const prismaMock: any = {
   asignacion: { findUnique: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
   alerta: { findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
 
-  incidencia: { create: jest.fn(), findMany: jest.fn() },
+  // F-11: antes de crear se busca una incidencia igual abierta.
+  incidencia: {
+    create: jest.fn(),
+    findMany: jest.fn(),
+    findFirst: jest.fn().mockResolvedValue(null),
+  },
   $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prismaMock)),
 };
 
@@ -224,15 +229,15 @@ describe('Catálogo de software (Issue 4.28)', () => {
     }
   });
 
-  it('el alta, la edición y la baja lógica son solo de Coordinación', async () => {
-    const jefatura = bearer(RolCuenta.JEFATURA_LABORATORIOS);
+  it('el alta, la edición y la baja lógica son solo de Jefatura de Laboratorios', async () => {
+    const coordinacion = bearer(RolCuenta.COORDINACION_ACADEMICA);
     const cuerpo = { nombre: 'Git', version: '', categoria: 'IDE' };
 
     expect(
       (
         await request(app)
           .post('/api/v1/admin/software')
-          .set('Authorization', jefatura)
+          .set('Authorization', coordinacion)
           .send(cuerpo)
       ).status,
     ).toBe(403);
@@ -240,7 +245,7 @@ describe('Catálogo de software (Issue 4.28)', () => {
       (
         await request(app)
           .patch('/api/v1/admin/software/sw-1')
-          .set('Authorization', jefatura)
+          .set('Authorization', coordinacion)
           .send({ nombre: 'Git 2' })
       ).status,
     ).toBe(403);
@@ -248,7 +253,7 @@ describe('Catálogo de software (Issue 4.28)', () => {
       (
         await request(app)
           .patch('/api/v1/admin/software/sw-1/estado')
-          .set('Authorization', jefatura)
+          .set('Authorization', coordinacion)
           .send({ activo: false })
       ).status,
     ).toBe(403);
@@ -259,13 +264,13 @@ describe('Catálogo de software (Issue 4.28)', () => {
 
     const invalido = await request(app)
       .post('/api/v1/admin/software')
-      .set('Authorization', bearer(RolCuenta.COORDINACION_ACADEMICA))
+      .set('Authorization', bearer(RolCuenta.JEFATURA_LABORATORIOS))
       .send({ nombre: '' });
     expect(invalido.status).toBe(400);
 
     const res = await request(app)
       .post('/api/v1/admin/software')
-      .set('Authorization', bearer(RolCuenta.COORDINACION_ACADEMICA))
+      .set('Authorization', bearer(RolCuenta.JEFATURA_LABORATORIOS))
       .send({ nombre: 'Git', version: '', categoria: 'IDE' });
 
     expect(res.status).toBe(201);
@@ -283,7 +288,7 @@ describe('Catálogo de software (Issue 4.28)', () => {
 
     const duplicado = await request(app)
       .post('/api/v1/admin/software')
-      .set('Authorization', bearer(RolCuenta.COORDINACION_ACADEMICA))
+      .set('Authorization', bearer(RolCuenta.JEFATURA_LABORATORIOS))
       .send({ nombre: 'Git', version: '', categoria: 'IDE' });
     expect(duplicado.status).toBe(409);
 
@@ -324,12 +329,6 @@ describe('Portal del alumno: solo rol ALUMNO (Issues 3.10–3.12)', () => {
       fechaNacimiento: null,
       telefono: null,
       direccion: null,
-      fichaMedica: {
-        tipoSangre: 'O+',
-        alergias: null,
-        condicionEspecial: null,
-        contactoEmergencia: null,
-      },
     });
 
     const res = await request(app)
@@ -341,7 +340,9 @@ describe('Portal del alumno: solo rol ALUMNO (Issues 3.10–3.12)', () => {
     expect(prismaMock.alumno.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { cuentaId: 'cuenta-ana' } }),
     );
-    expect(res.body.data.fichaMedica.tipoSangre).toBe('O+');
+    expect(res.body.data.alumno).toMatchObject({ codigo: '22200101', dni: '12345678' });
+    // ES-06: el perfil no guarda ni devuelve datos de salud.
+    expect(res.body.data).not.toHaveProperty('fichaMedica');
   });
 
   it('PATCH perfil rechaza con 400 datos con formato inválido', async () => {
@@ -391,12 +392,15 @@ describe('Portal del alumno: solo rol ALUMNO (Issues 3.10–3.12)', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.estado).toBe('DISPONIBLE');
     expect(res.body.data.pisoDestino).toBe(2);
-    expect(res.body.data.tramos.length).toBe(3);
+    // Entrada principal, pasadizo al pabellón nuevo, subida al piso 2 y el aula.
+    expect(res.body.data.tramos.length).toBe(4);
   });
 
-  it('la consulta pública por código sigue sin exigir login', async () => {
+  it('la consulta pública por código y DNI sigue sin exigir login', async () => {
     prismaMock.alumno.findUnique.mockResolvedValue(null);
-    const res = await request(app).get('/api/v1/consulta/alumno/22200101');
+    const res = await request(app)
+      .post('/api/v1/consulta/alumno')
+      .send({ codigo: '22200101', dni: '45678912' });
     expect(res.status).toBe(404); // llega al controlador (no 401)
   });
 });

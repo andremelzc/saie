@@ -1,15 +1,21 @@
 import { EstadoAsignacion, EstadoSolicitud, Prisma, PrismaClient } from '@prisma/client';
+import { z } from 'zod';
+import { FechaFinCondicionSchema } from '../lib/fechaFinCondicion';
+import type { ClasePiso1DTO } from '../lib/clasesPiso1';
 import { bus } from '../events/bus';
 import { HttpError } from '../lib/http';
 import { ResolverSolicitudInput, ResolverSolicitudSchema } from '../lib/resolucionSolicitud';
 import { logger } from '../lib/logger';
 import { TokenPayload } from '../types/auth';
 import { ejecutarAsignacionADemanda } from './asignacionDemanda.service';
+import { conVerificacionUnica } from '../lib/verificacionUnica';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { registrarDecision } from './auditoriaAcciones.service';
+import { formatearNombre } from '../lib/formatoNombre';
 
 /**
- * Issue 3.60 (riesgos R12, R13 y R14): la declaración de accesibilidad del alumno («no puedo
- * subir a pisos superiores») ya no se aplica sola. Crea una solicitud que Coordinación Académica
+ * Issue 3.60 (riesgos R12, R13 y R14): la declaración de accesibilidad del alumno (“no puedo
+ * subir a pisos superiores”) ya no se aplica sola. Crea una solicitud que Coordinación Académica
  * aprueba o rechaza con motivo; solo al aprobarla se marca la movilidad reducida en sus
  * matrículas y se reasignan sus secciones. No se piden diagnósticos: es un requisito de acceso.
  */
@@ -19,6 +25,35 @@ export const ResolverAccesibilidadSchema = ResolverSolicitudSchema;
 
 export type ResolverAccesibilidadInput = ResolverSolicitudInput;
 
+/** ES-07: lo que envían alumnos y docentes en el bloque “Accesibilidad”. Sin diagnósticos. */
+export const DeclararAccesibilidadSchema = z
+  .object({
+    declarado: z.boolean({ error: 'declarado debe ser verdadero o falso' }),
+    fechaFin: FechaFinCondicionSchema.optional(),
+    comentario: z
+      .string()
+      .trim()
+      .max(300, 'El comentario no puede superar 300 caracteres')
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export type DeclararAccesibilidadInput = z.infer<typeof DeclararAccesibilidadSchema>;
+
+/** El pedido de quien consulta su propio bloque “Accesibilidad”. */
+export interface EstadoPersonalAccesibilidadDTO {
+  /** La condición está aprobada y rige (el motor ya la considera). */
+  aprobada: boolean;
+  /** Último día de la condición aprobada; `null` si no vence. */
+  vigenteHasta: string | null;
+  /** La solicitud más reciente (pendiente, aprobada o rechazada), si la hay. */
+  solicitud: EstadoAccesibilidadDTO | null;
+  /** ES-07 y AC-07: con la condición aprobada, cada clase de la semana y si quedó en el piso 1. */
+  clases?: ClasePiso1DTO[];
+}
+
 /** Estado de la declaración que el alumno ve en su perfil. */
 export interface EstadoAccesibilidadDTO {
   estado: EstadoSolicitud;
@@ -27,6 +62,8 @@ export interface EstadoAccesibilidadDTO {
   motivoRechazo: string | null;
   /** Issue 3.61 (R16): último día de una condición temporal (`AAAA-MM-DD`); `null` = no vence. */
   fechaFin: string | null;
+  /** ES-07: comentario opcional de quien lo pide. */
+  comentario?: string | null;
 }
 
 export interface SeccionAccesibilidadDTO {
@@ -53,6 +90,8 @@ export interface SolicitudAccesibilidadAdminDTO {
   alumno: { codigo: string; nombre: string };
   /** Issue 3.61 (R16): `AAAA-MM-DD` o `null` si la condición no vence. */
   fechaFin: string | null;
+  /** ES-07: comentario opcional de quien lo pide. */
+  comentario?: string | null;
   secciones: SeccionAccesibilidadDTO[];
 }
 
@@ -73,6 +112,7 @@ export function aEstadoAccesibilidadDTO(s: {
   fechaResolucion: Date | null;
   motivoRechazo: string | null;
   fechaFin?: Date | null;
+  comentario?: string | null;
 }): EstadoAccesibilidadDTO {
   return {
     estado: s.estado,
@@ -80,6 +120,7 @@ export function aEstadoAccesibilidadDTO(s: {
     fechaResolucion: s.fechaResolucion?.toISOString() ?? null,
     motivoRechazo: s.motivoRechazo,
     fechaFin: aFechaISO(s.fechaFin),
+    comentario: s.comentario ?? null,
   };
 }
 
@@ -111,11 +152,19 @@ export async function declararAccesibilidad(
   aprobadaAntes: boolean,
   tx: Prisma.TransactionClient,
   fechaFin?: Date | null,
+  comentario?: string | null,
 ): Promise<void> {
-  const cambio = await declararSolicitud({ alumnoId }, declarado, aprobadaAntes, tx, fechaFin);
+  const cambio = await declararSolicitud(
+    { alumnoId },
+    declarado,
+    aprobadaAntes,
+    tx,
+    fechaFin,
+    comentario,
+  );
   if (cambio === 'RETIRADA_APROBADA') {
-    await tx.fichaMedica.update({
-      where: { alumnoId },
+    await tx.alumno.update({
+      where: { id: alumnoId },
       data: { condicionAccesible: false, condicionAccesibleHasta: null },
     });
     await tx.matricula.updateMany({ where: { alumnoId }, data: { movilidadReducida: false } });
@@ -132,6 +181,7 @@ export async function declararSolicitud(
   aprobadaAntes: boolean,
   tx: Prisma.TransactionClient,
   fechaFin?: Date | null,
+  comentario?: string | null,
 ): Promise<'SIN_CAMBIOS' | 'PENDIENTE' | 'RETIRADA_APROBADA'> {
   if (declarado === undefined) return 'SIN_CAMBIOS';
 
@@ -141,14 +191,18 @@ export async function declararSolicitud(
 
   if (declarado) {
     if (aprobadaAntes) return 'SIN_CAMBIOS';
+    const conComentario = comentario !== undefined ? { comentario } : {};
     if (pendiente) {
-      if (fechaFin !== undefined) {
-        await tx.solicitudAccesibilidad.update({ where: { id: pendiente.id }, data: { fechaFin } });
+      if (fechaFin !== undefined || comentario !== undefined) {
+        await tx.solicitudAccesibilidad.update({
+          where: { id: pendiente.id },
+          data: { ...(fechaFin !== undefined && { fechaFin }), ...conComentario },
+        });
       }
       return 'PENDIENTE';
     }
     await tx.solicitudAccesibilidad.create({
-      data: { ...solicitante, fechaFin: fechaFin ?? null },
+      data: { ...solicitante, fechaFin: fechaFin ?? null, ...conComentario },
     });
     return 'PENDIENTE';
   }
@@ -239,12 +293,13 @@ function aSolicitudAdminDTO(
       ? { codigo: s.alumno.codigo, nombre: s.alumno.nombre }
       : { codigo: s.docente?.codigoDocente ?? '', nombre: s.docente?.nombre ?? '' },
     fechaFin: aFechaISO(s.fechaFin),
+    comentario: s.comentario,
     secciones: aSeccionesDTO(s, periodo),
   };
 }
 
 /**
- * Vista «Accesibilidad» de Coordinación: declaraciones pendientes y alumnos aprobados con sus
+ * Vista “Accesibilidad” de Coordinación: declaraciones pendientes y alumnos aprobados con sus
  * secciones del periodo vigente y el piso actual de cada una.
  */
 export async function listarAccesibilidad(prisma: PrismaClient): Promise<AccesibilidadAdminDTO> {
@@ -259,10 +314,7 @@ export async function listarAccesibilidad(prisma: PrismaClient): Promise<Accesib
     prisma.solicitudAccesibilidad.findMany({
       where: {
         estado: EstadoSolicitud.APROBADA,
-        OR: [
-          { alumno: { fichaMedica: { condicionAccesible: true } } },
-          { docente: { condicionAccesible: true } },
-        ],
+        OR: [{ alumno: { condicionAccesible: true } }, { docente: { condicionAccesible: true } }],
       },
       include: INCLUIR_SOLICITUD,
       orderBy: { fechaResolucion: 'desc' },
@@ -276,7 +328,7 @@ export async function listarAccesibilidad(prisma: PrismaClient): Promise<Accesib
   };
 }
 
-/** «3 de 4 clases quedaron en el piso 1»: el resultado que se guarda y se le informa al alumno. */
+/** “3 de 4 clases quedaron en el piso 1”: el resultado que se guarda y se le informa al alumno. */
 export function resumirResultado(secciones: SeccionAccesibilidadDTO[]): string {
   const conAula = secciones.filter((s) => !s.sinAula);
   const enPiso1 = conAula.filter((s) => !s.fueraDePiso1).length;
@@ -292,7 +344,7 @@ export function resumirResultado(secciones: SeccionAccesibilidadDTO[]): string {
 
 /**
  * Aprobación: marca la condición (con su fecha de fin) y la movilidad reducida. Para un alumno,
- * en su ficha y sus matrículas; para un docente (Issue 3.61), en el docente: el motor la lee en
+ * en el alumno y sus matrículas; para un docente (Issue 3.61), en el docente: el motor la lee en
  * sus secciones. Devuelve las secciones del periodo vigente que hay que reasignar.
  */
 async function marcarCondicionAprobada(
@@ -317,11 +369,7 @@ async function marcarCondicionAprobada(
     const alumnoId = solicitud.alumnoId;
     await prisma.$transaction([
       aprobar,
-      prisma.fichaMedica.upsert({
-        where: { alumnoId },
-        create: { alumnoId, ...marca },
-        update: marca,
-      }),
+      prisma.alumno.update({ where: { id: alumnoId }, data: marca }),
       prisma.matricula.updateMany({ where: { alumnoId }, data: { movilidadReducida: true } }),
     ]);
     const matriculas = await prisma.matricula.findMany({
@@ -351,25 +399,38 @@ export async function reasignarSecciones(
   seccionIds: string[],
   prisma: PrismaClient,
 ): Promise<void> {
-  for (const seccionId of seccionIds) {
-    try {
-      await ejecutarAsignacionADemanda(seccionId, prisma);
-    } catch (error: unknown) {
-      logger.warn(
-        { seccionId, causa: error instanceof Error ? error.name : 'desconocido' },
-        'No se pudo reasignar una sección tras cambiar la accesibilidad',
-      );
+  // L-05: aprobar un pedido de piso 1 deja una sola comprobación, no una por sección.
+  await conVerificacionUnica(prisma, async () => {
+    for (const seccionId of seccionIds) {
+      try {
+        await ejecutarAsignacionADemanda(seccionId, prisma);
+      } catch (error: unknown) {
+        logger.warn(
+          { seccionId, causa: error instanceof Error ? error.name : 'desconocido' },
+          'No se pudo reasignar una sección tras cambiar la accesibilidad',
+        );
+      }
     }
-  }
+  });
 }
 
 /**
  * Aprueba o rechaza una declaración pendiente. Al aprobarla marca la condición con su fecha de
- * fin (en la ficha y las matrículas del alumno, o en el docente, Issue 3.61), reasigna sus
+ * fin (en el alumno y sus matrículas, o en el docente, Issue 3.61), reasigna sus
  * secciones del periodo vigente (si alguna no consigue el piso 1, el motor registra la alerta de
  * accesibilidad, Issue 3.59) y guarda el resultado. Si la declaró un alumno, en ambos casos se
  * emite `accesibilidad.resuelta` para avisarle por Telegram (los docentes no tienen vinculación).
  */
+/** L-05: quién pidió el piso 1, sin ningún dato de salud. */
+function solicitanteDe(s: {
+  alumno: { codigo: string; nombre: string } | null;
+  docente: { codigoDocente: string; nombre: string } | null;
+}): string {
+  if (s.alumno) return `alumno ${formatearNombre(s.alumno.nombre)}, ${s.alumno.codigo}`;
+  if (s.docente) return `docente ${formatearNombre(s.docente.nombre)}`;
+  return 'sin solicitante';
+}
+
 export async function resolverSolicitudAccesibilidad(
   id: string,
   auth: TokenPayload,
@@ -392,6 +453,11 @@ export async function resolverSolicitudAccesibilidad(
       data: { ...resolucion, estado: EstadoSolicitud.RECHAZADA, motivoRechazo: entrada.motivo },
       include: INCLUIR_SOLICITUD,
     });
+    await registrarDecision(prisma, {
+      tipoEvento: 'DECISION_PISO_1',
+      cuentaId: auth.sub,
+      detalle: `Pedido de piso 1 rechazado (${solicitanteDe(rechazada)}). Motivo: ${entrada.motivo}`,
+    });
     if (solicitud.alumnoId) {
       void bus.emitir('accesibilidad.resuelta', {
         alumnoId: solicitud.alumnoId,
@@ -412,6 +478,12 @@ export async function resolverSolicitudAccesibilidad(
   });
   const resultado = resumirResultado(aSeccionesDTO(leida, periodo));
   await prisma.solicitudAccesibilidad.update({ where: { id }, data: { resultado } });
+  // L-05: una aprobación se lee como un solo hecho, con su resultado, no como N comprobaciones.
+  await registrarDecision(prisma, {
+    tipoEvento: 'DECISION_PISO_1',
+    cuentaId: auth.sub,
+    detalle: `Pedido de piso 1 aprobado (${solicitanteDe(leida)}): ${resultado}`,
+  });
   if (solicitud.alumnoId) {
     void bus.emitir('accesibilidad.resuelta', {
       alumnoId: solicitud.alumnoId,

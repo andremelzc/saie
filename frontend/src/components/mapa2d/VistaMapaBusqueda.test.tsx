@@ -26,6 +26,12 @@ const buscar = (texto: string) => {
   fireEvent.mouseDown(screen.getByRole('option'));
 };
 
+/** Abre un desplegable por su nombre y elige una opción. */
+const elegir = (control: RegExp, opcion: string) => {
+  fireEvent.click(screen.getByRole('combobox', { name: control }));
+  fireEvent.click(screen.getByRole('option', { name: opcion }));
+};
+
 describe('VistaMapa: búsqueda, filtros y franja', () => {
   it('elegir un resultado del buscador selecciona el espacio, va a su piso y enfoca', () => {
     const onSeleccionar = vi.fn();
@@ -34,7 +40,7 @@ describe('VistaMapa: búsqueda, filtros y franja', () => {
     buscar('101');
 
     expect(onSeleccionar).toHaveBeenCalledWith('NUE-101');
-    expect(screen.getByRole('tab', { name: 'Piso 1' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('combobox', { name: /^Piso / })).toHaveTextContent('Piso 1');
     const ancho = screen
       .getByRole('group', { name: /Plano del piso 1/ })
       .getAttribute('viewBox')!
@@ -45,7 +51,7 @@ describe('VistaMapa: búsqueda, filtros y franja', () => {
 
   it('en la maqueta 3D el buscador da la orden de volar hasta el espacio', () => {
     montar();
-    fireEvent.click(screen.getByRole('button', { name: 'Maqueta 3D' }));
+    fireEvent.click(screen.getByRole('button', { name: '3D' }));
 
     buscar('101');
 
@@ -55,23 +61,20 @@ describe('VistaMapa: búsqueda, filtros y franja', () => {
 
   it('los filtros dejan fuera de la maqueta lo que no se quiere ver', () => {
     montar();
-    fireEvent.click(screen.getByRole('button', { name: 'Maqueta 3D' }));
+    fireEvent.click(screen.getByRole('button', { name: '3D' }));
     expect((mapa3d.props?.espacios as unknown[]).length).toBe(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Disponible' }));
-    expect(screen.getByRole('button', { name: 'Disponible' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    // El único espacio es un aula: con «Solo laboratorios» la maqueta queda vacía.
+    elegir(/^Tipo de espacio /, 'Solo laboratorios');
     expect((mapa3d.props?.espacios as unknown[]).length).toBe(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mostrar todo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect((mapa3d.props?.espacios as unknown[]).length).toBe(1);
   });
 
   it('el selector de día y hora solo aparece si se pide y avisa de una franja inválida', () => {
     const { unmount } = montar();
-    expect(screen.queryByRole('group', { name: 'Día y hora' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /^Cuándo/ })).toBeNull();
     unmount();
 
     const onFranjaCambiada = vi.fn();
@@ -86,13 +89,13 @@ describe('VistaMapa: búsqueda, filtros y franja', () => {
     );
     expect(screen.getByRole('alert')).toHaveTextContent(/anterior a la de fin/);
 
-    fireEvent.change(screen.getByLabelText('Día'), { target: { value: 'MARTES' } });
+    elegir(/^Día /, 'Martes');
     expect(onFranjaCambiada).toHaveBeenCalledWith({
       dia: 'MARTES',
       horaInicio: '10:00',
       horaFin: '08:00',
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Ahora' }));
+    elegir(/^Cuándo /, 'Ahora');
     expect(onFranjaCambiada).toHaveBeenLastCalledWith(null);
   });
 
@@ -111,7 +114,7 @@ describe('VistaMapa: búsqueda, filtros y franja', () => {
     expect(screen.getByTestId('mapa-3d')).toBeInTheDocument();
     expect(mapa3d.props?.pisoInicial).toBe(2);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Plano 2D' }));
+    fireEvent.click(screen.getByRole('button', { name: '2D' }));
     expect(onVistaCambiada).toHaveBeenCalledWith('2d');
   });
 });

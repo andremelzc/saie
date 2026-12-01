@@ -108,11 +108,13 @@ export default function Mapa3D({
   seleccionado: seleccionadoControlado,
   resaltados = [],
   pisoInicial,
+  selectorDePisoExterno = false,
   onSeleccionar,
   onPisoCambiado,
   ordenCamara,
   onAviso = (mensaje) => console.warn(`[Mapa3D] ${mensaje}`),
   fallback = null,
+  capaRuta,
   className = '',
 }: Mapa3DProps) {
   const webgl = useMemo(() => hayWebGL(), []);
@@ -252,12 +254,10 @@ export default function Mapa3D({
         Flechas: girar · Mayús + flechas: mover · + y −: zoom · 0: reiniciar
       </p>
       {cargando && (
-        <p
-          role="status"
-          className="absolute inset-0 flex items-center justify-center text-saie-muted"
-        >
-          Cargando el mapa 3D…
-        </p>
+        <div role="status" aria-busy="true" className="absolute inset-0 p-3">
+          <span className="sr-only">Cargando el mapa 3D…</span>
+          <span aria-hidden="true" className="saie-esqueleto block h-full rounded-lg" />
+        </div>
       )}
 
       {!cargando && estado.error && (
@@ -295,11 +295,12 @@ export default function Mapa3D({
                 onHover={(id, x, y) => setApuntado(id ? { id, x, y } : null)}
                 onPiso={elegirPiso}
                 orden={orden}
+                capaRuta={capaRuta}
               />
             </Canvas>
           </LimiteError>
 
-          {pisos.length > 0 && (
+          {pisos.length > 0 && !selectorDePisoExterno && (
             <div
               role="group"
               aria-label="Piso a mostrar"
@@ -422,7 +423,7 @@ export default function Mapa3D({
                 left: `clamp(7.25rem, ${apuntado.x}px, calc(100% - 7.25rem))`,
                 top: apuntado.y < 84 ? apuntado.y + 24 : apuntado.y - 12,
               }}
-              className={`pointer-events-none absolute z-20 w-max max-w-56 -translate-x-1/2 rounded-lg bg-saie-text px-3 py-2 text-xs text-white shadow-lg ${
+              className={`pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 rounded-lg bg-saie-text px-3 py-2 text-xs text-white shadow-lg ${
                 apuntado.y < 84 ? '' : '-translate-y-full'
               }`}
             >
@@ -433,6 +434,16 @@ export default function Mapa3D({
               {TIPO_TEXTO[(mapaEspacios.get(apuntado.id) as EspacioMapa).tipo]}
               {(mapaEspacios.get(apuntado.id) as EspacioMapa).aforo !== undefined &&
                 ` · ${(mapaEspacios.get(apuntado.id) as EspacioMapa).aforo} personas`}
+              {(() => {
+                // Ocupado: la clase que lo usa y su docente, como en el plano 2D.
+                const e = mapaEspacios.get(apuntado.id) as EspacioMapa;
+                return e.estado === 'OCUPADO' && e.curso ? (
+                  <span className="mt-1.5 block border-t border-white/20 pt-1.5">
+                    <span className="block font-semibold">{e.curso}</span>
+                    {e.docente && <span className="block text-white/80">{e.docente}</span>}
+                  </span>
+                ) : null;
+              })()}
             </div>
           )}
         </>

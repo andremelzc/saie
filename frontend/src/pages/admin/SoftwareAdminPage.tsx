@@ -1,24 +1,32 @@
 import React, { useCallback, useState } from 'react';
-import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
 import { FormularioSoftware } from '../../components/admin/FormularioSoftware';
-import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
+import LayoutAdmin, { AvisoError } from '../../components/admin/LayoutAdmin';
+import { UsoSoftware } from '../../components/admin/UsoSoftware';
+import { DatosClave, PieDetalle } from '../../components/admin/detalle/PiezasDetalle';
 import { BadgeEstado } from '../../components/ui/BadgeEstado';
 import { Boton } from '../../components/ui/Boton';
 import { BotonEnlace } from '../../components/ui/BotonEnlace';
-import { Campo } from '../../components/ui/Campo';
-import { CLASE_CAMPO } from '../../components/ui/campos';
+import { BotonQuitarFiltros } from '../../components/ui/BotonQuitarFiltros';
+import { CampoBusqueda } from '../../components/ui/CampoBusqueda';
+import { Desplegable } from '../../components/ui/Desplegable';
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion';
-import { Drawer } from '../../components/ui/Drawer';
-import { FiltrosActivos } from '../../components/ui/FiltrosActivos';
-import type { FiltroActivo } from '../../components/ui/FiltrosActivos';
+import { EsqueletoCarga, EstadoVacio } from '../../components/ui/EstadosCarga';
+import { FilaFiltros } from '../../components/ui/FilaFiltros';
 import { ICONOS } from '../../components/ui/iconos';
+import { Modal } from '../../components/ui/Modal';
 import { Paginador } from '../../components/ui/Paginador';
-import { CabeceraTabla, TablaDatos } from '../../components/ui/TablaDatos';
+import {
+  CELDA_FILA,
+  FilaDesplegable,
+  TablaDesplegable,
+} from '../../components/ui/TablaDesplegable';
 import { ZonaActualizable } from '../../components/ui/ZonaActualizable';
 import { RUTAS } from '../../config/rutas';
 import { useAuth } from '../../context/useAuth';
 import { useAccion } from '../../hooks/useAccion';
+import { useAltaDesdeEnlace } from '../../hooks/useAltaDesdeEnlace';
 import { invalidarCacheCarga, useCarga } from '../../hooks/useCarga';
+import { useDetalleEnUrl } from '../../hooks/useDetalleEnUrl';
 import { useValorDiferido } from '../../hooks/useValorDiferido';
 import {
   CLAVE_CATALOGO,
@@ -29,65 +37,15 @@ import type { SoftwareCatalogoDTO } from '../../types/catalogoSoftware';
 import type { CategoriaSoftware } from '../../types/solicitudesSoftware';
 import { etiquetaLicencia, nombreSoftware, textoUso } from '../../utils/catalogoSoftware';
 import { CATEGORIAS_SOFTWARE, etiquetaCategoria } from '../../utils/solicitudes';
+import { plural } from '../../utils/texto';
 
 type FiltroEstado = 'ACTIVOS' | 'BAJA' | 'TODOS';
 
 const OPCIONES_ESTADO: { valor: FiltroEstado; etiqueta: string }[] = [
   { valor: 'ACTIVOS', etiqueta: 'Activos' },
   { valor: 'BAJA', etiqueta: 'Dados de baja' },
-  { valor: 'TODOS', etiqueta: 'Todos' },
+  { valor: 'TODOS', etiqueta: 'Activos y de baja' },
 ];
-
-const InsigniaEstado: React.FC<{ activo: boolean }> = ({ activo }) => (
-  <BadgeEstado tono={activo ? 'exito' : 'neutro'}>{activo ? 'Activo' : 'De baja'}</BadgeEstado>
-);
-
-/**
- * Acción de una fila: solo Coordinación edita (Spec 08 §4). Dar de baja o reactivar vive dentro
- * del panel de edición, para no repetir dos botones en cada fila.
- */
-const Acciones: React.FC<{
-  s: SoftwareCatalogoDTO;
-  onEditar: (s: SoftwareCatalogoDTO) => void;
-}> = ({ s, onEditar }) => (
-  <Boton variante="secundario" tamano="sm" onClick={() => onEditar(s)}>
-    Editar <span className="sr-only">{nombreSoftware(s)}</span>
-  </Boton>
-);
-
-/** Chips de los filtros que no están en su valor por defecto (Issue 4.40). */
-function chipsDeFiltros(
-  f: { texto: string; categoria: 'TODAS' | CategoriaSoftware; estado: FiltroEstado },
-  quitar: { quitarTexto: () => void; quitarCategoria: () => void; quitarEstado: () => void },
-): FiltroActivo[] {
-  const chips: FiltroActivo[] = [];
-  if (f.texto.trim()) {
-    chips.push({
-      id: 'q',
-      etiqueta: 'Nombre',
-      valor: f.texto.trim(),
-      onQuitar: quitar.quitarTexto,
-    });
-  }
-  if (f.categoria !== 'TODAS') {
-    chips.push({
-      id: 'categoria',
-      etiqueta: 'Categoría',
-      valor: etiquetaCategoria(f.categoria),
-      onQuitar: quitar.quitarCategoria,
-    });
-  }
-  if (f.estado !== 'ACTIVOS') {
-    const opcion = OPCIONES_ESTADO.find((o) => o.valor === f.estado);
-    chips.push({
-      id: 'estado',
-      etiqueta: 'Estado',
-      valor: opcion?.etiqueta ?? '',
-      onQuitar: quitar.quitarEstado,
-    });
-  }
-  return chips;
-}
 
 /** Filtro de estado → parámetro `activo` del backend (`undefined` = todos). */
 function activoDeFiltro(estado: FiltroEstado): boolean | undefined {
@@ -95,42 +53,31 @@ function activoDeFiltro(estado: FiltroEstado): boolean | undefined {
   return estado === 'ACTIVOS';
 }
 
-/** Título del vacío: sin filtros es el catálogo vacío; con filtros, sin coincidencias. */
-const VacioCatalogo: React.FC<{
-  conFiltros: boolean;
-  puedeEditar: boolean;
-  onLimpiar: () => void;
-  onAgregar: () => void;
-}> = ({ conFiltros, puedeEditar, onLimpiar, onAgregar }) => {
-  if (conFiltros) {
-    return (
-      <EstadoVacio
-        titulo="Sin coincidencias"
-        icono={ICONOS.monitor}
-        descripcion="Ningún software coincide con los filtros."
-        accion={
-          <Boton variante="secundario" tamano="sm" onClick={onLimpiar}>
-            Limpiar filtros
-          </Boton>
-        }
-      />
-    );
-  }
-  return (
-    <EstadoVacio
-      titulo="El catálogo está vacío"
-      icono={ICONOS.monitor}
-      descripcion="Agrega el software que se instala en los laboratorios."
-      accion={
-        puedeEditar ? (
-          <Boton variante="secundario" tamano="sm" onClick={onAgregar}>
-            Agregar software
-          </Boton>
-        ) : undefined
-      }
-    />
-  );
-};
+const COLUMNAS = 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_9rem_minmax(0,1.4fr)_7rem_6rem]';
+const TITULOS = ['Software', 'Categoría', 'Licencia', 'En uso', 'Estado'];
+
+const CeldasSoftware: React.FC<{ s: SoftwareCatalogoDTO }> = ({ s }) => (
+  <>
+    <span className={CELDA_FILA}>
+      <span className="block text-sm font-semibold text-saie-text">{nombreSoftware(s)}</span>
+      {s.fabricante && <span className="block text-sm text-saie-muted">{s.fabricante}</span>}
+    </span>
+    <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+      {etiquetaCategoria(s.categoria)}
+    </span>
+    <span className={`${CELDA_FILA} text-sm text-saie-muted`}>
+      {etiquetaLicencia(s.tipoLicencia)}
+    </span>
+    <span className={`${CELDA_FILA} text-sm text-saie-text`}>{textoUso(s.uso)}</span>
+    <span className={CELDA_FILA}>
+      {s.activo ? (
+        <span className="text-sm text-saie-muted">Activo</span>
+      ) : (
+        <BadgeEstado tono="neutro">De baja</BadgeEstado>
+      )}
+    </span>
+  </>
+);
 
 /** Textos de la confirmación de baja o reactivación (la baja avisa del uso, Spec 08 §2.4). */
 function textosCambioEstado(s: SoftwareCatalogoDTO) {
@@ -158,89 +105,27 @@ function textosCambioEstado(s: SoftwareCatalogoDTO) {
   };
 }
 
-/** Tabla (desde `lg`) y tarjetas (por debajo) del catálogo. */
-const ListaCatalogo: React.FC<{
-  items: SoftwareCatalogoDTO[];
-  puedeEditar: boolean;
-  onEditar: (s: SoftwareCatalogoDTO) => void;
-}> = ({ items, puedeEditar, onEditar }) => (
-  <>
-    <div className="hidden lg:block">
-      <TablaDatos etiqueta="Software del catálogo">
-        <CabeceraTabla
-          columnas={[
-            'Software',
-            'Categoría',
-            'Licencia',
-            'En uso',
-            'Estado',
-            ...(puedeEditar ? ['Acciones'] : []),
-          ]}
-        />
-        <tbody>
-          {items.map((s) => (
-            <tr key={s.id} className="border-t border-saie-divider align-top">
-              <td className="px-4 py-3">
-                <span className="block font-semibold">{nombreSoftware(s)}</span>
-                {s.fabricante && (
-                  <span className="block text-sm text-saie-muted">{s.fabricante}</span>
-                )}
-              </td>
-              <td className="px-4 py-3 text-sm">{etiquetaCategoria(s.categoria)}</td>
-              <td className="px-4 py-3 text-sm">{etiquetaLicencia(s.tipoLicencia)}</td>
-              <td className="px-4 py-3 text-sm">{textoUso(s.uso)}</td>
-              <td className="px-4 py-3">
-                <InsigniaEstado activo={s.activo} />
-              </td>
-              {puedeEditar && (
-                <td className="px-4 py-3">
-                  <Acciones s={s} onEditar={onEditar} />
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </TablaDatos>
-    </div>
-    <ul className="m-0 flex list-none flex-col gap-2 p-0 lg:hidden">
-      {items.map((s) => (
-        <li
-          key={s.id}
-          className="flex flex-col gap-2 rounded-xl border border-saie-divider bg-white p-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="m-0 font-semibold">{nombreSoftware(s)}</p>
-              <p className="m-0 text-sm text-saie-muted">
-                {etiquetaCategoria(s.categoria)} · {etiquetaLicencia(s.tipoLicencia)}
-              </p>
-            </div>
-            <InsigniaEstado activo={s.activo} />
-          </div>
-          <p className="m-0 text-sm">En uso: {textoUso(s.uso)}</p>
-          {puedeEditar && <Acciones s={s} onEditar={onEditar} />}
-        </li>
-      ))}
-    </ul>
-  </>
-);
-
 /**
- * Issue 4.30 — catálogo de software. Lista filtrable por nombre, categoría y estado, con
- * cuántos laboratorios y secciones usan cada software. Coordinación da de alta, edita y da de
- * baja (lógica, con aviso de su uso); Jefatura solo lo consulta. Los formularios de
- * laboratorios y secciones eligen el software de este catálogo: no se escribe a mano.
+ * Issue 4.30 — catálogo de software. Lista filtrable por nombre, categoría y estado, con cuántos
+ * laboratorios y secciones usan cada programa; al desplegar la fila se ve dónde (C-03). J-27:
+ * Jefatura lo agrega, edita (lápiz) y da de baja (lógica, con aviso de su uso); Coordinación lo
+ * consulta. Los formularios de laboratorios y secciones eligen el software de este catálogo.
  */
 export const SoftwareAdminPage: React.FC = () => {
   const { sesion } = useAuth();
-  const puedeEditar = sesion?.rol === 'COORDINACION_ACADEMICA';
+  const puedeEditar = sesion?.rol === 'JEFATURA_LABORATORIOS';
+  const esCoordinacion = sesion?.rol === 'COORDINACION_ACADEMICA';
   const [texto, setTexto] = useState('');
   const [categoria, setCategoria] = useState<'TODAS' | CategoriaSoftware>('TODAS');
   const [estado, setEstado] = useState<FiltroEstado>('ACTIVOS');
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState(50);
   const textoDiferido = useValorDiferido(texto.trim());
-  const [editando, setEditando] = useState<SoftwareCatalogoDTO | 'nuevo' | null>(null);
+  const detalle = useDetalleEnUrl('software');
+  const altaPedida = useAltaDesdeEnlace();
+  const [editando, setEditando] = useState<SoftwareCatalogoDTO | 'nuevo' | null>(
+    altaPedida ? 'nuevo' : null,
+  );
   const [hayCambios, setHayCambios] = useState(false);
   const [cambiandoEstado, setCambiandoEstado] = useState<SoftwareCatalogoDTO | null>(null);
   const accionEstado = useAccion();
@@ -278,51 +163,21 @@ export const SoftwareAdminPage: React.FC = () => {
     setEstado('ACTIVOS');
     setPagina(1);
   };
-  const chips = chipsDeFiltros(
-    { texto, categoria, estado },
-    {
-      quitarTexto: () => filtrar(setTexto)(''),
-      quitarCategoria: () => filtrar(setCategoria)('TODAS'),
-      quitarEstado: () => filtrar(setEstado)('ACTIVOS'),
-    },
-  );
+  const filtrando = texto !== '' || categoria !== 'TODAS' || estado !== 'ACTIVOS';
+
+  const alternar = (id: string) => {
+    if (id === detalle.valor) detalle.cerrar();
+    else if (detalle.valor !== null) detalle.reemplazar(id);
+    else detalle.abrir(id);
+  };
+  const cerrarFormulario = () => {
+    setEditando(null);
+    setHayCambios(false);
+  };
 
   const textosEstado = cambiandoEstado ? textosCambioEstado(cambiandoEstado) : null;
   const esNuevo = editando === 'nuevo';
   const softwareEditado = editando === null || esNuevo ? null : editando;
-
-  const contenido = () => {
-    if (cargando && !datos) {
-      return <EsqueletoCarga texto="Cargando el catálogo…" forma="tabla" />;
-    }
-    if (items.length === 0) {
-      return (
-        <VacioCatalogo
-          conFiltros={chips.length > 0}
-          puedeEditar={puedeEditar}
-          onLimpiar={limpiar}
-          onAgregar={() => setEditando('nuevo')}
-        />
-      );
-    }
-    return (
-      <div className="flex flex-col gap-3">
-        <ListaCatalogo items={items} puedeEditar={puedeEditar} onEditar={setEditando} />
-        <Paginador
-          pagina={pagina}
-          tamano={tamano}
-          total={datos?.total ?? 0}
-          onCambiarPagina={setPagina}
-          onCambiarTamano={(t) => {
-            setTamano(t);
-            setPagina(1);
-          }}
-          opcionesTamano={[25, 50, 100]}
-          nombreRegistros="programas"
-        />
-      </div>
-    );
-  };
 
   const confirmarEstado = async () => {
     if (!cambiandoEstado) return;
@@ -337,17 +192,17 @@ export const SoftwareAdminPage: React.FC = () => {
 
   return (
     <LayoutAdmin
-      volverA={{ to: RUTAS.inicioAdmin, etiqueta: 'Volver al inicio' }}
       titulo="Catálogo de software"
       subtitulo={
         puedeEditar
           ? 'El software que pueden tener los laboratorios y exigir las secciones.'
           : 'Consulta del software que pueden tener los laboratorios.'
       }
+      actualizar={{ onActualizar: refrescar, cargando }}
       acciones={
         <div className="flex flex-wrap gap-2">
-          {puedeEditar && (
-            <BotonEnlace to={RUTAS.solicitudesSoftwareAdmin} variante="secundario">
+          {esCoordinacion && (
+            <BotonEnlace to={`${RUTAS.solicitudesAdmin}?tipo=software`} variante="secundario">
               Solicitudes de docentes
             </BotonEnlace>
           )}
@@ -359,116 +214,160 @@ export const SoftwareAdminPage: React.FC = () => {
         </div>
       }
     >
-      <section aria-label="Filtros del catálogo" className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Campo etiqueta="Buscar por nombre">
-            <input
-              type="search"
-              placeholder="Ej. Python"
-              value={texto}
-              onChange={(e) => filtrar(setTexto)(e.target.value)}
-              className={CLASE_CAMPO}
-            />
-          </Campo>
-          <Campo etiqueta="Categoría">
-            <select
-              value={categoria}
-              onChange={(e) => filtrar(setCategoria)(e.target.value as 'TODAS' | CategoriaSoftware)}
-              className={CLASE_CAMPO}
-            >
-              <option value="TODAS">Todas</option>
-              {CATEGORIAS_SOFTWARE.map((c) => (
-                <option key={c.valor} value={c.valor}>
-                  {c.etiqueta}
-                </option>
-              ))}
-            </select>
-          </Campo>
-          <Campo etiqueta="Estado">
-            <select
-              value={estado}
-              onChange={(e) => filtrar(setEstado)(e.target.value as FiltroEstado)}
-              className={CLASE_CAMPO}
-            >
-              {OPCIONES_ESTADO.map((o) => (
-                <option key={o.valor} value={o.valor}>
-                  {o.etiqueta}
-                </option>
-              ))}
-            </select>
-          </Campo>
-        </div>
-        <FiltrosActivos filtros={chips} onLimpiar={limpiar} />
-      </section>
+      <FilaFiltros etiqueta="Filtrar el catálogo" className="items-center!">
+        <CampoBusqueda
+          className="min-w-0 flex-1 sm:min-w-56"
+          etiqueta="Buscar por nombre"
+          placeholder="Buscar por nombre"
+          valor={texto}
+          onCambiar={filtrar(setTexto)}
+        />
+        <Desplegable
+          etiqueta="Categoría"
+          etiquetaVisible={false}
+          valorNeutro="TODAS"
+          valor={categoria}
+          onCambiar={(v) => filtrar(setCategoria)(v as 'TODAS' | CategoriaSoftware)}
+          className="[&_button]:min-w-56"
+          opciones={[
+            { valor: 'TODAS', etiqueta: 'Todas las categorías' },
+            ...CATEGORIAS_SOFTWARE.map((c) => ({ valor: c.valor, etiqueta: c.etiqueta })),
+          ]}
+        />
+        <Desplegable
+          etiqueta="Estado"
+          etiquetaVisible={false}
+          valorNeutro="ACTIVOS"
+          valor={estado}
+          onCambiar={(v) => filtrar(setEstado)(v as FiltroEstado)}
+          className="[&_button]:min-w-40"
+          opciones={OPCIONES_ESTADO}
+        />
+        <BotonQuitarFiltros visible={filtrando} onQuitar={limpiar} />
+        {datos && (
+          <p
+            className="m-0 text-sm text-saie-muted sm:ml-auto sm:min-w-28 sm:text-right"
+            aria-live="polite"
+          >
+            {plural(datos.total, 'programa', 'programas')}
+          </p>
+        )}
+      </FilaFiltros>
 
       {error && <AvisoError mensaje={error} onReintentar={recargar} />}
       <ZonaActualizable actualizando={cargando && datos !== null} inerte={deOtraConsulta}>
-        {contenido()}
+        {cargando && !datos ? (
+          <EsqueletoCarga
+            texto="Cargando el catálogo…"
+            forma="tabla"
+            columnas={COLUMNAS}
+            celdas={TITULOS.length}
+          />
+        ) : items.length === 0 && !filtrando ? (
+          <EstadoVacio
+            titulo="El catálogo está vacío"
+            icono={ICONOS.monitor}
+            descripcion="Agrega el software que se instala en los laboratorios."
+          />
+        ) : (
+          <TablaDesplegable
+            etiqueta="Software del catálogo"
+            columnas={COLUMNAS}
+            titulos={TITULOS}
+            vacio={
+              items.length === 0 ? (
+                <div
+                  role="status"
+                  className="flex flex-col items-center gap-1 px-4 py-10 text-center"
+                >
+                  <p className="m-0 text-sm font-semibold text-saie-text">
+                    Ningún software coincide con los filtros.
+                  </p>
+                  <p className="m-0 text-sm text-saie-muted">
+                    Prueba con otra búsqueda u otro filtro.
+                  </p>
+                </div>
+              ) : undefined
+            }
+          >
+            {items.map((s) => (
+              <FilaDesplegable
+                key={s.id}
+                columnas={COLUMNAS}
+                celdas={<CeldasSoftware s={s} />}
+                nombre={nombreSoftware(s)}
+                subtituloDetalle={`${etiquetaCategoria(s.categoria)} · ${etiquetaLicencia(s.tipoLicencia)}`}
+                onEditar={puedeEditar ? () => setEditando(s) : undefined}
+                abierta={s.id === detalle.valor}
+                onAlternar={() => alternar(s.id)}
+              >
+                {s.id === detalle.valor && (
+                  <>
+                    <UsoSoftware softwareId={s.id} />
+                    {/* Sus datos de catálogo (la categoría y la licencia van en el encabezado). */}
+                    <DatosClave
+                      datos={[
+                        Boolean(s.fabricante) && { etiqueta: 'Fabricante', valor: s.fabricante },
+                        Boolean(s.descripcion) && { etiqueta: 'Descripción', valor: s.descripcion },
+                        !s.activo && { etiqueta: 'Estado', valor: 'De baja' },
+                      ]}
+                    />
+                    {puedeEditar && (
+                      <PieDetalle>
+                        <Boton
+                          variante={s.activo ? 'fantasma' : 'secundario'}
+                          tamano="sm"
+                          onClick={() => setCambiandoEstado(s)}
+                        >
+                          {s.activo ? 'Dar de baja' : 'Reactivar'}
+                        </Boton>
+                        <Boton tamano="sm" onClick={() => setEditando(s)}>
+                          Editar
+                        </Boton>
+                      </PieDetalle>
+                    )}
+                  </>
+                )}
+              </FilaDesplegable>
+            ))}
+          </TablaDesplegable>
+        )}
       </ZonaActualizable>
 
-      <Drawer
-        abierto={editando !== null}
-        onCerrar={() => {
-          setEditando(null);
-          setHayCambios(false);
+      <Paginador
+        pagina={pagina}
+        tamano={tamano}
+        total={datos?.total ?? 0}
+        onCambiarPagina={setPagina}
+        onCambiarTamano={(t) => {
+          setTamano(t);
+          setPagina(1);
         }}
+        opcionesTamano={[25, 50, 100]}
+        nombreRegistros="programas"
+      />
+
+      <Modal
+        abierto={editando !== null && puedeEditar}
+        onCerrar={cerrarFormulario}
         titulo={esNuevo ? 'Agregar software' : 'Editar software'}
         subtitulo={softwareEditado ? nombreSoftware(softwareEditado) : undefined}
         hayCambios={hayCambios}
       >
         {editando !== null && (
-          <div className="flex flex-col gap-6">
-            <FormularioSoftware
-              software={softwareEditado}
-              onCambiosPendientes={setHayCambios}
-              onCancelar={() => {
-                setEditando(null);
-                setHayCambios(false);
-              }}
-              onGuardado={() => {
-                setEditando(null);
-                setHayCambios(false);
-                refrescar();
-              }}
-            />
-            {softwareEditado && (
-              <section
-                aria-labelledby="titulo-estado-software"
-                className="flex flex-col gap-2 border-t border-saie-divider pt-4"
-              >
-                <h3 id="titulo-estado-software" className="m-0 text-base font-bold text-saie-text">
-                  {softwareEditado.activo ? 'Dar de baja' : 'Reactivar'}
-                </h3>
-                <p className="m-0 text-sm text-saie-muted">
-                  {softwareEditado.activo
-                    ? 'Seguirá registrado donde ya está, pero no se podrá elegir en laboratorios ni secciones nuevos.'
-                    : 'Se podrá volver a elegir en laboratorios y secciones.'}
-                </p>
-                <div>
-                  <Boton
-                    variante={softwareEditado.activo ? 'cancelar' : 'secundario'}
-                    tamano="sm"
-                    disabled={hayCambios}
-                    motivoDeshabilitado={
-                      hayCambios ? 'Guarda o descarta los cambios antes de continuar.' : undefined
-                    }
-                    onClick={() => {
-                      const elegido = softwareEditado;
-                      setEditando(null);
-                      setHayCambios(false);
-                      setCambiandoEstado(elegido);
-                    }}
-                  >
-                    {softwareEditado.activo
-                      ? 'Dar de baja este software'
-                      : 'Reactivar este software'}
-                  </Boton>
-                </div>
-              </section>
-            )}
-          </div>
+          <FormularioSoftware
+            key={softwareEditado?.id ?? 'nuevo'}
+            software={softwareEditado}
+            onCambiosPendientes={setHayCambios}
+            onCancelar={cerrarFormulario}
+            onGuardado={(guardado) => {
+              cerrarFormulario();
+              invalidarCacheCarga(`uso-software:${guardado.id}`);
+              refrescar();
+            }}
+          />
         )}
-      </Drawer>
+      </Modal>
 
       <DialogoConfirmacion
         abierto={textosEstado !== null}

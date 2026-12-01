@@ -1,9 +1,10 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, RolCuenta } from '@prisma/client';
 
 export interface CuentaConNombreDTO {
   id: string;
   /** Nombre de la persona (alumno o docente) o, si no tiene ficha, su usuario de acceso. */
   nombre: string;
+  rol?: RolCuenta;
 }
 
 /**
@@ -22,6 +23,7 @@ export async function resolverCuentas(
     select: {
       id: true,
       usuarioLogin: true,
+      rol: true,
       alumno: { select: { nombre: true } },
       docente: { select: { nombre: true } },
     },
@@ -29,7 +31,11 @@ export async function resolverCuentas(
   return new Map(
     filas.map((c) => [
       c.id,
-      { id: c.id, nombre: c.docente?.nombre ?? c.alumno?.nombre ?? c.usuarioLogin },
+      {
+        id: c.id,
+        nombre: c.docente?.nombre ?? c.alumno?.nombre ?? c.usuarioLogin,
+        ...(c.rol && { rol: c.rol }),
+      },
     ]),
   );
 }

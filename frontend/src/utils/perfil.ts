@@ -1,14 +1,7 @@
 import { longitudMaxima, patron, validarCampo } from './validacion';
-import { TIPOS_SANGRE } from '../types/perfil';
-import type { EstadoAccesibilidadDTO } from '../types/accesibilidad';
-import type {
-  CambiosPerfil,
-  DatosAlumnoDTO,
-  FichaMedicaDTO,
-  PerfilAlumnoDTO,
-} from '../types/perfil';
+import type { CambiosPerfil, DatosAlumnoDTO, PerfilAlumnoDTO } from '../types/perfil';
 
-/** Valores de un formulario: siempre texto; el vacío equivale a «sin dato» (null en el backend). */
+/** Valores de un formulario: siempre texto; el vacío equivale a “sin dato” (null en el backend). */
 export type ValoresFormulario = Record<string, string>;
 export type ErroresFormulario = Record<string, string>;
 
@@ -42,27 +35,6 @@ export function valoresDatosPersonales(alumno: DatosAlumnoDTO): ValoresFormulari
   };
 }
 
-export function valoresFichaMedica(
-  ficha: FichaMedicaDTO | null,
-  accesibilidad: EstadoAccesibilidadDTO | null = null,
-): ValoresFormulario {
-  // Issue 3.60: la casilla queda marcada si la condición está aprobada o la declaración espera la
-  // confirmación de Coordinación.
-  const declarada = ficha?.condicionAccesible === true || accesibilidad?.estado === 'PENDIENTE';
-  return {
-    tipoSangre: aTexto(ficha?.tipoSangre),
-    alergias: aTexto(ficha?.alergias),
-    condicionEspecial: aTexto(ficha?.condicionEspecial),
-    contactoEmergencia: aTexto(ficha?.contactoEmergencia),
-    // La casilla es binaria: el vacío es «no», para que el formulario siga siendo de texto.
-    condicionAccesible: declarada ? 'true' : '',
-    // Issue 3.61 (R16): fin de la condición aprobada o de la declaración pendiente.
-    condicionAccesibleHasta: aTexto(
-      ficha?.condicionAccesible ? ficha.condicionAccesibleHasta : accesibilidad?.fechaFin,
-    ),
-  };
-}
-
 /** Misma regla que el backend: AAAA-MM-DD real, desde 1900 y no posterior a hoy. */
 export function esFechaNacimientoValida(valor: string, hoy: Date = new Date()): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
@@ -75,12 +47,7 @@ export function esFechaNacimientoValida(valor: string, hoy: Date = new Date()): 
   );
 }
 
-const LIMITES_TEXTO = {
-  direccion: 200,
-  alergias: 500,
-  condicionEspecial: 500,
-  contactoEmergencia: 200,
-} as const;
+const LIMITES_TEXTO = { direccion: 200 } as const;
 
 function validarLongitud(valor: string, maximo: number, errores: ErroresFormulario, clave: string) {
   const error = validarCampo(valor, [longitudMaxima(maximo)]);
@@ -94,7 +61,10 @@ const REGLA_TELEFONO = patron(
   'El teléfono debe tener entre 7 y 15 dígitos, sin espacios ni guiones.',
 );
 
-/** Valida los datos personales con las mismas reglas que el backend (todos son opcionales). */
+/**
+ * Valida los datos personales con las mismas reglas que el backend. El DNI es obligatorio (la
+ * consulta pública lo pide); los demás son opcionales.
+ */
 export function validarDatosPersonales(
   valores: ValoresFormulario,
   hoy: Date = new Date(),
@@ -104,7 +74,7 @@ export function validarDatosPersonales(
   const fecha = (valores.fechaNacimiento ?? '').trim();
   const telefono = (valores.telefono ?? '').trim();
 
-  const errorDni = validarCampo(dni, [REGLA_DNI]);
+  const errorDni = dni ? validarCampo(dni, [REGLA_DNI]) : 'Escribe tu DNI.';
   if (errorDni) errores.dni = errorDni;
   if (fecha && !esFechaNacimientoValida(fecha, hoy)) {
     errores.fechaNacimiento = 'Ingresa una fecha de nacimiento válida.';
@@ -115,7 +85,7 @@ export function validarDatosPersonales(
   return errores;
 }
 
-/** «Hoy» en la hora local como `AAAA-MM-DD`. */
+/** “Hoy” en la hora local como `AAAA-MM-DD`. */
 function hoyISO(hoy: Date): string {
   const mes = String(hoy.getMonth() + 1).padStart(2, '0');
   const dia = String(hoy.getDate()).padStart(2, '0');
@@ -136,39 +106,11 @@ export function validarFechaFinCondicion(valor: string, hoy: Date = new Date()):
   return fecha < hoyISO(hoy) ? 'La fecha de fin no puede ser un día que ya pasó.' : null;
 }
 
-/** Valida la ficha médica con las mismas reglas que el backend (todos los campos son opcionales). */
-export function validarFichaMedica(
-  valores: ValoresFormulario,
-  hoy: Date = new Date(),
-): ErroresFormulario {
-  const errores: ErroresFormulario = {};
-  const tipo = (valores.tipoSangre ?? '').trim();
-  const errorFin = validarFechaFinCondicion(valores.condicionAccesibleHasta ?? '', hoy);
-  if (errorFin) errores.condicionAccesibleHasta = errorFin;
-
-  if (tipo && !(TIPOS_SANGRE as readonly string[]).includes(tipo)) {
-    errores.tipoSangre = 'Elige un tipo de sangre de la lista.';
-  }
-  validarLongitud(valores.alergias ?? '', LIMITES_TEXTO.alergias, errores, 'alergias');
-  validarLongitud(
-    valores.condicionEspecial ?? '',
-    LIMITES_TEXTO.condicionEspecial,
-    errores,
-    'condicionEspecial',
-  );
-  validarLongitud(
-    valores.contactoEmergencia ?? '',
-    LIMITES_TEXTO.contactoEmergencia,
-    errores,
-    'contactoEmergencia',
-  );
-  return errores;
-}
-
 export function cambiosDatosPersonales(valores: ValoresFormulario): CambiosPerfil {
   return {
     datosPersonales: {
-      dni: aValorOpcional(valores.dni),
+      // El DNI no se puede borrar: si viniera vacío, no se envía (la validación ya lo exige).
+      ...((valores.dni ?? '').trim() ? { dni: (valores.dni ?? '').trim() } : {}),
       fechaNacimiento: aValorOpcional(valores.fechaNacimiento),
       telefono: aValorOpcional(valores.telefono),
       direccion: aValorOpcional(valores.direccion),
@@ -176,27 +118,7 @@ export function cambiosDatosPersonales(valores: ValoresFormulario): CambiosPerfi
   };
 }
 
-export function cambiosFichaMedica(valores: ValoresFormulario): CambiosPerfil {
-  const declarada = (valores.condicionAccesible ?? '') === 'true';
-  return {
-    fichaMedica: {
-      tipoSangre: aValorOpcional(valores.tipoSangre),
-      alergias: aValorOpcional(valores.alergias),
-      condicionEspecial: aValorOpcional(valores.condicionEspecial),
-      contactoEmergencia: aValorOpcional(valores.contactoEmergencia),
-      condicionAccesible: declarada,
-      // Issue 3.61: la fecha de fin solo acompaña a la declaración; sin casilla no se envía.
-      ...(declarada && {
-        condicionAccesibleHasta: aValorOpcional(valores.condicionAccesibleHasta),
-      }),
-    },
-  };
-}
-
 /** Aplica los cambios a un perfil (lo que haría el backend); se usa con los datos de ejemplo. */
 export function aplicarCambios(perfil: PerfilAlumnoDTO, cambios: CambiosPerfil): PerfilAlumnoDTO {
-  return {
-    alumno: { ...perfil.alumno, ...cambios.datosPersonales },
-    fichaMedica: cambios.fichaMedica ? { ...cambios.fichaMedica } : perfil.fichaMedica,
-  };
+  return { alumno: { ...perfil.alumno, ...cambios.datosPersonales } };
 }

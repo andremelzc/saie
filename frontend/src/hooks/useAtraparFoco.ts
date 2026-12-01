@@ -64,6 +64,13 @@ export function useAtraparFoco({
 
     const alTeclear = (e: KeyboardEvent) => {
       if (pausadoRef.current) return;
+      // Otro diálogo abierto encima (p. ej. una confirmación desde el drawer) atiende sus teclas:
+      // su Escape no debe cerrar también este.
+      const otro =
+        e.target instanceof Element
+          ? e.target.closest('[role="dialog"], [role="alertdialog"]')
+          : null;
+      if (otro && contenedorRef.current && !contenedorRef.current.contains(otro)) return;
       if (e.key === 'Escape') {
         alEscapeRef.current();
         return;

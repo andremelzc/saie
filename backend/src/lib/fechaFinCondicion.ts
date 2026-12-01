@@ -5,7 +5,7 @@ import { fechaEnLima } from '../telegram/resumenDiario.service';
  * Issue 3.61 (R16): fecha de fin de una condición de accesibilidad temporal (alumnos y docentes).
  */
 
-/** «Hoy» en Lima como fecha `@db.Date` (medianoche UTC de ese día). */
+/** “Hoy” en Lima como fecha `@db.Date` (medianoche UTC de ese día). */
 export function hoyEnLima(ahora: Date = new Date()): Date {
   return new Date(`${fechaEnLima(ahora)}T00:00:00.000Z`);
 }

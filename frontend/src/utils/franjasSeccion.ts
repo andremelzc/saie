@@ -1,7 +1,8 @@
 import type { DiaSemana } from '../types/consulta';
 import type { ResultadoEdicionSeccionDTO } from '../types/admin';
-import { DIAS_LECTIVOS, ETIQUETA_DIA, aMinutos } from './horario';
+import { DIAS_LECTIVOS, aMinutos } from './horario';
 import { plural } from './texto';
+import { formatearBloqueHorario } from './etiquetas';
 
 /**
  * Issue 4.62 — edición del horario de una sección desde la pantalla de Secciones.
@@ -54,9 +55,9 @@ export function nuevaFranja(existentes: Franja[]): FranjaEditable {
   return { clave: nuevaClave(), diaSemana: dia, horaInicio: '08:00', horaFin: '10:00' };
 }
 
-/** «Lunes 08:00 – 10:00». */
+/** “Lunes 08:00–10:00”. */
 export function textoFranja(f: Franja): string {
-  return `${ETIQUETA_DIA[f.diaSemana]} ${f.horaInicio} – ${f.horaFin}`;
+  return formatearBloqueHorario(f.diaSemana, f.horaInicio, f.horaFin);
 }
 
 function seCruzan(a: Franja, b: Franja): boolean {
@@ -111,7 +112,7 @@ export function idCampoFranja(idBase: string, clave: string): string {
 }
 
 /**
- * Mensaje al guardar (Issue 4.62): si el horario cambió, dice cómo quedó la sección al
+ * Mensaje al guardar (Issue 4.62 / F-06): si el horario o el tipo de espacio cambió, dice cómo quedó la sección al
  * reasignarla; si además hubo alertas, las cuenta.
  */
 export function mensajeGuardadoSeccion(resultado: ResultadoEdicionSeccionDTO): {
@@ -120,14 +121,21 @@ export function mensajeGuardadoSeccion(resultado: ResultadoEdicionSeccionDTO): {
 } {
   const partes: string[] = [];
   const r = resultado.reasignacion;
+  // F-06: la reasignación también ocurre al cambiar el tipo de espacio.
+  const cambio = r?.cambio ?? 'El horario';
+  const espacios = r?.espacios?.length ? r.espacios.join(', ') : null;
   if (r?.estado === 'ESCALADA') {
     partes.push(
-      `El horario se guardó, pero la sección quedó en revisión: ${r.motivoEscalamiento ?? 'no se encontró un aula libre'}.`,
+      `${cambio} se guardó, pero la sección quedó en revisión: ${r.motivoEscalamiento ?? 'no se encontró un aula libre'}.`,
     );
   } else if (r?.conservada) {
-    partes.push('El horario se guardó y la sección conserva su aula.');
+    partes.push(`${cambio} se guardó y la sección conserva su aula.`);
   } else if (r) {
-    partes.push('El horario se guardó y la sección se reasignó.');
+    partes.push(
+      espacios
+        ? `${cambio} se guardó y la sección se movió a ${espacios}.`
+        : `${cambio} se guardó y la sección se reasignó.`,
+    );
   }
   if (resultado.alertas.length > 0) {
     partes.push(

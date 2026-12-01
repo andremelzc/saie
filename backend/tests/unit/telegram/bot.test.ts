@@ -91,9 +91,24 @@ describe('procesarActualizacion (Issue 3.25)', () => {
     expect(cliente.borrarMensaje).not.toHaveBeenCalled();
   });
 
-  describe('Flujo de credenciales (código y clave)', () => {
-    it('borra siempre el mensaje original con la clave inmediatamente', async () => {
-      jest.spyOn(authService, 'verificarCredenciales').mockResolvedValue(null);
+  describe('Vinculación con código de un solo uso (ES-05)', () => {
+    const vigente = (o: Record<string, unknown> = {}) => ({
+      id: 'cod-1',
+      alumnoId: 'al-1',
+      venceEn: new Date(Date.now() + 60_000),
+      alumno: { id: 'al-1', nombre: 'Juan Pérez' },
+      ...o,
+    });
+
+    beforeEach(() => {
+      prisma.codigoVinculacionTelegram = {
+        findUnique: jest.fn().mockResolvedValue(null),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      };
+    });
+
+    it('si el mensaje parece código y clave, lo borra y no verifica nada', async () => {
+      const verificar = jest.spyOn(authService, 'verificarCredenciales');
 
       await procesarActualizacion(actualizacion('22200101 claveSecreta'), {
         prisma,
@@ -102,36 +117,41 @@ describe('procesarActualizacion (Issue 3.25)', () => {
       });
 
       expect(cliente.borrarMensaje).toHaveBeenCalledWith('12345', 99);
+      expect(cliente.enviarMensaje).toHaveBeenCalledWith('12345', MENSAJES.noEnviesClave);
+      expect(verificar).not.toHaveBeenCalled();
     });
 
-    it('informa bloqueo y no valida credenciales si el chat está bloqueado por fuerza bruta', async () => {
-      // Registrar 5 fallos para bloquear
+    it('informa bloqueo y no busca el código si el chat está bloqueado por fuerza bruta', async () => {
       for (let i = 0; i < 5; i++) {
         limitador.registrarFallo('12345');
       }
 
-      await procesarActualizacion(actualizacion('22200101 claveSecreta'), {
-        prisma,
-        cliente,
-        limitador,
-      });
+      await procesarActualizacion(actualizacion('123456'), { prisma, cliente, limitador });
 
       expect(cliente.enviarMensaje).toHaveBeenCalledWith(
         '12345',
         expect.stringContaining('Demasiados intentos'),
       );
+      expect(prisma.codigoVinculacionTelegram.findUnique).not.toHaveBeenCalled();
     });
 
-    it('vincula exitosamente si las credenciales son correctas y responde felicitación', async () => {
-      jest.spyOn(authService, 'verificarCredenciales').mockResolvedValue({ id: 'c1' } as any);
-      prisma.alumno.findUnique.mockResolvedValue({ id: 'al-1', nombre: 'Juan Pérez' });
+    it('vincula con un código vigente y responde felicitación', async () => {
+      prisma.codigoVinculacionTelegram.findUnique.mockResolvedValue(vigente());
       prisma.vinculacionTelegram.findUnique.mockResolvedValue(null);
 
-      await procesarActualizacion(actualizacion('22200101 claveCorrecta'), {
-        prisma,
-        cliente,
-        limitador,
-      });
+      await procesarActualizacion(actualizacion('123456'), { prisma, cliente, limitador });
+
+      expect(cliente.enviarMensaje).toHaveBeenCalledWith(
+        '12345',
+        expect.stringContaining('Listo, Juan Pérez'),
+      );
+    });
+
+    it('acepta el código que llega con /start desde el enlace', async () => {
+      prisma.codigoVinculacionTelegram.findUnique.mockResolvedValue(vigente());
+      prisma.vinculacionTelegram.findUnique.mockResolvedValue(null);
+
+      await procesarActualizacion(actualizacion('/start 123456'), { prisma, cliente, limitador });
 
       expect(cliente.enviarMensaje).toHaveBeenCalledWith(
         '12345',
@@ -140,33 +160,27 @@ describe('procesarActualizacion (Issue 3.25)', () => {
     });
 
     it('responde chatEnUso si el chat ya está vinculado activamente a otro alumno', async () => {
-      jest.spyOn(authService, 'verificarCredenciales').mockResolvedValue({ id: 'c1' } as any);
-      prisma.alumno.findUnique.mockResolvedValue({ id: 'al-1', nombre: 'Juan' });
+      prisma.codigoVinculacionTelegram.findUnique.mockResolvedValue(vigente());
       prisma.vinculacionTelegram.findUnique.mockResolvedValue({
         id: 'v-otro',
         alumnoId: 'al-otro',
         activo: true,
       });
 
-      await procesarActualizacion(actualizacion('22200101 claveCorrecta'), {
-        prisma,
-        cliente,
-        limitador,
-      });
+      await procesarActualizacion(actualizacion('123456'), { prisma, cliente, limitador });
 
       expect(cliente.enviarMensaje).toHaveBeenCalledWith('12345', MENSAJES.chatEnUso);
     });
 
-    it('responde credencialesInvalidas si la verificación falla', async () => {
-      jest.spyOn(authService, 'verificarCredenciales').mockResolvedValue(null);
+    it('responde codigoInvalido si el código no existe o venció', async () => {
+      await procesarActualizacion(actualizacion('123456'), { prisma, cliente, limitador });
+      expect(cliente.enviarMensaje).toHaveBeenCalledWith('12345', MENSAJES.codigoInvalido);
 
-      await procesarActualizacion(actualizacion('22200101 claveErronea'), {
-        prisma,
-        cliente,
-        limitador,
-      });
-
-      expect(cliente.enviarMensaje).toHaveBeenCalledWith('12345', MENSAJES.credencialesInvalidas);
+      prisma.codigoVinculacionTelegram.findUnique.mockResolvedValue(
+        vigente({ venceEn: new Date(Date.now() - 1000) }),
+      );
+      await procesarActualizacion(actualizacion('123456'), { prisma, cliente, limitador });
+      expect(cliente.enviarMensaje).toHaveBeenLastCalledWith('12345', MENSAJES.codigoInvalido);
     });
   });
 });
@@ -174,7 +188,15 @@ describe('procesarActualizacion (Issue 3.25)', () => {
 describe('vincularChat y desvincularChat (Issue 3.25)', () => {
   it('libera chat inactivo de otro alumno antes de vincular el nuevo', async () => {
     const prisma = {
-      alumno: { findUnique: jest.fn().mockResolvedValue({ id: 'al-nuevo', nombre: 'Carlos' }) },
+      codigoVinculacionTelegram: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'cod-1',
+          alumnoId: 'al-nuevo',
+          venceEn: new Date(Date.now() + 60_000),
+          alumno: { id: 'al-nuevo', nombre: 'Carlos' },
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       vinculacionTelegram: {
         findUnique: jest
           .fn()
@@ -185,9 +207,7 @@ describe('vincularChat y desvincularChat (Issue 3.25)', () => {
       $transaction: jest.fn(async (fn: any) => fn(prisma)),
     } as any;
 
-    jest.spyOn(authService, 'verificarCredenciales').mockResolvedValue({ id: 'c1' } as any);
-
-    const res = await vincularChat('123', '22200102', 'clave', prisma);
+    const res = await vincularChat('123', '654321', prisma);
 
     expect(res).toEqual({ resultado: 'VINCULADO', nombre: 'Carlos' });
     expect(prisma.vinculacionTelegram.delete).toHaveBeenCalledWith({ where: { id: 'v-viejo' } });
@@ -196,6 +216,27 @@ describe('vincularChat y desvincularChat (Issue 3.25)', () => {
         where: { alumnoId: 'al-nuevo' },
       }),
     );
+  });
+
+  it('un código ya usado no vincula dos veces', async () => {
+    const prisma = {
+      codigoVinculacionTelegram: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'cod-1',
+          alumnoId: 'al-nuevo',
+          venceEn: new Date(Date.now() + 60_000),
+          alumno: { id: 'al-nuevo', nombre: 'Carlos' },
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      vinculacionTelegram: { upsert: jest.fn() },
+      $transaction: jest.fn(async (fn: any) => fn(prisma)),
+    } as any;
+
+    const res = await vincularChat('123', '654321', prisma);
+
+    expect(res).toEqual({ resultado: 'CODIGO_INVALIDO' });
+    expect(prisma.vinculacionTelegram.upsert).not.toHaveBeenCalled();
   });
 
   it('desvincularChat retorna false si no había vinculación activa', async () => {

@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import {
   DiaSemana,
   EstadoAsignacion,
+  EstadoIncidencia,
   Prisma,
   PrismaClient,
   PrioridadIncidencia,
@@ -26,8 +27,11 @@ import {
   AsignacionOcupacionInput,
   calcularEspaciosDisponibles,
   HorarioSlot,
+  libreDesde,
 } from './disponibilidad.service';
 import { obtenerPeriodoVigente } from './periodo.service';
+import { aplicarClasesEnFecha, cargarClasesEnFecha, ocupacionEnFecha } from './aulaEnFecha.service';
+import { isoEnLima } from '../lib/fechaClase';
 import { IncidenciaDocenteDTO } from '../types/incidencias';
 import {
   AsignacionActivaDocenteDTO,
@@ -36,6 +40,7 @@ import {
   EstadoLaboratorioDocenteDTO,
   EspacioExploradorDTO,
   ExploradorEspaciosDTO,
+  HorarioEspacioDTO,
   HorarioDocenteDTO,
 } from '../types/portal';
 
@@ -63,9 +68,10 @@ interface SeccionParaAviso {
 }
 
 function mismosEspacios(a: EspacioCambioAulaDTO[], b: EspacioCambioAulaDTO[]): boolean {
+  // El pabellón cuenta: hay un “Aula 201” en cada uno.
   const clave = (l: EspacioCambioAulaDTO[]) =>
     l
-      .map((e) => e.identificador)
+      .map((e) => `${e.pabellon} ${e.identificador}`)
       .sort((x, y) => x.localeCompare(y))
       .join('|');
   return clave(a) === clave(b);
@@ -153,13 +159,17 @@ export async function obtenerHorarioDocente(
         include: {
           ...INCLUIR_SECCION_CON_ASIGNACION,
           _count: { select: { matriculas: true } },
+          matriculas: { select: { alumnoId: true } },
         },
         orderBy: [{ cursoId: 'asc' }, { codigoSeccion: 'asc' }],
       })
     : [];
 
-  const asignacionesActivas: AsignacionActivaDocenteDTO[] = secciones
-    .filter((s) => s.asignaciones[0]?.estado === EstadoAsignacion.VIGENTE)
+  const activas = secciones.filter((s) => s.asignaciones[0]?.estado === EstadoAsignacion.VIGENTE);
+  // DO-03: la teoría y el laboratorio de un grupo comparten alumnos; cada uno cuenta una vez.
+  const alumnos = new Set(activas.flatMap((s) => (s.matriculas ?? []).map((m) => m.alumnoId)));
+
+  const asignacionesActivas: AsignacionActivaDocenteDTO[] = activas
     .map((s) => ({
       asignacionId: s.asignaciones[0].id,
       codigoCurso: s.curso.codigo,
@@ -180,10 +190,20 @@ export async function obtenerHorarioDocente(
     );
 
   return {
+    nombreDocente: docente.nombre,
     periodo,
     vista: dia ? 'dia' : 'semana',
-    dias: agruparPorDia(construirSesiones(secciones), dia),
+    dias: agruparPorDia(
+      // DO-12: las clases de un solo día van sobre el horario semanal.
+      await aplicarClasesEnFecha(
+        construirSesiones(secciones),
+        secciones.map((s) => s.id),
+        prisma,
+      ),
+      dia,
+    ),
     asignacionesActivas,
+    ...(alumnos.size > 0 && { alumnosACargo: alumnos.size }),
     cambiosDeAula: await cambiosDeAulaDocente(secciones, prisma),
   };
 }
@@ -209,7 +229,7 @@ export interface FiltrosExplorador {
  */
 export async function explorarEspacios(
   filtros: FiltrosExplorador,
-  prisma: Pick<PrismaClient, 'espacio' | 'asignacion'>,
+  prisma: Pick<PrismaClient, 'espacio' | 'asignacion' | 'periodo' | 'claseEnFecha'>,
   ahora: Date = new Date(),
 ): Promise<ExploradorEspaciosDTO> {
   const franja =
@@ -234,12 +254,15 @@ export async function explorarEspacios(
     take: 200,
   });
 
+  // F-01: solo ocupan las asignaciones del periodo vigente; las de un periodo concluido siguen
+  // VIGENTES (para poder reactivarlo), pero ya no se dictan.
+  const periodoVigente = await obtenerPeriodoVigente(prisma);
   const vigentes = await prisma.asignacion.findMany({
-    where: { estado: EstadoAsignacion.VIGENTE },
+    where: { estado: EstadoAsignacion.VIGENTE, seccion: { periodo: periodoVigente ?? '' } },
     include: { espacios: true, seccion: { include: { horarios: true } } },
   });
 
-  const ocupacion: AsignacionOcupacionInput[] = vigentes.map((a) => ({
+  let ocupacion: AsignacionOcupacionInput[] = vigentes.map((a) => ({
     id: a.id,
     estado: a.estado,
     espacioIds: a.espacios.map((ae) => ae.espacioId),
@@ -250,6 +273,24 @@ export async function explorarEspacios(
     })),
   }));
 
+  // DO-12: “ahora” cuenta las clases de hoy que están en otra aula. Una franja elegida a mano es
+  // la semana tipo.
+  const hoy = isoEnLima(ahora);
+  if (!filtros.franja && periodoVigente) {
+    const deHoy = await cargarClasesEnFecha(prisma, { desde: hoy, hasta: hoy });
+    if (deHoy.length > 0) {
+      const usos = await ocupacionEnFecha(prisma, hoy, periodoVigente, {
+        incluirPendientes: false,
+      });
+      ocupacion = usos.map((u, i) => ({
+        id: `${u.seccionId}-${i}`,
+        estado: EstadoAsignacion.VIGENTE,
+        espacioIds: u.espacioIds,
+        horarios: [{ diaSemana: franja.diaSemana, horaInicio: u.horaInicio, horaFin: u.horaFin }],
+      }));
+    }
+  }
+
   const idsDisponibles = new Set<string>();
   for (const tipo of [TipoEspacio.AULA_TEORICA, TipoEspacio.LABORATORIO]) {
     for (const libre of calcularEspaciosDisponibles(franja, tipo, espacios, ocupacion)) {
@@ -258,16 +299,26 @@ export async function explorarEspacios(
   }
 
   const resultado: EspacioExploradorDTO[] = espacios
-    .map((e) => ({
-      id: e.id,
-      identificador: e.identificador,
-      tipo: e.tipo,
-      pabellon: e.pabellon,
-      piso: e.piso,
-      aforoNominal: e.aforoNominal,
-      capacidadReal: calcularCapacidadReal(e),
-      disponible: idsDisponibles.has(e.id),
-    }))
+    .map((e) => {
+      const disponible = idsDisponibles.has(e.id);
+      const hasta = disponible
+        ? null
+        : libreDesde(
+            franja,
+            ocupacion.filter((o) => o.espacioIds.includes(e.id)).flatMap((o) => o.horarios),
+          );
+      return {
+        id: e.id,
+        identificador: e.identificador,
+        tipo: e.tipo,
+        pabellon: e.pabellon,
+        piso: e.piso,
+        aforoNominal: e.aforoNominal,
+        capacidadReal: calcularCapacidadReal(e),
+        disponible,
+        ...(hasta && { libreDesde: hasta }),
+      };
+    })
     .filter(
       (e) => filtros.capacidadMinima === undefined || e.capacidadReal >= filtros.capacidadMinima,
     )
@@ -276,24 +327,79 @@ export async function explorarEspacios(
   return { franja, espacios: resultado };
 }
 
+/**
+ * DO-07: el horario semanal de un espacio: solo las horas ocupadas por asignaciones vigentes del
+ * periodo (sin curso ni docente: para buscar un hueco basta saber cuándo está libre).
+ */
+export async function obtenerHorarioEspacio(
+  espacioId: string,
+  prisma: Pick<PrismaClient, 'espacio' | 'asignacion' | 'periodo'>,
+): Promise<HorarioEspacioDTO> {
+  const espacio = await prisma.espacio.findUnique({ where: { id: espacioId } });
+  if (!espacio || !espacio.habilitado) throw new HttpError(404, 'El espacio no existe');
+  const periodo = await obtenerPeriodoVigente(prisma);
+  const asignaciones = periodo
+    ? await prisma.asignacion.findMany({
+        where: {
+          estado: EstadoAsignacion.VIGENTE,
+          seccion: { periodo, activa: true },
+          espacios: { some: { espacioId } },
+        },
+        include: { seccion: { include: { horarios: true } } },
+      })
+    : [];
+  const franjas = new Map<string, HorarioSlot>();
+  for (const { seccion } of asignaciones) {
+    for (const { diaSemana, horaInicio, horaFin } of seccion.horarios) {
+      franjas.set(`${diaSemana}-${horaInicio}-${horaFin}`, { diaSemana, horaInicio, horaFin });
+    }
+  }
+  const orden = Object.values(DiaSemana);
+  return {
+    periodo,
+    espacio: {
+      id: espacio.id,
+      identificador: espacio.identificador,
+      tipo: espacio.tipo,
+      pabellon: espacio.pabellon,
+      piso: espacio.piso,
+    },
+    ocupado: [...franjas.values()].sort(
+      (a, b) =>
+        orden.indexOf(a.diaSemana) - orden.indexOf(b.diaSemana) ||
+        a.horaInicio.localeCompare(b.horaInicio),
+    ),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Issue 7.5 — Registrar incidencia
 // ---------------------------------------------------------------------------
 
 export const CrearIncidenciaSchema = z
   .object({
-    asignacionId: z.string().min(1, 'La asignación afectada es requerida'),
-    espacioId: z.string().min(1, 'El espacio es requerido'),
+    asignacionId: z
+      .string({ error: 'La asignación afectada es requerida' })
+      .min(1, 'La asignación afectada es requerida'),
+    espacioId: z.string({ error: 'El espacio es requerido' }).min(1, 'El espacio es requerido'),
     tipo: z.enum(TipoIncidencia, { error: 'El tipo de incidencia no es válido' }),
     descripcion: z
-      .string()
+      .string({ error: 'La descripción es requerida' })
       .trim()
       .min(5, 'La descripción debe tener al menos 5 caracteres')
       .max(1000, 'La descripción no puede superar los 1000 caracteres'),
     prioridad: z
       .enum(PrioridadIncidencia, { error: 'La prioridad no es válida' })
       .default(PrioridadIncidencia.MEDIA),
-    evidencia: z.string().trim().max(500).optional(),
+    // AC-11: si se escribe algo, tiene que ser un enlace web.
+    evidencia: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^(https?:\/\/\S+)?$/i, {
+        error: 'El enlace debe empezar con http:// o https://',
+      })
+      .optional(),
   })
   .strict();
 
@@ -306,7 +412,12 @@ export interface IncidenciaRegistradaDTO {
   estado: 'PENDIENTE';
   fechaReporte: Date;
   mensaje: string;
+  /** F-11: el mismo reporte ya se había recibido hace poco; no se creó otro. */
+  repetida?: true;
 }
+
+/** F-11: ventana en la que un reporte idéntico se trata como un reenvío del anterior. */
+const VENTANA_INCIDENCIA_REPETIDA_MS = 10 * 60 * 1000;
 
 /** Código público corto (cabe en VARCHAR(20)): INC- + 8 hex en mayúsculas. */
 export function generarIdentificadorSeguimiento(): string {
@@ -329,11 +440,13 @@ export async function registrarIncidencia(
 ): Promise<IncidenciaRegistradaDTO> {
   const docente = await obtenerDocenteDeCuenta(cuentaId, prisma);
 
+  // F-01: solo se reporta sobre clases del periodo vigente.
+  const periodoVigente = await obtenerPeriodoVigente(prisma);
   const asignacion = await prisma.asignacion.findFirst({
     where: {
       id: entrada.asignacionId,
       estado: EstadoAsignacion.VIGENTE,
-      seccion: { docenteId: docente.id },
+      seccion: { docenteId: docente.id, periodo: periodoVigente ?? '' },
     },
     include: { espacios: true },
   });
@@ -342,8 +455,45 @@ export async function registrarIncidencia(
     throw new HttpError(404, 'La asignación no existe, no está vigente o no te pertenece');
   }
 
-  if (!asignacion.espacios.some((ae) => ae.espacioId === entrada.espacioId)) {
+  // DO-12: también el aula donde hoy está esa clase.
+  const hoy = isoEnLima(new Date());
+  const enSuAulaDeHoy = async () =>
+    (
+      await cargarClasesEnFecha(prisma, {
+        desde: hoy,
+        hasta: hoy,
+        seccionIds: [asignacion.seccionId],
+      })
+    ).some((c) => c.espacios.some((e) => e.espacioId === entrada.espacioId));
+  if (
+    !asignacion.espacios.some((ae) => ae.espacioId === entrada.espacioId) &&
+    !(await enSuAulaDeHoy())
+  ) {
     throw new HttpError(400, 'El espacio indicado no forma parte de la asignación');
+  }
+
+  // F-11: un reintento (conexión lenta, doble envío por la API) no crea una segunda incidencia:
+  // si el mismo docente ya reportó lo mismo hace poco y sigue pendiente, se devuelve esa.
+  const repetida = await prisma.incidencia.findFirst({
+    where: {
+      docenteId: docente.id,
+      asignacionId: asignacion.id,
+      espacioId: entrada.espacioId,
+      tipo: entrada.tipo,
+      estado: EstadoIncidencia.PENDIENTE,
+      fechaReporte: { gte: new Date(Date.now() - VENTANA_INCIDENCIA_REPETIDA_MS) },
+    },
+    orderBy: { fechaReporte: 'desc' },
+  });
+  if (repetida) {
+    return {
+      id: repetida.id,
+      identificadorSeguimiento: repetida.identificadorSeguimiento,
+      estado: 'PENDIENTE',
+      fechaReporte: repetida.fechaReporte,
+      mensaje: 'Ya habías reportado esta incidencia hace unos minutos; sigue pendiente.',
+      repetida: true,
+    };
   }
 
   for (let intento = 0; intento < 3; intento++) {
@@ -453,14 +603,16 @@ const MAX_CAMBIOS_HISTORIAL = 20;
 export async function obtenerEstadoLaboratorioDocente(
   cuentaId: string,
   espacioId: string,
-  prisma: Pick<PrismaClient, 'docente' | 'asignacion' | 'historialEspacio'>,
+  prisma: Pick<PrismaClient, 'docente' | 'asignacion' | 'historialEspacio' | 'periodo'>,
 ): Promise<EstadoLaboratorioDocenteDTO> {
   const docente = await obtenerDocenteDeCuenta(cuentaId, prisma);
+  const periodoVigente = await obtenerPeriodoVigente(prisma);
 
   const asignaciones = await prisma.asignacion.findMany({
     where: {
       estado: EstadoAsignacion.VIGENTE,
-      seccion: { docenteId: docente.id },
+      // F-01: solo los laboratorios de sus clases del periodo vigente.
+      seccion: { docenteId: docente.id, periodo: periodoVigente ?? '' },
       espacios: { some: { espacioId, espacio: { tipo: TipoEspacio.LABORATORIO } } },
     },
     include: {
@@ -540,5 +692,65 @@ export async function obtenerEstadoLaboratorioDocente(
       valorNuevo: h.valorNuevo,
       fechaCambio: h.fechaCambio,
     })),
+  };
+}
+
+/** Ficha de un espacio para el mapa del docente: aforo, equipos y software instalado. */
+export interface FichaEspacioDocenteDTO {
+  id: string;
+  identificador: string;
+  tipo: TipoEspacio;
+  pabellon: string;
+  piso: number;
+  aforoNominal: number;
+  /** En un laboratorio, las PCs que funcionan; en un aula, el aforo. */
+  capacidadReal: number;
+  pcsMalogradas: number | null;
+  descripcionUso: string | null;
+  /** Solo en laboratorios: lo instalado, por nombre. */
+  software: { nombre: string; version: string; categoria: string }[];
+}
+
+/**
+ * GET /docente/espacios/:espacioId/ficha — cualquier espacio habilitado (no solo los de sus
+ * clases): al elegir dónde dar o recuperar una clase, el docente necesita el aforo y, en un
+ * laboratorio, qué programas tiene.
+ */
+export async function obtenerFichaEspacio(
+  espacioId: string,
+  prisma: Pick<PrismaClient, 'espacio'>,
+): Promise<FichaEspacioDocenteDTO> {
+  const espacio = await prisma.espacio.findUnique({
+    where: { id: espacioId },
+    include: {
+      softwareInstaladoCatalogo: {
+        where: { software: { activo: true } },
+        include: { software: true },
+      },
+    },
+  });
+  if (!espacio || espacio.habilitado === false) {
+    throw new HttpError(404, 'No encontramos ese espacio');
+  }
+  return {
+    id: espacio.id,
+    identificador: espacio.identificador,
+    tipo: espacio.tipo,
+    pabellon: espacio.pabellon,
+    piso: espacio.piso,
+    aforoNominal: espacio.aforoNominal,
+    capacidadReal: calcularCapacidadReal(espacio),
+    pcsMalogradas: espacio.tipo === TipoEspacio.LABORATORIO ? (espacio.pcsMalogradas ?? 0) : null,
+    descripcionUso: espacio.descripcionUso,
+    software:
+      espacio.tipo === TipoEspacio.LABORATORIO
+        ? espacio.softwareInstaladoCatalogo
+            .map((f) => ({
+              nombre: f.software.nombre,
+              version: f.software.version,
+              categoria: f.software.categoria,
+            }))
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+        : [],
   };
 }

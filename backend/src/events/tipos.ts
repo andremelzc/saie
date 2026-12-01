@@ -1,9 +1,12 @@
-import { EstadoSolicitud, PrioridadIncidencia, TipoAlerta } from '@prisma/client';
+import { EstadoSolicitud, PrioridadIncidencia, SentidoFusion, TipoAlerta } from '@prisma/client';
 import { HorarioSlot } from '../services/disponibilidad.service';
 
 export interface EspacioEventoDTO {
   id: string;
   identificador: string;
+  /** Con el pabellón, los avisos nombran el espacio sin ambigüedad (T-03). */
+  pabellon?: string;
+  piso?: number;
 }
 
 /**
@@ -45,17 +48,28 @@ export interface AccesibilidadResueltaEvento {
 }
 
 /**
- * Issue 7.17: Coordinación aprobó «dictar todo en laboratorio». La teoría se retiró y sus franjas
- * pasaron al laboratorio, que ya se reasignó. Se avisa a los alumnos de ambas secciones.
+ * DO-12: le pasó algo a una clase de un solo día. `URGENTE` = pedida para una clase que empieza
+ * en menos de 2 horas; `REUBICADA` y `SIN_AULA` = una corrida le quitó el aula.
+ */
+export interface ClaseEnFechaEvento {
+  claseEnFechaId: string;
+  suceso: 'URGENTE' | 'APROBADA' | 'RECHAZADA' | 'ANULADA' | 'REUBICADA' | 'SIN_AULA';
+}
+
+/**
+ * Issue 7.17 y DO-11: Coordinación aprobó dictar todo un grupo en un solo tipo de aula. Una de las
+ * dos secciones se retiró y sus franjas pasaron a la otra, que ya se reasignó. Se avisa a los
+ * alumnos de ambas.
  */
 export interface SeccionFusionadaEvento {
+  sentido: SentidoFusion;
   seccionTeoriaId: string;
   seccionLaboratorioId: string;
   codigoCurso: string;
   nombreCurso: string;
   grupo: string;
   horarios: HorarioSlot[];
-  /** Espacios del laboratorio tras reasignarlo; vacío si quedó en revisión. */
+  /** Espacios de la sección que quedó, tras reasignarla; vacío si quedó en revisión. */
   espacios: EspacioEventoDTO[];
 }
 
@@ -66,6 +80,7 @@ export interface MapaEventos {
   'incidencia.registrada': IncidenciaRegistradaEvento;
   'accesibilidad.resuelta': AccesibilidadResueltaEvento;
   'seccion.fusionada': SeccionFusionadaEvento;
+  'clase.enFecha': ClaseEnFechaEvento;
 }
 
 export type NombreEvento = keyof MapaEventos;

@@ -238,6 +238,7 @@ describe('Explorar disponibilidad de espacios (Issue 7.3)', () => {
 
   function prismaMock(lista = espacios) {
     return {
+      periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-1' }) },
       espacio: { findMany: jest.fn().mockResolvedValue(lista) },
       asignacion: { findMany: jest.fn().mockResolvedValue(vigentes) },
     } as any;
@@ -279,7 +280,9 @@ describe('Explorar disponibilidad de espacios (Issue 7.3)', () => {
     const prisma = prismaMock();
     await explorarEspacios({ franja }, prisma);
     expect(prisma.asignacion.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { estado: 'VIGENTE' } }),
+      expect.objectContaining({
+        where: { estado: 'VIGENTE', seccion: { periodo: '2026-1' } },
+      }),
     );
   });
 
@@ -313,6 +316,7 @@ describe('Registrar incidencia (Issue 7.5)', () => {
 
   function prismaMock(opciones: { asignacion?: any; docente?: any; create?: jest.Mock } = {}) {
     return {
+      periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-1' }) },
       docente: {
         findUnique: jest
           .fn()
@@ -328,6 +332,8 @@ describe('Registrar incidencia (Issue 7.5)', () => {
           ),
       },
       incidencia: {
+        // F-11: sin un reporte igual reciente, se crea uno nuevo.
+        findFirst: jest.fn().mockResolvedValue(null),
         create:
           opciones.create ??
           jest.fn().mockImplementation(async ({ data }) => ({
@@ -392,7 +398,11 @@ describe('Registrar incidencia (Issue 7.5)', () => {
     await registrarIncidencia('cuenta-d', entrada, prisma);
     expect(prisma.asignacion.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'asig-1', estado: 'VIGENTE', seccion: { docenteId: 'doc-1' } },
+        where: {
+          id: 'asig-1',
+          estado: 'VIGENTE',
+          seccion: { docenteId: 'doc-1', periodo: '2026-1' },
+        },
       }),
     );
   });
@@ -466,6 +476,7 @@ describe('Mis incidencias (Issue 7.14)', () => {
 
   function prismaMock(docente: unknown, filas: unknown[] = []) {
     return {
+      periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-1' }) },
       docente: { findUnique: jest.fn().mockResolvedValue(docente) },
       incidencia: { findMany: jest.fn().mockResolvedValue(filas) },
     } as any;
@@ -545,6 +556,7 @@ describe('obtenerEstadoLaboratorioDocente (Issue 7.4)', () => {
 
   it('404 si el docente no tiene asignación vigente en el laboratorio', async () => {
     const db = {
+      periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-1' }) },
       docente: { findUnique: jest.fn().mockResolvedValue({ id: 'doc-1' }) },
       asignacion: { findMany: jest.fn().mockResolvedValue([]) },
     } as any;
@@ -602,6 +614,7 @@ describe('obtenerEstadoLaboratorioDocente (Issue 7.4)', () => {
     ];
 
     const db = {
+      periodo: { findFirst: jest.fn().mockResolvedValue({ codigo: '2026-1' }) },
       docente: { findUnique: jest.fn().mockResolvedValue({ id: 'doc-1' }) },
       asignacion: { findMany: jest.fn().mockResolvedValue([asignacion]) },
       historialEspacio: { findMany: jest.fn().mockResolvedValue(historial) },

@@ -10,7 +10,7 @@ import { etiquetaCampoEspacio } from '../utils/diccionarios';
  * algunos 404 de consulta. Esas frases se muestran. No se muestra nunca el `message` cuando:
  *  - el estado es 5xx o la respuesta no trae `success: false` (por ejemplo el manejador global de
  *    errores, que fuera de producción devuelve el texto técnico de la excepción);
- *  - el mensaje contiene un identificador interno («El espacio con ID '…' no existe»).
+ *  - el mensaje contiene un identificador interno (“El espacio con ID '…' no existe”).
  */
 
 interface CuerpoError {
@@ -22,7 +22,7 @@ interface CuerpoError {
 
 const ESTADOS_CON_MENSAJE_PROPIO = new Set([400, 403, 404, 409, 413, 422]);
 
-/** UUID o fragmentos «ID '…'»: son datos de la base de datos, no información para personas. */
+/** UUID o fragmentos “ID '…'”: son datos de la base de datos, no información para personas. */
 const IDENTIFICADOR_TECNICO =
   /\bID\s*'[^']*'|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -79,7 +79,7 @@ export function mensajeSeguroDelServidor(error: unknown): string | undefined {
   return confiable ? mensaje : undefined;
 }
 
-/** «Tu rol no puede editar: identificador, pabellon» → «Tu rol no puede editar el código y el pabellón.» */
+/** “Tu rol no puede editar: identificador, pabellon” → “Tu rol no puede editar el código y el pabellón.” */
 function traducirCamposNoEditables(mensaje: string): string {
   const campos = mensaje
     .slice(mensaje.indexOf(':') + 1)
@@ -135,7 +135,7 @@ export function mensajeDeError(error: unknown): string {
     return traducirCamposNoEditables(mensaje);
   }
 
-  // En un 400 de validación el mensaje es solo «Parámetros inválidos»: la causa viene en `errors`.
+  // En un 400 de validación el mensaje es solo “Parámetros inválidos”: la causa viene en `errors`.
   if (status === 400 && /^Parámetros inválidos$/i.test(mensaje)) {
     const detalles = detallesDeError(error);
     return detalles.length > 0

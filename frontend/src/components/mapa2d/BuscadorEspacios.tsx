@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from 'react';
-import { CLASE_CAMPO_MAPA, CLASE_ROTULO_MAPA } from './controles';
+import { CLASE_CAMPO_FILTRO } from '../ui/campos';
+import { ICONOS } from '../ui/iconos';
 import { ESTADO_TEXTO, PABELLON_TEXTO, type EspacioMapa2D } from './etiquetas';
 import { normalizar } from './indice';
 import { pabellonDe } from './plano';
@@ -21,7 +22,7 @@ export interface BuscadorEspaciosProps {
 const MAX_RESULTADOS = 8;
 
 /**
- * Buscador de aulas y laboratorios por código o nombre («204», «lab redes», «nuevo 101»). Es un
+ * Buscador de aulas y laboratorios por código o nombre (“204”, “lab redes”, “nuevo 101”). Es un
  * combobox con lista de resultados: flechas para moverse, Enter para elegir y Escape para cerrar.
  */
 export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
@@ -29,7 +30,7 @@ export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
   pisoDe,
   onElegir,
   etiqueta = 'Buscar aula o laboratorio',
-  placeholder = 'Ej.: 204 o laboratorio',
+  placeholder = 'Buscar aula o laboratorio (ej.: 204)',
   mostrarEstado = true,
   className = '',
 }) => {
@@ -69,9 +70,22 @@ export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
 
   return (
     <div className={`relative ${className}`}>
-      <label htmlFor={`${id}-entrada`} className={CLASE_ROTULO_MAPA}>
+      {/* Como el buscador del resto del panel: la lupa y el ejemplo dicen qué es. */}
+      <label htmlFor={`${id}-entrada`} className="sr-only">
         {etiqueta}
       </label>
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 top-5 h-4 w-4 -translate-y-1/2 text-saie-muted"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        viewBox="0 0 24 24"
+      >
+        <path d={ICONOS.buscar} />
+      </svg>
       <input
         id={`${id}-entrada`}
         type="search"
@@ -105,7 +119,7 @@ export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
             setAbierto(false);
           }
         }}
-        className={`${CLASE_CAMPO_MAPA} w-full placeholder:text-saie-muted`}
+        className={`${CLASE_CAMPO_FILTRO} w-full pl-9! placeholder:text-saie-muted`}
       />
       <ul
         id={`${id}-lista`}
@@ -116,7 +130,7 @@ export const BuscadorEspacios: React.FC<BuscadorEspaciosProps> = ({
       >
         {lista && resultados.length === 0 && (
           <li role="presentation" className="px-3 py-2 text-sm text-saie-muted">
-            Sin resultados para «{texto.trim()}».
+            Sin resultados para “{texto.trim()}”.
           </li>
         )}
         {lista &&

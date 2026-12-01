@@ -14,8 +14,10 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('diccionarios', () => {
   it('traduce los códigos conocidos', () => {
-    expect(describirEstadoAsignacion('VIGENTE').etiqueta).toBe('Aula confirmada');
-    expect(describirEventoAuditoria('ALERTA').tono).toBe('peligro');
+    // T-04: el panel dice «Vigente»; los portales y la consulta, «Aula confirmada».
+    expect(describirEstadoAsignacion('VIGENTE').etiqueta).toBe('Vigente');
+    expect(describirEstadoAsignacion('VIGENTE', 'portal').etiqueta).toBe('Aula confirmada');
+    expect(describirEventoAuditoria('ALERTA').tono).toBe('exito');
     expect(etiquetaTipoEspacio('LABORATORIO')).toBe('Laboratorio');
     expect(etiquetaTipoAlerta('SOFTWARE')).toBe('Software');
     expect(etiquetaCampoEspacio('piso')).toBe('el piso');

@@ -4,21 +4,21 @@ import { Boton } from './Boton';
 export interface EstadoErrorProps {
   /** Qué pasó y, si se sabe, cómo seguir (ya traducido: nunca texto técnico del backend). */
   mensaje: React.ReactNode;
-  /** Si se da, muestra el botón «Reintentar». */
+  /** Si se da, muestra el botón “Reintentar”. */
   onReintentar?: () => void | Promise<void>;
   /** Fuerza el estado de carga; si no se da, se deduce de la promesa que devuelve `onReintentar`. */
   reintentando?: boolean;
-  /** Texto del botón; «Reintentar» por defecto. Tras un tiempo agotado conviene «Actualizar». */
+  /** Texto del botón; “Reintentar” por defecto. Tras un tiempo agotado conviene “Actualizar”. */
   etiquetaAccion?: string;
   className?: string;
 }
 
 /**
- * Bloque de error de carga: ícono + mensaje + «Reintentar». Es el único con este aspecto en todo
+ * Bloque de error de carga: ícono + mensaje + “Reintentar”. Es el único con este aspecto en todo
  * el sistema (antes había siete variantes, unas con la paleta de error y otras con colores
  * ajenos). Es una alerta: se anuncia en cuanto aparece.
  *
- * «Reintentar» queda deshabilitado y con «Reintentando…» mientras dura la operación, para que un
+ * “Reintentar” queda deshabilitado y con “Reintentando…” mientras dura la operación, para que un
  * segundo clic no lance una petición duplicada (Issue 3.42). Si `onReintentar` devuelve una
  * promesa, el estado se deduce de ella; si no, lo controla quien llama con `reintentando`.
  */

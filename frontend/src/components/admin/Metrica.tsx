@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export type TonoMetrica = 'neutro' | 'exito' | 'advertencia' | 'peligro';
+export type TonoMetrica = 'neutro' | 'exito' | 'advertencia' | 'peligro' | 'urgente';
 
 const TONOS: Record<TonoMetrica, { cifra: string; icono: string; caja: string; anillo: string }> = {
   neutro: {
@@ -28,6 +28,13 @@ const TONOS: Record<TonoMetrica, { cifra: string; icono: string; caja: string; a
     caja: 'border-saie-divider bg-white',
     anillo: 'border-saie-danger/50 ring-1 ring-saie-danger/30',
   },
+  /** Lo que hay que resolver ya: rojo vivo, que se vea antes que nada. */
+  urgente: {
+    cifra: 'text-saie-danger',
+    icono: 'bg-saie-danger text-white',
+    caja: 'border-saie-danger/40 bg-saie-danger-soft',
+    anillo: '',
+  },
 };
 
 export interface MetricaProps {
@@ -37,18 +44,22 @@ export interface MetricaProps {
   tono?: TonoMetrica;
   /** Trazo del ícono (de `ICONOS`). */
   icono?: string;
-  /** Mientras carga se muestra un esqueleto, nunca «…». */
+  /** Mientras carga se muestra un esqueleto, nunca “…”. */
   cargando?: boolean;
   /** Cambio respecto de la corrida anterior; se omite si no hay con qué comparar. */
   delta?: number | null;
-  /** Explica un valor vacío: «Tras asignar las aulas». */
+  /** Explica un valor vacío: “Tras asignar las aulas”. */
   sinDato?: string;
   /** La lista a la que lleva la cifra: toda la tarjeta es el enlace. */
   to?: string;
-  /** Texto del enlace, con objeto: «Ver alertas», «Ver historial». */
+  /** Texto del enlace, con objeto: “Ver alertas”, “Ver historial”. */
   textoEnlace?: string;
+  /** M-01: el desglose bajo la cifra: “1 en revisión · 3 sin horario”. */
+  detalle?: string;
   /** Indicador principal del tablero: ocupa más y destaca. */
   principal?: boolean;
+  /** Tablero sin desplazamiento: menos aire entre las partes. */
+  compacta?: boolean;
   className?: string;
 }
 
@@ -67,12 +78,19 @@ export const Metrica: React.FC<MetricaProps> = ({
   sinDato,
   to,
   textoEnlace = 'Ver lista',
+  detalle,
   principal = false,
+  compacta = false,
   className = '',
 }) => {
   const estilo = TONOS[tono];
   const enlace = to && (
-    <span className="mt-auto block pt-1 text-sm font-semibold text-saie-primary">
+    // M-01: el enlace mide al menos 44 px de alto (además, toda la tarjeta es el enlace).
+    <span
+      className={`flex items-center text-sm font-semibold text-saie-primary ${
+        compacta ? '' : 'mt-auto min-h-11 pt-1'
+      }`}
+    >
       {textoEnlace}
       <span aria-hidden="true">{' →'}</span>
     </span>
@@ -80,15 +98,20 @@ export const Metrica: React.FC<MetricaProps> = ({
 
   return (
     <div
-      className={`relative flex flex-col gap-1 rounded-xl border p-3 transition-colors ${estilo.caja} ${
+      // Arriba, el ícono con el nombre; debajo, la cifra; al pie, el desglose y el enlace.
+      className={`relative flex flex-col rounded-xl border p-3 transition-colors ${
+        compacta ? 'gap-1' : 'gap-2'
+      } ${estilo.caja} ${
         principal ? estilo.anillo : ''
       } ${to ? 'hover:border-saie-primary focus-within:ring-2 focus-within:ring-saie-primary' : ''} ${className}`}
     >
-      <dt className="flex items-center gap-2 text-sm font-medium text-saie-muted">
+      <dt className="flex items-center gap-2 text-sm font-semibold text-saie-text">
         {icono && (
           <span
             aria-hidden="true"
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${estilo.icono}`}
+            className={`flex shrink-0 items-center justify-center rounded-lg ${
+              compacta ? 'h-6 w-6' : 'h-7 w-7'
+            } ${estilo.icono}`}
           >
             <svg
               className="h-4 w-4"
@@ -118,9 +141,7 @@ export const Metrica: React.FC<MetricaProps> = ({
             <span className="text-sm text-saie-muted">{sinDato ?? 'Sin datos'}</span>
           </>
         ) : (
-          <span
-            className={`${principal ? 'text-4xl' : 'text-3xl'} font-bold leading-none tabular-nums ${estilo.cifra}`}
-          >
+          <span className={`text-3xl font-bold leading-none tabular-nums ${estilo.cifra}`}>
             {valor}
           </span>
         )}
@@ -130,14 +151,21 @@ export const Metrica: React.FC<MetricaProps> = ({
           </span>
         )}
       </dd>
+      {detalle && !cargando && <dd className="m-0 text-sm text-saie-muted">{detalle}</dd>}
       {to && (
         <dd className="m-0 mt-auto">
           {to.startsWith('#') ? (
-            <a href={to} className="no-underline after:absolute after:inset-0 after:rounded-xl">
+            <a
+              href={to}
+              className="no-underline hover:underline after:absolute after:inset-0 after:rounded-xl"
+            >
               {enlace}
             </a>
           ) : (
-            <Link to={to} className="no-underline after:absolute after:inset-0 after:rounded-xl">
+            <Link
+              to={to}
+              className="no-underline hover:underline after:absolute after:inset-0 after:rounded-xl"
+            >
               {enlace}
             </Link>
           )}

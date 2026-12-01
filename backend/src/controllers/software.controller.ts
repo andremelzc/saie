@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { responderError } from '../lib/http';
 import { prisma } from '../lib/prisma';
+import { obtenerUsoSoftware } from '../services/usoSoftware.service';
 import {
   cambiarEstadoSoftware,
   crearSoftware,
@@ -40,7 +41,18 @@ export async function obtenerSoftware(req: Request, res: Response): Promise<void
   }
 }
 
-/** Issue 4.28 — POST /api/v1/admin/software (solo Coordinación). `409` si está duplicado. */
+/** C-03 — GET /api/v1/admin/software/:id/uso */
+export async function consultarUsoSoftware(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = SoftwareParamSchema.parse(req.params);
+    const data = await obtenerUsoSoftware(id, prisma);
+    res.status(200).json({ success: true, data });
+  } catch (error: unknown) {
+    responderError(res, error);
+  }
+}
+
+/** Issue 4.28 — POST /api/v1/admin/software (J-27: solo Jefatura). `409` si está duplicado. */
 export async function altaSoftware(req: Request, res: Response): Promise<void> {
   try {
     const entrada = SoftwareCrearSchema.parse(req.body);

@@ -103,8 +103,8 @@ describe('Emisores de Eventos (Issue 2.16)', () => {
         nombreCurso: 'Software',
         codigoSeccion: '01',
         periodo: '2026-1',
-        espaciosAnteriores: [{ id: 'e1', identificador: 'Aula 101' }],
-        espaciosNuevos: [{ id: 'e2', identificador: 'Aula 202' }],
+        espaciosAnteriores: [{ id: 'e1', identificador: 'Aula 101', pabellon: 'A', piso: 1 }],
+        espaciosNuevos: [{ id: 'e2', identificador: 'Aula 202', pabellon: 'A', piso: 2 }],
         horarios: [],
       });
     });

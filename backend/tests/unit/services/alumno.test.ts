@@ -70,28 +70,6 @@ function prismaMock(secciones: any[] = [], alumno: any = { id: 'alu-1' }) {
  * Transacción simulada del PATCH del perfil (Issue 3.60): `fichaPrevia` es la ficha antes del
  * cambio y `fichaFinal` la que se lee al terminar; `pendiente` es la solicitud pendiente, si hay.
  */
-function txPerfil({
-  fichaPrevia = null as object | null,
-  fichaFinal = null as object | null,
-  pendiente = null as object | null,
-  ultima = null as object | null,
-} = {}) {
-  return {
-    alumno: { update: jest.fn() },
-    fichaMedica: {
-      upsert: jest.fn(),
-      update: jest.fn(),
-      findUnique: jest.fn().mockResolvedValueOnce(fichaPrevia).mockResolvedValueOnce(fichaFinal),
-    },
-    matricula: { updateMany: jest.fn() },
-    solicitudAccesibilidad: {
-      findFirst: jest.fn().mockResolvedValueOnce(pendiente).mockResolvedValueOnce(ultima),
-      create: jest.fn(),
-      delete: jest.fn(),
-    },
-  };
-}
-
 describe('Horario semanal del alumno (Issue 3.10)', () => {
   const secciones = [
     seccion('C2', [['MARTES', '10:00', '12:00']]),
@@ -230,7 +208,7 @@ describe('Cursos matriculados del alumno (Issue 3.11)', () => {
   });
 });
 
-describe('Datos personales y ficha médica (Issue 3.12)', () => {
+describe('Datos personales del alumno (Issue 3.12, ES-06)', () => {
   const alumnoCompleto = {
     id: 'alu-1',
     codigo: '22200101',
@@ -240,14 +218,6 @@ describe('Datos personales y ficha médica (Issue 3.12)', () => {
     fechaNacimiento: new Date('2003-05-17T00:00:00.000Z'),
     telefono: '987654321',
     direccion: 'Av. Venezuela 123',
-    fichaMedica: {
-      alumnoId: 'alu-1',
-      tipoSangre: 'O+',
-      alergias: 'Penicilina',
-      condicionEspecial: null,
-      contactoEmergencia: '999888777',
-      condicionAccesible: false,
-    },
   };
 
   describe('validación (Zod)', () => {
@@ -261,7 +231,6 @@ describe('Datos personales y ficha médica (Issue 3.12)', () => {
             telefono: '+51987654321',
             fechaNacimiento: '2003-05-17',
           },
-          fichaMedica: { tipoSangre: 'AB-', alergias: 'Ninguna' },
         }),
       ).toBe(true);
     });
@@ -275,7 +244,7 @@ describe('Datos personales y ficha médica (Issue 3.12)', () => {
       ['fecha inexistente', { datosPersonales: { fechaNacimiento: '2003-02-31' } }],
       ['fecha futura', { datosPersonales: { fechaNacimiento: '2999-01-01' } }],
       ['fecha anterior a 1900', { datosPersonales: { fechaNacimiento: '1850-01-01' } }],
-      ['tipo de sangre inválido', { fichaMedica: { tipoSangre: 'Z+' } }],
+      ['datos de salud (ES-06)', { fichaMedica: { tipoSangre: 'O+' } }],
       ['campo no editable (nombre)', { datosPersonales: { nombre: 'Otro' } }],
       ['campo desconocido en raíz', { codigo: '999' }],
     ])('rechaza %s', (_nombre, input) => {
@@ -287,63 +256,24 @@ describe('Datos personales y ficha médica (Issue 3.12)', () => {
     });
   });
 
-  it('GET: devuelve datos personales y ficha del alumno dueño de la cuenta', async () => {
+  it('GET: devuelve los datos personales del alumno dueño de la cuenta', async () => {
     const prisma = prismaMock();
     prisma.alumno.findUnique.mockResolvedValue(alumnoCompleto);
 
     const perfil = await obtenerPerfilAlumno('cuenta-1', prisma);
 
-    expect(prisma.alumno.findUnique).toHaveBeenCalledWith({
-      where: { cuentaId: 'cuenta-1' },
-      include: { fichaMedica: true },
+    expect(prisma.alumno.findUnique).toHaveBeenCalledWith({ where: { cuentaId: 'cuenta-1' } });
+    expect(perfil).toEqual({
+      alumno: {
+        codigo: '22200101',
+        nombre: 'Ana Quispe',
+        correo: 'ana@unmsm.edu.pe',
+        dni: '12345678',
+        fechaNacimiento: '2003-05-17',
+        telefono: '987654321',
+        direccion: 'Av. Venezuela 123',
+      },
     });
-    expect(perfil.alumno).toMatchObject({
-      codigo: '22200101',
-      dni: '12345678',
-      fechaNacimiento: '2003-05-17',
-      telefono: '987654321',
-    });
-    expect(perfil.fichaMedica).toEqual({
-      tipoSangre: 'O+',
-      alergias: 'Penicilina',
-      condicionEspecial: null,
-      contactoEmergencia: '999888777',
-      condicionAccesible: false,
-      condicionAccesibleHasta: null,
-    });
-    expect(perfil.accesibilidad).toBeNull();
-  });
-
-  it('GET: trae el estado de la declaración de accesibilidad más reciente (Issue 3.60)', async () => {
-    const prisma = prismaMock();
-    prisma.alumno.findUnique.mockResolvedValue(alumnoCompleto);
-    prisma.solicitudAccesibilidad.findFirst.mockResolvedValue({
-      estado: 'RECHAZADA',
-      fechaSolicitud: new Date('2026-11-20T10:00:00.000Z'),
-      fechaResolucion: new Date('2026-11-21T10:00:00.000Z'),
-      motivoRechazo: 'Falta confirmar con Bienestar',
-      fechaFin: null,
-    });
-
-    const perfil = await obtenerPerfilAlumno('cuenta-1', prisma);
-
-    expect(prisma.solicitudAccesibilidad.findFirst).toHaveBeenCalledWith({
-      where: { alumnoId: 'alu-1' },
-      orderBy: { fechaSolicitud: 'desc' },
-    });
-    expect(perfil.accesibilidad).toEqual({
-      estado: 'RECHAZADA',
-      fechaSolicitud: '2026-11-20T10:00:00.000Z',
-      fechaResolucion: '2026-11-21T10:00:00.000Z',
-      motivoRechazo: 'Falta confirmar con Bienestar',
-      fechaFin: null,
-    });
-  });
-
-  it('GET: perfil sin ficha médica devuelve fichaMedica null', async () => {
-    const prisma = prismaMock();
-    prisma.alumno.findUnique.mockResolvedValue({ ...alumnoCompleto, fichaMedica: null });
-    expect((await obtenerPerfilAlumno('c', prisma)).fichaMedica).toBeNull();
   });
 
   it('GET: 404 si la cuenta no tiene alumno', async () => {
@@ -353,162 +283,47 @@ describe('Datos personales y ficha médica (Issue 3.12)', () => {
   });
 
   it('PATCH: actualiza solo los campos enviados, sobre el alumno del token', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil({
-      fichaFinal: {
-        tipoSangre: 'A+',
-        alergias: null,
-        condicionEspecial: null,
-        contactoEmergencia: null,
-        condicionAccesible: false,
-      },
-    });
-    tx.alumno.update.mockResolvedValue({ ...alumnoCompleto, telefono: '911222333' });
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
+    const prisma = prismaMock([], alumnoCompleto);
+    prisma.alumno.update.mockResolvedValue({ ...alumnoCompleto, telefono: '911222333' });
 
     const perfil = await actualizarPerfilAlumno(
       'cuenta-1',
-      {
-        datosPersonales: { telefono: '911222333', fechaNacimiento: '2003-05-17' },
-        fichaMedica: { tipoSangre: 'A+' },
-      },
+      { datosPersonales: { telefono: '911222333', fechaNacimiento: '2003-05-17' } },
       prisma,
     );
 
-    expect(tx.alumno.update).toHaveBeenCalledWith({
+    expect(prisma.alumno.findUnique).toHaveBeenCalledWith({ where: { cuentaId: 'cuenta-1' } });
+    expect(prisma.alumno.update).toHaveBeenCalledWith({
       where: { id: 'alu-1' },
       data: { telefono: '911222333', fechaNacimiento: new Date('2003-05-17T00:00:00.000Z') },
     });
-    expect(tx.fichaMedica.upsert).toHaveBeenCalledWith({
-      where: { alumnoId: 'alu-1' },
-      create: { alumnoId: 'alu-1', tipoSangre: 'A+' },
-      update: { tipoSangre: 'A+' },
-    });
     expect(perfil.alumno.telefono).toBe('911222333');
-    expect(perfil.fichaMedica?.tipoSangre).toBe('A+');
   });
 
-  it('PATCH: la ficha médica se lee/edita siempre por el id del alumno del token', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil();
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
+  it('PATCH: sin datos personales no escribe nada', async () => {
+    const prisma = prismaMock([], alumnoCompleto);
 
-    await actualizarPerfilAlumno('cuenta-1', {}, prisma);
+    const perfil = await actualizarPerfilAlumno('cuenta-1', {}, prisma);
 
-    expect(prisma.alumno.findUnique).toHaveBeenCalledWith({ where: { cuentaId: 'cuenta-1' } });
-    expect(tx.fichaMedica.findUnique).toHaveBeenCalledWith({ where: { alumnoId: 'alu-1' } });
-    expect(tx.alumno.update).not.toHaveBeenCalled();
-    expect(tx.fichaMedica.upsert).not.toHaveBeenCalled();
+    expect(prisma.alumno.update).not.toHaveBeenCalled();
+    expect(perfil.alumno.codigo).toBe('22200101');
   });
 
-  it('marcar la condición accesible crea una solicitud pendiente y no toca las matrículas (Issue 3.60)', async () => {
-    const prisma = prismaMock();
-    const pendienteNueva = {
-      estado: 'PENDIENTE',
-      fechaSolicitud: new Date('2026-11-24T10:00:00.000Z'),
-      fechaResolucion: null,
-      motivoRechazo: null,
-    };
-    const tx = txPerfil({ ultima: pendienteNueva });
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
-
-    const perfil = await actualizarPerfilAlumno(
-      'cuenta-1',
-      { fichaMedica: { condicionAccesible: true } },
-      prisma,
-    );
-
-    expect(tx.solicitudAccesibilidad.create).toHaveBeenCalledWith({
-      data: { alumnoId: 'alu-1', fechaFin: null },
-    });
-    expect(tx.matricula.updateMany).not.toHaveBeenCalled();
-    // Solo venía la casilla: no se escribe la ficha.
-    expect(tx.fichaMedica.upsert).not.toHaveBeenCalled();
-    expect(perfil.accesibilidad?.estado).toBe('PENDIENTE');
-  });
-
-  it('marcar de nuevo con una solicitud pendiente no crea otra', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil({ pendiente: { id: 'sol-1' } });
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
-
-    await actualizarPerfilAlumno('cuenta-1', { fichaMedica: { condicionAccesible: true } }, prisma);
-
-    expect(tx.solicitudAccesibilidad.create).not.toHaveBeenCalled();
-  });
-
-  it('marcar con la condición ya aprobada no crea otra solicitud', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil({ fichaPrevia: { condicionAccesible: true } });
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
-
-    await actualizarPerfilAlumno('cuenta-1', { fichaMedica: { condicionAccesible: true } }, prisma);
-
-    expect(tx.solicitudAccesibilidad.create).not.toHaveBeenCalled();
-  });
-
-  it('desmarcar retira la solicitud pendiente', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil({ pendiente: { id: 'sol-1' } });
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
+  it('PATCH: null borra la fecha de nacimiento', async () => {
+    const prisma = prismaMock([], alumnoCompleto);
+    prisma.alumno.update.mockResolvedValue({ ...alumnoCompleto, fechaNacimiento: null });
 
     await actualizarPerfilAlumno(
       'cuenta-1',
-      { fichaMedica: { condicionAccesible: false } },
+      { datosPersonales: { fechaNacimiento: null } },
       prisma,
     );
 
-    expect(tx.solicitudAccesibilidad.delete).toHaveBeenCalledWith({ where: { id: 'sol-1' } });
-    expect(tx.matricula.updateMany).not.toHaveBeenCalled();
-  });
-
-  it('desmarcar una condición aprobada la quita de la ficha y de las matrículas', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil({ fichaPrevia: { condicionAccesible: true } });
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
-
-    await actualizarPerfilAlumno(
-      'cuenta-1',
-      { fichaMedica: { condicionAccesible: false } },
-      prisma,
-    );
-
-    expect(tx.fichaMedica.update).toHaveBeenCalledWith({
-      where: { alumnoId: 'alu-1' },
-      data: { condicionAccesible: false, condicionAccesibleHasta: null },
-    });
-    expect(tx.matricula.updateMany).toHaveBeenCalledWith({
-      where: { alumnoId: 'alu-1' },
-      data: { movilidadReducida: false },
+    expect(prisma.alumno.update).toHaveBeenCalledWith({
+      where: { id: 'alu-1' },
+      data: { fechaNacimiento: null },
     });
   });
-
-  it('desmarcar sin declaración previa no toca el flag que puso la carga de datos', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil();
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
-
-    await actualizarPerfilAlumno(
-      'cuenta-1',
-      { fichaMedica: { condicionAccesible: false } },
-      prisma,
-    );
-
-    expect(tx.matricula.updateMany).not.toHaveBeenCalled();
-    expect(tx.solicitudAccesibilidad.delete).not.toHaveBeenCalled();
-  });
-
-  it('no tocar la casilla no toca las matrículas ni las solicitudes', async () => {
-    const prisma = prismaMock();
-    const tx = txPerfil();
-    prisma.$transaction.mockImplementation((fn: any) => fn(tx));
-
-    await actualizarPerfilAlumno('cuenta-1', { fichaMedica: { tipoSangre: 'A+' } }, prisma);
-
-    expect(tx.matricula.updateMany).not.toHaveBeenCalled();
-    expect(tx.solicitudAccesibilidad.create).not.toHaveBeenCalled();
-  });
-
   it('la ficha médica nunca sale en la consulta pública por código (Issues 3.1–3.4)', async () => {
     const prisma = {
       alumno: {
@@ -563,7 +378,7 @@ describe('Datos personales y ficha médica (Issue 3.12)', () => {
       expect(ruta.movilidadReducida).toBe(true);
       expect(ruta.pabellon).toBe('Nuevo Pabellón');
       expect(ruta.pisoDestino).toBe(2);
-      expect(ruta.tramos.length).toBe(3);
+      expect(ruta.tramos.length).toBe(4);
     });
 
     it('lanza 404 si la asignación no existe', async () => {

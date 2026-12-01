@@ -24,6 +24,8 @@ function asignacionEscalada(id: string, periodo: string, fecha: string) {
       docente: { nombre: 'Dra. García' },
       horarios: [{ diaSemana: 'LUNES', horaInicio: '08:00', horaFin: '10:00' }],
       _count: { matriculas: 30 },
+      pedidosInstalacion: [],
+      asignaciones: [],
     },
   };
 }
@@ -31,11 +33,14 @@ function asignacionEscalada(id: string, periodo: string, fecha: string) {
 function dbMock(asignaciones: any[] = [], periodoVigente: string | null = '2026-1') {
   return {
     asignacion: {
-      findMany: jest.fn().mockResolvedValue(asignaciones),
+      // La primera consulta trae las escaladas; la segunda, su historial (aquí vacío).
+      findMany: jest.fn().mockResolvedValueOnce(asignaciones).mockResolvedValue([]),
     },
     periodo: {
       findFirst: jest.fn().mockResolvedValue(periodoVigente ? { codigo: periodoVigente } : null),
     },
+    // UI-01: las secciones que ni siquiera tienen asignación (aquí, ninguna).
+    seccion: { count: jest.fn().mockResolvedValue(0) },
   } as any;
 }
 

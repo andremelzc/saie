@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { CLASE_OPCION_MENU, CLASE_OPCION_MENU_ACTIVA } from './clasesMenu';
 import { ICONOS } from './iconos';
 
 /**
- * Pestaña «Más» de las barras inferiores del panel y del área del alumno (Issues 4.35 y 3.34):
+ * Pestaña “Más” de las barras inferiores del panel y del área del alumno (Issues 4.35 y 3.34):
  * agrupa las pestañas secundarias por debajo de `lg`. Es un botón de despliegue (`aria-expanded`), no un `role="menu"`: lleva
  * enlaces normales. Escape lo cierra y devuelve el foco al botón; también se cierra al elegir
  * un destino, al hacer clic fuera o al sacar el foco del menú.
@@ -14,6 +15,8 @@ export interface EnlaceMas {
   to: string;
   etiqueta: string;
   trazo: string;
+  /** Otras rutas que también marcan la entrada como actual. */
+  tambien?: string[];
 }
 
 export const MenuMas: React.FC<{
@@ -32,7 +35,9 @@ export const MenuMas: React.FC<{
   const idMenu = useId();
   const { pathname } = useLocation();
 
-  const activa = pestanas.some((p) => pathname === p.to || pathname.startsWith(`${p.to}/`));
+  const activa = pestanas.some(
+    (p) => pathname === p.to || pathname.startsWith(`${p.to}/`) || p.tambien?.includes(pathname),
+  );
 
   useEffect(() => {
     if (!abierto) return;
@@ -73,7 +78,7 @@ export const MenuMas: React.FC<{
         } ${
           activa || abierto
             ? 'bg-saie-primary/10 font-bold text-saie-primary'
-            : 'font-medium text-saie-muted hover:text-saie-primary'
+            : 'font-medium text-saie-muted hover:bg-saie-primary/10 hover:text-saie-primary'
         }`}
       >
         <svg
@@ -106,11 +111,9 @@ export const MenuMas: React.FC<{
                 end
                 onClick={() => setAbierto(false)}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors ${
-                    isActive
-                      ? 'bg-saie-primary/10 font-bold text-saie-primary'
-                      : 'font-medium text-saie-text hover:bg-saie-text/5'
-                  }`
+                  isActive || p.tambien?.includes(pathname)
+                    ? CLASE_OPCION_MENU_ACTIVA
+                    : CLASE_OPCION_MENU
                 }
               >
                 <svg

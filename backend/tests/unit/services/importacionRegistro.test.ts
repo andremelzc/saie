@@ -25,6 +25,7 @@ describe('registrarImportacion (Issue 4.54)', () => {
         filasAceptadas: 10,
         filasRechazadas: 0,
         resultado: 'EXITOSA',
+        cuentasCreadas: 0,
       },
     });
   });

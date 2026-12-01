@@ -5,6 +5,7 @@ import type {
   ListadoCatalogoDTO,
   NuevoSoftware,
   SoftwareCatalogoDTO,
+  UsoSoftwareDTO,
 } from '../types/catalogoSoftware';
 
 /** Cliente del catálogo de software (Issue 4.30 sobre los endpoints del Issue 4.28). */
@@ -16,6 +17,14 @@ interface Respuesta<T> {
 
 /** Prefijo de las claves de `useCarga` del catálogo: se invalida tras un alta, edición o baja. */
 export const CLAVE_CATALOGO = 'catalogo-software';
+
+/** C-03 — GET /v1/admin/software/:id/uso: laboratorios que lo tienen y secciones que lo exigen. */
+export async function obtenerUsoSoftware(id: string): Promise<UsoSoftwareDTO> {
+  const { data } = await api.get<Respuesta<UsoSoftwareDTO>>(
+    `/v1/admin/software/${encodeURIComponent(id)}/uso`,
+  );
+  return data.data;
+}
 
 /** GET /v1/admin/software[?q=&categoria=&activo=&page=&limit=] */
 export async function listarCatalogo(filtros: FiltrosCatalogo = {}): Promise<ListadoCatalogoDTO> {

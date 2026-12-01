@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import type { Pestana } from '../../utils/admin';
 import { pestanasQueNoCaben } from '../../utils/barraPestanas';
 import { Contenedor } from '../ui/Contenedor';
@@ -13,12 +13,12 @@ const claseLink = ({ isActive }: { isActive: boolean }) =>
   `flex min-w-16 flex-col items-center gap-0.5 px-3 py-2 text-xs transition-colors lg:min-w-0 lg:flex-row lg:gap-2 lg:rounded-lg lg:px-4 lg:text-sm ${
     isActive
       ? 'bg-saie-primary/10 font-bold text-saie-primary lg:bg-saie-primary lg:font-medium lg:text-white'
-      : 'font-medium text-saie-muted hover:text-saie-primary'
+      : 'font-medium text-saie-muted hover:bg-saie-primary/10 hover:text-saie-primary'
   }`;
 
 /**
  * Barra de pestañas del panel (Issue 4.35, ampliada): se adapta al ancho REAL disponible en vez
- * de cortar en un ancho fijo. Mide cada pestaña y manda a «Más» solo las que no caben, a
+ * de cortar en un ancho fijo. Mide cada pestaña y manda a “Más” solo las que no caben, a
  * cualquier tamaño de pantalla, texto grande o idioma. Las pestañas que no caben siguen en el
  * documento pero invisibles (así conservan su medida y no estorban a lectores de pantalla ni al
  * teclado). Sin medidas (p. ej. en pruebas) se muestran todas.
@@ -55,6 +55,7 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
     return () => observador.disconnect();
   }, [pestanas, claves]);
 
+  const { pathname } = useLocation();
   const enMas = pestanas.filter((p) => ocultas.has(p.to));
 
   return (
@@ -72,7 +73,9 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
           <NavLink
             to={p.to}
             end
-            className={claseLink}
+            className={({ isActive }) =>
+              claseLink({ isActive: isActive || Boolean(p.tambien?.includes(pathname)) })
+            }
             tabIndex={ocultas.has(p.to) ? -1 : undefined}
           >
             <svg
@@ -87,7 +90,7 @@ export const BarraPestanas: React.FC<{ pestanas: Pestana[] }> = ({ pestanas }) =
             >
               <path d={p.trazo} />
             </svg>
-            {p.etiqueta}
+            <span className="flex items-center gap-1">{p.etiqueta}</span>
           </NavLink>
         </li>
       ))}

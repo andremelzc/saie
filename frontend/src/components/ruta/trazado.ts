@@ -34,7 +34,7 @@ const PISO_DEL_PATIO = 1;
 const NOMBRE_PABELLON: Record<Pabellon, string> = { ANT: 'antiguo', NUE: 'nuevo' };
 
 /**
- * Lo que «cuesta» cambiar de piso, en las mismas unidades que las distancias del plano (que no
+ * Lo que “cuesta” cambiar de piso, en las mismas unidades que las distancias del plano (que no
  * tienen escala): una escalera es un trecho corto; el ascensor, mientras espera, más, salvo que
  * sea la única opción accesible.
  */
@@ -191,6 +191,18 @@ function puertasAlPatioCruzadas(camino: Punto[], puertas: FiguraPlano2D[]): Figu
     .sort((p, q) => (primera.get(p.id) as number) - (primera.get(q.id) as number));
 }
 
+/**
+ * Codo entre el centro de una sala y su puerta, para que el trazo salga en ángulo recto: el codo
+ * queda dentro de la sala, alineado con la puerta, y desde ahí se cruza la pared de frente.
+ * Vacío si ya están alineados.
+ */
+function codo(centro: Punto, puerta: Punto, figura: FiguraPlano2D): Punto[] {
+  if (Math.abs(centro.x - puerta.x) < 0.01 || Math.abs(centro.y - puerta.y) < 0.01) return [];
+  const { caja } = figura;
+  const fueraEnX = puerta.x < caja.x || puerta.x > caja.x + caja.ancho;
+  return [fueraEnX ? { x: centro.x, y: puerta.y } : { x: puerta.x, y: centro.y }];
+}
+
 /** Escalera o ascensor: la misma figura (mismo `id`) en cada piso que sirve. */
 interface Conector {
   id: string;
@@ -205,6 +217,10 @@ const FIN = 'fin';
 /**
  * Dibuja una ruta de referencia sobre los planos, desde `origen` hasta el espacio asignado.
  *
+ * ES-02: si el destino es un bloque, la ruta llega a **uno solo** de sus espacios: el de recorrido
+ * más corto desde donde se está (con movilidad reducida, subiendo por ascensor). Estando ya en
+ * uno del bloque no hay recorrido.
+ *
  * El recorrido **sigue los pasillos** (ver `mapa2d/pasillos.ts`): el pasillo es el espacio entre
  * las aulas y las puertas dan a él. Se busca el camino más corto **entre todos los pisos y
  * pabellones**: se puede cambiar de piso por cualquier escalera o ascensor (con movilidad
@@ -218,27 +234,77 @@ export function calcularTrazado(
   planos: Record<number, string>,
   origen: OrigenRuta = ORIGEN_ENTRADA,
 ): Trazado {
-  const vacio: Trazado = {
-    capa: {},
-    pasos: [],
-    destinos: [],
-    conector: null,
-    tiempoDelServidor: false,
-  };
+  const bloque = ruta.tramos.find((t) => t.alternativas && t.alternativas.length > 1);
+  if (!bloque?.alternativas) return trazarHasta(ruta, planos, origen).trazado;
+  const yaDentro =
+    origen.tipo === 'espacio' && bloque.alternativas.some((a) => a.espacioId === origen.id);
+  const candidatos = bloque.alternativas
+    .filter((a) => a.espacioId)
+    .map((destino) =>
+      trazarHasta(
+        {
+          ...ruta,
+          tramos: ruta.tramos.map((t) =>
+            t === bloque
+              ? {
+                  ...t,
+                  ...destino,
+                  // Se llega a uno solo: el texto no enumera todo el bloque.
+                  descripcion: sinFraseBloque(destino.descripcion),
+                  alternativas: undefined,
+                }
+              : t,
+          ),
+        },
+        planos,
+        origen,
+      ),
+    )
+    .sort((a, b) => a.costo - b.costo);
+  if (yaDentro || candidatos.length === 0) return trazadoVacio();
+  return candidatos[0].trazado;
+}
+
+/** Quita la frase “Tu sección usa N laboratorios…” del paso de llegada: se va a uno solo. */
+export function sinFraseBloque(texto: string): string {
+  return texto.replace(/s*Tu sección usa .*$/s, '').trim();
+}
+
+function trazadoVacio(): Trazado {
+  return { capa: {}, pasos: [], destinos: [], conector: null, tiempoDelServidor: false };
+}
+
+/** El recorrido hasta el único destino de la ruta y su costo en el grafo (para comparar). */
+function trazarHasta(
+  ruta: RutaReferencia,
+  planos: Record<number, string>,
+  origen: OrigenRuta,
+): { trazado: Trazado; costo: number } {
+  const vacio = { trazado: trazadoVacio(), costo: Infinity };
   if (ruta.estado !== 'DISPONIBLE' || ruta.tramos.length === 0) return vacio;
 
   const indice = indiceFiguras(planos);
   const destinosTramos = ruta.tramos.filter(
     (t) => t.tipo === 'ESPACIO_ASIGNADO' && t.espacioId && indice.has(t.espacioId),
   );
-  const primero: EntradaIndice | undefined = destinosTramos[0]?.espacioId
-    ? indice.get(destinosTramos[0].espacioId)
-    : undefined;
-  if (!primero) return vacio;
   const pisos = Object.keys(planos)
     .map(Number)
     .sort((a, b) => a - b);
   const leido = (piso: number) => leerPiso(planos[piso], piso === PISO_DEL_PATIO);
+  /**
+   * Dónde está el destino de un tramo. Los baños, oficinas y escaleras repiten su id en cada piso:
+   * si el tramo dice su piso y la figura está ahí, se usa ese; si no, la primera del índice.
+   */
+  const entradaDe = (t: TramoRuta): EntradaIndice | undefined => {
+    if (!t.espacioId) return undefined;
+    if (t.piso !== undefined) {
+      const figura = leido(t.piso)?.plano.figuras.find((f) => f.id === t.espacioId);
+      if (figura) return { piso: t.piso, figura };
+    }
+    return indice.get(t.espacioId);
+  };
+  const primero = destinosTramos[0] ? entradaDe(destinosTramos[0]) : undefined;
+  if (!primero) return vacio;
 
   // El punto de partida: la entrada principal o una figura (en su piso, si se repite en varios).
   let entradaOrigen: EntradaIndice | undefined;
@@ -380,6 +446,8 @@ export function calcularTrazado(
   ): Parada => ({ piso, figura, centro: centroDe(figura), marca, paso });
 
   const paradas: Parada[] = [];
+  // ES-04: el texto de la entrada es el que manda el servidor.
+  const entradaDelServidor = ruta.tramos.find((t) => t.tipo === 'ENTRADA_PABELLON');
   paradas.push(
     parada(
       pisoOrigen,
@@ -388,9 +456,8 @@ export function calcularTrazado(
       origen.tipo === 'entrada'
         ? {
             tipo: 'ORIGEN',
-            titulo: 'Entras por la entrada principal',
-            descripcion:
-              'Es la única entrada a la facultad desde la calle y está en el pabellón antiguo.',
+            titulo: entradaDelServidor?.titulo ?? 'Entrada principal',
+            descripcion: entradaDelServidor?.descripcion ?? '',
           }
         : {
             tipo: 'ORIGEN',
@@ -440,9 +507,9 @@ export function calcularTrazado(
     i = j + 1;
   }
 
-  // Los espacios asignados, en el orden del servidor (un bloque de salas contiguas).
+  // El espacio al que se llega (en un bloque, solo el elegido).
   for (const tramo of destinosTramos) {
-    const entrada = indice.get(tramo.espacioId as string) as EntradaIndice;
+    const entrada = entradaDe(tramo) as EntradaIndice;
     const figura = leido(entrada.piso)?.plano.figuras.find((f) => f.id === entrada.figura.id);
     paradas.push(
       parada(
@@ -484,7 +551,14 @@ export function calcularTrazado(
           )?.puntos
         : undefined;
       if (t.puntos.length === 0) t.puntos.push(previa.centro);
-      if (tramoCaminado) t.puntos.push(...tramoCaminado);
+      if (tramoCaminado && tramoCaminado.length > 0) {
+        // De la sala a su puerta y de la puerta a la sala, en ángulo recto (sin diagonales).
+        t.puntos.push(...codo(previa.centro, tramoCaminado[0], previa.figura));
+        t.puntos.push(...tramoCaminado);
+        t.puntos.push(
+          ...codo(actual.centro, tramoCaminado[tramoCaminado.length - 1], actual.figura),
+        );
+      }
 
       // ¿Pasó de un pabellón a otro? Por el patio (sus dos puertas) o por el pasadizo interior.
       const caminado = [previa.centro, ...(tramoCaminado ?? []), actual.centro];
@@ -578,16 +652,21 @@ export function calcularTrazado(
   const pabellonOrigen = pabellonDeFigura(figuraOrigen);
   const pabellonDestino = pabellonDeFigura(figuraDestino);
   return {
-    capa,
-    pasos,
-    destinos: destinosTramos.map((t) => t.espacioId as string),
-    conector: conectorUsado,
-    tiempoDelServidor:
-      origen.tipo === 'entrada' && pabellonOrigen === pabellonDestino && pabellonDestino === 'ANT',
+    costo: costo.get(FIN) as number,
+    trazado: {
+      capa,
+      pasos,
+      destinos: destinosTramos.map((t) => t.espacioId as string),
+      conector: conectorUsado,
+      tiempoDelServidor:
+        origen.tipo === 'entrada' &&
+        pabellonOrigen === pabellonDestino &&
+        pabellonDestino === 'ANT',
+    },
   };
 }
 
-/** «3 min 15 s», «45 s» o «2 min». */
+/** “3 min 15 s”, “45 s” o “2 min”. */
 export function formatearDuracion(segundos: number): string {
   const total = Math.max(0, Math.round(segundos));
   const min = Math.floor(total / 60);

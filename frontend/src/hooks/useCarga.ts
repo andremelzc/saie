@@ -7,7 +7,7 @@ export interface EstadoCarga<T> {
   error: string | null;
   /**
    * `true` cuando `datos` pertenecen a otra consulta (cambió un filtro y la nueva aún no llega ni
-   * está en caché). Quien muestre listas con acciones debe tratarlo como «cargando», no como
+   * está en caché). Quien muestre listas con acciones debe tratarlo como “cargando”, no como
    * resultado: esos datos no corresponden a lo que la persona acaba de pedir.
    */
   deOtraConsulta: boolean;
@@ -67,7 +67,7 @@ export function invalidarCacheCarga(prefijo: string): void {
  *
  * Con `opciones.clave`, los datos de la última visita se muestran de inmediato y se revalidan:
  * `cargando` es verdadero mientras tanto, pero `datos` ya trae lo anterior, así que la pantalla
- * puede atenuarlo («Actualizando…») en lugar de vaciarse.
+ * puede atenuarlo (“Actualizando…”) en lugar de vaciarse.
  */
 export function useCarga<T>(
   cargador: () => Promise<T>,

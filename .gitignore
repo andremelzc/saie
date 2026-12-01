@@ -50,3 +50,6 @@ backend/prisma/data/*.xlsx
 
 # Reporte local del backfill del catálogo de software
 backend/prisma/backfill-software-reporte.json
+
+# F-04: claves iniciales de la demo que escribe el seed (nunca al repositorio)
+backend/credenciales-demo.csv

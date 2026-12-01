@@ -22,7 +22,7 @@
     <rect x="0" y="309.6" width="46.3" height="19.8" fill="#efe7cb" stroke="#222" stroke-width="0.5" data-codigo="ANT-administrativo-4" data-nombre="Administrativo"/>
     <rect x="86.8" y="342.6" width="28.7" height="26.5" fill="#ffbdbd" stroke="#222" stroke-width="0.5" data-codigo="ANT-escalera-2" data-nombre="Escalera"/>
     <rect x="311.4" y="362.6" width="25.3" height="26.4" fill="#ffbdbd" stroke="#222" stroke-width="0.5" data-codigo="ANT-escalera-3" data-nombre="Escalera"/>
-    <rect x="0" y="124.5" width="86" height="49.6" fill="#ffbd59" stroke="#222" stroke-width="0.5" data-codigo="ANT-comedor-3" data-nombre="Comedor"/>
+    <rect x="0" y="124.5" width="86" height="49.6" fill="#64748b" stroke="#222" stroke-width="0.5" data-codigo="ANT-sin-uso-3" data-nombre=""/>
     <rect x="13.4" y="329.2" width="32.9" height="39.7" fill="#3a7ebf" stroke="#222" stroke-width="0.5" data-codigo="ANT-administrativo-5" data-nombre="Administrativo"/>
     <rect x="46.3" y="349.3" width="40.4" height="19.8" fill="#efe7cb" stroke="#222" stroke-width="0.5" data-codigo="ANT-administrativo-6" data-nombre="Administrativo"/>
     <rect x="0" y="8.8" width="86" height="33.05" fill="#b2d9ff" stroke="#222" stroke-width="0.5" data-codigo="NUE-301" data-nombre="Aula 301"/>

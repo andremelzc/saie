@@ -11,11 +11,20 @@ import {
   COLOR_CONTORNO,
   COLOR_RESALTE,
   COLOR_SIN_DATOS,
+  COLOR_BORDE_SIN_DATOS,
+  COLOR_TEXTO_LIBRE,
 } from '../mapa3d/config';
 import type { EstadoOcupacion } from '../mapa3d/tipos';
 import type { TrazoPiso } from './capaRuta';
 import { ETIQUETA_PUERTA, IDS_ENTRADAS, NORTE_GRADOS } from './entradas';
-import { ESTADO_TEXTO, PABELLON_TEXTO, TIPO_TEXTO, type EspacioMapa2D } from './etiquetas';
+import {
+  ESTADO_TEXTO,
+  estadoDeEspacio,
+  PABELLON_TEXTO,
+  rotuloDeFigura,
+  TIPO_TEXTO,
+  type EspacioMapa2D,
+} from './etiquetas';
 import { pasaFiltro, type FiltroMapa } from './filtros';
 import {
   centroDe,
@@ -85,11 +94,14 @@ export interface Mapa2DProps {
   rueda?: 'siempre' | 'con-ctrl';
   /** Muestra la leyenda de estados (por defecto, sí). La pantalla de ruta pone la suya. */
   leyenda?: boolean;
+  /** Alto máximo del plano (clase de Tailwind), p. ej. para que quepa en una ventana sin scroll. */
+  altoMaximo?: string;
   className?: string;
 }
 
 const ESTADOS_TODOS: EstadoOcupacion[] = ['DISPONIBLE', 'OCUPADO', 'ALERTA_ACTIVA'];
-const COLOR_FONDO_CONTEXTO = '#e2e8f0';
+/** El piso (pasillos y losa): gris frío muy claro, distinto del beige de las salas. */
+const COLOR_FONDO_CONTEXTO = '#e9edf2';
 /** Colores de la ruta, de la guía: línea y puntos en guinda, destino en tinta, puertas en azul. */
 const COLOR_RUTA = '#7b1113';
 const COLOR_DESTINO = '#222222';
@@ -109,11 +121,8 @@ const DIRECCION_TECLA: Record<string, Direccion> = {
 
 /** Líneas de texto que se dibujan dentro de una figura. */
 function lineasDeEtiqueta(f: FiguraPlano2D): string[] {
-  if (CLASES_RESERVABLES.has(f.clase)) {
-    const lineas = [f.id.split('-').slice(1).join('-')];
-    if (f.clase === 'laboratorio') lineas.push('LAB');
-    return lineas;
-  }
+  // C-13: “Lab 08” o el número del aula, para reconocer cada espacio sin pulsarlo.
+  if (CLASES_RESERVABLES.has(f.clase)) return rotuloDeFigura(f.id, f.clase, f.nombre);
   if (ABREVIATURAS[f.clase]) return [ABREVIATURAS[f.clase]];
   if (f.clase === 'patio' || f.clase === 'puerta' || !f.nombre) return [];
   return [f.nombre === 'Administrativo' ? 'Adm.' : f.nombre];
@@ -185,6 +194,7 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
 }) => {
   const interactiva = CLASES_RESERVABLES.has(f.clase) && espacio !== undefined && visible;
   const laboratorio = f.clase === 'laboratorio';
+  const sinDatos = CLASES_RESERVABLES.has(f.clase) && espacio === undefined;
   const comunes = {
     fill: relleno(f, espacio, idPatron),
     stroke:
@@ -192,7 +202,9 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
         ? COLOR_RESALTE
         : laboratorio
           ? COLOR_ACENTO_LABORATORIO
-          : COLOR_BORDE,
+          : sinDatos
+            ? COLOR_BORDE_SIN_DATOS
+            : COLOR_BORDE,
     strokeWidth: seleccionada
       ? 2.4
       : resaltada
@@ -202,7 +214,8 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
           : f.clase === 'patio'
             ? 0
             : 0.5,
-    strokeDasharray: resaltada && !seleccionada ? '3 1.5' : undefined,
+    strokeDasharray:
+      resaltada && !seleccionada ? '3 1.5' : sinDatos && !seleccionada ? '2 1.5' : undefined,
   };
   const forma = f.rect ? (
     <rect x={f.rect.x} y={f.rect.y} width={f.rect.ancho} height={f.rect.alto} {...comunes} />
@@ -232,11 +245,11 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
               (i - (lineas.length - 1) / 2) * tam * 1.15
             }
             fontSize={tam}
-            fontFamily="sans-serif"
+            fontFamily="inherit"
             fontWeight={interactiva ? 600 : 400}
             textAnchor="middle"
             dominantBaseline="central"
-            fill="#0f172a"
+            fill={espacio?.estado === 'DISPONIBLE' ? COLOR_TEXTO_LIBRE : '#0f172a'}
             stroke="#ffffff"
             strokeWidth={tam * 0.22}
             strokeLinejoin="round"
@@ -260,7 +273,7 @@ const FiguraMapa: React.FC<FiguraMapaProps> = ({
   }
 
   const nombre = espacio.nombre ?? f.nombre ?? f.id;
-  // Los dos pabellones repiten los números («Aula 101»): el lector de pantalla necesita distinguirlos.
+  // Los dos pabellones repiten los números (“Aula 101”): el lector de pantalla necesita distinguirlos.
   const pabellon = pabellonDe(f.id);
   const pabellonTexto = pabellon ? `${PABELLON_TEXTO[pabellon].toLowerCase()}, ` : '';
   return (
@@ -347,7 +360,7 @@ const MarcadorEntrada: React.FC<{ figura: FiguraPlano2D; etiqueta: string }> = (
         x={c.x}
         y={c.y + 10}
         fontSize={3.6}
-        fontFamily="sans-serif"
+        fontFamily="inherit"
         fontWeight={700}
         textAnchor="middle"
         fill={COLOR_PUERTA}
@@ -426,7 +439,7 @@ const RutaSobrePlano: React.FC<{ trazo: TrazoPiso; marcaActiva?: number | null }
             y={m.punto.y}
             fontSize={5.4}
             fontWeight={700}
-            fontFamily="sans-serif"
+            fontFamily="inherit"
             textAnchor="middle"
             dominantBaseline="central"
             fill="#ffffff"
@@ -438,7 +451,7 @@ const RutaSobrePlano: React.FC<{ trazo: TrazoPiso; marcaActiva?: number | null }
             y={m.punto.y - 8.2}
             fontSize={4}
             fontWeight={700}
-            fontFamily="sans-serif"
+            fontFamily="inherit"
             textAnchor="middle"
             fill="#222222"
             stroke="#ffffff"
@@ -458,14 +471,15 @@ const Norte: React.FC<{ vista: CajaPlano }> = ({ vista }) => {
   const u = vista.ancho / 150; // tamaño en pantalla constante: crece y se encoge con el zoom
   const texto = {
     fontSize: 2.4 * u,
-    fontFamily: 'sans-serif',
+    fontFamily: 'inherit',
     fill: '#0f172a',
     stroke: '#ffffff',
     strokeWidth: 0.7 * u,
     paintOrder: 'stroke' as const,
   };
+  // Abajo a la derecha: arriba a la derecha están los botones de zoom, que la taparían.
   const cx = vista.x + vista.ancho - 6 * u;
-  const cy = vista.y + 9 * u;
+  const cy = vista.y + vista.alto - 5 * u;
   return (
     <g aria-hidden="true" pointerEvents="none">
       <g transform={`rotate(${NORTE_GRADOS} ${cx} ${cy})`}>
@@ -488,8 +502,9 @@ const Muestra: React.FC<{
   fill: string;
   stroke?: string;
   grosor?: number;
+  discontinuo?: boolean;
   defs?: React.ReactNode;
-}> = ({ fill, stroke = COLOR_BORDE, grosor = 1, defs }) => (
+}> = ({ fill, stroke = COLOR_BORDE, grosor = 1, discontinuo = false, defs }) => (
   <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" className="shrink-0">
     {defs && <defs>{defs}</defs>}
     <rect
@@ -501,6 +516,7 @@ const Muestra: React.FC<{
       fill={fill}
       stroke={stroke}
       strokeWidth={grosor}
+      strokeDasharray={discontinuo ? '3 2' : undefined}
     />
   </svg>
 );
@@ -514,26 +530,75 @@ export const LeyendaMapa: React.FC<{
   vertical?: boolean;
   /** Añade la marca de entrada del pabellón (solo existe en el plano 2D). */
   entradas?: boolean;
-}> = ({ estados = ESTADOS_TODOS, vertical = false, entradas = false }) => {
+  /**
+   * Con `onAlternar`, cada estado es un botón que lo muestra u oculta en el mapa: la leyenda es
+   * también el filtro por estado. `activos` dice cuáles se ven y `conteos`, cuántos hay.
+   */
+  activos?: EstadoOcupacion[];
+  onAlternar?: (estado: EstadoOcupacion) => void;
+  conteos?: Partial<Record<EstadoOcupacion, number>>;
+  /** Una entrada más al final (p. ej. los espacios fuera de servicio). */
+  extra?: React.ReactNode;
+}> = ({
+  estados = ESTADOS_TODOS,
+  vertical = false,
+  entradas = false,
+  activos,
+  onAlternar,
+  conteos,
+  extra,
+}) => {
   const idPatron = `leyenda-alerta-${useId().replace(/:/g, '')}`;
   return (
     <ul
       aria-label="Leyenda del mapa"
-      className={`flex text-sm text-saie-text ${vertical ? 'flex-col gap-2' : 'flex-wrap gap-x-5 gap-y-2'}`}
+      className={`m-0 flex list-none p-0 text-sm text-saie-text ${vertical ? 'flex-col gap-2' : 'flex-wrap items-center gap-x-5 gap-y-2'}`}
     >
-      {estados.map((estado) => (
-        <li key={estado} className="flex items-center gap-2">
+      {estados.map((estado) => {
+        const muestra = (
           <Muestra
             fill={estado === 'ALERTA_ACTIVA' ? `url(#${idPatron})` : COLOR_ESTADO[estado]}
             defs={
               estado === 'ALERTA_ACTIVA' ? <PatronAlerta id={idPatron} escala={1.6} /> : undefined
             }
           />
-          {ESTADO_TEXTO[estado]}
-        </li>
-      ))}
+        );
+        const n = conteos?.[estado];
+        const texto = (
+          <>
+            {ESTADO_TEXTO[estado]}
+            {n !== undefined && <span className="tabular-nums text-saie-muted">{n}</span>}
+          </>
+        );
+        if (!onAlternar) {
+          return (
+            <li key={estado} className="flex items-center gap-2">
+              {muestra}
+              {texto}
+            </li>
+          );
+        }
+        const activo = activos?.includes(estado) ?? true;
+        return (
+          <li key={estado}>
+            {/* Lo oculto queda apagado y tachado: el estado no depende solo del color. */}
+            <button
+              type="button"
+              aria-pressed={activo}
+              title={activo ? 'Ocultar en el mapa' : 'Mostrar en el mapa'}
+              onClick={() => onAlternar(estado)}
+              className={`-mx-2 flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-sm hover:bg-saie-text/5 ${
+                activo ? 'text-saie-text' : 'text-saie-muted line-through opacity-60'
+              }`}
+            >
+              {muestra}
+              {texto}
+            </button>
+          </li>
+        );
+      })}
       <li className="flex items-center gap-2">
-        <Muestra fill={COLOR_SIN_DATOS} />
+        <Muestra fill={COLOR_SIN_DATOS} stroke={COLOR_BORDE_SIN_DATOS} discontinuo />
         Sin datos
       </li>
       <li className="flex items-center gap-2">
@@ -552,6 +617,7 @@ export const LeyendaMapa: React.FC<{
           Entrada o puerta
         </li>
       )}
+      {extra && <li className="flex items-center gap-2">{extra}</li>}
     </ul>
   );
 };
@@ -620,7 +686,7 @@ const BotonZoom: React.FC<{
  *
  * Cada figura se enlaza con su espacio por el `id` del plano (`NUE-101`). El estado se distingue
  * por color y por patrón (la alerta va rayada), el laboratorio por su borde azul y el texto
- * «LAB», y cada espacio es un botón operable con el teclado (Tab, y las flechas para pasar al
+ * “LAB”, y cada espacio es un botón operable con el teclado (Tab, y las flechas para pasar al
  * espacio vecino). El plano se acerca y desplaza con rueda, gestos, botones o teclado.
  */
 export const Mapa2D: React.FC<Mapa2DProps> = ({
@@ -643,6 +709,7 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
   marcaActiva,
   rueda,
   leyenda = true,
+  altoMaximo,
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
@@ -890,7 +957,7 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
             aria-describedby={idAyuda}
             style={{ touchAction: aTocar }}
             className={`h-auto w-full select-none ${zoom > 1.01 ? 'cursor-grab active:cursor-grabbing' : ''} ${
-              lateral ? 'max-h-[calc(100vh-9rem)]' : 'max-h-[75vh]'
+              altoMaximo ?? (lateral ? 'max-h-[calc(100vh-9rem)]' : 'max-h-[75vh]')
             }`}
             onPointerDown={alPulsar}
             onPointerMove={alMover}
@@ -993,7 +1060,8 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              {/* Flechas hacia dentro: encuadrar el piso (no es pantalla completa). */}
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
             </svg>
           </BotonZoom>
         </div>
@@ -1007,13 +1075,21 @@ export const Mapa2D: React.FC<Mapa2DProps> = ({
               left: `clamp(7.25rem, ${tip.x}px, calc(100% - 7.25rem))`,
               top: tip.y < TIP_ALTO_MINIMO ? tip.y + TIP_SEPARACION_ABAJO : tip.y,
             }}
-            className={`pointer-events-none absolute z-20 w-max max-w-56 -translate-x-1/2 rounded-lg bg-saie-text px-3 py-2 text-xs text-white shadow-lg ${
+            className={`pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 rounded-lg bg-saie-text px-3 py-2 text-xs text-white shadow-lg ${
               tip.y < TIP_ALTO_MINIMO ? '' : '-translate-y-full'
             }`}
           >
             <strong className="block text-sm">{espacioTip.nombre ?? espacioTip.id}</strong>
-            {ESTADO_TEXTO[espacioTip.estado]} · {TIPO_TEXTO[espacioTip.tipo]}
+            {estadoDeEspacio(espacioTip)} · {TIPO_TEXTO[espacioTip.tipo]}
             {espacioTip.aforo !== undefined && ` · ${espacioTip.aforo} personas`}
+            {espacioTip.estado === 'OCUPADO' && espacioTip.curso && (
+              <span className="mt-1.5 block border-t border-white/20 pt-1.5">
+                <span className="block font-semibold">{espacioTip.curso}</span>
+                {espacioTip.docente && (
+                  <span className="block text-white/80">{espacioTip.docente}</span>
+                )}
+              </span>
+            )}
           </div>
         )}
       </div>

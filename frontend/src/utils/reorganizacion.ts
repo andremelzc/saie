@@ -2,8 +2,8 @@ import type { VistaPreviaReorganizacionDTO } from '../types/admin';
 import { plural } from './texto';
 
 /**
- * Issue 2.26: lo que cambiaría «Reorganizar con prioridad», en frases para decidir («2 de 3
- * secciones en revisión conseguirían aula»).
+ * Issue 2.26: lo que cambiaría “Reorganizar con prioridad”, en frases para decidir (“2 de 3
+ * secciones en revisión conseguirían aula”).
  */
 export function frasesSimulacion(
   simulacion: NonNullable<VistaPreviaReorganizacionDTO['simulacion']>,
