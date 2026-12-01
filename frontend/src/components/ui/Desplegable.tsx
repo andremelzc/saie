@@ -362,6 +362,12 @@ export const Desplegable: React.FC<DesplegableProps> = ({
         onMouseDown={(e) => e.preventDefault()}
         onMouseEnter={() => setActiva(i)}
         onClick={() => elegir(i)}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            elegir(i);
+          }
+        }}
         className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm ${
           i === activa ? 'bg-saie-primary/10' : ''
         } ${seleccionada ? 'font-semibold text-saie-primary' : o.detalle === 0 ? 'text-saie-muted' : 'text-saie-text'}`}

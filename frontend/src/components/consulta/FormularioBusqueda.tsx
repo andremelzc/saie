@@ -384,6 +384,12 @@ export const FormularioBusqueda: React.FC<FormularioBusquedaProps> = ({
                       aria-selected={i === activo}
                       onPointerDown={(e) => e.preventDefault()}
                       onClick={() => elegirCurso(c)}
+                      onKeyDown={(e) => {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          elegirCurso(c);
+                        }
+                      }}
                       onMouseMove={() => activo !== i && setActivo(i)}
                       className={`flex cursor-pointer flex-col rounded-lg px-3 py-2 ${
                         i === activo ? 'bg-saie-primary/8' : ''

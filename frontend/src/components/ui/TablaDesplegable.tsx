@@ -98,6 +98,12 @@ export const FilaDesplegable: React.FC<{
       {/* Un clic en cualquier parte de la fila abre su detalle; con teclado se usa el ojo. */}
       <div
         onClick={onAlternar}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onAlternar();
+          }
+        }}
         className={`${REJILLA} ${columnas} cursor-pointer px-4 py-2 transition-colors ${abierta ? '' : 'hover:bg-saie-canvas'}`}
       >
         {celdas}

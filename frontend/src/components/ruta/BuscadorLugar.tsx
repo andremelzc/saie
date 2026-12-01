@@ -107,6 +107,17 @@ export const BuscadorLugar: React.FC<BuscadorLugarProps> = ({
     campo.current?.blur();
   };
 
+  const alternarLista = () => {
+    if (abierto) {
+      setAbierto(false);
+      setTexto('');
+      campo.current?.blur();
+    } else {
+      campo.current?.focus();
+      abrir();
+    }
+  };
+
   const alTeclear = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -137,14 +148,11 @@ export const BuscadorLugar: React.FC<BuscadorLugarProps> = ({
       {/* Toda la caja abre la lista, no solo el texto: el clic lleva el foco al campo. */}
       <div
         // Toda la caja abre la lista y, si ya está abierta, la cierra.
-        onClick={() => {
-          if (abierto) {
-            setAbierto(false);
-            setTexto('');
-            campo.current?.blur();
-          } else {
-            campo.current?.focus();
-            abrir();
+        onClick={alternarLista}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            alternarLista();
           }
         }}
         className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-white px-3.5 transition-colors ${
@@ -236,6 +244,12 @@ export const BuscadorLugar: React.FC<BuscadorLugarProps> = ({
                   aria-selected={o.valor === valor}
                   onPointerDown={(e) => e.preventDefault()}
                   onClick={() => elegir(o)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      elegir(o);
+                    }
+                  }}
                   onMouseMove={() => activo !== i && setActivo(i)}
                   className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 ${
                     i === activo ? 'bg-saie-primary/8' : ''
