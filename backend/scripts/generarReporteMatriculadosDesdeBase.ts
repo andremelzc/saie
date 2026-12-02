@@ -27,7 +27,9 @@ import { codigoAnonimo, correoAnonimo } from './normalizarAnonimos';
 
 const [, , entrada, salida] = process.argv;
 if (!entrada || !salida) {
-  console.error('Uso: tsx scripts/generarReporteMatriculadosDesdeBase.ts <programación.pdf> <salida.pdf>');
+  console.error(
+    'Uso: tsx scripts/generarReporteMatriculadosDesdeBase.ts <programación.pdf> <salida.pdf>',
+  );
   process.exit(1);
 }
 
@@ -72,7 +74,9 @@ async function main() {
       })),
     );
   }
-  const anonimosUsados = await prisma.alumno.count({ where: { correo: { startsWith: 'alumno.anonimo.' } } });
+  const anonimosUsados = await prisma.alumno.count({
+    where: { correo: { startsWith: 'alumno.anonimo.' } },
+  });
   await prisma.$disconnect();
 
   // Los reales (los que tienen un nombre que no es «Alumno Anónimo») primero; luego los anónimos.
@@ -105,7 +109,8 @@ async function main() {
       lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     );
   }
-  if (nuevos.length > 0) console.log(`Alumnos que aún no existen (se crean al importar): ${nuevos.length}`);
+  if (nuevos.length > 0)
+    console.log(`Alumnos que aún no existen (se crean al importar): ${nuevos.length}`);
 
   // --- El PDF, con el formato del “Reporte de Programación de Asignaturas” -------------------
   // Medidas tomadas del reporte real: A4, Helvetica de 8 pt (negrita en rótulos y encabezados),

@@ -49,11 +49,18 @@ async function main() {
     }
     const nuevos = anonimos.map((_, i) => codigoAnonimo(i + 1));
     const ocupados = await prisma.alumno.findMany({
-      where: { OR: [{ codigo: { in: nuevos } }, { correo: { in: anonimos.map((_, i) => correoAnonimo(i + 1)) } }] },
+      where: {
+        OR: [
+          { codigo: { in: nuevos } },
+          { correo: { in: anonimos.map((_, i) => correoAnonimo(i + 1)) } },
+        ],
+      },
       select: { codigo: true, correo: true },
     });
     if (ocupados.length > 0) {
-      throw new Error(`Los códigos o correos nuevos ya están en uso (${ocupados.length}): ${JSON.stringify(ocupados.slice(0, 3))}`);
+      throw new Error(
+        `Los códigos o correos nuevos ya están en uso (${ocupados.length}): ${JSON.stringify(ocupados.slice(0, 3))}`,
+      );
     }
     console.log(
       `Ejemplo: ${anonimos[0].codigo} → ${codigoAnonimo(1)} · ${nombreAnonimo(1)} · ${correoAnonimo(1)}`,

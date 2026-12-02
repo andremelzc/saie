@@ -721,7 +721,10 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
     // El nombre de un docente puede salir cortado en alguna de sus secciones (su segunda línea cae
     // en otra fila de la tabla): de todas las que aparece, se queda con el más completo.
     const nombre = s.nombreDocente ?? '';
-    if (s.codigoDocente && nombre.length > (docentesDelReporte.get(s.codigoDocente)?.length ?? -1)) {
+    if (
+      s.codigoDocente &&
+      nombre.length > (docentesDelReporte.get(s.codigoDocente)?.length ?? -1)
+    ) {
       docentesDelReporte.set(s.codigoDocente, nombre);
     }
   }
