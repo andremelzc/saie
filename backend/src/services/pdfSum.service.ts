@@ -509,9 +509,9 @@ export function interpretarReporte(lineas: LineaPdf[]): ReporteSum {
   for (const linea of lineas) {
     const textoLinea = linea.fragmentos.map((f) => f.texto).join(' ');
     if (linea.pagina !== paginaActual) {
-      // Cada página repite su cabecera; hasta ver el encabezado de la tabla no se lee nada.
+      // La página nueva empieza un tramo nuevo. Si el reporte no repite el encabezado de la tabla
+      // (el del SUM no lo repite), la tabla sigue con las mismas columnas que la página anterior.
       paginaActual = linea.pagina;
-      columnas = null;
       tramo = null;
     }
     const encabezado = leerEncabezado(linea);
@@ -718,8 +718,14 @@ export async function filasDelReporte(reporte: ReporteSum, db: Db): Promise<Lect
   // --- Docentes
   const docentesDelReporte = new Map<string, string>();
   for (const s of reporte.secciones) {
-    if (s.codigoDocente && !docentesDelReporte.has(s.codigoDocente)) {
-      docentesDelReporte.set(s.codigoDocente, s.nombreDocente ?? '');
+    // El nombre de un docente puede salir cortado en alguna de sus secciones (su segunda línea cae
+    // en otra fila de la tabla): de todas las que aparece, se queda con el más completo.
+    const nombre = s.nombreDocente ?? '';
+    if (
+      s.codigoDocente &&
+      nombre.length > (docentesDelReporte.get(s.codigoDocente)?.length ?? -1)
+    ) {
+      docentesDelReporte.set(s.codigoDocente, nombre);
     }
   }
   const existentes = await db.docente.findMany({
