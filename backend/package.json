@@ -44,7 +44,7 @@
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.4",
-    "helmet": "^8.3.0",
+    "helmet": "^9.0.0",
     "highs": "1.15.4",
     "jsonwebtoken": "^9.0.3",
     "pdfjs-dist": "^4.10.38",
